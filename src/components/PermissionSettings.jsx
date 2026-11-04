@@ -1,43 +1,27 @@
 import { useState } from 'react';
 import { PrevaxTitleBar, PrevaxTabBar } from './Library';
 import { Icon } from './icons';
-import { T, W, TYPE, SEM } from '../data/tokens';
+import { PERM_ROWS, PERM_ROWS_CURRENT, PERM_GRADES, permKind } from '../data/permissions';
+
+// XAML 내보내기용 폰트 이름 — 공용 FONT_FAMILY 의 첫 이름만 뽑습니다(gen-xaml-tokens.mjs 와 같은 규칙).
+//   손으로 적어 두면 공용이 바뀔 때 이 파일만 낡아 내보낸 XAML 이 없는 폰트를 가리킵니다.
+const XAML_FONT = String(FONT_FAMILY).replace(/['"]/g, '').split(',')[0].trim();
+import { T, W, TYPE, SEM, N, MO, R, FONT_FAMILY, LAYOUT, SP } from '../data/tokens';
 
 // 디자인 토큰은 src/data/tokens.js 단일 출처에서 import (Primary 계열 #0066FF 확정).
 
-// 권한 매트릭스 데이터 — PREVAXEnum.cs:100-137 기반, sort_number 순
-// depth: 0=메인메뉴, 1=서브메뉴, 2=액션 / kind: 'main'|'menu'|'item'
-export const PERM_ROWS = [
-  { id: 0x100,  label: '모니터링',                depth: 0, kind: 'main', user: true,  mgr: true,  admin: true  },
-  { id: 0x0A00, label: '설정',                    depth: 0, kind: 'main', user: false, mgr: true,  admin: true  },
-  { id: 0x0A10, label: '장비 관리',               depth: 1, kind: 'menu', user: false, mgr: true,  admin: true  },
-  { id: 0x0A11, label: '장비 정보 편집',          depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0A12, label: '엑셀 가져오기/내보내기', depth: 2, kind: 'item', user: false, mgr: true,  admin: true  },
-  { id: 0x0A20, label: '이벤트 목록',             depth: 1, kind: 'menu', user: true,  mgr: true,  admin: true  },
-  { id: 0x0A21, label: '이벤트 목록 편집',        depth: 2, kind: 'item', user: false, mgr: true,  admin: true  },
-  { id: 0x0A30, label: '이벤트 정의',             depth: 1, kind: 'menu', user: false, mgr: true,  admin: true  },
-  { id: 0x0A31, label: '이벤트 정의 편집',        depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0A40, label: '스케줄',                  depth: 1, kind: 'menu', user: false, mgr: true,  admin: true  },
-  { id: 0x0A41, label: '스케줄 편집',             depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0A50, label: '계정 관리',               depth: 1, kind: 'menu', user: false, mgr: false, admin: true  },
-  { id: 0x0A51, label: '계정 정보 편집',          depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0A52, label: '권한 편집',               depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0A60, label: '데이터 보관기간',         depth: 1, kind: 'menu', user: false, mgr: false, admin: true  },
-  { id: 0x0A61, label: '데이터 보관기간 편집',    depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0A70, label: '실시간 영상',             depth: 1, kind: 'menu', user: true,  mgr: true,  admin: true  },
-  { id: 0x0A71, label: '실시간 영상 편집',        depth: 2, kind: 'item', user: false, mgr: true,  admin: true  },
-  { id: 0x0A80, label: '지역 정보 설정',          depth: 1, kind: 'menu', user: false, mgr: true,  admin: true  },
-  { id: 0x0A81, label: '지역 정보 편집',          depth: 2, kind: 'item', user: false, mgr: false, admin: true  },
-  { id: 0x0F00, label: '공통 기능',               depth: 0, kind: 'main', user: true,  mgr: true,  admin: true  },
-  { id: 0x0F01, label: '화면 캡처',               depth: 1, kind: 'item', user: true,  mgr: true,  admin: true  },
-  { id: 0x0F02, label: '이벤트 내보내기',         depth: 1, kind: 'item', user: false, mgr: true,  admin: true  },
-];
+// 권한 매트릭스 데이터는 **src/data/permissions.js 가 공용**입니다.
+//   전에는 이 파일 안에 23행짜리 배열이 있었고 실제 enum 과 어긋나 있었습니다
+//   (0x0A70 을 「실시간 영상」, 0x0A80 을 「지역 정보 설정」으로 적고 있었습니다).
+//   화면과 XAML 생성기가 같은 목록을 봐야 해서 데이터로 내렸습니다.
+//   ⚠ 재수출은 기존 import 를 깨지 않기 위한 것입니다 — 새 코드는 데이터 모듈에서 직접 받으세요.
+export { PERM_ROWS };
 
 export function generateXaml(perms) {
   const indent = (n) => '    '.repeat(n);
   const bool = (v) => v ? 'True' : 'False';
 
-  const rows = PERM_ROWS.map((row) => {
+  const rows = PERM_ROWS_CURRENT.map((row) => {
     const p = perms[row.id] ?? { user: row.user, mgr: row.mgr, admin: row.admin };
     const depth = row.depth;
     const kindColor = depth === 0 ? '#1A237E' : depth === 1 ? '#1A1A2E' : 'Transparent';
@@ -63,7 +47,7 @@ export function generateXaml(perms) {
   return `<UserControl x:Class="PREVAX.Views.PermissionSettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#1A1A1F" FontFamily="Pretendard GOV, Segoe UI, sans-serif">
+    Background="#1A1A1F" FontFamily="${XAML_FONT}, Segoe UI, sans-serif">
   <UserControl.Resources>
     <Style TargetType="DataGridColumnHeader">
       <Setter Property="Background" Value="#16161A"/>
@@ -197,7 +181,7 @@ export default function PrevaxPermissionScreen() {
 
   const [perms, setPerms] = useState(() => {
     const m = {};
-    PERM_ROWS.forEach((r) => { m[r.id] = { user: r.user, mgr: r.mgr, admin: r.admin }; });
+    PERM_ROWS_CURRENT.forEach((r) => { m[r.id] = { user: r.user, mgr: r.mgr, admin: r.admin }; });
     return m;
   });
   const [dirty, setDirty] = useState(false);
@@ -208,13 +192,13 @@ export default function PrevaxPermissionScreen() {
     setDirty(true);
   };
 
-  const panel = { background: '#16161a', border: '1px solid #2a2a30', borderRadius: '6px', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' };
-  const panelHead = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px 12px', borderBottom: '1px solid #2a2a30' };
+  const panel = { background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[6], display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' };
+  const panelHead = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[8], padding: `${SP[8]} ${SP[12]}`, borderBottom: `1px solid ${SEM.line.border}` };
 
   const PCell = ({ id, grade }) => {
     const checked = perms[id]?.[grade] ?? false;
     return (
-      <td style={{ textAlign: 'center', padding: '0', borderBottom: '1px solid #232329' }}>
+      <td style={{ textAlign: 'center', padding: '0', borderBottom: `1px solid ${SEM.line.divider}` }}>
         <span
           onClick={() => toggle(id, grade)}
           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
@@ -237,18 +221,18 @@ export default function PrevaxPermissionScreen() {
 
   const RowLabel = ({ row }) => {
     const indent = row.depth * 16;
-    const dot = row.kind === 'menu'
-      ? <span style={{ display: 'inline-block', width: '5px', height: '5px', borderRadius: '50%', background: '#5a5a6a', marginRight: '6px', flexShrink: 0 }} />
-      : row.kind === 'item'
-      ? <span style={{ display: 'inline-block', width: '4px', height: '4px', borderRadius: '50%', background: '#3a3a4a', marginRight: '6px', flexShrink: 0 }} />
+    const dot = permKind(row) === 'menu'
+      ? <span style={{ display: 'inline-block', width: '5px', height: '5px', borderRadius: '50%', background: '#5a5a6a', marginRight: SP[6], flexShrink: 0 }} />
+      : permKind(row) === 'item'
+      ? <span style={{ display: 'inline-block', width: '4px', height: '4px', borderRadius: '50%', background: '#3a3a4a', marginRight: SP[6], flexShrink: 0 }} />
       : null;
     return (
       <td style={{
-        paddingLeft: `${12 + indent}px`, paddingRight: '8px', paddingTop: '6px', paddingBottom: '6px',
-        borderBottom: '1px solid #232329',
+        paddingLeft: `${12 + indent}px`, paddingRight: SP[8], paddingTop: SP[6], paddingBottom: SP[6],
+        borderBottom: `1px solid ${SEM.line.divider}`,
         ...TYPE.caption1,
-        fontWeight: row.kind === 'main' ? W.semibold : row.kind === 'menu' ? W.medium : W.regular,
-        color: row.kind === 'main' ? '#e8e8ec' : row.kind === 'menu' ? '#c4c4cc' : '#9a9aa2',
+        fontWeight: permKind(row) === 'main' ? W.semibold : permKind(row) === 'menu' ? W.medium : W.regular,
+        color: permKind(row) === 'main' ? '#e8e8ec' : permKind(row) === 'menu' ? '#c4c4cc' : '#9a9aa2',
         whiteSpace: 'nowrap',
       }}>
         <span style={{ display: 'inline-flex', alignItems: 'center' }}>{dot}{row.label}</span>
@@ -258,28 +242,28 @@ export default function PrevaxPermissionScreen() {
 
   return (
     <div style={{
-      width: '100%', maxWidth: '1920px', aspectRatio: '16 / 9',
+      ...LAYOUT.frame,
       display: 'flex', flexDirection: 'column',
-      background: '#1a1a1f', border: '1px solid #2a2a30', borderRadius: '10px',
-      overflow: 'hidden', fontFamily: T.font, color: '#e8e8ec', boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
     }}>
       <PrevaxTitleBar datetime="2026.06.11 10:24:38" />
       <PrevaxTabBar active="설정" />
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {/* 설정 네비 */}
-        <div style={{ width: '186px', flexShrink: 0, background: '#16161a', borderRight: '1px solid #2a2a30', overflowY: 'auto', padding: '8px 0' }}>
+        <div style={{ width: '186px', flexShrink: 0, background: SEM.background.panel, borderRight: `1px solid ${SEM.line.border}`, overflowY: 'auto', padding: `${SP[8]} 0` }}>
           {nav.map((g) => (
-            <div key={g.sec} style={{ marginBottom: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 14px 6px', ...TYPE.label2, fontWeight: W.semibold, color: '#e8e8ec' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: T.primary }} />
+            <div key={g.sec} style={{ marginBottom: SP[8] }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[14]} ${SP[6]}`, ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: R[2], background: T.primary }} />
                 {g.sec}
               </div>
               {g.items.map((it) => {
                 const on = navSel === it;
                 return (
                   <div key={it} onClick={() => setNavSel(it)} style={{
-                    padding: '6px 14px 6px 30px', ...TYPE.label2, cursor: 'pointer',
+                    padding: `${SP[6]} ${SP[14]} ${SP[6]} 30px`, ...TYPE.label2, cursor: 'pointer',
                     background: on ? 'rgba(0, 102, 255,0.18)' : 'transparent',
                     borderLeft: `2px solid ${on ? T.primary : 'transparent'}`,
                     color: on ? SEM.label.strong : '#9a9aa2', fontWeight: on ? W.semibold : W.regular,
@@ -291,18 +275,20 @@ export default function PrevaxPermissionScreen() {
         </div>
 
         {/* 권한 설정 인라인 페이지 */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '16px', gap: '12px', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: SP[16], gap: SP[12], minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
 
           {/* 페이지 헤더 */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
             <div>
               <div style={{ ...TYPE.heading2, fontWeight: W.bold, color: SEM.label.strong }}>권한 설정</div>
-              <div style={{ ...TYPE.caption1, color: '#6a6a72', marginTop: '2px' }}>
-                등급별 메뉴 접근 권한을 설정합니다. Super Admin은 모든 권한을 가집니다.
+              <div style={{ ...TYPE.caption1, color: '#6a6a72', marginTop: SP[2] }}>
+                {/* ⚠ 「Super Admin은 모든 권한을 가집니다」를 뺐습니다 — 최고관리자의 존재를
+                    화면에 드러내지 않는 것이 이 제품의 규칙이고, 앞 문장은 제품 실문구입니다. */}
+                등급별 메뉴 접근 권한을 설정합니다.
               </div>
             </div>
             {dirty && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', ...TYPE.caption1, color: T.cautionary }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[4], ...TYPE.caption1, color: T.cautionary }}>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                   <circle cx="6" cy="6" r="5.5" stroke={SEM.status.cautionary}/>
                   <path d="M6 3.5V6.5M6 8h.01" stroke={SEM.status.cautionary} strokeWidth="1.2" strokeLinecap="round"/>
@@ -313,15 +299,17 @@ export default function PrevaxPermissionScreen() {
           </div>
 
           {/* 등급 범례 */}
-          <div style={{ display: 'flex', gap: '16px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: SP[16], flexShrink: 0 }}>
             {[
-              { label: '사용자',        color: '#3a3a50' },
-              { label: '관리자',        color: '#2a3a52' },
-              { label: '상위관리자',    color: '#1a2a42' },
+              // 등급 이름은 제품 실값입니다(accountsetting:t_user·t_manager·t_admin).
+              //   ⚠ 전에 적혀 있던 「상위관리자」는 제품 어디에도 없는 표기였습니다.
+              { label: PERM_GRADES[0].label, color: '#3a3a50' },
+              { label: PERM_GRADES[1].label, color: '#2a3a52' },
+              { label: PERM_GRADES[2].label, color: '#1a2a42' },
             ].map((g) => (
-              <div key={g.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: g.color, border: '1px solid #4a4a5a' }} />
-                <span style={{ ...TYPE.caption1, color: '#9a9aa2' }}>{g.label}</span>
+              <div key={g.label} style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+                <div style={{ width: '10px', height: '10px', borderRadius: R[2], background: g.color, border: '1px solid #4a4a5a' }} />
+                <span style={{ ...TYPE.caption1, color: SEM.label.assistive }}>{g.label}</span>
               </div>
             ))}
           </div>
@@ -331,7 +319,7 @@ export default function PrevaxPermissionScreen() {
             <div style={panelHead}>
               <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>메뉴 권한 매트릭스</span>
               <span style={{ ...TYPE.caption1, color: '#6a6a72' }}>
-                총 {PERM_ROWS.length}개 항목
+                총 {PERM_ROWS_CURRENT.length}개 항목
               </span>
             </div>
             <div style={{ flex: 1, overflowY: 'auto' }} className="prevax-scroll">
@@ -345,13 +333,13 @@ export default function PrevaxPermissionScreen() {
                 </colgroup>
                 <thead>
                   <tr>
-                    {['메뉴 / 기능명', '사용자', '관리자', '상위관리자'].map((h, i) => (
+                    {['메뉴 / 기능명', ...PERM_GRADES.map((g) => g.label)].map((h, i) => (
                       <th key={h} style={{
                         ...TYPE.caption1, fontWeight: W.semibold,
                         color: i === 0 ? '#8a8a92' : '#a0b0d0',
                         textAlign: i === 0 ? 'left' : 'center',
                         padding: i === 0 ? '7px 8px 7px 12px' : '7px 0',
-                        borderBottom: '1px solid #2a2a30',
+                        borderBottom: `1px solid ${SEM.line.border}`,
                         position: 'sticky', top: 0, zIndex: 2,
                         // 불투명 배경(반투명이면 스크롤되는 체크박스 행이 헤더 뒤로 비침) — 기존 색감을 #16161a 위 합성한 불투명값으로
                         background: i === 1 ? '#2c2c3a' : i === 2 ? '#222c3c' : i === 3 ? '#182232' : '#16161a',
@@ -361,15 +349,15 @@ export default function PrevaxPermissionScreen() {
                     ))}
                     {/* 우측 여백 spacer 헤더 — 남는 가로 폭 흡수 */}
                     <th style={{
-                      borderBottom: '1px solid #2a2a30',
-                      position: 'sticky', top: 0, zIndex: 2, background: '#16161a',
+                      borderBottom: `1px solid ${SEM.line.border}`,
+                      position: 'sticky', top: 0, zIndex: 2, background: SEM.background.panel,
                     }} />
                   </tr>
                 </thead>
                 <tbody>
-                  {PERM_ROWS.map((row) => {
+                  {PERM_ROWS_CURRENT.map((row) => {
                     const hovered = hoverId === row.id;
-                    const base = rowBg(row.kind);
+                    const base = rowBg(permKind(row));
                     // 행 hover: 기존 rowBg 위에 은은한 강조 톤을 덧입힘(미묘한 화이트 오버레이)
                     const bg = hovered
                       ? `linear-gradient(rgba(255,255,255,0.04), rgba(255,255,255,0.04)), ${base === 'transparent' ? 'rgba(0,0,0,0)' : base}`
@@ -386,7 +374,7 @@ export default function PrevaxPermissionScreen() {
                         <PCell id={row.id} grade="mgr" />
                         <PCell id={row.id} grade="admin" />
                         {/* 우측 여백 spacer 셀 — 하단 구분선만 유지 */}
-                        <td style={{ borderBottom: '1px solid #232329' }} />
+                        <td style={{ borderBottom: `1px solid ${SEM.line.divider}` }} />
                       </tr>
                     );
                   })}
@@ -396,26 +384,26 @@ export default function PrevaxPermissionScreen() {
           </div>
 
           {/* 하단 버튼 */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[8], flexShrink: 0 }}>
             <div style={{ flex: 1, ...TYPE.caption1, color: '#5a5a62' }}>
               * 변경 저장 시 본인 등급의 권한이 바뀐 경우 재로그인이 필요합니다.
             </div>
             <button
               onClick={() => setDirty(false)}
               style={{
-                padding: '6px 16px', borderRadius: '5px', border: '1px solid #3a3a42',
-                background: 'transparent', color: '#c4c4cc', cursor: 'pointer',
+                padding: `${SP[6]} ${SP[16]}`, borderRadius: '5px', border: `1px solid ${SEM.line.solidNormal}`,
+                background: 'transparent', color: SEM.label.alternative, cursor: 'pointer',
                 ...TYPE.label1, fontWeight: W.medium,
               }}
             >취소</button>
             <button
               onClick={() => setDirty(false)}
               style={{
-                padding: '6px 20px', borderRadius: '5px', border: 'none',
+                padding: `${SP[6]} ${SP[20]}`, borderRadius: '5px', border: 'none',
                 background: dirty ? T.primary : '#2a2a36',
                 color: dirty ? SEM.label.strong : '#5a5a6a', cursor: dirty ? 'pointer' : 'default',
                 ...TYPE.label1, fontWeight: W.semibold,
-                transition: 'background 0.15s',
+                transition: `background ${MO.fast} ${MO.standard}`,
               }}
             >저장</button>
           </div>
@@ -453,19 +441,21 @@ const BND_MAP = [
 ];
 
 export function PrevaxPermissionScreen2() {
-  const rows = PERM_ROWS;
-  const grade = ['사용자', '관리자', '상위관리자'];
+  const rows = PERM_ROWS_CURRENT;
+  // 등급 이름은 제품 실값(accountsetting:t_user·t_manager·t_admin)입니다.
+  //   ⚠ 전에 적혀 있던 「상위관리자」는 어디에도 없는 표기였습니다.
+  const grade = PERM_GRADES.map((g) => g.label);
 
   // 경계 표기 래퍼: 점선 테두리 + 좌상단 번호 콜아웃
   const Region = ({ n, kind, children, style }) => {
     const b = BND[kind];
     return (
-      <div style={{ position: 'relative', border: `1px dashed ${b.color}`, borderRadius: '6px', ...style }}>
+      <div style={{ position: 'relative', border: `1px dashed ${b.color}`, borderRadius: R[6], ...style }}>
         <span style={{
           position: 'absolute', top: '-10px', left: '8px', zIndex: 3,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           width: '18px', height: '18px', borderRadius: '50%',
-          background: b.color, color: '#0d0d0d',
+          background: b.color, color: N.neutral5,
           fontSize: '11px', fontWeight: 800, fontFamily: T.font,
         }}>{n}</span>
         {children}
@@ -477,10 +467,10 @@ export function PrevaxPermissionScreen2() {
 
   return (
     <div style={{
-      width: '100%', maxWidth: '1920px', aspectRatio: '16 / 9',
+      ...LAYOUT.frame,
       display: 'flex', flexDirection: 'column',
-      background: '#1a1a1f', border: '1px solid #2a2a30', borderRadius: '10px',
-      overflow: 'hidden', fontFamily: T.font, color: '#e8e8ec', boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
     }}>
       {/* ① 크롬(타이틀바·탭) = 제외 */}
       <Region n={1} kind="exclude" style={{ border: 'none', borderBottom: `1px dashed ${SEM.status.negative}`, borderRadius: 0 }}>
@@ -488,25 +478,25 @@ export function PrevaxPermissionScreen2() {
         <PrevaxTabBar active="설정" />
       </Region>
 
-      <div style={{ flex: 1, display: 'flex', minHeight: 0, padding: '12px 10px 10px', gap: '12px' }}>
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, padding: `${SP[12]} ${SP[10]} ${SP[10]}`, gap: SP[12] }}>
         {/* 좌: 실제 화면 (번호 콜아웃) */}
-        <div style={{ flex: 1, display: 'flex', minWidth: 0, minHeight: 0, gap: '10px' }}>
+        <div style={{ flex: 1, display: 'flex', minWidth: 0, minHeight: 0, gap: SP[10] }}>
           {/* ② 설정 네비 = 적용 */}
           <Region n={2} kind="apply" style={{ width: '180px', flexShrink: 0, overflow: 'hidden' }}>
-            <div style={{ background: '#16161a', height: '100%', overflowY: 'auto', padding: '8px 0' }}>
+            <div style={{ background: SEM.background.panel, height: '100%', overflowY: 'auto', padding: `${SP[8]} 0` }}>
               {[
                 { sec: '시스템 설정', items: ['장비 관리', '이벤트 정의', '계정 관리', '권한 설정', '데이터 보관기간 설정'] },
                 { sec: '환경 설정', items: ['알림 설정'] },
               ].map((g) => (
-                <div key={g.sec} style={{ marginBottom: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 14px 6px', ...TYPE.label2, fontWeight: W.semibold, color: '#e8e8ec' }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: T.primary }} />{g.sec}
+                <div key={g.sec} style={{ marginBottom: SP[8] }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[14]} ${SP[6]}`, ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: R[2], background: T.primary }} />{g.sec}
                   </div>
                   {g.items.map((it) => {
                     const on = it === '권한 설정';
                     return (
                       <div key={it} style={{
-                        padding: '6px 14px 6px 30px', ...TYPE.label2,
+                        padding: `${SP[6]} ${SP[14]} ${SP[6]} 30px`, ...TYPE.label2,
                         background: on ? 'rgba(0,102,255,0.18)' : 'transparent',
                         borderLeft: `2px solid ${on ? T.primary : 'transparent'}`,
                         color: on ? SEM.label.strong : '#9a9aa2', fontWeight: on ? W.semibold : W.regular,
@@ -519,37 +509,37 @@ export function PrevaxPermissionScreen2() {
           </Region>
 
           {/* 본문 */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0, minHeight: 0 }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: SP[12], minWidth: 0, minHeight: 0 }}>
             {/* ③ 헤더+등급 범례 = 적용 */}
             <Region n={3} kind="apply" style={{ flexShrink: 0 }}>
-              <div style={{ padding: '12px' }}>
+              <div style={{ padding: SP[12] }}>
                 <div style={{ ...TYPE.heading2, fontWeight: W.bold, color: SEM.label.strong }}>권한 설정</div>
-                <div style={{ ...TYPE.caption1, color: '#6a6a72', marginTop: '2px' }}>등급별 메뉴 접근 권한을 설정합니다.</div>
+                <div style={{ ...TYPE.caption1, color: '#6a6a72', marginTop: SP[2] }}>등급별 메뉴 접근 권한을 설정합니다.</div>
               </div>
             </Region>
 
             {/* ④ 매트릭스 = 근사(구조) + 적용(셀 토큰) + 제외(내장 테마) */}
             <Region n={4} kind="approx" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-              <div style={{ background: '#16161a', height: '100%', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '8px 12px', borderBottom: '1px solid #2a2a30', ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>메뉴 권한 매트릭스</div>
+              <div style={{ background: SEM.background.panel, height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ padding: `${SP[8]} ${SP[12]}`, borderBottom: `1px solid ${SEM.line.border}`, ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>메뉴 권한 매트릭스</div>
                 <div style={{ flex: 1, overflowY: 'auto' }} className="prevax-scroll">
                   <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                     <colgroup><col /><col style={{ width: '72px' }} /><col style={{ width: '72px' }} /><col style={{ width: '86px' }} /></colgroup>
                     <thead><tr>
                       {['메뉴 / 기능명', ...grade].map((h, i) => (
-                        <th key={h} style={{ ...TYPE.caption1, fontWeight: W.semibold, color: i === 0 ? '#8a8a92' : '#a0b0d0', textAlign: i === 0 ? 'left' : 'center', padding: i === 0 ? '7px 8px 7px 12px' : '7px 0', borderBottom: '1px solid #2a2a30', position: 'sticky', top: 0, zIndex: 2, background: '#16161a' }}>
+                        <th key={h} style={{ ...TYPE.caption1, fontWeight: W.semibold, color: i === 0 ? '#8a8a92' : '#a0b0d0', textAlign: i === 0 ? 'left' : 'center', padding: i === 0 ? '7px 8px 7px 12px' : '7px 0', borderBottom: `1px solid ${SEM.line.border}`, position: 'sticky', top: 0, zIndex: 2, background: SEM.background.panel }}>
                           {h}{i === 1 && (
-                            <span style={{ position: 'absolute', top: '-10px', left: '50%', transform: 'translateX(-50%)', width: '16px', height: '16px', borderRadius: '50%', background: BND.approx.color, color: '#0d0d0d', fontSize: '10px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>5</span>
+                            <span style={{ position: 'absolute', top: '-10px', left: '50%', transform: 'translateX(-50%)', width: '16px', height: '16px', borderRadius: '50%', background: BND.approx.color, color: N.neutral5, fontSize: '10px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>5</span>
                           )}
                         </th>
                       ))}
                     </tr></thead>
                     <tbody>
                       {rows.map((r) => (
-                        <tr key={r.id} style={{ background: rowBg(r.kind) }}>
-                          <td style={{ paddingLeft: `${12 + r.depth * 16}px`, paddingRight: '8px', paddingTop: '6px', paddingBottom: '6px', borderBottom: '1px solid #232329', ...TYPE.caption1, fontWeight: r.kind === 'main' ? W.semibold : W.regular, color: r.kind === 'main' ? '#e8e8ec' : r.kind === 'menu' ? '#c4c4cc' : '#9a9aa2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</td>
+                        <tr key={r.id} style={{ background: rowBg(permKind(r)) }}>
+                          <td style={{ paddingLeft: `${12 + r.depth * 16}px`, paddingRight: SP[8], paddingTop: SP[6], paddingBottom: SP[6], borderBottom: `1px solid ${SEM.line.divider}`, ...TYPE.caption1, fontWeight: permKind(r) === 'main' ? W.semibold : W.regular, color: permKind(r) === 'main' ? '#e8e8ec' : permKind(r) === 'menu' ? '#c4c4cc' : '#9a9aa2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</td>
                           {['user', 'mgr', 'admin'].map((g) => (
-                            <td key={g} style={{ textAlign: 'center', padding: '4px 0', borderBottom: '1px solid #232329' }}>
+                            <td key={g} style={{ textAlign: 'center', padding: `${SP[4]} 0`, borderBottom: `1px solid ${SEM.line.divider}` }}>
                               <Icon name={r[g] ? 'check_on' : 'check_off'} size={16} />
                             </td>
                           ))}
@@ -563,51 +553,51 @@ export function PrevaxPermissionScreen2() {
 
             {/* ⑥ 하단 버튼 = 근사 */}
             <Region n={6} kind="approx" style={{ flexShrink: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '8px 12px' }}>
-                <button type="button" style={{ padding: '6px 16px', borderRadius: '5px', border: '1px solid #3a3a42', background: 'transparent', color: '#c4c4cc', ...TYPE.label1, fontWeight: W.medium }}>취소</button>
-                <button type="button" style={{ padding: '6px 20px', borderRadius: '5px', border: 'none', background: T.primary, color: SEM.label.strong, ...TYPE.label1, fontWeight: W.semibold }}>저장</button>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[8], padding: `${SP[8]} ${SP[12]}` }}>
+                <button type="button" style={{ padding: `${SP[6]} ${SP[16]}`, borderRadius: '5px', border: `1px solid ${SEM.line.solidNormal}`, background: 'transparent', color: SEM.label.alternative, ...TYPE.label1, fontWeight: W.medium }}>취소</button>
+                <button type="button" style={{ padding: `${SP[6]} ${SP[20]}`, borderRadius: '5px', border: 'none', background: T.primary, color: SEM.label.strong, ...TYPE.label1, fontWeight: W.semibold }}>저장</button>
               </div>
             </Region>
           </div>
         </div>
 
         {/* 우: 경계 매핑표 */}
-        <div style={{ width: '340px', flexShrink: 0, background: '#16161a', border: '1px solid #2a2a30', borderRadius: '8px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-          <div style={{ padding: '12px 14px 8px' }}>
+        <div style={{ width: '340px', flexShrink: 0, background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <div style={{ padding: `${SP[12]} ${SP[14]} ${SP[8]}` }}>
             <div style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>DevExpress 적용 경계</div>
-            <div style={{ ...TYPE.caption2, color: '#6a6a72', marginTop: '2px' }}>근거: jsx-to-xaml-workflow §5 매핑 · §2-2 PintelTheme DLL</div>
+            <div style={{ ...TYPE.caption2, color: '#6a6a72', marginTop: SP[2] }}>근거: jsx-to-xaml-workflow §5 매핑 · §2-2 PintelTheme DLL</div>
           </div>
           {/* 범주 범례 */}
-          <div style={{ display: 'flex', gap: '12px', padding: '0 14px 10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: SP[12], padding: `0 ${SP[14]} ${SP[10]}`, flexWrap: 'wrap' }}>
             {Object.values(BND).map((b) => (
               <span key={b.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', ...TYPE.caption2, color: '#bdbdc4' }}>
-                <span style={{ width: '9px', height: '9px', borderRadius: '2px', background: b.color }} /><b style={{ color: b.color }}>{b.label}</b>
+                <span style={{ width: '9px', height: '9px', borderRadius: R[2], background: b.color }} /><b style={{ color: b.color }}>{b.label}</b>
               </span>
             ))}
           </div>
           {/* 매핑 행 */}
-          <div style={{ flex: 1, overflowY: 'auto', borderTop: '1px solid #232329' }} className="prevax-scroll">
+          <div style={{ flex: 1, overflowY: 'auto', borderTop: `1px solid ${SEM.line.divider}` }} className="prevax-scroll">
             {BND_MAP.map((m) => {
               const b = BND[m.kind];
               const sub = String(m.n).length > 1; // '2.1','4a'… = 세부 행(들여쓰기)
               return (
-                <div key={m.n} style={{ display: 'flex', gap: '8px', padding: sub ? '7px 14px 7px 26px' : '10px 14px', borderBottom: '1px solid #232329', background: sub ? 'rgba(255,255,255,0.015)' : 'transparent' }}>
-                  <span style={{ flexShrink: 0, width: sub ? '16px' : '18px', height: sub ? '16px' : '18px', borderRadius: '50%', background: b.color, color: '#0d0d0d', fontSize: sub ? '9px' : '11px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{m.n}</span>
+                <div key={m.n} style={{ display: 'flex', gap: SP[8], padding: sub ? '7px 14px 7px 26px' : '10px 14px', borderBottom: `1px solid ${SEM.line.divider}`, background: sub ? 'rgba(255,255,255,0.015)' : 'transparent' }}>
+                  <span style={{ flexShrink: 0, width: sub ? '16px' : '18px', height: sub ? '16px' : '18px', borderRadius: '50%', background: b.color, color: N.neutral5, fontSize: sub ? '9px' : '11px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{m.n}</span>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: '#e8e8ec' }}>{m.region}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+                      <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.normal }}>{m.region}</span>
                       <span style={{ ...TYPE.caption2, fontWeight: W.bold, color: b.color }}>{b.label}</span>
                     </div>
-                    <div style={{ ...TYPE.caption2, color: '#8a8a92', marginTop: '3px' }}>
+                    <div style={{ ...TYPE.caption2, color: SEM.label.secondary, marginTop: '3px' }}>
                       <span style={{ color: '#6a6a72' }}>컨트롤 </span><span style={{ fontFamily: 'monospace', color: '#a0b0d0' }}>{m.ctrl}</span>
                     </div>
                     {m.target && m.target !== '—' && (
-                      <div style={{ ...TYPE.caption2, color: '#8a8a92', marginTop: '1px' }}>
+                      <div style={{ ...TYPE.caption2, color: SEM.label.secondary, marginTop: '1px' }}>
                         <span style={{ color: '#6a6a72' }}>타깃 </span><span style={{ fontFamily: 'monospace', color: '#8a92a0' }}>{m.target}</span>
                       </div>
                     )}
                     {m.token && m.token !== '—' && (
-                      <div style={{ ...TYPE.caption2, color: '#8a8a92', marginTop: '1px' }}>
+                      <div style={{ ...TYPE.caption2, color: SEM.label.secondary, marginTop: '1px' }}>
                         <span style={{ color: '#6a6a72' }}>토큰 </span><span style={{ fontFamily: 'monospace', color: '#7faf8a' }}>{m.token}</span>
                       </div>
                     )}
@@ -616,7 +606,7 @@ export function PrevaxPermissionScreen2() {
                 </div>
               );
             })}
-            <div style={{ padding: '10px 14px', ...TYPE.caption2, color: '#6a6a72', lineHeight: 1.5 }}>
+            <div style={{ padding: `${SP[10]} ${SP[14]}`, ...TYPE.caption2, color: '#6a6a72', lineHeight: 1.5 }}>
               + 공통: letter-spacing은 WPF 등가 부재(제외/근사) · 그림자=shadow 토큰 가능하나 관제 저우선 · 애니메이션 선택적(eval 판정).<br />
               경계 근거: jsx-to-xaml-workflow §5 · §2-2 · 본 화면 generateXaml 리소스.
             </div>

@@ -1,5 +1,5 @@
 /**
- * Pintel DS 정본 컴포넌트(src/ds/*.jsx)의 소스를 추출해 src/data/components-code.js 로 생성합니다.
+ * Pintel DS 공용 컴포넌트(src/ds/*.jsx)의 소스를 추출해 src/data/components-code.js 로 생성합니다.
  *
  * src/ds/*.jsx 가 단일 출처이며, 이 파일이 생성한 code/importPath 를
  * components.js 가 COMPONENT_DOCS 에 병합합니다(문서 사이트·MCP 공통).
@@ -32,4 +32,4 @@ writeFileSync(
   join(root, 'src/data/components-code.js'),
   `${banner}export const COMPONENT_CODE = ${JSON.stringify(out, null, 2)};\n`,
 );
-console.log(`[gen-component-code] ✅ ${Object.keys(out).length}개 정본 컴포넌트 코드 생성 → src/data/components-code.js`);
+console.log(`[gen-component-code] ✅ ${Object.keys(out).length}개 공용 컴포넌트 코드 생성 → src/data/components-code.js`);

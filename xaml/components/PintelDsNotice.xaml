@@ -1,0 +1,206 @@
+<!--
+    Notice — 전역 상태 알림 띠 (WPF)
+
+    단일 출처: src/ds/Notice.jsx (NOTICE_SEV · NOTICE_BOX).
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 무엇인가 — **아이콘 + 상태 문구 + 조치 버튼**의 한 줄 띠입니다.
+      "지금 무언가 어긋나 있고, 누르면 그걸 처리하러 갈 수 있다"를 한 줄로 말합니다.
+
+    ■ Section message 와 겹치지 않습니다(공용이 경계를 못 박았습니다)
+        Section message = **영역 내부** 인라인 메시지(카드·폼 안에서 그 영역에 대해)
+        Notice(이 파일)  = **화면·앱 전역** 상태 + 조치(타이틀바 중앙 · 패널 헤더 우측)
+      Section message 문서의 antiPattern 이 "타이틀바·탭 위 전역 경고 배너로 사용 금지" 를 명시합니다.
+
+    ■ 왜 공용이 생겼나 — 같은 아이디어가 화면마다 세 갈래였습니다(타이틀바 37화면 · 알람 설정 패널 헤더 ·
+      이벤트 표시 패널 헤더). 문구 색도 alternative 와 cautionary 로 엇갈렸습니다.
+
+    ■ 축 2개
+        variant  pill(칩 크롬 있음) | plain(크롬 없음)
+          ⚠ **문구 색이 variant 에 따라 달라지는 것은 의도입니다.** pill 은 칩 크롬이 이미
+            "구분된 덩어리" 라는 신호를 주므로 문구를 중립색(Label.Alternative)으로 두고,
+            plain 은 크롬이 없어 **문구 색이 유일한 신호**라 상태색을 씁니다. 굵기도 medium / semibold 로 갈립니다.
+        severity caution | error | positive
+          ⚠ **info 는 없습니다.** Foundation 아이콘 세트에 info 글리프가 없어(warning 과 error 가
+            같은 글리프를 공유) 잘못된 아이콘을 붙이게 됩니다. 아이콘이 생기면 그때 축을 넓히세요.
+
+    ■ 슬롯 2개 — HeaderedContentControl 입니다.
+        Header   상태 문구(문자열). 색만으로 구분하지 않도록 **항상 글로 적습니다**(색맹 접근성).
+        Content  조치 버튼. 없으면 좌우 패딩이 대칭으로 바뀝니다(아래 트리거).
+      ⚠ 조치 버튼을 이 파일이 **그리지 않습니다.** 공용 Button(size='xs')을 Content 에 넣으세요:
+          <Button Style="{StaticResource Pintel.Button.Default}" Content="관리"
+                  Height="{StaticResource Pintel.Control.Xs}"
+                  Padding="{StaticResource Pintel.Button.Padding.Xs}"
+                  FontSize="{StaticResource Pintel.Size.Caption1}"/>
+        여기서 버튼을 흉내 내면 공용이 둘로 갈립니다 — 공용 주석이 지적한 그 사고
+        (*"인라인 span·Tbtn 은 hover·focus-visible 이 그 자리에서만 사라지는 공용 이탈"*)를 되풀이하게 됩니다.
+      ⚠ 병합 순서: 조치 버튼을 쓰려면 **PintelDsButton.xaml 이 먼저** 병합돼 있어야 합니다.
+
+    ■ 아이콘 — 생성물의 `Pintel.Icon.*` 를 씁니다(공용 src/data/icons.js 에서 생성).
+        caution → Icon.Warning · error → Icon.Error · positive → Icon.CheckCircle
+      각 스타일이 `Tag` 에 Geometry 를 넣고 템플릿의 Path 가 그것을 그립니다.
+      ⚠ **`Tag` 의 뜻이 컴포넌트마다 다릅니다** — Chip 은 닫기 ICommand, Badge 는 변형 표식('link'),
+        여기서는 아이콘 Geometry 입니다. WPF 에 여분 슬롯이 Tag 뿐이라 그렇고, 각 파일이 자기 뜻을
+        헤더에 적습니다. 한 컨트롤에서 Tag 를 두 가지로 쓰지 마세요.
+      ⚠ **`warning` 과 `error` 는 우리 세트에서 같은 path 입니다**(기본색만 #FFA938 / #FF6363 로 다름).
+        즉 caution 과 error 는 **모양이 같고 색만 다릅니다** — 세 severity 가 실제로는 두 모양입니다.
+        공용 Notice 가 info 축을 뺀 이유("아이콘이 겹쳐 잘못된 글리프를 붙이게 된다")가 여기에도 그대로 적용됩니다.
+        뜻을 전달하는 것은 **문구**입니다 — 그래서 공용이 "항상 글로 적는다" 를 규칙으로 둡니다.
+        아이콘 세트에 구분되는 글리프가 생기기 전에는 이 상태를 유지하고, 색으로만 구분하려 하지 마세요.
+
+    ■ pill 배경 — 공용은 `hexA(N.neutral99, 0.05)`(rgba(252,252,252,0.05))라는 **즉석 값**을 씁니다.
+      토큰이 아니라 XAML 로 낼 키가 없어 `Semantic.Fill.Alternative`(#70737c1f)로 옮겼습니다.
+      근사가 아니라 **실측이 거의 같아서**입니다 — normalNormal(#1a1a1f) 위에 얹으면
+      즉석 값은 약 #242428, Fill.Alternative 는 약 #252529 로 채널당 1/255 차이입니다.
+      ⚠ 그래도 **웹 공용은 아직 즉석 값을 씁니다.** 두 플랫폼을 맞추려면 JS 쪽도 토큰으로 바꿔야 하는데
+        그건 화면 변경이라 승인 대상입니다. 지금은 이 차이를 기록만 합니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를 병합하지 않습니다.
+
+    사용:
+      <HeaderedContentControl Style="{StaticResource Pintel.Notice.Caution}" Header="비활성 장비 3대"/>
+      조치 버튼이 있으면 Content 에 넣으세요.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 알약 안쪽 여백 — 공용 NOTICE_BOX 그대로입니다.
+         오른쪽 3 은 조치 버튼이 자기 패딩을 갖기 때문이고, 버튼이 없으면 좌우 대칭(8)이 됩니다.
+         ⚠ 3 은 간격 스케일(SP) 밖 값입니다 — 공용이 raw '3px' 를 쓰고 있어 그대로 옮겼습니다.
+           `check:spacing` 이 세는 "3px 42회" 부채의 일부이고, 여기서 임의로 2 나 4 로 바꾸면
+           웹과 WPF 가 1px 어긋납니다. 축을 정리할 때 양쪽을 같이 바꾸세요. -->
+    <Thickness x:Key="Pintel.Notice.PillPad">8,3,3,3</Thickness>
+    <Thickness x:Key="Pintel.Notice.PillPadBare">8,3,8,3</Thickness>
+
+    <!--
+        기반 — plain(크롬 없음). pill 은 아래에서 배경·테두리·패딩만 얹습니다.
+        Header(문구)와 Content(조치 버튼) 두 슬롯을 가로로 놓습니다.
+    -->
+    <Style x:Key="Pintel.Notice.Base" TargetType="HeaderedContentControl">
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Caption1}"/>
+        <Setter Property="FontWeight" Value="{StaticResource Pintel.Weight.SemiBold}"/>
+        <!-- 기본은 아이콘·문구가 같은 색(plain 의 성질). pill 이 문구만 중립으로 내립니다. -->
+        <Setter Property="TextBlock.Foreground" Value="{StaticResource Pintel.Semantic.Label.Alternative}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="HeaderedContentControl">
+                    <Border x:Name="Box"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            CornerRadius="{StaticResource Pintel.Radius.06}"
+                            SnapsToDevicePixels="True">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- 상태 아이콘 14 — Geometry 는 각 스타일이 Tag 로 넣습니다(아래 6종).
+                                 Viewbox+Canvas 로 감싸는 이유: 아이콘 Geometry 는 **20×20 좌표계**로 정규화돼 있고
+                                 Canvas 가 그 상자를 고정해야 SVG viewBox 와 같은 크기·여백이 나옵니다.
+                                 ⚠ Stretch 를 쓰면 안 됩니다 — geometry 자기 경계로 늘려 여백을 삼킵니다. -->
+                            <Viewbox x:Name="IconBox" Width="14" Height="14" VerticalAlignment="Center">
+                                <Canvas Width="20" Height="20">
+                                    <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Fill="{TemplateBinding Foreground}"
+                                          Stretch="None"/>
+                                </Canvas>
+                            </Viewbox>
+                            <!-- ⚠ TextBlock.Foreground 를 TemplateBinding 하지 않습니다 —
+                                 하면 컨트롤에 얹은 상속값을 덮어 **pill 의 중립 문구색이 안 먹습니다.**
+                                 Foreground(아이콘) 와 TextBlock.Foreground(문구) 를 일부러 나눠 씁니다. -->
+                            <ContentPresenter x:Name="Text"
+                                              ContentSource="Header"
+                                              VerticalAlignment="Center"
+                                              TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                              TextBlock.FontSize="{TemplateBinding FontSize}"
+                                              TextBlock.FontWeight="{TemplateBinding FontWeight}">
+                                <ContentPresenter.Margin>
+                                    <Thickness Left="{StaticResource Pintel.Space.08}" Top="0" Right="0" Bottom="0"/>
+                                </ContentPresenter.Margin>
+                            </ContentPresenter>
+                            <!-- 조치 버튼 자리. 공용 Button(xs)을 소비자가 넣습니다 — 헤더의 경고 참고. -->
+                            <ContentPresenter x:Name="Action" VerticalAlignment="Center">
+                                <ContentPresenter.Margin>
+                                    <Thickness Left="{StaticResource Pintel.Space.08}" Top="0" Right="0" Bottom="0"/>
+                                </ContentPresenter.Margin>
+                            </ContentPresenter>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 조치 버튼이 없으면 자리와 왼쪽 여백을 없앱니다.
+                             ⚠ 알약 패딩 전환은 여기 두지 않습니다 — plain 은 패딩이 아예 없는데
+                               템플릿 트리거는 두 variant 에 다 걸려 plain 에도 알약 패딩이 붙습니다.
+                               pill 스타일의 Style.Triggers 로 옮겼습니다. -->
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="Action" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <!-- Tag(글리프)가 없으면 아이콘 자리를 없앱니다 — Canvas 가 20 을 보고하므로
+                             그냥 두면 **빈 14px 상자가 자리를 차지합니다**(Path 만 있을 때와 다릅니다). -->
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="IconBox" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ── plain — 크롬이 없어 **문구 색이 유일한 신호**입니다. 굵기는 semibold. ───────────── -->
+
+    <Style x:Key="Pintel.Notice.Plain.Caution" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Cautionary}"/>
+        <Setter Property="TextBlock.Foreground" Value="{StaticResource Pintel.Color.Cautionary}"/>
+            <Setter Property="Tag" Value="{StaticResource Pintel.Icon.Warning}"/>
+    </Style>
+    <Style x:Key="Pintel.Notice.Plain.Error" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Negative}"/>
+        <Setter Property="TextBlock.Foreground" Value="{StaticResource Pintel.Color.Negative}"/>
+            <Setter Property="Tag" Value="{StaticResource Pintel.Icon.Error}"/>
+    </Style>
+    <Style x:Key="Pintel.Notice.Plain.Positive" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Positive}"/>
+        <Setter Property="TextBlock.Foreground" Value="{StaticResource Pintel.Color.Positive}"/>
+            <Setter Property="Tag" Value="{StaticResource Pintel.Icon.CheckCircle}"/>
+    </Style>
+
+    <!-- ── pill — 칩 크롬이 신호를 지므로 **문구는 중립색**, 굵기는 medium. ─────────────────
+         ⚠ 아이콘 색은 상태색을 유지합니다(문구만 중립으로 내립니다). 공용과 같은 처리이고,
+           아이콘까지 중립으로 내리면 pill 에서 상태가 완전히 사라집니다.
+         구현: Foreground = **아이콘 색**(항상 상태색) · TextBlock.Foreground = **문구 색**.
+           두 색을 한 속성으로 못 나누기 때문이고, 그래서 템플릿의 문구 프리젠터는
+           TextBlock.Foreground 를 TemplateBinding 하지 **않습니다**(하면 상속값을 덮습니다). -->
+
+    <Style x:Key="Pintel.Notice.Base.Pill" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base}">
+        <Setter Property="FontWeight" Value="{StaticResource Pintel.Weight.Medium}"/>
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Fill.Alternative}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Semantic.Line.Solid.Alternative}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="{StaticResource Pintel.Notice.PillPad}"/>
+        <!-- 문구만 중립색으로. 아이콘(Path)은 Foreground=상태색을 그대로 씁니다. -->
+        <Setter Property="TextBlock.Foreground" Value="{StaticResource Pintel.Semantic.Label.Alternative}"/>
+        <Style.Triggers>
+            <!-- 조치 버튼이 없으면 좌우 대칭 패딩(8/8). 있으면 오른쪽이 3 — 버튼이 자기 패딩을 갖습니다. -->
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter Property="Padding" Value="{StaticResource Pintel.Notice.PillPadBare}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pintel.Notice.Caution" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base.Pill}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Cautionary}"/>
+            <Setter Property="Tag" Value="{StaticResource Pintel.Icon.Warning}"/>
+    </Style>
+    <Style x:Key="Pintel.Notice.Error" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base.Pill}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Negative}"/>
+            <Setter Property="Tag" Value="{StaticResource Pintel.Icon.Error}"/>
+    </Style>
+    <Style x:Key="Pintel.Notice.Positive" TargetType="HeaderedContentControl" BasedOn="{StaticResource Pintel.Notice.Base.Pill}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Positive}"/>
+            <Setter Property="Tag" Value="{StaticResource Pintel.Icon.CheckCircle}"/>
+    </Style>
+
+</ResourceDictionary>

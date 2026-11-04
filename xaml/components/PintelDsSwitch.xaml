@@ -1,0 +1,154 @@
+<!--
+    Switch — 켜짐/꺼짐을 즉시 전환하는 토글 (WPF)
+
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 무엇인가 — 두 상태를 **즉시** 바꾸는 토글입니다. 저장 버튼을 눌러야 반영되는 폼 항목에는
+      Checkbox 를 쓰세요(웹 공용 Switch 의 판단과 같습니다 — 다만 기획이 2상태 토글을 못박은
+      자리에서는 폼 안에서도 씁니다).
+
+    ■ 축 2개 (트랙)
+        Pintel.Switch      40×22 · 손잡이 18
+        Pintel.Switch.Sm   30×18 · 손잡이 14
+      ⚠ **두 값 다 클릭 높이 축(24·32·36·40) 밖입니다. 그게 맞습니다** — 트랙은 버튼 상자가 아니라
+        **글리프**입니다(웹 공용도 같은 이유로 축 밖입니다).
+      ⚠ 문서에 있던 `small` 36×20 은 **참조가 0곳이라 축에서 뺐습니다.** 아무도 안 쓰는 칸을
+        남기면 축이 아니라 장식입니다. 화면이 실제로 쓰던 30×18 이 `Sm` 입니다.
+      ⚠ 손잡이 여백은 (트랙 − 손잡이) ÷ 2 로 두 축 모두 2 입니다. 숫자를 따로 적지 않고
+        Space.02 를 씁니다 — 축을 늘릴 때 조용히 어긋나지 않게.
+
+    ■ **손잡이가 미끄러지지 않습니다**(웹은 미끄러집니다)
+      이동 거리는 축마다 다른 상수(기본 18 · Sm 12)인데, WPF 애니메이션의 `To` 는 Freezable 이라
+      **TemplateBinding 으로 받을 수 없습니다.** 축마다 템플릿을 복제하면 그때부터 두 벌을 고치게 되므로,
+      여기서는 정렬만 바꿉니다 — 전환이 **즉시**입니다.
+      ⚠ Segmented 의 Sliding 과 같은 종류의 한계입니다. 맞추려면 커스텀 컨트롤이 필요합니다.
+
+    ■ 클릭 영역
+      트랙이 22·18 이라 그대로 두면 접근성 최소치(24)를 밑돕니다. **라벨과 함께 써도** 높이는 트랙 그대로입니다 —
+      라벨은 폭만 넓힙니다. 라벨 유무와 무관하게 부모가 높이 24 를 보장해야 합니다(웹 공용 Switch 2026-10-01 판단과 같음)
+      (웹은 `.pds-hit24` 가 `::after` 로 넓힙니다 — **키울 것은 클릭 영역이지 글리프가 아닙니다**).
+
+    ■ `Tag` 를 쓰지 않습니다 — 화면이 다른 뜻으로 쓸 수 있게 비워 둡니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를
+      병합하지 않습니다. 이 파일만 넣는다고 화면이 바뀌지 않습니다.
+
+    ⚠ 병합 순서: PintelTokens.generated.xaml 이 먼저여야 합니다. 다른 컴포넌트 파일에는 의존하지 않습니다.
+
+    사용:
+      <ToggleButton Style="{StaticResource Pintel.Switch}" IsChecked="{Binding IsOn}"/>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:prim="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- 트랙·손잡이 — 글리프 치수입니다(위 헤더 참고). -->
+    <sys:Double x:Key="Pintel.Switch.Track">22</sys:Double>
+    <sys:Double x:Key="Pintel.Switch.Width">40</sys:Double>
+    <sys:Double x:Key="Pintel.Switch.Thumb">18</sys:Double>
+    <sys:Double x:Key="Pintel.Switch.Sm.Track">18</sys:Double>
+    <sys:Double x:Key="Pintel.Switch.Sm.Width">30</sys:Double>
+    <sys:Double x:Key="Pintel.Switch.Sm.Thumb">14</sys:Double>
+
+    <Style x:Key="Pintel.Switch.Base" TargetType="{x:Type prim:ToggleButton}">
+        <Setter Property="Width" Value="{StaticResource Pintel.Switch.Width}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.Switch.Track}"/>
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Line.Solid.Normal}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type prim:ToggleButton}">
+                    <!-- 트랙이 알약이라 링도 알약입니다 — 사각 링은 트랙 밖으로 각을 냅니다. -->
+                    <Border x:Name="Ring"
+                            BorderBrush="Transparent"
+                            BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                            CornerRadius="{StaticResource Pintel.Radius.Full}"
+                            SnapsToDevicePixels="True">
+                        <Border x:Name="Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource Pintel.Radius.Full}"
+                                Padding="{StaticResource Pintel.Space.02.All}"
+                                SnapsToDevicePixels="True">
+                            <Ellipse x:Name="Thumb"
+                                     Width="{StaticResource Pintel.Switch.Thumb}"
+                                     Height="{StaticResource Pintel.Switch.Thumb}"
+                                     HorizontalAlignment="Left"
+                                     Fill="{StaticResource Pintel.Semantic.Static.White}"/>
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 켜짐 — 트랙이 Primary 가 되고 손잡이가 오른쪽으로 갑니다(즉시, 위 헤더 참고). -->
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background"
+                                    Value="{StaticResource Pintel.Color.Primary}"/>
+                            <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="BorderBrush"
+                                    Value="{StaticResource Pintel.State.FocusColor}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity"
+                                    Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 기본(40×22). 화면은 이 키를 씁니다. -->
+    <Style x:Key="Pintel.Switch" TargetType="{x:Type prim:ToggleButton}"
+           BasedOn="{StaticResource Pintel.Switch.Base}"/>
+
+    <!-- Sm(30×18) — 화면이 실제로 쓰던 축입니다(위 헤더 참고).
+         ⚠ 손잡이 크기는 템플릿 안에 있어 여기서 못 덮습니다. Sm 을 쓰려면 아래 템플릿을 함께 지정하세요. -->
+    <Style x:Key="Pintel.Switch.Sm" TargetType="{x:Type prim:ToggleButton}"
+           BasedOn="{StaticResource Pintel.Switch.Base}">
+        <Setter Property="Width" Value="{StaticResource Pintel.Switch.Sm.Width}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.Switch.Sm.Track}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type prim:ToggleButton}">
+                    <Border x:Name="Ring"
+                            BorderBrush="Transparent"
+                            BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                            CornerRadius="{StaticResource Pintel.Radius.Full}"
+                            SnapsToDevicePixels="True">
+                        <Border x:Name="Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource Pintel.Radius.Full}"
+                                Padding="{StaticResource Pintel.Space.02.All}"
+                                SnapsToDevicePixels="True">
+                            <Ellipse x:Name="Thumb"
+                                     Width="{StaticResource Pintel.Switch.Sm.Thumb}"
+                                     Height="{StaticResource Pintel.Switch.Sm.Thumb}"
+                                     HorizontalAlignment="Left"
+                                     Fill="{StaticResource Pintel.Semantic.Static.White}"/>
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background"
+                                    Value="{StaticResource Pintel.Color.Primary}"/>
+                            <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="BorderBrush"
+                                    Value="{StaticResource Pintel.State.FocusColor}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity"
+                                    Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

@@ -1,0 +1,236 @@
+<!--
+    Button — 공용 버튼 (WPF)
+
+    단일 출처: src/data/button.js (BUTTON_SIZE · BUTTON_VARIANT) + src/index.css 의 `.pds-btn`(상태 규칙).
+    색·패딩은 전부 생성물의 `Pintel.Button.*` 를 참조합니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 제품 테마에도 버튼 스타일이 있습니다(`PintelDsButtons.xaml` · `dx:SimpleButton`).
+      그쪽은 hex 를 손으로 든 **제품 소유** 스타일이고, 이 파일은 **토큰에서 나온** 디자인 시스템 산출물입니다.
+      둘을 합치는 것은 전달 경로가 뚫린 뒤의 별도 작업입니다 — 지금 제품 파일을 고치지 마세요.
+
+    ■ 축이 둘이고 **곱이 64입니다**(variant 8 × size 8). WPF 는 BasedOn 이 하나뿐이라 곱을 만들 수 없습니다.
+      실사용을 세어 보니 87곳에서 **17개 조합**만 씁니다:
+        variant  default 33 · outline 33 · ghost 10 · secondary 8 · destructive 2 · success 1 · heavy 0 · link 0
+        size     sm 44 · xs 29 · icon-xs 8 · icon-sm 3 · default 2 · icon 1 · lg 0 · icon-lg(없음)
+      그래서 이렇게 나눴습니다:
+        · **variant 스타일 8종** — 색과 템플릿. 크기는 가장 많이 쓰는 **sm(44/87)** 을 기본으로 담습니다.
+        · **크기는 세 속성만 덮으면 됩니다** — Height · Padding · FontSize. 셋 다 Button 의 진짜 속성이라
+          호출부에서 바로 지정할 수 있고, 값은 전부 이미 있는 키입니다(아래 표).
+      ⚠ variant 스타일에 담긴 크기가 sm 인 것은 **공용의 'default' 단계가 아닙니다.** 공용 size 축의
+        'default'(36)는 실사용 2곳뿐이라 기본으로 삼으면 대부분의 호출부가 매번 덮어야 합니다.
+
+        | size     | Height                | Padding                          | FontSize              |
+        |··········|·······················|··································|·······················|
+        | xs       | Pintel.Control.Xs     | Pintel.Button.Padding.Xs         | Pintel.Size.Caption1  |
+        | sm(기본) | Pintel.Control.Sm     | Pintel.Button.Padding.Sm         | Pintel.Size.Label1    |
+        | default  | Pintel.Control.Default| Pintel.Button.Padding.Default    | Pintel.Size.Label1    |
+        | lg       | Pintel.Control.Lg     | Pintel.Button.Padding.Lg         | Pintel.Size.Label1    |
+        | icon     | Pintel.Control.Default| Pintel.Button.Padding.Icon       | Pintel.Size.Label1    |
+        | icon-sm  | Pintel.Control.Sm     | Pintel.Button.Padding.IconSm     | Pintel.Size.Label1    |
+        | icon-xs  | Pintel.Control.Xs     | Pintel.Button.Padding.IconXs     | Pintel.Size.Caption1  |
+
+      ⚠ 정사각(icon*) 은 **Width 를 Height 와 같게** 지정해야 합니다. 공용은 width 를 명시하고 있고,
+        WPF 에서 빼먹으면 내용 폭만큼 줄어들어 정사각이 아니게 됩니다.
+
+    ■ 테두리는 **항상 1px** 입니다(투명한 variant 도 마찬가지). 자리를 늘 잡아 두어야 variant 를 바꿔도
+      크기가 흔들리지 않습니다 — 공용 Badge 와 같은 이유입니다.
+
+    ■ 상태 — 공용 CSS `.pds-btn` 을 그대로 옮겼습니다.
+        hover          배경만 bgHover 로(변형별 색)
+        active(pressed) **색이 아니라 위치**를 State.PressedShift 만큼 아래로 밉니다.
+                       공용 주석: 색까지 바꾸면 hover 와 구분이 안 되고 버튼이 두 번 깜빡입니다.
+        focus-visible  키보드로 왔을 때만 링. WPF 는 `IsKeyboardFocused` 가 그 뜻입니다
+                       (`IsFocused` 를 쓰면 마우스 클릭에도 링이 떠 공용과 달라집니다).
+        disabled       공용 `.pds-btn:disabled` 규칙에 맞춰 State.DisabledOpacity.
+      ⚠ 링 색이 **변형마다 다릅니다**(파괴 버튼엔 빨간 링). Button 에 여분 브러시 속성이 없어 `Tag` 로 받습니다.
+        ⚠ `Tag` 의 뜻은 컴포넌트마다 다릅니다 — Chip 은 닫기 ICommand, Badge 는 변형 표식,
+          Notice 는 아이콘 Geometry, 여기서는 **포커스 링 브러시**입니다. 한 컨트롤에서 두 뜻으로 쓰지 마세요.
+        그래서 이 버튼을 쓸 때 Tag 를 다른 용도로 덮으면 링 색이 사라집니다.
+
+    ■ 아이콘을 넣을 때는 Content 에 Viewbox+Canvas 로 감싼 Path 를 넣으세요(Pintel.Icon.* 참고).
+      크기는 위 표의 size 별 `아이콘` 값(생성물 주석에 함께 적혀 있습니다)을 따릅니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를 병합하지 않습니다.
+
+    사용:
+      <Button Style="{StaticResource Pintel.Button.Default}" Content="저장"/>
+      <Button Style="{StaticResource Pintel.Button.Outline}" Content="취소"
+              Height="{StaticResource Pintel.Control.Xs}"
+              Padding="{StaticResource Pintel.Button.Padding.Xs}"
+              FontSize="{StaticResource Pintel.Size.Caption1}"/>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style x:Key="Pintel.Button.Base" TargetType="Button">
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label1}"/>
+        <Setter Property="FontWeight" Value="{StaticResource Pintel.Weight.Medium}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.Control.Sm}"/>
+        <Setter Property="Padding" Value="{StaticResource Pintel.Button.Padding.Sm}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <!-- WPF 기본 포커스 점선은 우리 축이 아닙니다 — 링은 템플릿의 Ring 이 그립니다. -->
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <!-- 바깥 Ring 이 포커스 링, 안쪽 Box 가 버튼 본체입니다.
+                         한 Border 로 합치면 링(3px)이 테두리(1px) 자리를 먹어 버튼이 작아 보입니다. -->
+                    <Border x:Name="Ring"
+                            BorderBrush="Transparent"
+                            BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                            CornerRadius="{StaticResource Pintel.Radius.06}"
+                            SnapsToDevicePixels="True">
+                        <Border x:Name="Box"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="{StaticResource Pintel.Radius.06}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter x:Name="Label"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextBlock.Foreground="{TemplateBinding Foreground}"
+                                              TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                              TextBlock.FontSize="{TemplateBinding FontSize}"
+                                              TextBlock.FontWeight="{TemplateBinding FontWeight}"/>
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 눌림 — 색이 아니라 위치를 밉니다(공용 `.pds-btn:active`). -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Box" Property="RenderTransform">
+                                <Setter.Value>
+                                    <TranslateTransform Y="0.5"/>
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <!-- 포커스 링 — 색은 변형마다 다르므로 Tag 에서 받습니다. -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="BorderBrush"
+                                    Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Ring" Property="Opacity" Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ── 변형 8종 ────────────────────────────────────────────────────────────
+         각 변형은 Bg · Fg · Bd · Ring(Tag) 넷을 지정하고, hover 는 Style.Triggers 가 BgHover 로 바꿉니다.
+         hover 를 템플릿 트리거에 두지 않는 이유: 색이 변형마다 달라 템플릿에서는 고를 수가 없습니다. -->
+
+    <Style x:Key="Pintel.Button.Default" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Default.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Default.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Default.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Default.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Default.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 화면 사용 0 — 공용 축이라 냅니다(default 와 primaryHeavy/primary 가 서로 바뀐 관계입니다). -->
+    <Style x:Key="Pintel.Button.Heavy" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Heavy.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Heavy.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Heavy.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Heavy.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Heavy.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pintel.Button.Secondary" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Secondary.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Secondary.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Secondary.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Secondary.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Secondary.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pintel.Button.Outline" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Outline.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Outline.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Outline.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Outline.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Outline.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pintel.Button.Ghost" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Ghost.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Ghost.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Ghost.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Ghost.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Ghost.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Quiet: Ghost 에 연한 테두리만 더한 것. 둘 중 하나를 고르는 쌍에서 안 고른 쪽(고른 쪽 Secondary). 2026-10-08 오너 지시. 공용 src/data/button.js quiet. -->
+    <Style x:Key="Pintel.Button.Quiet" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Quiet.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Quiet.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Quiet.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Quiet.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Quiet.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pintel.Button.Destructive" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Destructive.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Destructive.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Destructive.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Destructive.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Destructive.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pintel.Button.Success" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Success.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Success.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Success.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Success.Ring}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Button.Success.BgHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 화면 사용 0. 공용 Button 의 link 는 **밑줄이 없습니다**(Badge 의 link 와 다릅니다) — 색만 다릅니다. -->
+    <Style x:Key="Pintel.Button.Link" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Button.Link.Bg}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Link.Fg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Button.Link.Bd}"/>
+        <Setter Property="Tag" Value="{StaticResource Pintel.Button.Link.Ring}"/>
+    </Style>
+
+</ResourceDictionary>

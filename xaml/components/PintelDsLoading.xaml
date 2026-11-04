@@ -1,0 +1,173 @@
+<!--
+    Loading — 원형 스피너 + 선형 진행 바 (WPF)
+
+    단일 출처: src/ds/Loading.jsx (Spinner · LinearLoading · LINEAR_SIZE) + src/index.css 의 keyframes.
+    색은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ status 축 — 앞 4개는 **뜻이 있는 상태색**, `media` 는 **뜻 없는 전경 강조**입니다.
+      공용 주석이 이 구분을 길게 설명합니다: 재생 진행처럼 상태가 아닌 것에 positive/cautionary 를 쓰면
+      *"바가 진행률이 아니라 상태로 읽힙니다(초록=정상, 주황=주의)"*.
+      media = AccentCyan 이고 두 가지가 그 값을 정했습니다 — 채움·트랙 경계 대비 3.33(이전 값은 2.55 로 미달),
+      그리고 차가운 계열이라 이벤트 위험도(살몬·핑크)와 확실히 갈립니다.
+      ⚠ media 에 `Color.Info` 를 쓰지 마세요 — 그건 상태 라벨("발생영상")의 색입니다. 한 색이 두 뜻을 가집니다.
+
+    ■ 색 두 개가 **공용에서 팔레트 밖 raw hex** 입니다. 여기서는 가장 가까운 토큰으로 옮겼고 실측을 남깁니다.
+        스피너 트랙   공용 #2e2e2e → Semantic.Line.Solid.Alternative(#2e2e35)  대비 1.01 (육안 동일)
+        선형 기본 트랙 공용 #1e1e1e → Semantic.Background.Normal.Normal(#1a1a1f) 대비 1.04
+      ⚠ `check:tokens` 의 strict 모드가 이 둘을 안 잡습니다 — **값이 정확히 같은 토큰이 없어서**입니다
+        (근접값은 보지 않습니다). 웹 공용은 아직 raw 를 쓰므로 두 플랫폼이 이만큼 다릅니다.
+        1.04 는 근사 치환이니, 축을 정리할 때 **웹 쪽을 토큰으로 바꿔** 양쪽을 맞추는 것이 맞습니다.
+
+    ■ 스피너는 **Viewbox 안에서 40×40 좌표계**로 그립니다.
+      CSS 는 `size` 와 `thickness` 가 서로 독립인데(기본 40 / 4), WPF 에서 Viewbox 로 줄이면
+      **선 두께도 같이 줄어듭니다.** 즉 size 를 바꾸면 두께 비율이 유지됩니다 —
+      공용에서 size 만 바꾸고 thickness 를 그대로 둔 경우와 미세하게 다릅니다.
+      비율이 아니라 절대 두께가 필요하면 Viewbox 를 걷어내고 Ellipse 를 직접 크기 지정하세요.
+
+    ■ 선형 바는 **WPF `ProgressBar` 를 다시 칠합니다.** 직접 만들지 않는 이유:
+      채움 폭이 `value%` 라 컨테이너 폭을 알아야 하는데, 순수 XAML 에는 그 계산이 없습니다
+      (컨버터 = 코드). ProgressBar 는 그 배치를 프레임워크가 해 줍니다.
+      ⚠ **indeterminate 는 내지 않았습니다.** 공용의 `pds-bar` 는 트랙 폭의 -40%→100% 로 미끄러지는
+        알약인데, 이 이동 거리도 컨테이너 폭에 비례합니다 — 순수 XAML 로 표현할 수 없습니다.
+        `IsIndeterminate="True"` 를 쓰려면 컨버터나 코드비하인드가 필요하고, 그건 이 딕셔너리의 범위 밖입니다.
+        가짜로 고정 거리를 넣지 않았습니다(폭이 달라지면 눈에 띄게 어긋납니다).
+
+    ■ 채움에는 **자체 반경을 주지 않습니다** — 공용 주석 그대로:
+      트랙이 양 끝을 깎으므로 채움의 *"오른쪽 끝이 직각으로 남아 현재 위치를 정확히 가리킵니다.
+      반경을 주면 끝이 둥글어져 위치가 1~2px 흐려집니다."*
+
+    ■ 두께 축(LINEAR_SIZE) — xs 3(미디어 스크러버) · sm 4(기본) · md 8(shadcn Progress 규격).
+      Height 를 그 자리에서 지정하세요. 세 값 모두 간격 스케일이 아니라 **크기**라 토큰이 없습니다.
+
+    ⚠ 회전 주기 0.8초 · 바 주기 1.2초는 **모션 축(Pintel.Duration.*) 밖입니다.**
+      그 축은 전환(transition)용 6단(50~300ms)이고, 이건 무한 반복 애니메이션이라 성격이 다릅니다.
+      공용 CSS 도 같은 값을 리터럴로 들고 있습니다 — 축을 새로 세우기 전에는 양쪽이 같은 숫자입니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를 병합하지 않습니다.
+
+    사용:
+      <ContentControl Style="{StaticResource Pintel.Spinner}" Width="40" Height="40"/>
+      <ContentControl Style="{StaticResource Pintel.Spinner.Media}" Width="24" Height="24"/>
+      <ProgressBar Style="{StaticResource Pintel.ProgressBar}" Height="4" Value="62"/>
+      <ProgressBar Style="{StaticResource Pintel.ProgressBar.Media}" Height="3" Value="41"/>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ══ 원형 스피너 ═══════════════════════════════════════════════════════
+         트랙(전체 원) 위에 90° 호를 얹고 호만 돌립니다 — CSS 가 border-top-color 하나만
+         칠해 만든 것과 같은 모양입니다. 40×40 좌표계, 선 두께 4, 반지름 18(=20-4/2). -->
+    <PathGeometry x:Key="Pintel.Spinner.ArcGeometry" Figures="M20,2 A18,18 0 0 1 38,20"/>
+
+    <Style x:Key="Pintel.Spinner" TargetType="ContentControl">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.PrimaryStrong}"/>
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="AutomationProperties.Name" Value="로딩 중"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Viewbox>
+                        <Canvas Width="40" Height="40">
+                            <!-- 트랙 — 원 전체. 공용의 #2e2e2e 자리(헤더의 실측 참고). -->
+                            <Ellipse Canvas.Left="2" Canvas.Top="2" Width="36" Height="36"
+                                     Stroke="{StaticResource Pintel.Semantic.Line.Solid.Alternative}"
+                                     StrokeThickness="4"/>
+                            <!-- 활성 호 — status 색. 중심(20,20) 기준으로 돕니다. -->
+                            <Path Data="{StaticResource Pintel.Spinner.ArcGeometry}"
+                                  Stroke="{TemplateBinding Foreground}"
+                                  StrokeThickness="4" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat">
+                                <Path.RenderTransform>
+                                    <RotateTransform x:Name="Spin" CenterX="20" CenterY="20" Angle="0"/>
+                                </Path.RenderTransform>
+                                <Path.Triggers>
+                                    <EventTrigger RoutedEvent="Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever">
+                                                <!-- 0.8초 등속 1회전 — 공용 `animation: pds-spin 0.8s linear infinite`. -->
+                                                <DoubleAnimation Storyboard.TargetName="Spin"
+                                                                 Storyboard.TargetProperty="Angle"
+                                                                 From="0" To="360" Duration="0:0:0.8"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Path.Triggers>
+                            </Path>
+                        </Canvas>
+                    </Viewbox>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- status 변형 — 호 색만 다릅니다(트랙은 공통). -->
+    <Style x:Key="Pintel.Spinner.Neutral" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Spinner}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Neutral99}"/>
+    </Style>
+    <Style x:Key="Pintel.Spinner.Cautionary" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Spinner}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Cautionary}"/>
+    </Style>
+    <Style x:Key="Pintel.Spinner.Negative" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Spinner}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Negative}"/>
+    </Style>
+    <Style x:Key="Pintel.Spinner.Positive" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Spinner}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Positive}"/>
+    </Style>
+    <!-- media — 뜻 없는 전경 강조. 상태색이 아닙니다(헤더의 status 축 설명 참고). -->
+    <Style x:Key="Pintel.Spinner.Media" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Spinner}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.AccentCyan}"/>
+    </Style>
+
+    <!-- ══ 선형 진행 바 ═══════════════════════════════════════════════════════
+         Background = 트랙 · Foreground = 채움. Height 로 두께 축(3·4·8)을 지정하세요. -->
+    <Style x:Key="Pintel.ProgressBar" TargetType="ProgressBar">
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Background.Normal.Normal}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Primary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="4"/>
+        <Setter Property="Minimum" Value="0"/>
+        <Setter Property="Maximum" Value="100"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <!-- ClipToBounds 가 CSS 의 overflow:hidden 자리입니다 —
+                         트랙이 양 끝을 깎아 채움의 왼쪽만 둥글게 만듭니다. -->
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="{StaticResource Pintel.Radius.Full}"
+                            ClipToBounds="True"
+                            SnapsToDevicePixels="True">
+                        <!-- PART_Track / PART_Indicator 는 ProgressBar 가 아는 이름입니다.
+                             채움 폭 계산을 프레임워크가 해 주므로 우리가 %를 다루지 않습니다. -->
+                        <Grid x:Name="PART_Track">
+                            <Rectangle x:Name="PART_Indicator"
+                                       HorizontalAlignment="Left"
+                                       Fill="{TemplateBinding Foreground}"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 트랙 변형 — 공용 `track` 축. 채움색과 짝지어 쓰세요.
+         'tint'(채움색 20%)는 런타임 계산이라 스타일로 못 냅니다 — Badge 의 tone 과 같은 이유입니다.
+         필요하면 그 자리에서 Background 에 같은 색의 알파 20%(#33······) 브러시를 넣으세요. -->
+    <Style x:Key="Pintel.ProgressBar.TrackNeutral" TargetType="ProgressBar" BasedOn="{StaticResource Pintel.ProgressBar}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Line.Solid.Normal}"/>
+    </Style>
+    <!-- strong — 미디어 스크러버처럼 **트랙 전체 길이가 한눈에 보여야 할 때**. neutral 보다 한 단 밝습니다. -->
+    <Style x:Key="Pintel.ProgressBar.TrackStrong" TargetType="ProgressBar" BasedOn="{StaticResource Pintel.ProgressBar}">
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Interaction.Inactive}"/>
+    </Style>
+
+    <!-- 미디어 스크러버 — 채움 media(AccentCyan) + 트랙 strong. 이 조합이 대비 3.33 을 만듭니다. -->
+    <Style x:Key="Pintel.ProgressBar.Media" TargetType="ProgressBar" BasedOn="{StaticResource Pintel.ProgressBar.TrackStrong}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.AccentCyan}"/>
+        <Setter Property="Height" Value="3"/>
+    </Style>
+
+</ResourceDictionary>

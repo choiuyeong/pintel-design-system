@@ -1,11 +1,11 @@
 # PINTEL 디자인 시스템 — 디자인 프롬프트 가이드
 
-PREVAX 4 관제 화면·컴포넌트를 **MCP(정본 코드·토큰·판단 규칙)를 최대한 활용해** 만들도록
+PREVAX 4 관제 화면·컴포넌트를 **MCP(공용 코드·토큰·판단 규칙)를 최대한 활용해** 만들도록
 프롬프트를 작성하는 방법입니다. 핵심 원칙 하나:
 
-> **에이전트가 상상해서 만들지 말고, 정본을 먼저 불러오게 강제한다.**
+> **에이전트가 상상해서 만들지 말고, 공용을 먼저 불러오게 강제한다.**
 
-토큰·정본·Library 일관성은 이미 규칙으로 주입되지만, 프롬프트가 이를 명시하면 결과가 훨씬 안정적입니다.
+토큰·공용·Library 일관성은 이미 규칙으로 주입되지만, 프롬프트가 이를 명시하면 결과가 훨씬 안정적입니다.
 
 ---
 
@@ -15,25 +15,31 @@ PREVAX 4 관제 화면·컴포넌트를 **MCP(정본 코드·토큰·판단 규�
 |---|---|---|
 | ① **도메인·목적** | 관제 맥락을 고정 | "교차로 돌발 이벤트 목록 화면" |
 | ② **기준 Library 화면** | 시각·간격 일관성 앵커 | "이벤트 조회 화면과 통일되게" |
-| ③ **필요 컴포넌트(또는 역할)** | 정본 fetch 유도 | "Table + Pagination + FilterButton" / "위치 표시가 필요" |
+| ③ **필요 컴포넌트(또는 역할)** | 공용 fetch 유도 | "Table + Pagination + FilterButton" / "위치 표시가 필요" |
 | ④ **데이터·상태** | 실제 콘텐츠 반영 | "컬럼: 시간·종류·위치·상태 / 20건·8페이지" |
-| ⑤ **제약** | 토큰·정본 강제 | "토큰만, get_component 정본 그대로" |
+| ⑤ **제약** | 토큰·공용 강제 | "토큰만, get_component 공용 그대로" |
 
 컴포넌트 이름을 몰라도 됩니다 — ③에 **역할**만 써도 `plan_screen`/`search_components`가 후보를 찾아줍니다.
 
 ---
 
-## 2. 에이전트가 따라야 할 정본 순서
+## 2. 에이전트가 따라야 할 공용 순서
 
-프롬프트로 이 흐름을 유도하세요(또는 "정본 순서대로 진행"이라고 명시):
+프롬프트로 이 흐름을 유도하세요(또는 "공용 순서대로 진행"이라고 명시):
 
 ```
-1. plan_screen("화면 목적")            → 추천 컴포넌트·템플릿·토큰
+0. lookup_term("기획 문장")            → 기획 자연어의 뜻 + 그 말이 가리키는 공용 id  ← 기획서 어휘가 섞였을 때
+1. plan_screen("화면 목적")            → 추천 컴포넌트·템플릿·토큰(+ planTerms 해석 결과)
 2. list_templates → get_component(템플릿 id)  → 기준 Library 화면 소스로 출발
-3. get_component(각 컴포넌트 id)       → 정본 코드 + derivedProps(실제 prop) + whenToUse/related/combineRule
-4. get_design_tokens                  → 정확한 토큰 값(T/TYPE/W/SP)
+3. get_component(각 컴포넌트 id)       → 공용 코드 + derivedProps(실제 prop) + whenToUse/related/combineRule
+4. get_design_tokens({section:"spacing"}) → 정확한 토큰 값(T/TYPE/W/SP). 인자 없이 부르면 색인이고, 보통 spacing·typography 두 절이면 충분합니다
 5. check_contrast(fg, bg)             → 색 대비(WCAG) 검증
 ```
+
+**0번을 건너뛰면 생기는 일**: 기획서는 "투망 창을 띄운다", "자리 비움 시 백업자에게 전달", "동적 칼럼" 같은 말로 쓰여 있습니다.
+이 말들은 제품에서 가리키는 대상이 이미 정해져 있어서(각각 투망관제 창 · 자리비움 수신자 지정 · 자동 증감 그리드 열),
+뜻을 짐작해 설계하면 있는 화면을 놔두고 새 화면을 만들게 됩니다. `maps`가 비어 있다고 나오는 용어는
+**공용 화면이 아직 없다는 뜻**이므로 비슷한 화면으로 대체하지 말고 "화면 신설 필요"로 남겨 두세요.
 
 ---
 
@@ -44,9 +50,9 @@ PREVAX 4 관제 화면·컴포넌트를 **MCP(정본 코드·토큰·판단 규�
 [기준] Library "이벤트 조회" 화면과 시각·간격 일관성 유지
 [구성] 상단 FilterButton(이벤트 종류) + DataTable(시간·종류·위치·상태) + 하단 Pagination
 [데이터] 20건/페이지, 총 8페이지, 상태 = 정상/점검
-[규칙] 먼저 plan_screen 후, 각 컴포넌트는 get_component 정본 코드·derivedProps 그대로,
+[규칙] 먼저 plan_screen 후, 각 컴포넌트는 get_component 공용 코드·derivedProps 그대로,
        색/타이포/간격은 토큰(T/TYPE/W/SP)만, 새 배지·색 임의 생성 금지,
-       정본에 없는 건 만들지 말고 없으면 물어볼 것
+       공용에 없는 건 만들지 말고 없으면 물어볼 것
 ```
 
 빈 슬롯만 바꿔 재사용하세요.
@@ -60,11 +66,11 @@ PREVAX 4 관제 화면·컴포넌트를 **MCP(정본 코드·토큰·판단 규�
 예쁜 관제 대시보드 하나 만들어줘
 ```
 
-**✅ 좋음** — 정본·판단규칙·기준화면을 명시
+**✅ 좋음** — 공용·판단규칙·기준화면을 명시
 ```
 CCTV 요약 카드 슬라이드를 만들어줘. 항목이 5개라 위치 표시는 어떤 게 맞는지
 combineRule/whenToUse 보고 정하고(dots vs counter vs pagination),
-정한 컴포넌트는 get_component 정본으로. 기준은 Library 대시보드 카드.
+정한 컴포넌트는 get_component 공용으로. 기준은 Library 대시보드 카드.
 ```
 → `whenToUse`가 "적은 항목·시각 콘텐츠 → Pagination dots"를 자동 판단.
 
@@ -73,11 +79,12 @@ combineRule/whenToUse 보고 정하고(dots vs counter vs pagination),
 ## 5. 상황별 한 줄 팁
 
 - **컴포넌트를 모를 때** → "이런 역할이 필요" 라고만 쓰기 → `plan_screen`/`search_components`가 후보 제시
+- **규칙이 헷갈릴 때** → 질문 그대로 `search_docs`("확인 취소 버튼 순서") → 규칙을 정한 문서 절·공용이 근거 문장과 함께 나옵니다
 - **뭘 쓸지·섞어도 되나 판단** → "위치 인디케이터 뭐 쓸지 `combineRule` 보고 정해줘"
 - **정확한 prop이 궁금** → "`derivedProps` 기준으로 실제 prop만 써" (상상 prop 방지)
 - **색 대비 걱정** → "`check_contrast`로 본문/배경 대비 확인해줘"
 - **일관성 안전장치** → "기존 Library 화면과 어긋나면 그쪽에 맞춰줘"
-- **만능 안전장치** → "정본에 없는 건 만들지 말고, 없으면 물어봐"
+- **만능 안전장치** → "공용에 없는 건 만들지 말고, 없으면 물어봐"
 
 ---
 
@@ -85,18 +92,22 @@ combineRule/whenToUse 보고 정하고(dots vs counter vs pagination),
 
 | 도구 | 언제 |
 |---|---|
+| `lookup_term(term)` | 기획서 자연어의 뜻·공용 매핑("투망","자리 비움","3단 우선","검지"). 생략하면 용어 색인, 전문은 `detail:"full"` |
 | `plan_screen` | 화면을 처음 구상할 때 — 추천 컴포넌트·템플릿·토큰 |
 | `list_components` / `search_components` | 어떤 컴포넌트가 있는지 / 역할로 검색 |
-| `get_component(id)` | 정본 코드 + `derivedProps`(실제 API) + `whenToUse`/`related`/`combineRule` |
-| `list_templates` | Library 화면 예시 목록(출발점) |
-| `get_design_tokens` | 색·타이포·간격·굵기·아이콘 정확한 값 |
+| `search_docs({query})` | 규칙·이유를 물을 때("그림자 써도 돼?" "버튼 높이 28 써도 돼?") — 문서·공용·화면·용어·토큰을 한 순위로. 문서 결과는 `search_docs({ref})` 로 절 전문. `weak:true` 면 **없을 수 있다**는 뜻이니 비슷한 것으로 대체하지 마세요 |
+| `get_component({id, screenshot:true})` | 화면의 **배치를 눈으로** 봐야 할 때 — 캡처를 그림으로 함께 받습니다(정본은 여전히 code) |
+| `get_component(id)` | 공용 코드 + `derivedProps`(실제 API) + `whenToUse`/`related`/`combineRule` |
+| `list_templates({query})` | Library 화면 예시 목록(출발점). 기본은 한 줄 요약, 설명 전문은 `detail:"full"` |
+| `get_design_tokens({section})` | 색·타이포·간격·굵기·아이콘 정확한 값. 인자 없이 부르면 **색인**(어느 절이 몇 항목인지) — 필요한 절만 받으세요 |
 | `check_contrast(fg, bg)` | 색 대비 WCAG 검증 |
 
 ---
 
 ## 7. 기억할 것
 
-- **정본이 항상 우선** — `src/ds/*.jsx`(코드) · `src/data/*`(토큰·문서)가 단일 출처. 프롬프트는 이를 "불러오게" 하는 역할.
-- **판단 규칙도 데이터** — "언제 쓰나 / 섞어도 되나"는 `whenToUse`/`related`/`combineRule`에 정본으로 있음.
+- **공용이 항상 우선** — `src/ds/*.jsx`(코드) · `src/data/*`(토큰·문서)가 단일 출처. 프롬프트는 이를 "불러오게" 하는 역할.
+- **판단 규칙도 데이터** — "언제 쓰나 / 섞어도 되나"는 `whenToUse`/`related`/`combineRule`에 공용으로 있음.
 - **실제 API는 `derivedProps`** — 소스에서 AST로 자동 추출되어 코드와 항상 일치.
 - **Library 일관성은 타협 불가** — 새 화면은 기존 Library 화면과 시각적으로 통일.
+- **기획 어휘도 공용** — 기획서에 쓰인 말의 뜻과 그 말이 가리키는 화면은 `PLAN_TERMS`(Get Started → 기획 용어 사전)에 있음. 사전에 없는 말은 추측하지 말고 기획서 정의를 확인해 사전에 추가.

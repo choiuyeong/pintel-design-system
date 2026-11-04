@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { useRef, useEffect } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Outlines } from '@react-three/drei';
 import { T } from '../data/tokens';
 
@@ -31,9 +31,25 @@ function Gem() {
   );
 }
 
+// 그리기 횟수 상한 — **초당 30번**(오너 지적 2026-10-02 선별관제 「타이핑 · 분석 효과가 끊기고 훅훅 넘어간다」).
+//   전에는 frameloop 기본값(always)이라 22px 보석 하나가 모니터 주사율대로(60~144번/초) WebGL 을 다시 그렸고,
+//   그 일이 화면과 **같은 메인 스레드**에서 돌아 카드 도착 렌더와 겹치면 연출이 끊겼습니다(headless 실측: 이 캔버스를 숨기면
+//   네이티브 시간이 20초 중 5.8초 → 0.6초). 회전 속도는 delta(시계) 기준이라 그대로이고, 22px 에서 30fps 는 눈으로 구분되지 않습니다.
+//   ⚠ 탭 바 3D(TabBar3D)는 이미 frameloop="demand"(탭을 바꿀 때만 그림)입니다.
+const GEM_FPS = 30;
+function Throttle({ fps }) {
+  const { invalidate } = useThree();
+  useEffect(() => {
+    const id = setInterval(() => invalidate(), 1000 / fps);
+    return () => clearInterval(id);
+  }, [fps, invalidate]);
+  return null;
+}
+
 export default function SidebarGem3D({ size = 22 }) {
   return (
     <Canvas
+      frameloop="demand"
       gl={{ antialias: true, alpha: true }}
       dpr={[1, 2]}
       camera={{ position: [0, 0, 3.2], fov: 38, near: 0.1, far: 10 }}
@@ -43,6 +59,7 @@ export default function SidebarGem3D({ size = 22 }) {
       <directionalLight position={[2, 3, 4]} intensity={1.5} color="#dfeaff" />
       <directionalLight position={[-3, -1, 2]} intensity={0.6} color={T.primaryStrong} />
       <Gem />
+      <Throttle fps={GEM_FPS} />
     </Canvas>
   );
 }

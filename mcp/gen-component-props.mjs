@@ -1,5 +1,5 @@
 /**
- * 정본 컴포넌트(src/ds/*.jsx)의 함수 시그니처를 AST로 파싱해 prop 스펙을 추출,
+ * 공용 컴포넌트(src/ds/*.jsx)의 함수 시그니처를 AST로 파싱해 prop 스펙을 추출,
  * src/data/components-props.js (COMPONENT_PROPS) 로 생성합니다.
  *
  * 목적: 손으로 쓴 COMPONENT_DOCS.properties 와 실제 컴포넌트 prop 사이의 드리프트 방지.
@@ -9,7 +9,7 @@
  *   직접 실행:  node mcp/gen-component-props.mjs
  *   빌드 시 자동 실행(package.json prebuild).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as espree from 'espree';
@@ -175,6 +175,27 @@ function staleRefs(id, comp, propNames) {
 const out = {};
 const summary = [];
 const problems = [];
+
+// src/ds 구현 파일 ↔ DS_MODULES 등록 대조.
+//  실제로 NumberField·Video 가 구현·배럴 export 까지 돼 있는데 이 맵에만 빠져서
+//  실제 API(derivedProps)도 공용 코드도 나가지 않았다. 눈으로는 안 잡히는 누락이라 여기서 세운다.
+{
+  const dsDir = join(root, 'src/ds');
+  const impl = readdirSync(dsDir).filter((f) => /\.jsx$/.test(f));
+  const registered = new Set(Object.values(MODULES));
+  const missing = impl.filter((f) => !registered.has(f));
+  if (missing.length) {
+    console.error(`[gen-component-props] ❌ src/ds 에 있으나 DS_MODULES 에 없는 구현 ${missing.length}건: ${missing.join(', ')}`);
+    console.error('   mcp/ds-modules.mjs 에 { 문서 id: 파일명 } 으로 등록하세요 — 등록해야 공용 코드·실제 API가 노출됩니다.');
+    process.exit(1);
+  }
+  const ghost = Object.entries(MODULES).filter(([, f]) => !impl.includes(f));
+  if (ghost.length) {
+    console.error(`[gen-component-props] ❌ DS_MODULES 에 있으나 src/ds 에 없는 파일: ${ghost.map(([id, f]) => `${id}→${f}`).join(', ')}`);
+    process.exit(1);
+  }
+}
+
 for (const [id, file] of Object.entries(MODULES)) {
   const rel = `src/ds/${file}`;
   const raw = readFileSync(join(root, rel), 'utf8');

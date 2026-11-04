@@ -1,16 +1,68 @@
 import { useState, useRef, useEffect, Fragment } from 'react';
 import { COMPONENT_DOCS, SPACING_MAP, CATEGORIES, TIERS } from '../data/components';
 import { COMPONENT_PROPS } from '../data/components-props';
-import { T, SP, TYPE, W, COLOR_ACCENT, COLOR_STATUS } from '../data/tokens';
+import { T, SP, TYPE, W, SEM, N, COLOR_ACCENT, COLOR_STATUS, MO, MOTION_DURATION, MOTION_EASING, R , LAYOUT, CH, ACCENT as ACC } from '../data/tokens';
 import { Icon } from './icons';
 import { SectionHeader } from '../ds/SectionHeader';
+import { DsInventory } from './DsInventory';
+import { Button } from '../ds/Button.jsx';
 import { NumberField } from '../ds/NumberField';
 import { Video } from '../ds/Video';
 import { EventBadge, EVENT_BADGE_SEV, EVENT_BADGE_SIZE } from '../ds/EventBadge';
-import { DsBadge, CBadge } from './Library';
+import { AiVerdictBadge, AI_VERDICT, AI_VERDICT_BOX, AI_UNVERIFIED_REASON } from '../ds/AiVerdictBadge.jsx';
+import { Notice, NOTICE_SEV } from '../ds/Notice.jsx';
+import { Radio } from '../ds/Radio.jsx';
+import { PlayButton as DsPlayButton, PLAY_SIZE } from '../ds/PlayButton.jsx';
+import { Checkmark, CHECKMARK_SIZE, CHECKMARK_COLOR } from '../ds/Checkmark.jsx';
+import { SearchField } from '../ds/SearchField.jsx';
+import { Segmented } from '../ds/Segmented.jsx';
+import { PrevaxTitleBar } from '../ds/TopNavigation.jsx';
+import { Framed } from '../ds/Framed.jsx';
+import { PushBadge } from '../ds/PushBadge.jsx';
+import { Checkbox } from '../ds/Checkbox.jsx';
+import { ActionArea } from '../ds/ActionArea.jsx';
+import { DsBadge, ScreenPreview, ScreenZoom } from './Library';
+import { LIBRARY_TEMPLATES } from '../data/templates';
 import promptingGuideRaw from '../../docs/prompting-guide.md?raw';
+import { PLAN_TERMS } from '../data/plan-terms';
+import { ProgressBoard } from './ProgressBoard.jsx';
+import { SdrBoard } from './SdrBoard.jsx';
+
+// 토큰 색에 투명도를 얹는다(하드코딩 rgba 대신 T.* 를 그대로 쓰기 위한 헬퍼)
+const hexA = (hex, a) => {
+  const h = String(hex).replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+};
 
 // customLayout: 'markdown' 페이지가 렌더하는 원본 md(단일 출처는 docs/*.md, 여기선 ?raw로 읽어옴)
+// 간격 표시 토글 — 문서 Playground **28곳이 같은 버튼을 줄 단위로 복사**해 쓰고 있었습니다
+//   (버튼 줄·라벨 줄이 28회 완전히 동일. 다른 것은 감싼 div 의 maxWidth 3종뿐).
+//   그래서 이 자리에서만 세 가지가 어긋나 있었습니다:
+//     ① 높이 28px — 클릭 높이 축(24·32·36·40) 밖. 28곳이 곧 축 밖 82건의 3분의 1이었습니다.
+//     ② 맨 <button> — hover·focus-visible 이 이 자리에서만 없었습니다.
+//     ③ 아래 여백 10px — 간격 스케일 밖.
+//   공용 Button(size='sm' = CH.sm 32)으로 바꾸고 여백은 SP[8](=SPACE.item)을 씁니다.
+//   활성색만 style 로 덮습니다 — 주황은 **간격 오버레이의 치수선과 같은 색**이어야 해서
+//   공용 variant 로 대체할 수 없습니다(팔레트에 없는 문서 사이트 강조색이라 토큰화 대상도 아닙니다).
+const SPACING_DIM = '#ea580c';
+function SpacingToggle({ on, onToggle, maxWidth = 720 }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: `${maxWidth}px`, margin: `0 auto ${SP[8]}` }}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={onToggle}
+        ariaLabel={on ? '간격 표시 숨기기' : '간격 표시'}
+        style={on ? { borderColor: SPACING_DIM, background: hexA(SPACING_DIM, 0.16), color: '#fdba74' } : undefined}
+      >
+        <span style={{ width: SP[8], height: SP[8], borderRadius: R[2], background: SPACING_DIM }} />
+        간격 {on ? '숨기기' : '표시'}
+      </Button>
+    </div>
+  );
+}
+
 const MARKDOWN_DOCS = { 'prompting-guide': promptingGuideRaw };
 
 // ── 경량 마크다운 렌더러 — 문서 사이트용(제목·표·코드블록·리스트·인용·굵기·인라인코드) ──
@@ -44,7 +96,7 @@ function MarkdownView({ src }) {
       i++;
       while (i < lines.length && !lines[i].startsWith('```')) { buf.push(lines[i]); i++; }
       i++;
-      blocks.push(<pre key={k++} style={{ background: '#0f0f12', border: '1px solid #2a2a30', borderRadius: 8, padding: '14px 16px', overflowX: 'auto', fontSize: 13, lineHeight: 1.6, color: '#d4d4d8', fontFamily: 'monospace', margin: '0 0 16px' }}>{buf.join('\n')}</pre>);
+      blocks.push(<pre key={k++} style={{ background: '#0f0f12', border: `1px solid ${SEM.line.border}`, borderRadius: 8, padding: `${SP[14]} ${SP[16]}`, overflowX: 'auto', fontSize: 13, lineHeight: 1.6, color: SEM.label.neutral, fontFamily: 'monospace', margin: `0 0 ${SP[16]}` }}>{buf.join('\n')}</pre>);
       continue;
     }
     if (line.trim().startsWith('|') && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
@@ -53,14 +105,14 @@ function MarkdownView({ src }) {
       const rows = [];
       while (i < lines.length && lines[i].trim().startsWith('|')) { rows.push(mdRow(lines[i])); i++; }
       blocks.push(
-        <div key={k++} style={{ overflowX: 'auto', margin: '0 0 20px' }}>
+        <div key={k++} style={{ overflowX: 'auto', margin: `0 0 ${SP[20]}` }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13, minWidth: 480 }}>
             <thead>
-              <tr>{header.map((h, ci) => <th key={ci} style={{ textAlign: 'left', padding: '8px 12px', background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, borderBottom: '1px solid #2a2a30', whiteSpace: 'nowrap' }}>{mdInline(h)}</th>)}</tr>
+              <tr>{header.map((h, ci) => <th key={ci} style={{ textAlign: 'left', padding: `${SP[8]} ${SP[12]}`, background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, borderBottom: `1px solid ${SEM.line.border}`, whiteSpace: 'nowrap' }}>{mdInline(h)}</th>)}</tr>
             </thead>
             <tbody>
               {rows.map((r, ri) => (
-                <tr key={ri}>{r.map((c, ci) => <td key={ci} style={{ padding: '8px 12px', color: '#cccccc', borderBottom: '1px solid #232329', verticalAlign: 'top', wordBreak: 'keep-all' }}>{mdInline(c)}</td>)}</tr>
+                <tr key={ri}>{r.map((c, ci) => <td key={ci} style={{ padding: `${SP[8]} ${SP[12]}`, color: N.neutral80, borderBottom: `1px solid ${SEM.line.divider}`, verticalAlign: 'top', wordBreak: 'keep-all' }}>{mdInline(c)}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -68,26 +120,26 @@ function MarkdownView({ src }) {
       );
       continue;
     }
-    if (/^### /.test(line)) { blocks.push(<h3 key={k++} style={{ color: '#fff', fontSize: 16, fontWeight: 700, margin: '24px 0 10px' }}>{mdInline(line.slice(4))}</h3>); i++; continue; }
-    if (/^## /.test(line)) { blocks.push(<h2 key={k++} style={{ color: '#fff', fontSize: 19, fontWeight: 700, margin: '32px 0 12px' }}>{mdInline(line.slice(3))}</h2>); i++; continue; }
-    if (/^# /.test(line)) { blocks.push(<h1 key={k++} style={{ color: '#fff', fontSize: 24, fontWeight: 800, margin: '0 0 16px' }}>{mdInline(line.slice(2))}</h1>); i++; continue; }
-    if (/^---+\s*$/.test(line)) { blocks.push(<hr key={k++} style={{ border: 'none', borderTop: '1px solid #2a2a30', margin: '28px 0' }} />); i++; continue; }
+    if (/^### /.test(line)) { blocks.push(<h3 key={k++} style={{ color: '#fff', fontSize: 16, fontWeight: 700, margin: `${SP[24]} 0 ${SP[10]}` }}>{mdInline(line.slice(4))}</h3>); i++; continue; }
+    if (/^## /.test(line)) { blocks.push(<h2 key={k++} style={{ color: '#fff', fontSize: 19, fontWeight: 700, margin: `${SP[32]} 0 ${SP[12]}` }}>{mdInline(line.slice(3))}</h2>); i++; continue; }
+    if (/^# /.test(line)) { blocks.push(<h1 key={k++} style={{ color: '#fff', fontSize: 24, fontWeight: 800, margin: `0 0 ${SP[16]}` }}>{mdInline(line.slice(2))}</h1>); i++; continue; }
+    if (/^---+\s*$/.test(line)) { blocks.push(<hr key={k++} style={{ border: 'none', borderTop: `1px solid ${SEM.line.border}`, margin: `${SP[28]} 0` }} />); i++; continue; }
     if (/^\s*>\s?/.test(line)) {
       const buf = [];
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, '')); i++; }
-      blocks.push(<blockquote key={k++} style={{ margin: '0 0 16px', padding: '10px 16px', borderLeft: '3px solid #3385FF', background: 'rgba(51,133,255,0.08)', borderRadius: '0 8px 8px 0', color: '#cbd5e1', fontSize: 14, lineHeight: 1.6 }}>{mdInline(buf.join(' '))}</blockquote>);
+      blocks.push(<blockquote key={k++} style={{ margin: `0 0 ${SP[16]}`, padding: `${SP[10]} ${SP[16]}`, borderLeft: '3px solid #3385FF', background: 'rgba(51,133,255,0.08)', borderRadius: `0 ${R[8]} ${R[8]} 0`, color: '#cbd5e1', fontSize: 14, lineHeight: 1.6 }}>{mdInline(buf.join(' '))}</blockquote>);
       continue;
     }
     if (/^\s*[-*] /.test(line)) {
       const items = [];
       while (i < lines.length && /^\s*[-*] /.test(lines[i])) { items.push(lines[i].replace(/^\s*[-*] /, '')); i++; }
-      blocks.push(<ul key={k++} style={{ margin: '0 0 16px', paddingLeft: 22, color: '#cccccc', fontSize: 14, lineHeight: 1.7 }}>{items.map((it, ii) => <li key={ii} style={{ marginBottom: 4, wordBreak: 'keep-all' }}>{mdInline(it)}</li>)}</ul>);
+      blocks.push(<ul key={k++} style={{ margin: `0 0 ${SP[16]}`, paddingLeft: 22, color: N.neutral80, fontSize: 14, lineHeight: 1.7 }}>{items.map((it, ii) => <li key={ii} style={{ marginBottom: 4, wordBreak: 'keep-all' }}>{mdInline(it)}</li>)}</ul>);
       continue;
     }
     if (line.trim() === '') { i++; continue; }
     const para = [];
     while (i < lines.length && lines[i].trim() !== '' && !/^(#{1,3} |```|\s*[-*] |\s*>|---+\s*$)/.test(lines[i]) && !(lines[i].trim().startsWith('|'))) { para.push(lines[i]); i++; }
-    blocks.push(<p key={k++} style={{ color: '#cccccc', fontSize: 14, lineHeight: 1.7, margin: '0 0 14px', maxWidth: 820, wordBreak: 'keep-all' }}>{mdInline(para.join(' '))}</p>);
+    blocks.push(<p key={k++} style={{ color: N.neutral80, fontSize: 14, lineHeight: 1.7, margin: `0 0 ${SP[14]}`, maxWidth: 820, wordBreak: 'keep-all' }}>{mdInline(para.join(' '))}</p>);
   }
   return <div style={{ textAlign: 'left' }}>{blocks}</div>;
 }
@@ -218,7 +270,7 @@ function renderComponentThumbnail(id) {
       width: '160px',
       height: '100px',
       border: '3px solid transparent',
-      borderRadius: '8px',
+      borderRadius: R[8],
       backgroundImage: `linear-gradient(#ffffff, #ffffff), linear-gradient(135deg, ${T.primary}, #ffffff, #c4c4cc)`,
       backgroundOrigin: 'border-box',
       backgroundClip: 'content-box, border-box',
@@ -235,24 +287,24 @@ function renderComponentThumbnail(id) {
         borderBottom: '1px solid #e4e4e7',
         display: 'flex',
         alignItems: 'center',
-        padding: '0 6px',
+        padding: `0 ${SP[6]}`,
         gap: '3px',
         flexShrink: 0
       }}>
         <div style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#ff5f56' }} />
         <div style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#ffbd2e' }} />
         <div style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#27c93f' }} />
-        <div style={{ height: '5px', width: '60px', backgroundColor: '#e4e4e7', borderRadius: '2.5px', marginLeft: '6px' }} />
+        <div style={{ height: '5px', width: '60px', backgroundColor: '#e4e4e7', borderRadius: '2.5px', marginLeft: SP[6] }} />
       </div>
       {/* Browser Content Area */}
       <div style={{
         flex: 1,
-        backgroundColor: '#ffffff',
+        backgroundColor: SEM.static.white,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
-        padding: '6px',
+        padding: SP[6],
         boxSizing: 'border-box',
         position: 'relative',
         overflow: 'hidden'
@@ -270,13 +322,13 @@ function renderComponentThumbnail(id) {
           <div style={{
             width: '110px',
             padding: '5px',
-            backgroundColor: '#0066FF',
+            backgroundColor: T.primary,
             color: '#fff',
             fontSize: '8px',
             fontWeight: 'bold',
-            borderRadius: '4px',
+            borderRadius: R[4],
             textAlign: 'center',
-            marginBottom: '4px',
+            marginBottom: SP[4],
             boxShadow: '0 2px 4px rgba(0,0,0,0.06)'
           }}>Action area</div>
         </BrowserFrame>
@@ -286,21 +338,21 @@ function renderComponentThumbnail(id) {
         <BrowserFrame>
           <div style={{
             width: '110px',
-            backgroundColor: '#ffffff',
+            backgroundColor: SEM.static.white,
             border: '1px solid #e4e4e7',
             borderLeft: '2.5px solid #F59E0B',
-            borderRadius: '4px',
-            padding: '4px 6px',
+            borderRadius: R[4],
+            padding: `${SP[4]} ${SP[6]}`,
             boxSizing: 'border-box',
             display: 'flex',
-            gap: '4px',
+            gap: SP[4],
             alignItems: 'center',
             boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
           }}>
             <div style={{ color: '#F59E0B', flexShrink: 0, display: 'flex' }}>
               <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
             </div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
               <div style={{ width: '32px', height: '3px', borderRadius: '1.5px', backgroundColor: '#18181b' }} />
               <div style={{ width: '56px', height: '2.5px', borderRadius: '1px', backgroundColor: '#71717a' }} />
             </div>
@@ -313,10 +365,10 @@ function renderComponentThumbnail(id) {
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '4px',
+            gap: SP[4],
             backgroundColor: '#707580',
             borderRadius: '5px',
-            padding: '4px 8px',
+            padding: `${SP[4]} ${SP[8]}`,
             color: '#fff',
             boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
             maxWidth: '110px',
@@ -329,7 +381,7 @@ function renderComponentThumbnail(id) {
               borderRadius: '1px',
               flexShrink: 0
             }} />
-            <div style={{ width: '44px', height: '3px', borderRadius: '1.5px', backgroundColor: '#ffffff' }} />
+            <div style={{ width: '44px', height: '3px', borderRadius: '1.5px', backgroundColor: SEM.static.white }} />
           </div>
         </BrowserFrame>
       );
@@ -337,12 +389,12 @@ function renderComponentThumbnail(id) {
       return (
         <BrowserFrame>
           <div style={{
-            padding: '5px 12px',
-            backgroundColor: '#0066FF',
+            padding: `5px ${SP[12]}`,
+            backgroundColor: T.primary,
             color: '#fff',
             fontSize: '8px',
             fontWeight: 'bold',
-            borderRadius: '4px',
+            borderRadius: R[4],
             boxShadow: '0 2px 4px rgba(0,0,0,0.06)'
           }}>Button</div>
         </BrowserFrame>
@@ -351,16 +403,16 @@ function renderComponentThumbnail(id) {
       return (
         <BrowserFrame>
           <div style={{ display: 'flex', gap: '3px' }}>
-            <div style={{ padding: '3px 6px', backgroundColor: '#0066FF', color: '#fff', fontSize: '7px', borderRadius: '8px', fontWeight: 'bold' }}>Chip</div>
-            <div style={{ padding: '3px 6px', backgroundColor: '#e4e4e7', color: '#71717a', fontSize: '7px', borderRadius: '8px' }}>Chip</div>
-            <div style={{ padding: '3px 6px', backgroundColor: '#e4e4e7', color: '#71717a', fontSize: '7px', borderRadius: '8px' }}>Chip</div>
+            <div style={{ padding: `3px ${SP[6]}`, backgroundColor: T.primary, color: '#fff', fontSize: '7px', borderRadius: R[8], fontWeight: 'bold' }}>Chip</div>
+            <div style={{ padding: `3px ${SP[6]}`, backgroundColor: '#e4e4e7', color: '#71717a', fontSize: '7px', borderRadius: R[8] }}>Chip</div>
+            <div style={{ padding: `3px ${SP[6]}`, backgroundColor: '#e4e4e7', color: '#71717a', fontSize: '7px', borderRadius: R[8] }}>Chip</div>
           </div>
         </BrowserFrame>
       );
     case 'button-text':
       return (
         <BrowserFrame>
-          <div style={{ fontSize: '9px', color: '#0066FF', fontWeight: 'bold' }}>
+          <div style={{ fontSize: '9px', color: T.primary, fontWeight: 'bold' }}>
             Text button
           </div>
         </BrowserFrame>
@@ -368,7 +420,7 @@ function renderComponentThumbnail(id) {
     case 'button-icon':
       return (
         <BrowserFrame>
-          <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#0066FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: T.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><polygon points="8,5 19,12 8,19" /></svg>
           </div>
         </BrowserFrame>
@@ -376,12 +428,12 @@ function renderComponentThumbnail(id) {
     case 'accordion-default':
       return (
         <BrowserFrame>
-          <div style={{ width: '110px', border: '1px solid #e4e4e7', borderRadius: '4px', overflow: 'hidden', backgroundColor: '#fff' }}>
-            <div style={{ padding: '4px 6px', fontSize: '7px', borderBottom: '1px solid #e4e4e7', display: 'flex', justifyContent: 'space-between', color: '#18181b', fontWeight: 'bold' }}>
+          <div style={{ width: '110px', border: '1px solid #e4e4e7', borderRadius: R[4], overflow: 'hidden', backgroundColor: '#fff' }}>
+            <div style={{ padding: `${SP[4]} ${SP[6]}`, fontSize: '7px', borderBottom: '1px solid #e4e4e7', display: 'flex', justifyContent: 'space-between', color: '#18181b', fontWeight: 'bold' }}>
               <span>Accordion</span>
               <span>▼</span>
             </div>
-            <div style={{ padding: '4px 6px', fontSize: '7px', backgroundColor: '#f9f9f9', color: '#71717a' }}>
+            <div style={{ padding: `${SP[4]} ${SP[6]}`, fontSize: '7px', backgroundColor: '#f9f9f9', color: '#71717a' }}>
               Expanded contents
             </div>
           </div>
@@ -392,7 +444,7 @@ function renderComponentThumbnail(id) {
         <BrowserFrame>
           <div style={{ position: 'relative' }}>
             <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#18181b', color: '#fff', fontSize: '11px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>JD</div>
-            <div style={{ position: 'absolute', bottom: '0', right: '0', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#1ED45A', border: '1.5px solid #ffffff' }} />
+            <div style={{ position: 'absolute', bottom: '0', right: '0', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: T.positive, border: '1.5px solid #ffffff' }} />
           </div>
         </BrowserFrame>
       );
@@ -401,7 +453,7 @@ function renderComponentThumbnail(id) {
         <BrowserFrame>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <div style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: '#18181b', color: '#fff', fontSize: '8px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #ffffff', zIndex: 3 }}>A</div>
-            <div style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: '#3385FF', color: '#fff', fontSize: '8px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #ffffff', marginLeft: '-6px', zIndex: 2 }}>B</div>
+            <div style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: T.primaryStrong, color: '#fff', fontSize: '8px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #ffffff', marginLeft: '-6px', zIndex: 2 }}>B</div>
             <div style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: '#e4e4e7', color: '#555', fontSize: '8px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #ffffff', marginLeft: '-6px', zIndex: 1 }}>+2</div>
           </div>
         </BrowserFrame>
@@ -409,13 +461,13 @@ function renderComponentThumbnail(id) {
     case 'card-panel':
       return (
         <BrowserFrame>
-          <div style={{ width: '110px', height: '54px', border: '1px solid #e4e4e7', borderRadius: '6px', backgroundColor: '#fff', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '4px 6px', borderBottom: '1px solid #f4f4f5', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ width: '110px', height: '54px', border: '1px solid #e4e4e7', borderRadius: R[6], backgroundColor: '#fff', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: `${SP[4]} ${SP[6]}`, borderBottom: '1px solid #f4f4f5', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '7px', fontWeight: 'bold', color: '#18181b' }}>Card</span>
-              <div style={{ width: '12px', height: '4px', borderRadius: '2px', backgroundColor: '#e4e4e7' }} />
+              <div style={{ width: '12px', height: '4px', borderRadius: R[2], backgroundColor: '#e4e4e7' }} />
             </div>
             <div style={{ flex: 1, backgroundColor: '#f9f9f9', margin: '3px', borderRadius: '3px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: '60px', height: '4px', borderRadius: '2px', backgroundColor: '#e4e4e7' }} />
+              <div style={{ width: '60px', height: '4px', borderRadius: R[2], backgroundColor: '#e4e4e7' }} />
             </div>
           </div>
         </BrowserFrame>
@@ -423,7 +475,7 @@ function renderComponentThumbnail(id) {
     case 'content-badge-default':
       return (
         <BrowserFrame>
-          <div style={{ padding: '3px 8px', backgroundColor: '#e4e4e7', color: '#18181b', fontSize: '8px', fontWeight: 'bold', borderRadius: '3px', border: '1px solid #d4d4d8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ padding: `3px ${SP[8]}`, backgroundColor: '#e4e4e7', color: '#18181b', fontSize: '8px', fontWeight: 'bold', borderRadius: '3px', border: `1px solid ${SEM.label.neutral}`, display: 'flex', alignItems: 'center', gap: SP[4] }}>
             <span>Badge</span>
             <span style={{ color: '#a1a1aa' }}>×</span>
           </div>
@@ -432,10 +484,10 @@ function renderComponentThumbnail(id) {
     case 'play-button-default':
       return (
         <BrowserFrame>
-          <div style={{ position: 'relative', width: '84px', aspectRatio: '16 / 9', borderRadius: '4px', overflow: 'hidden', background: 'linear-gradient(135deg, #5b6472, #2a2f38)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ position: 'relative', width: '84px', aspectRatio: '16 / 9', borderRadius: R[4], overflow: 'hidden', background: 'linear-gradient(135deg, #5b6472, #2a2f38)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.18)' }} />
             <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255,255,255,0.92)', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}>
-              <Icon name="play" size={10} color="#0066FF" style={{ marginLeft: '1px' }} />
+              <Icon name="play" size={12} color="#0066FF" style={{ marginLeft: '1px' }} />
             </span>
           </div>
         </BrowserFrame>
@@ -443,11 +495,11 @@ function renderComponentThumbnail(id) {
     case 'list-card-default':
       return (
         <BrowserFrame>
-          <div style={{ width: '110px', border: '1px solid #e4e4e7', borderRadius: '6px', backgroundColor: '#fff', padding: '6px', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <div style={{ width: '110px', border: '1px solid #e4e4e7', borderRadius: R[6], backgroundColor: '#fff', padding: SP[6], boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', gap: SP[6], alignItems: 'center' }}>
               <div style={{ width: '24px', height: '18px', borderRadius: '3px', backgroundColor: '#f4f4f5' }} />
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                <div style={{ width: '40px', height: '4px', borderRadius: '2px', backgroundColor: '#18181b' }} />
+                <div style={{ width: '40px', height: '4px', borderRadius: R[2], backgroundColor: '#18181b' }} />
                 <div style={{ width: '20px', height: '3px', borderRadius: '1.5px', backgroundColor: '#a1a1aa' }} />
               </div>
             </div>
@@ -457,12 +509,12 @@ function renderComponentThumbnail(id) {
     case 'list-cell-default':
       return (
         <BrowserFrame>
-          <div style={{ width: '110px', border: '1px solid #e4e4e7', borderRadius: '4px', backgroundColor: '#fff', padding: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ width: '110px', border: '1px solid #e4e4e7', borderRadius: R[4], backgroundColor: '#fff', padding: SP[6], display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
               <div style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#18181b' }} />
-              <div style={{ width: '32px', height: '4px', borderRadius: '2px', backgroundColor: '#18181b' }} />
+              <div style={{ width: '32px', height: '4px', borderRadius: R[2], backgroundColor: '#18181b' }} />
             </div>
-            <div style={{ width: '8px', height: '4px', borderRadius: '2px', backgroundColor: '#a1a1aa' }} />
+            <div style={{ width: '8px', height: '4px', borderRadius: R[2], backgroundColor: '#a1a1aa' }} />
           </div>
         </BrowserFrame>
       );
@@ -470,7 +522,7 @@ function renderComponentThumbnail(id) {
       return (
         <BrowserFrame>
           <div style={{ display: 'flex', gap: '3px', alignItems: 'center' }}>
-            <div style={{ padding: '3px 7px', backgroundColor: '#0066FF', color: '#fff', fontSize: '7px', borderRadius: '5px', fontWeight: 'bold' }}>Category</div>
+            <div style={{ padding: '3px 7px', backgroundColor: T.primary, color: '#fff', fontSize: '7px', borderRadius: '5px', fontWeight: 'bold' }}>Category</div>
             <div style={{ padding: '3px 7px', backgroundColor: '#f3f4f6', color: '#71717a', fontSize: '7px', borderRadius: '5px' }}>Category</div>
             <div style={{ padding: '3px 7px', backgroundColor: '#f3f4f6', color: '#71717a', fontSize: '7px', borderRadius: '5px' }}>Category</div>
             <div style={{ width: '12px', height: '12px', border: '1px dashed #a1a1aa', borderRadius: '3px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a1a1aa', fontSize: '9px', lineHeight: 1 }}>+</div>
@@ -480,8 +532,8 @@ function renderComponentThumbnail(id) {
     case 'control-checkbox':
       return (
         <BrowserFrame>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: '16px', height: '16px', borderRadius: '4px', backgroundColor: '#0066FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+            <div style={{ width: '16px', height: '16px', borderRadius: R[4], backgroundColor: T.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <FigCheckmark size={14} color="#fff" />
             </div>
             <span style={{ fontSize: '8px', color: '#18181b' }}>Checkbox</span>
@@ -491,8 +543,8 @@ function renderComponentThumbnail(id) {
     case 'control-radio':
       return (
         <BrowserFrame>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: '#0066FF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+            <div style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: T.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
               <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#fff' }} />
             </div>
             <span style={{ fontSize: '8px', color: '#18181b' }}>Radio</span>
@@ -502,7 +554,7 @@ function renderComponentThumbnail(id) {
     case 'control-switch':
       return (
         <BrowserFrame>
-          <div style={{ width: '40px', height: '22px', borderRadius: '11px', backgroundColor: '#0066FF', position: 'relative' }}>
+          <div style={{ width: '40px', height: '22px', borderRadius: '11px', backgroundColor: T.primary, position: 'relative' }}>
             <div style={{ position: 'absolute', top: '2px', right: '2px', width: '18px', height: '18px', borderRadius: '50%', backgroundColor: '#fff' }} />
           </div>
         </BrowserFrame>
@@ -511,8 +563,8 @@ function renderComponentThumbnail(id) {
       return (
         <BrowserFrame>
           <div style={{ width: '120px', position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <div style={{ height: '4px', flex: 1, borderRadius: '2px', backgroundColor: '#e4e4e7' }} />
-            <div style={{ position: 'absolute', left: 0, height: '4px', width: '55%', borderRadius: '2px', backgroundColor: '#0066FF' }} />
+            <div style={{ height: '4px', flex: 1, borderRadius: R[2], backgroundColor: '#e4e4e7' }} />
+            <div style={{ position: 'absolute', left: 0, height: '4px', width: '55%', borderRadius: R[2], backgroundColor: T.primary }} />
             <div style={{ position: 'absolute', left: '55%', width: '14px', height: '14px', borderRadius: '50%', backgroundColor: '#fff', border: '2px solid #0066FF', transform: 'translateX(-50%)', boxSizing: 'border-box' }} />
           </div>
         </BrowserFrame>
@@ -520,7 +572,7 @@ function renderComponentThumbnail(id) {
     case 'control-select':
       return (
         <BrowserFrame>
-          <div style={{ width: '120px', height: '24px', border: '1px solid #e4e4e7', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px', backgroundColor: '#fff', boxSizing: 'border-box' }}>
+          <div style={{ width: '120px', height: '24px', border: '1px solid #e4e4e7', borderRadius: R[6], display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${SP[8]}`, backgroundColor: '#fff', boxSizing: 'border-box' }}>
             <span style={{ fontSize: '8px', color: '#18181b' }}>선택</span>
             <FigArrowDropDown size={16} color="#00A9FF" />
           </div>
@@ -529,10 +581,10 @@ function renderComponentThumbnail(id) {
     case 'field-text':
       return (
         <BrowserFrame>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4] }}>
             <span style={{ fontSize: '7px', color: '#71717a' }}>지점명</span>
-            <div style={{ width: '120px', height: '22px', border: '1px solid #0066FF', borderRadius: '6px', backgroundColor: '#fff', display: 'flex', alignItems: 'center', padding: '0 6px', boxSizing: 'border-box' }}>
-              <div style={{ width: '1.5px', height: '12px', backgroundColor: '#0066FF' }} />
+            <div style={{ width: '120px', height: '22px', border: '1px solid #0066FF', borderRadius: R[6], backgroundColor: '#fff', display: 'flex', alignItems: 'center', padding: `0 ${SP[6]}`, boxSizing: 'border-box' }}>
+              <div style={{ width: '1.5px', height: '12px', backgroundColor: T.primary }} />
             </div>
           </div>
         </BrowserFrame>
@@ -540,7 +592,7 @@ function renderComponentThumbnail(id) {
     case 'field-number':
       return (
         <BrowserFrame>
-          <div style={{ width: '96px', height: '26px', border: '1px solid #e4e4e7', borderRadius: '6px', backgroundColor: '#fff', display: 'flex', alignItems: 'center', boxSizing: 'border-box', overflow: 'hidden' }}>
+          <div style={{ width: '96px', height: '26px', border: '1px solid #e4e4e7', borderRadius: R[6], backgroundColor: '#fff', display: 'flex', alignItems: 'center', boxSizing: 'border-box', overflow: 'hidden' }}>
             <span style={{ flex: 1, textAlign: 'center', fontSize: '11px', fontWeight: 700, color: '#18181b' }}>10</span>
             <span style={{ display: 'flex', flexDirection: 'column', width: '18px', height: '100%', borderLeft: '1px solid #e4e4e7' }}>
               <span style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px solid #e4e4e7' }}><svg width="8" height="5" viewBox="0 0 9 6" fill="none" stroke="#71717a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 4.5 L4.5 1.5 L7.5 4.5" /></svg></span>
@@ -552,13 +604,13 @@ function renderComponentThumbnail(id) {
     case 'media-video':
       return (
         <BrowserFrame>
-          <div style={{ width: '130px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #2a2a30', background: '#0a0a0c' }}>
+          <div style={{ width: '130px', borderRadius: R[6], overflow: 'hidden', border: `1px solid ${SEM.line.border}`, background: '#0a0a0c' }}>
             <div style={{ position: 'relative', aspectRatio: '16 / 9', background: 'linear-gradient(160deg,#1c2230,#0c0f16)' }}>
               <span style={{ position: 'absolute', bottom: '3px', left: '50%', transform: 'translateX(-50%)', fontSize: '6px', color: '#fff', whiteSpace: 'nowrap' }}>14:22:07</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 5px', background: '#16161a' }}>
-              <span style={{ fontSize: '6.5px', color: '#d4d4d8' }}>정문 카메라</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '6px', color: '#66e08f' }}><span style={{ width: '4px', height: '4px', borderRadius: '50%', background: '#1ED45A' }} />정상</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[4]} 5px`, background: SEM.background.panel }}>
+              <span style={{ fontSize: '6.5px', color: SEM.label.neutral }}>정문 카메라</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[2], fontSize: '6px', color: '#66e08f' }}><span style={{ width: '4px', height: '4px', borderRadius: '50%', background: T.positive }} />정상</span>
             </div>
           </div>
         </BrowserFrame>
@@ -566,17 +618,17 @@ function renderComponentThumbnail(id) {
     case 'field-textarea':
       return (
         <BrowserFrame>
-          <div style={{ width: '120px', height: '50px', border: '1px solid #e4e4e7', borderRadius: '6px', backgroundColor: '#fff', padding: '6px', display: 'flex', flexDirection: 'column', gap: '4px', boxSizing: 'border-box' }}>
-            <div style={{ width: '90%', height: '3px', borderRadius: '1.5px', backgroundColor: '#d4d4d8' }} />
-            <div style={{ width: '75%', height: '3px', borderRadius: '1.5px', backgroundColor: '#d4d4d8' }} />
-            <div style={{ width: '82%', height: '3px', borderRadius: '1.5px', backgroundColor: '#d4d4d8' }} />
+          <div style={{ width: '120px', height: '50px', border: '1px solid #e4e4e7', borderRadius: R[6], backgroundColor: '#fff', padding: SP[6], display: 'flex', flexDirection: 'column', gap: SP[4], boxSizing: 'border-box' }}>
+            <div style={{ width: '90%', height: '3px', borderRadius: '1.5px', backgroundColor: SEM.label.neutral }} />
+            <div style={{ width: '75%', height: '3px', borderRadius: '1.5px', backgroundColor: SEM.label.neutral }} />
+            <div style={{ width: '82%', height: '3px', borderRadius: '1.5px', backgroundColor: SEM.label.neutral }} />
           </div>
         </BrowserFrame>
       );
     case 'field-search':
       return (
         <BrowserFrame>
-          <div style={{ width: '120px', height: '24px', border: '1px solid #e4e4e7', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '4px', padding: '0 8px', backgroundColor: '#fff', boxSizing: 'border-box' }}>
+          <div style={{ width: '120px', height: '24px', border: '1px solid #e4e4e7', borderRadius: R[6], display: 'flex', alignItems: 'center', gap: SP[4], padding: `0 ${SP[8]}`, backgroundColor: '#fff', boxSizing: 'border-box' }}>
             <FigSearch size={13} color="#B1B1B2" />
             <span style={{ fontSize: '8px', color: '#a1a1aa' }}>검색</span>
           </div>
@@ -585,26 +637,64 @@ function renderComponentThumbnail(id) {
     case 'filter-button-default':
       return (
         <BrowserFrame>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: '1px solid #0066FF', borderRadius: '6px', color: '#0066FF', fontSize: '8px', fontWeight: 'bold' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[4], padding: `${SP[4]} ${SP[8]}`, border: '1px solid #0066FF', borderRadius: R[6], color: T.primary, fontSize: '8px', fontWeight: 'bold' }}>
             <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>
             필터
-            <span style={{ backgroundColor: '#0066FF', color: '#fff', borderRadius: '50%', width: '12px', height: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px' }}>3</span>
+            <span style={{ backgroundColor: T.primary, color: '#fff', borderRadius: '50%', width: '12px', height: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px' }}>3</span>
           </div>
         </BrowserFrame>
       );
     case 'framed-style-default':
       return (
         <BrowserFrame>
-          <div style={{ width: '110px', height: '44px', border: '1px solid #c4c4c8', borderRadius: '6px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-            <span style={{ position: 'absolute', top: '-6px', left: '8px', background: '#fff', padding: '0 4px', fontSize: '7px', color: '#888' }}>Frame</span>
-            <div style={{ width: '70px', height: '4px', borderRadius: '2px', backgroundColor: '#e4e4e7' }} />
+          <div style={{ width: '110px', height: '44px', border: '1px solid #c4c4c8', borderRadius: R[6], position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+            <span style={{ position: 'absolute', top: '-6px', left: '8px', background: '#fff', padding: `0 ${SP[4]}`, fontSize: '7px', color: '#888' }}>Frame</span>
+            <div style={{ width: '70px', height: '4px', borderRadius: R[2], backgroundColor: '#e4e4e7' }} />
+          </div>
+        </BrowserFrame>
+      );
+    case 'feedback-notice':
+      // 40px 타이틀바 안의 알약 — 이 컴포넌트가 실제로 사는 자리를 축소해 보여 줍니다.
+      return (
+        <BrowserFrame>
+          {/* 타이틀바 면 — 옆 다이어그램들과 같은 밝은 회색(#e4e4e7)입니다.
+              ⚠ #e8e8ec 를 쓰면 안 됩니다: 값이 SEM.label.normal(글자색)과 같아
+                 check:tokens --strict 가 "토큰 있는데 하드코딩"으로 잡습니다.
+                 여기 필요한 건 라이트 와이어프레임 **면** 색이라 라벨 토큰을 끌어오는 것도 틀립니다. */}
+          <div style={{ width: '132px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 3px', background: '#e4e4e7', borderRadius: '3px', boxSizing: 'border-box' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', height: '13px', padding: `0 ${SP[2]} 0 ${SP[4]}`, background: '#fff', border: '1px solid #d4d4d8', borderRadius: '3px' }}>
+              <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: T.cautionary }} />
+              <span style={{ width: '30px', height: '3px', borderRadius: R[2], background: '#a1a1aa' }} />
+              <span style={{ width: '16px', height: '9px', borderRadius: R[2], background: T.primary }} />
+            </span>
+          </div>
+        </BrowserFrame>
+      );
+    case 'ai-verdict-badge-default':
+      return (
+        <BrowserFrame>
+          {/* 배지 3장을 세로로 쌓아 **폭이 같다는 것**을 썸네일에서부터 보입니다 — 이 배지의 정체입니다. */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[2], alignItems: 'flex-start' }}>
+            {['review', 'verified', 'unverified'].map((k) => {
+              const v = AI_VERDICT[k];
+              return (
+                <span key={k} style={{
+                  width: '34px', height: '9px', borderRadius: R[2], boxSizing: 'border-box',
+                  // ⚠ 테두리를 그리지 마세요 — 공용이 테두리 축을 없앴습니다(2026-09-02).
+                  //   지운 필드(v.dashed·v.bd)를 읽던 코드가 남아 있어 썸네일만 옛 모양이었습니다.
+                  //   3단 미검증은 채움이 0 이라 이 도해에서 **빈 칸**으로 보이는데, 그게 맞는 표현입니다
+                  //   (「장식이 하나도 없는 것이 3단」). 폭이 같다는 것만 보이면 됩니다.
+                  background: v.tone && v.bgAlpha > 0 ? hexA(v.tone, v.bgAlpha) : hexA(N.neutral60, 0.10),
+                }} />
+              );
+            })}
           </div>
         </BrowserFrame>
       );
     case 'event-badge-default':
       return (
         <BrowserFrame>
-          <div style={{ width: '120px', aspectRatio: '16 / 9', borderRadius: '4px', position: 'relative', background: 'linear-gradient(160deg,#1c2230,#0c0f16)', overflow: 'hidden' }}>
+          <div style={{ width: '120px', aspectRatio: '16 / 9', borderRadius: R[4], position: 'relative', background: 'linear-gradient(160deg,#1c2230,#0c0f16)', overflow: 'hidden' }}>
             <span style={{ position: 'absolute', top: '5px', left: '5px', display: 'inline-flex', alignItems: 'center', height: '13px', padding: '0 5px', borderRadius: '7px', background: '#F0436A', color: '#fff', fontSize: '8px', fontWeight: 500 }}>위험</span>
             <span style={{ position: 'absolute', top: '5px', right: '5px', fontSize: '7px', color: '#9aa3b2', fontWeight: 600 }}>CAM 07</span>
           </div>
@@ -613,7 +703,7 @@ function renderComponentThumbnail(id) {
     default:
       return (
         <BrowserFrame>
-          <div style={{ fontSize: '11px', color: '#52525b', fontWeight: 600, textAlign: 'center', padding: '0 10px', lineHeight: 1.3 }}>
+          <div style={{ fontSize: '11px', color: '#52525b', fontWeight: 600, textAlign: 'center', padding: `0 ${SP[10]}`, lineHeight: 1.3 }}>
             {COMPONENT_DOCS[id]?.name || id}
           </div>
         </BrowserFrame>
@@ -623,21 +713,21 @@ function renderComponentThumbnail(id) {
 
 // ────────────────────────────────────────────────────────────────────────
 // Badge 사용 가이드 — 실제 배지를 렌더해 상황별·종류별 사용 규칙을 보여주는 전용 페이지.
-//  정본 컴포넌트만 사용: EventBadge(ds) · DsBadge/CBadge(Library). 색·간격·굵기·타이포는 토큰.
+//  공용 컴포넌트만 사용: EventBadge·Badge(ds) · DsBadge(Library). 색·간격·굵기·타이포는 토큰.
 // ────────────────────────────────────────────────────────────────────────
 function BadgeGuidePage({ doc, scrollRef }) {
   const sectionTitle = { ...TYPE.heading2, fontWeight: W.bold, color: '#fff', margin: `${SP[48]} 0 ${SP[16]}` };
   const sectionDesc = { ...TYPE.body2Reading, color: '#aaa', margin: `0 0 ${SP[24]}`, maxWidth: '820px' };
-  const card = { background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '12px', padding: SP[24] };
-  const exPanel = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: SP[12], padding: SP[16], background: '#151517', border: '1px solid #232329', borderRadius: '8px' };
+  const card = { background: N.neutral10, border: '1px solid #2a2a2a', borderRadius: R[12], padding: SP[24] };
+  const exPanel = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: SP[12], padding: SP[16], background: '#151517', border: `1px solid ${SEM.line.divider}`, borderRadius: R[8] };
   const exLabel = { ...TYPE.caption1, fontWeight: W.semibold, color: '#71717a', margin: `0 0 ${SP[8]}` };
 
-  // 아이콘 위 Push 배지(오버레이) — 정본 없어 인라인 재현. 컨테이너 + 우상단 원형 배지/점.
+  // 아이콘 위 Push 배지(오버레이) — 공용 없어 인라인 재현. 컨테이너 + 우상단 원형 배지/점.
   const PushIcon = ({ name, badge, dot }) => (
-    <div style={{ position: 'relative', width: '40px', height: '40px', borderRadius: '8px', background: '#202024', border: '1px solid #2e2e35', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ position: 'relative', width: '40px', height: '40px', borderRadius: R[8], background: '#202024', border: `1px solid ${SEM.line.solidAlternative}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={20} color="#c4c4c8" />
       {badge != null && (
-        <span style={{ position: 'absolute', top: '-6px', right: '-6px', minWidth: '18px', height: '18px', padding: `0 ${SP[4]}`, borderRadius: '9999px', background: T.error, color: '#fff', ...TYPE.caption2, fontWeight: W.bold, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', border: '2px solid #1a1a1a' }}>{badge}</span>
+        <span style={{ position: 'absolute', top: '-6px', right: '-6px', minWidth: '18px', height: '18px', padding: `0 ${SP[4]}`, borderRadius: R.full, background: T.error, color: '#fff', ...TYPE.caption2, fontWeight: W.bold, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', border: '2px solid #1a1a1a' }}>{badge}</span>
       )}
       {dot && (
         <span style={{ position: 'absolute', top: '-2px', right: '-2px', width: '10px', height: '10px', borderRadius: '50%', background: T.primary, border: '2px solid #1a1a1a' }} />
@@ -646,16 +736,16 @@ function BadgeGuidePage({ doc, scrollRef }) {
   );
 
   // 한눈에 보기 표 — 각 행에 실제 배지 예시 렌더
-  const th = { ...TYPE.label2, fontWeight: W.bold, color: '#a1a1aa', textAlign: 'left', padding: `${SP[8]} ${SP[12]}`, background: '#1b1b1d', borderBottom: '1px solid #2a2a30', whiteSpace: 'nowrap', verticalAlign: 'middle' };
-  const td = { ...TYPE.label2, color: '#c4c4c8', padding: `${SP[12]}`, borderBottom: '1px solid #232329', verticalAlign: 'middle' };
+  const th = { ...TYPE.label2, fontWeight: W.bold, color: '#a1a1aa', textAlign: 'left', padding: `${SP[8]} ${SP[12]}`, background: '#1b1b1d', borderBottom: `1px solid ${SEM.line.border}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
+  const td = { ...TYPE.label2, color: '#c4c4c8', padding: `${SP[12]}`, borderBottom: `1px solid ${SEM.line.divider}`, verticalAlign: 'middle' };
   const tdName = { ...td, ...TYPE.label1, fontWeight: W.semibold, color: '#fff', whiteSpace: 'nowrap' };
 
   const catalogRows = [
     {
       name: 'Event Badge',
-      ex: <div style={{ display: 'inline-flex', gap: SP[8], background: '#0c0c0e', padding: SP[8], borderRadius: '6px' }}><EventBadge severity="danger" size="S" /><EventBadge severity="warning" size="S" /><EventBadge severity="caution" size="S" /></div>,
+      ex: <div style={{ display: 'inline-flex', gap: SP[8], background: '#0c0c0e', padding: SP[8], borderRadius: R[6] }}><EventBadge severity="danger" size="S" /><EventBadge severity="warning" size="S" /><EventBadge severity="caution" size="S" /></div>,
       when: '영상 셀 위 이벤트·위험 단계',
-      form: '채움 · radius 10 · 좌상단 · 여백 12px',
+      form: '채움 · pill · 좌상단 · 여백 12px',
       color: '선별관제 팔레트(위험 #F0436A · 경고 #C9847A · 주의 #F5EFE0)',
     },
     {
@@ -712,7 +802,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
 
         {/* 1. 한눈에 보기 */}
         <h2 style={{ ...sectionTitle, marginTop: SP[32] }}>배지 종류 한눈에 보기</h2>
-        <p style={sectionDesc}>상황(언제)에 따라 배지의 형태와 색이 정해집니다. 아래 표의 예시는 실제 정본 컴포넌트를 렌더한 것입니다.</p>
+        <p style={sectionDesc}>상황(언제)에 따라 배지의 형태와 색이 정해집니다. 아래 표의 예시는 실제 공용 컴포넌트를 렌더한 것입니다.</p>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: '760px' }}>
             <thead>
@@ -731,7 +821,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>{r.ex}</td>
                   <td style={td}>{r.when}</td>
                   <td style={td}>{r.form}</td>
-                  <td style={{ ...td, color: '#9a9aa2' }}>{r.color}</td>
+                  <td style={{ ...td, color: SEM.label.assistive }}>{r.color}</td>
                 </tr>
               ))}
             </tbody>
@@ -792,7 +882,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
             <div style={{ ...exLabel, color: '#ff8f8f' }}>피하기 — 배지를 버튼처럼</div>
             <div style={exPanel}>
               {/* 실제 액션 버튼(비교용) — 정보 배지는 이 형태를 흉내내지 않습니다 */}
-              <span style={{ display: 'inline-flex', alignItems: 'center', height: '32px', padding: `0 ${SP[16]}`, borderRadius: '6px', background: `linear-gradient(135deg, ${T.primaryStrong} 0%, ${T.primaryHeavy} 100%)`, color: '#fff', ...TYPE.label2, fontWeight: W.semibold }}>액션 버튼</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', height: '32px', padding: `0 ${SP[16]}`, borderRadius: R[6], background: `linear-gradient(135deg, ${T.primaryStrong} 0%, ${T.primaryHeavy} 100%)`, color: '#fff', ...TYPE.label2, fontWeight: W.semibold }}>액션 버튼</span>
               <span style={{ ...TYPE.caption1, color: '#71717a' }}>← 이건 버튼(액션)</span>
             </div>
           </div>
@@ -809,7 +899,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
             </div>
             <div style={exPanel}>
               <DsBadge tone="accent" solid icon="check">선택</DsBadge>
-              <EventBadge severity="danger" size="S" label="침입 · 위험" />
+              <EventBadge severity="danger" size="sm" label="침입" />
               <DsBadge tone="error" solid>1단계</DsBadge>
             </div>
           </div>
@@ -836,7 +926,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
           </div>
         </div>
         {/* 한 줄 요약 */}
-        <div style={{ display: 'flex', gap: SP[12], alignItems: 'center', padding: `${SP[16]} ${SP[24]}`, background: 'rgba(0,102,255,0.08)', border: `1px solid rgba(0,102,255,0.35)`, borderRadius: '8px', marginBottom: SP[16] }}>
+        <div style={{ display: 'flex', gap: SP[12], alignItems: 'center', padding: `${SP[16]} ${SP[24]}`, background: 'rgba(0,102,255,0.08)', border: `1px solid rgba(0,102,255,0.35)`, borderRadius: R[8], marginBottom: SP[16] }}>
           <Icon name="check_circle" size={18} color={T.primary} />
           <span style={{ ...TYPE.body2, fontWeight: W.semibold, color: '#cbd5e1' }}>한 줄 요약 — 선택 · 활성 · 위험만 채움, 나머지는 틴트, 정보 · 상태는 pill.</span>
         </div>
@@ -849,7 +939,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
               <span style={{ ...TYPE.caption1, color: '#71717a' }}>선택/활성 — Primary 채움 + 체크 (예: F-2 카메라 선택)</span>
             </div>
             <div>
-              <div style={{ ...exPanel, marginBottom: SP[8] }}><EventBadge severity="danger" size="M" label="침입 · 위험" /></div>
+              <div style={{ ...exPanel, marginBottom: SP[8] }}><EventBadge severity="danger" size="lg" label="침입" /></div>
               <span style={{ ...TYPE.caption1, color: '#71717a' }}>위험 단계 — 선별관제 팔레트 채움 (영상 셀 이벤트)</span>
             </div>
           </div>
@@ -861,8 +951,8 @@ function BadgeGuidePage({ doc, scrollRef }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: SP[16] }}>
           <div style={card}>
             <div style={exLabel}>영상 셀 오버레이 — Event Badge + 식별 OSD</div>
-            <div style={{ position: 'relative', height: '150px', borderRadius: '8px', overflow: 'hidden', background: 'linear-gradient(135deg, #1b1f26 0%, #0c0e12 100%)', border: '1px solid #232329' }}>
-              <div style={{ position: 'absolute', top: SP[12], left: SP[12] }}><EventBadge severity="danger" size="M" label="침입 · 위험" /></div>
+            <div style={{ position: 'relative', height: '150px', borderRadius: R[8], overflow: 'hidden', background: 'linear-gradient(135deg, #1b1f26 0%, #0c0e12 100%)', border: `1px solid ${SEM.line.divider}` }}>
+              <div style={{ position: 'absolute', top: SP[12], left: SP[12] }}><EventBadge severity="danger" size="lg" label="침입" /></div>
               <div style={{ position: 'absolute', top: SP[12], right: SP[12], display: 'inline-flex', alignItems: 'center', gap: SP[4], height: '24px', padding: `0 ${SP[8]}`, borderRadius: '40px', background: 'rgba(10,10,12,0.72)', color: '#e4e4e7', ...TYPE.caption1, fontWeight: W.medium }}>CAM-07 · 정문</div>
               <div style={{ position: 'absolute', bottom: SP[12], left: SP[12], display: 'inline-flex', alignItems: 'center', gap: SP[4], height: '22px', padding: `0 ${SP[8]}`, borderRadius: '40px', background: 'rgba(10,10,12,0.72)', color: '#e4e4e7', ...TYPE.caption2, fontWeight: W.medium }}>PTZ</div>
             </div>
@@ -891,7 +981,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
         <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: SP[16] }}>
           {rules.map((r) => (
             <div key={r.k} style={{ display: 'flex', gap: SP[12], alignItems: 'flex-start' }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: T.primary, flexShrink: 0, marginTop: '8px' }} />
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: T.primary, flexShrink: 0, marginTop: SP[8] }} />
               <div>
                 <span style={{ ...TYPE.label1, fontWeight: W.bold, color: '#fff' }}>{r.k}</span>
                 <span style={{ ...TYPE.body2Reading, color: '#aaa' }}> — {r.v}</span>
@@ -905,7 +995,67 @@ function BadgeGuidePage({ doc, scrollRef }) {
   );
 }
 
+/**
+ * AI 판정 히어로 — **문서 전용 장식**입니다(VLM 콘솔 가이드 머리).
+ *
+ * ⚠⚠ **제품 화면에 옮기지 마세요.** 이 테두리를 관제 화면에 쓰는 것은 기획이 이미 막았습니다:
+ *   · 배지 노출면은 **4곳뿐**(선별관제 카드·상세 / 이력조회 표뷰·상세)이고
+ *     **카드뷰·격자 셀·영상 팝업·지도·독립 알람 창은 명시적 제외**입니다(V-10 / V-11).
+ *   · **영상 위 오버레이는 리서치가 기각**했습니다 — 조사한 제품 사례 0건.
+ *   · 관제 화면에는 이미 등급 3색 + 판정 4색이 돌고 있어, 데이터를 안 가리키는 색을 더하면
+ *     축이 아니라 장식이 됩니다. 링(0 0 0 Npx)은 이 시스템에서 **포커스·선택**의 뜻으로 예약돼 있습니다.
+ *   여기서 쓸 수 있는 이유는 **제품이 아니라 문서**이기 때문입니다.
+ *
+ * 색은 임의 무지개가 아니라 **AI 판정 4색을 한 바퀴** 도는 conic 입니다(AI_VERDICT[*].tone).
+ *   그래서 "AI 가 봤다"가 이 시스템의 색으로 말해집니다 — 값을 여기 적지 않고 공용에서 읽습니다.
+ * ⚠ 테두리는 padding-box/border-box 2단 배경입니다 — border-image 는 border-radius 를 따르지 않습니다.
+ */
+function AiJudgedHero() {
+  // 링 색 — 판정 3색(violet·cyan·orange) + primaryStrong + accentGreen 을 **색상환 순서**로 돌립니다.
+  //   ⚠ 순서를 뒤섞지 마세요: 보라 → 파랑 → 청록 → 초록 → 주황 은 색상(hue)이 한 방향으로 도는 배열이라
+  //     conic 에서 매끄럽게 이어집니다. 임의로 섞으면 경계에 탁한 띠가 생깁니다.
+  //   ⚠ `unverified` 는 뺐습니다 — tone 이 null(색 축 없음)이라 회색으로 떨어져 링에 흐린 구간을 만듭니다.
+  //   ⚠ 초록은 **판정 색이 아닙니다.** 그래서 이 링의 근거는 「판정 4색」이 아니라
+  //     **「AI 팔레트 한 바퀴」**입니다. 게다가 accentGreen(#2ED45A)은 제품 등급 「주의」 원색(#1ED45A)과
+  //     거의 같아서, **제품 화면에 옮기면 등급으로 오독됩니다** — 문서 전용이라는 이유가 하나 더 늘었습니다.
+  const ring = `conic-gradient(from 210deg, ${AI_VERDICT.review.tone}, ${T.primaryStrong}, ${AI_VERDICT.verified.tone}, ${ACC.accentGreen}, ${AI_VERDICT.falseAlarm.tone}, ${AI_VERDICT.review.tone})`;
+  const surface = SEM.background.elevatedAlternative;
+  return (
+    <div style={{ marginBottom: SP[40], maxWidth: '520px' }}>
+      <div
+        style={{
+          position: 'relative', borderRadius: R[12], border: '2px solid transparent',
+          background: `linear-gradient(${surface}, ${surface}) padding-box, ${ring} border-box`,
+          // 바깥 번짐 — 판정 1단(리뷰 요청) 색만 낮은 알파로. 네 색을 다 번지게 하면 탁해집니다.
+          boxShadow: `0 0 24px ${AI_VERDICT.review.tone}33`,
+        }}
+      >
+        {/* 스냅샷 자리 — 실제 영상이 아니라 도해입니다(제품 캡처를 넣으면 노출면 규칙과 헷갈립니다) */}
+        <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: R[10], overflow: 'hidden', background: 'linear-gradient(155deg,#20222a 0%,#14161c 60%,#0d0f13 100%)' }}>
+          <div style={{ position: 'absolute', left: '30%', top: '32%', width: '34%', height: '40%', border: `1.5px solid ${EVENT_BADGE_SEV.warning.token}`, borderRadius: R[2] }} />
+          <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', display: 'inline-flex' }}>
+            {/* 스파클 — 아이콘 세트에 없어 analyzer 로 대체했던 자리입니다(2026-09-02 신설되어 교체). */}
+            <Icon name="sparkle" size={30} color={AI_VERDICT.review.fg} />
+          </span>
+          <span style={{ position: 'absolute', left: SP[10], top: SP[10], ...TYPE.caption2, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>CAM 3 · 2026-07-15 14:17:49</span>
+        </div>
+        {/* 판정 4종 — 이 문서가 다루는 것이 무엇인지 한 줄로 */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: SP[6], padding: SP[12] }}>
+          {['review', 'verified', 'unverified', 'falseAlarm'].map((k) => (
+            <AiVerdictBadge key={k} verdict={k} width="auto" />
+          ))}
+        </div>
+      </div>
+      <p style={{ ...TYPE.caption1, color: SEM.label.secondary, marginTop: SP[10], lineHeight: 1.7 }}>
+        VLM 이 이벤트마다 판정 하나와 설명 한 줄을 답니다. 이 문서의 테두리는 그 <b style={{ color: SEM.label.alternative }}>AI 팔레트를 한 바퀴</b> 돈 것이며,
+        <b style={{ color: SEM.label.alternative }}> 관제 화면에는 쓰지 않습니다</b> — 배지 노출면이 네 곳으로 정해져 있고 영상 위 표출은 기각됐습니다.
+      </p>
+    </div>
+  );
+}
+
 export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
+  const [consoleTab, setConsoleTab] = useState('ops');   // 도메인 콘솔 가이드: 운영/설정 탭
   const doc = componentId ? COMPONENT_DOCS[componentId] : null;
   const initialTab = 'design';
   const [activeInnerTab, setActiveInnerTab] = useState(initialTab);
@@ -917,10 +1067,8 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
   useEffect(() => {
     if (componentId) {
       setActiveInnerTab(initialTab);
-      // 신규 컴포넌트 로드 시 컨테이너 스크롤 상단으로
-      if (scrollContainerRef.current) {
-        scrollContainerRef.current.scrollTo(0, 0);
-      }
+      // 새 컴포넌트를 열면 페이지를 맨 위로(스크롤 주체는 페이지입니다)
+      window.scrollTo(0, 0);
     }
   }, [componentId, initialTab]);
 
@@ -932,25 +1080,30 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
       ? '핀텔 스마트 시티 및 교통 솔루션의 각 도메인별 특화 가이드와 전용 컴포넌트입니다.' 
       : '스마트 시티 및 교통 관제 모듈을 구성하는 표준 UI 컴포넌트 명세입니다.';
 
+    // 콘텐츠 폭은 App.jsx 가 --ds-content-max 로 정합니다(탭마다 다르므로 공용은 한 곳).
     return (
-      <div className="ds-main" ref={scrollContainerRef} style={{ padding: '40px 48px', color: '#fff', fontFamily: "'Pretendard', sans-serif", overflowY: 'auto' }}>
+      <div className="ds-main" ref={scrollContainerRef} style={{ padding: `${SP[40]} ${SP[32]}`, color: '#fff', fontFamily: T.font }}>
         <div className="fade-in">
-          <div style={{ fontSize: '40px', fontWeight: 900, letterSpacing: '-1.5px', marginBottom: '12px' }}>
+          <div style={{ fontSize: '40px', fontWeight: 900, letterSpacing: '-1.5px', marginBottom: SP[12] }}>
             {titleText}
           </div>
-          <div style={{ fontSize: '15px', color: '#888', marginBottom: '48px' }}>
+          <div style={{ fontSize: '15px', color: '#888', marginBottom: SP[48] }}>
             {descText}
           </div>
 
           {groups.map(group => (
-            <div key={group.id} style={{ marginBottom: '48px' }}>
-              <div style={{ fontSize: '20px', fontWeight: 700, borderBottom: '1px solid #2e2e2e', paddingBottom: '12px', marginBottom: '24px', letterSpacing: '-0.5px' }}>
+            <div key={group.id} style={{ marginBottom: SP[48] }}>
+              <div style={{ fontSize: '20px', fontWeight: 700, borderBottom: '1px solid #2e2e2e', paddingBottom: SP[12], marginBottom: SP[24], letterSpacing: '-0.5px' }}>
                 {group.label}
               </div>
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-                gap: '24px'
+                // Seed 실측(/components, 1920): 카드 400 × 3열, 열간격 24 · 행간격 32 → 1248.
+                //   auto-fill + minmax(360) 로 적으면 1248 에서 정확히 3열 400 이 나오고,
+                //   더 좁은 폭에서는 열 수가 스스로 줄어 카드가 찌그러지지 않습니다.
+                gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                columnGap: SP[24],
+                rowGap: SP[32],
               }}>
                 {group.categories.map(cat => {
                   const child = cat.children[0];
@@ -959,12 +1112,12 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                       key={child.id}
                       onClick={() => onNavigate(child.id)}
                       style={{
-                        backgroundColor: '#1a1a1a',
-                        borderRadius: '12px',
+                        backgroundColor: N.neutral10,
+                        borderRadius: R[12],
                         border: '1px solid #2a2a2a',
                         overflow: 'hidden',
                         cursor: 'pointer',
-                        transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
+                        transition: `transform ${MO.base} ${MO.standard}, border-color ${MO.base} ${MO.standard}, box-shadow ${MO.base} ${MO.standard}`,
                       }}
                       onMouseOver={(e) => {
                         e.currentTarget.style.transform = 'translateY(-4px)';
@@ -978,8 +1131,11 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                       }}
                     >
                       {/* Thumbnail Container */}
+                      {/* 미리보기 — Seed 실측: aspect-video(16:9). 400 폭이면 225 입니다.
+                          높이를 140 으로 못 박으면 카드가 넓어질수록 2.9:1 로 납작해집니다.
+                          안의 브라우저 목업은 160×100 고정이라 상자에 맞춰 키웁니다(문서 헤더도 같은 방식). */}
                       <div style={{
-                        height: '140px',
+                        aspectRatio: '16 / 9',
                         backgroundColor: '#f5f5f7',
                         display: 'flex',
                         alignItems: 'center',
@@ -988,12 +1144,14 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                         position: 'relative',
                         borderBottom: '1px solid #2a2a2a'
                       }}>
-                        {renderComponentThumbnail(child.id)}
+                        <div style={{ transform: 'scale(1.6)' }}>
+                          {renderComponentThumbnail(child.id)}
+                        </div>
                       </div>
                       
                       {/* Component Label */}
                       <div style={{
-                        padding: '14px 16px',
+                        padding: `${SP[14]} ${SP[16]}`,
                         fontSize: '13px',
                         fontWeight: '600',
                         color: '#eee',
@@ -1022,7 +1180,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
     return (
       <div className="ds-main" ref={scrollContainerRef}>
         <div className="doc-welcome fade-in">
-          <div className="doc-welcome-title" style={{ fontFamily: 'Pretendard GOV', fontWeight: 900, fontSize: '56px', letterSpacing: '-2px' }}>
+          <div className="doc-welcome-title" style={{ fontFamily: T.font, fontWeight: 900, fontSize: '56px', letterSpacing: '-2px' }}>
             선택한 컴포넌트 정보가 없습니다.
           </div>
         </div>
@@ -1067,18 +1225,18 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
             <div className="doc-tab-content">
               {doc.overview && (
-                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: '28px', maxWidth: '760px' }}>{doc.overview}</p>
+                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: SP[28], maxWidth: '760px' }}>{doc.overview}</p>
               )}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: SP[12] }}>
                 {(doc.icons || []).map((ic) => (
-                  <div key={ic.name} data-icon-card style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '24px 12px 16px', background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '10px' }}>
+                  <div key={ic.name} data-icon-card style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[12], padding: `${SP[24]} ${SP[12]} ${SP[16]}`, background: N.neutral10, border: '1px solid #2a2a2a', borderRadius: R[10] }}>
                     <span data-icon-svg style={{ display: 'flex' }}><Icon name={ic.name} size={28} /></span>
-                    <div style={{ fontSize: '12px', color: '#fff', fontFamily: "'Pretendard GOV', monospace" }}>{ic.name}</div>
+                    <div style={{ fontSize: '12px', color: '#fff', fontFamily: T.font }}>{ic.name}</div>
                     {ic.label && <div style={{ fontSize: '11px', color: '#888' }}>{ic.label}</div>}
                     <button
                       onClick={(e) => downloadSvgAsPng(e.currentTarget.closest('[data-icon-card]').querySelector('[data-icon-svg] svg'), ic.name)}
                       title={`${ic.name}.png 다운로드`}
-                      style={{ marginTop: '2px', padding: '5px 12px', fontSize: '11px', fontWeight: 600, color: '#cfd2d6', background: '#222428', border: '1px solid #34373c', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', transition: 'all 0.15s' }}
+                      style={{ marginTop: SP[2], padding: `5px ${SP[12]}`, fontSize: '11px', fontWeight: 600, color: '#cfd2d6', background: '#222428', border: '1px solid #34373c', borderRadius: R[6], cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: SP[6], transition: `all ${MO.fast} ${MO.standard}` }}
                       onMouseEnter={(e) => { e.currentTarget.style.background = '#0066FF'; e.currentTarget.style.borderColor = '#0066FF'; e.currentTarget.style.color = '#fff'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = '#222428'; e.currentTarget.style.borderColor = '#34373c'; e.currentTarget.style.color = '#cfd2d6'; }}
                     >
@@ -1092,29 +1250,311 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           </div>
         );
       }
-      if (doc.customLayout === 'typography') {
+      // 플랫폼별 구현 현황 — Figma · WPF · React. React 열은 계산, WPF 열은 제품 테마 실증.
+      if (doc.customLayout === 'progress-board') {
+        return <ProgressBoard />;
+      }
+      // 디자인 시스템 현황 — 숫자를 적어 두지 않고 데이터에서 그때그때 셉니다(DsInventory).
+      if (doc.customLayout === 'ds-inventory') {
+        return <DsInventory />;
+      }
+      // SDR 전광판 — 12 표출 케이스. 12줄을 적지 않고 조합에서 계산합니다(src/data/sdr.js).
+      if (doc.customLayout === 'sdr-board') {
+        return <SdrBoard />;
+      }
+      // 기획 용어 사전 — PLAN_TERMS를 종류별로 묶어 표로. 공용이 있으면 바로 가기, 없으면 이유를 밝힌다.
+      if (doc.customLayout === 'plan-terms') {
+        const KIND = [
+          { k: 'screen', label: '화면 · 동작', desc: '관제사가 실제로 하는 일과 그 일이 일어나는 화면' },
+          { k: 'data', label: '저장 · 권한 구조', desc: '무엇을 어디에 저장하고 누가 바꿀 수 있는지' },
+          { k: 'ui', label: '표현 · 컴포넌트', desc: '화면에 그려지는 방식' },
+          { k: 'process', label: '문서 · 작업 방식', desc: '시안·인계 문서에서 쓰는 말' },
+        ];
+        const TERM_GRID = '1.15fr 3fr 1.5fr';
         return (
           <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
             <div className="doc-tab-content">
-              <div className="doc-typography-preview" style={{ fontSize: '40px', fontWeight: '700', letterSpacing: '-0.02em', marginBottom: '48px', color: '#111' }}>
-                프리텐다드 GOV Pretendard GOV
+              {doc.overview && (
+                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: SP[24], maxWidth: '880px', wordBreak: 'keep-all' }}>{doc.overview}</p>
+              )}
+              <div style={{ display: 'flex', gap: SP[8], flexWrap: 'wrap', marginBottom: SP[40] }}>
+                <span style={{ ...TYPE.caption1, color: '#8fb8ff', background: hexA(T.primary, 0.12), border: `1px solid ${hexA(T.primaryStrong, 0.35)}`, borderRadius: '5px', padding: `3px ${SP[8]}` }}>용어 {PLAN_TERMS.length}개</span>
+                <span style={{ ...TYPE.caption1, color: SEM.label.assistive, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: '5px', padding: `3px ${SP[8]}` }}>공용 지정 {PLAN_TERMS.filter((t) => (t.maps || []).length > 0).length}개</span>
+                <span style={{ ...TYPE.caption1, color: T.cautionary, border: `1px dashed ${hexA(T.cautionary, 0.5)}`, background: hexA(T.cautionary, 0.08), borderRadius: '5px', padding: `3px ${SP[8]}` }}>공용 없음 {PLAN_TERMS.filter((t) => (t.maps || []).length === 0).length}개</span>
+                <span style={{ ...TYPE.caption1, color: SEM.label.assistive, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: '5px', padding: `3px ${SP[8]}` }}>MCP: lookup_term</span>
               </div>
+
+              {KIND.map((kd) => {
+                const rows = PLAN_TERMS.filter((t) => t.kind === kd.k);
+                if (rows.length === 0) return null;
+                return (
+                  <div key={kd.k} style={{ marginBottom: SP[40] }}>
+                    <h2 className="doc-anatomy-title">{kd.label}</h2>
+                    <p style={{ ...TYPE.label2, color: SEM.label.secondary, margin: `${SP[8]} 0 ${SP[16]}` }}>{kd.desc}</p>
+                    <div className="doc-typography-table" style={{ marginTop: 0 }}>
+                      <div className="doc-typography-header" style={{ gridTemplateColumns: TERM_GRID }}>
+                        <div>기획 용어</div><div>뜻 (기획서 정의)</div><div>공용</div>
+                      </div>
+                      {rows.map((t) => (
+                        <div key={t.term} className="doc-typography-row" style={{ gridTemplateColumns: TERM_GRID, alignItems: 'flex-start' }}>
+                          <div>
+                            <span style={{ display: 'block', ...TYPE.label2, fontWeight: W.semibold, color: '#fff', wordBreak: 'keep-all' }}>{t.term}</span>
+                            {t.aliases?.length > 0 && (
+                              <span style={{ display: 'block', ...TYPE.caption2, color: '#77777f', marginTop: SP[4], lineHeight: 1.6, wordBreak: 'keep-all' }}>{t.aliases.join(' · ')}</span>
+                            )}
+                          </div>
+                          <div>
+                            <span className="doc-typo-value" style={{ display: 'block', color: '#bbb', lineHeight: 1.7, wordBreak: 'keep-all' }}>{t.meaning}</span>
+                            {t.source && (
+                              <span style={{ display: 'block', ...TYPE.caption2, color: SEM.label.disable, marginTop: SP[8], fontFamily: 'Consolas, monospace' }}>{t.source}</span>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], alignItems: 'flex-start' }}>
+                            {(t.maps || []).length > 0 ? (t.maps.map((id) => (
+                              <span
+                                key={id}
+                                onClick={() => onNavigate(id)}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: SP[4], cursor: 'pointer',
+                                  ...TYPE.caption2, fontWeight: W.semibold, color: '#8fb8ff',
+                                  background: hexA(T.primary, 0.12), border: `1px solid ${hexA(T.primaryStrong, 0.35)}`,
+                                  borderRadius: '5px', padding: `3px ${SP[8]}`, maxWidth: '100%', wordBreak: 'break-all',
+                                }}
+                              >{id}<Icon name="arrow_forward" size={12} color="#8fb8ff" /></span>
+                            ))) : (
+                              <span style={{ ...TYPE.caption2, color: T.cautionary, border: `1px dashed ${hexA(T.cautionary, 0.5)}`, background: hexA(T.cautionary, 0.08), borderRadius: '5px', padding: `3px ${SP[8]}`, lineHeight: 1.6, wordBreak: 'keep-all' }}>공용 없음 — {t.note || '기획만 존재'}</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {doc.usage && (
+                <>
+                  <h2 className="doc-anatomy-title">Usage</h2>
+                  <p style={{ ...TYPE.label1Reading, color: '#ccc', maxWidth: '880px', wordBreak: 'keep-all' }}>{doc.usage}</p>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      }
+      // 도메인 콘솔 가이드 — 시작 단계 + 운영/설정 탭 + 카테고리별 작업 표.
+      //  각 행은 실제 화면·컴포넌트를 가리키고(클릭 시 이동), 화면이 없으면 note로 "화면 미정"을 밝힌다.
+      if (doc.customLayout === 'console-guide') {
+        const tabs = doc.consoleTabs || [];
+        const cur = tabs.find((t) => t.id === consoleTab) || tabs[0];
+        const REF_GRID = '1.35fr 2.6fr';   // 작업 | 설명 (이동은 행 클릭 — 별도 열 없음)
+        return (
+          <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
+            <div className="doc-tab-content">
+              {doc.hero === 'ai-judged' && <AiJudgedHero />}
+              {doc.overview && (
+                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: SP[40], maxWidth: '880px', wordBreak: 'keep-all' }}>{doc.overview}</p>
+              )}
+
+              {/* 시작하기 — 순서가 있는 세팅 흐름 */}
+              {doc.consoleStart && (
+                <>
+                  <h2 className="doc-anatomy-title">시작하기</h2>
+                  {/* 순서 목록 — 카드 테두리 없이 행 구분선만(아래 작업 표와 같은 무게로 맞춤) */}
+                  <div style={{ marginTop: SP[16], marginBottom: SP[40] }}>
+                    {doc.consoleStart.map((st) => (
+                      <div
+                        key={st.step}
+                        onClick={st.ref ? () => onNavigate(st.ref) : undefined}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#15151a'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                        style={{
+                          display: 'flex', alignItems: 'flex-start', gap: SP[16],
+                          borderBottom: '1px solid #202027', background: 'transparent',
+                          padding: `${SP[12]} ${SP[16]}`, cursor: st.ref ? 'pointer' : 'default',
+                          transition: `background ${MO.fast} ${MO.standard}`,
+                        }}
+                      >
+                        <span style={{
+                          flexShrink: 0, minWidth: '20px', textAlign: 'right',
+                          ...TYPE.caption1, fontWeight: W.semibold, color: '#5e5e67', lineHeight: 1.7,
+                        }}>{st.step}</span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: 'block', ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal, marginBottom: SP[2] }}>{st.title}</span>
+                          <span style={{ display: 'block', ...TYPE.label2, color: SEM.label.assistive, lineHeight: 1.65, wordBreak: 'keep-all' }}>{st.desc}</span>
+                          {st.note && (
+                            <span style={{ display: 'inline-block', marginTop: SP[4], ...TYPE.caption2, color: SEM.label.disable }}>{st.note}</span>
+                          )}
+                        </span>
+                        {st.ref && <Icon name="arrow_forward" size={13} color="#4e4e57" />}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* 콘솔 작업 — 운영/설정 탭 분리 */}
+              {tabs.length > 0 && (
+                <>
+                  <h2 className="doc-anatomy-title">콘솔 작업</h2>
+                  <div style={{ display: 'inline-flex', border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[8], overflow: 'hidden', marginTop: SP[16], marginBottom: SP[16] }}>
+                    {tabs.map((t) => {
+                      const on = t.id === (cur?.id);
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setConsoleTab(t.id)}
+                          style={{
+                            ...TYPE.label2, fontWeight: on ? W.bold : W.regular, fontFamily: 'inherit',
+                            padding: `${SP[8]} ${SP[24]}`, cursor: 'pointer', border: 'none',
+                            background: on ? T.primary : '#141417', color: on ? '#fff' : '#9a9aa2',
+                          }}
+                        >{t.label}</button>
+                      );
+                    })}
+                  </div>
+                  {cur?.note && (
+                    <p style={{ ...TYPE.label2, color: SEM.label.secondary, margin: `0 0 ${SP[16]}`, maxWidth: '880px', wordBreak: 'keep-all' }}>{cur.note}</p>
+                  )}
+                  {/* 작업 표 — 2열 미니멀. 바로 가기 칩을 없애고 행 전체를 눌러 이동한다(오른쪽 화살표가 이동 가능 표시).
+                       테두리 카드 대신 얇은 행 구분선만 두어 목록이 화면에서 뒤로 물러나게 한다. */}
+                  {(cur?.groups || []).map((g) => (
+                    <div key={g.name} style={{ marginBottom: SP[32] }}>
+                      <div style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.normal, marginBottom: SP[8] }}>{g.name}</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: REF_GRID, ...TYPE.caption1, color: '#77777f', background: '#17171b', borderRadius: R[8], padding: `${SP[8]} ${SP[16]}` }}>
+                        <div>작업</div><div>설명</div>
+                      </div>
+                      {g.items.map((it) => (
+                        <div
+                          key={it.name}
+                          onClick={it.ref ? () => onNavigate(it.ref) : undefined}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#15151a'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                          style={{
+                            display: 'grid', gridTemplateColumns: REF_GRID, alignItems: 'center',
+                            gap: SP[16], padding: `${SP[12]} ${SP[16]}`, borderBottom: '1px solid #202027',
+                            cursor: it.ref ? 'pointer' : 'default', background: 'transparent', transition: `background ${MO.fast} ${MO.standard}`,
+                          }}
+                        >
+                          <div>
+                            <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.normal, background: '#1e1e24', border: '1px solid #2a2a32', borderRadius: '5px', padding: `3px ${SP[8]}`, display: 'inline-block', wordBreak: 'keep-all' }}>{it.name}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], minWidth: 0 }}>
+                            <span style={{ ...TYPE.label2, color: SEM.label.assistive, lineHeight: 1.65, wordBreak: 'keep-all', flex: 1, minWidth: 0 }}>{it.desc}</span>
+                            {it.ref
+                              ? <Icon name="arrow_forward" size={13} color="#4e4e57" />
+                              : <span style={{ ...TYPE.caption2, color: SEM.label.disable, whiteSpace: 'nowrap' }}>{it.note || '화면 미정'}</span>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {doc.usage && (
+                <>
+                  <h2 className="doc-anatomy-title">Usage</h2>
+                  <p style={{ ...TYPE.label1Reading, color: '#ccc', maxWidth: '880px', wordBreak: 'keep-all' }}>{doc.usage}</p>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      }
+      if (doc.customLayout === 'typography') {
+        const TYPO_GRID = '2.1fr 0.8fr 1.3fr 0.9fr 1fr';
+        const num = (v) => parseInt(String(v), 10);
+        return (
+          <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
+            <div className="doc-tab-content">
+              {/* 다크 페이지라 미리보기는 밝은 색으로(기존 #111은 배경에 묻혔다) */}
+              <div className="doc-typography-preview" style={{ fontSize: '40px', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: SP[32], color: SEM.label.normal }}>
+                프리텐다드 JP Pretendard JP
+              </div>
+
+              {doc.overview && (
+                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: SP[40], maxWidth: '860px', wordBreak: 'keep-all' }}>{doc.overview}</p>
+              )}
+
+              {/* 스케일 구간 — 어느 크기를 어디에 쓰는가 */}
+              {doc.scaleBands && (
+                <>
+                  <h2 className="doc-anatomy-title">스케일 구간</h2>
+                  <div className="doc-typography-table">
+                    <div className="doc-typography-header" style={{ gridTemplateColumns: '1.3fr 1.3fr 3fr' }}>
+                      <div>구간</div><div>크기 (px)</div><div>쓰는 곳</div>
+                    </div>
+                    {doc.scaleBands.map((b) => (
+                      <div key={b.band} className="doc-typography-row" style={{ gridTemplateColumns: '1.3fr 1.3fr 3fr', alignItems: 'flex-start', background: b.core ? hexA(T.primary, 0.08) : 'transparent' }}>
+                        <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: b.core ? '#8fb8ff' : '#e8e8ec' }}>
+                          {b.band}{b.core && <span style={{ display: 'block', ...TYPE.caption2, fontWeight: W.bold, color: T.primaryStrong, marginTop: SP[2] }}>관제 상용 구간</span>}
+                        </div>
+                        <div className="doc-typo-value">{b.sizes}</div>
+                        <div className="doc-typo-value" style={{ color: '#bbb', lineHeight: 1.6, wordBreak: 'keep-all' }}>{b.where}</div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* 줄높이 규칙 — 눈대중이 아니라 크기에서 산출 */}
+              {doc.lineHeightRules && (
+                <>
+                  <h2 className="doc-anatomy-title">줄높이 규칙</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: SP[16], marginTop: SP[16], marginBottom: SP[24] }}>
+                    {doc.lineHeightRules.map((r) => (
+                      <div key={r.range} style={{ background: SEM.background.elevatedAlternative, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[10], padding: `${SP[16]} ${SP[16]}` }}>
+                        <div style={{ ...TYPE.caption1, fontWeight: W.bold, color: T.primaryStrong, letterSpacing: '0.02em' }}>{r.range}</div>
+                        <div style={{ ...TYPE.headline1, fontWeight: W.bold, color: '#fff', margin: `${SP[8]} 0 ${SP[4]}`, fontFamily: 'Consolas, monospace' }}>{r.formula}</div>
+                        <div style={{ ...TYPE.caption1, color: '#aaa' }}>{r.leading}</div>
+                        <div style={{ ...TYPE.caption2, color: '#7a7a82', marginTop: SP[8], lineHeight: 1.7 }}>{r.example}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {doc.typoNotes && (
+                    <ul style={{ margin: 0, paddingLeft: SP[18], marginBottom: SP[40] }}>
+                      {doc.typoNotes.map((n, i) => (
+                        <li key={i} style={{ ...TYPE.label2, color: '#bbb', lineHeight: 1.75, marginBottom: SP[8], wordBreak: 'keep-all', maxWidth: '860px' }}>{n}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+
+              {/* 스타일 표 — 여백(leading) 컬럼을 함께 보여 규칙이 값으로 확인되게 한다 */}
+              <h2 className="doc-anatomy-title">스타일 (19)</h2>
               <div className="doc-typography-table">
-                <div className="doc-typography-header" style={{ gridTemplateColumns: '2.5fr 1fr 1.5fr 1.2fr' }}>
+                <div className="doc-typography-header" style={{ gridTemplateColumns: TYPO_GRID }}>
                   <div>명칭 (Name)</div>
                   <div>크기 (Size)</div>
                   <div>행간 (Line Height)</div>
+                  <div>여백 (Leading)</div>
                   <div>자간 (Letter Spacing)</div>
                 </div>
-                {doc.fonts?.map((font, idx) => (
-                  <div key={idx} className="doc-typography-row" style={{ gridTemplateColumns: '2.5fr 1fr 1.5fr 1.2fr' }}>
-                    <div className="doc-typo-name" style={{ fontSize: font.size, fontWeight: 'normal', letterSpacing: font.letterSpacing, lineHeight: font.lineHeight?.split('  ')[0]?.split(' ')[0] || font.lineHeight }}>{font.name}</div>
-                    <div className="doc-typo-value">{font.size}</div>
-                    <div className="doc-typo-value">{font.lineHeight}</div>
-                    <div className="doc-typo-value">{font.letterSpacing}</div>
-                  </div>
-                ))}
+                {doc.fonts?.map((font, idx) => {
+                  const sz = num(font.size);
+                  const lh = num(font.lineHeight);
+                  const core = sz >= 11 && sz <= 14;   // 관제 상용 구간
+                  return (
+                    <div key={idx} className="doc-typography-row" style={{ gridTemplateColumns: TYPO_GRID, background: core ? hexA(T.primary, 0.06) : 'transparent' }}>
+                      <div className="doc-typo-name" style={{ fontSize: font.size, fontWeight: 'normal', letterSpacing: font.letterSpacing, lineHeight: font.lineHeight?.split('  ')[0]?.split(' ')[0] || font.lineHeight }}>{font.name}</div>
+                      <div className="doc-typo-value">{font.size}</div>
+                      <div className="doc-typo-value">{font.lineHeight}</div>
+                      <div className="doc-typo-value" style={{ color: core ? '#8fb8ff' : '#aaa' }}>{Number.isFinite(lh - sz) ? `${lh - sz}px` : '—'}</div>
+                      <div className="doc-typo-value">{font.letterSpacing}</div>
+                    </div>
+                  );
+                })}
               </div>
+
+              {doc.usage && (
+                <>
+                  <h2 className="doc-anatomy-title">Usage</h2>
+                  <p style={{ ...TYPE.label1Reading, color: '#ccc', maxWidth: '860px', wordBreak: 'keep-all' }}>{doc.usage}</p>
+                </>
+              )}
             </div>
           </div>
         );
@@ -1124,21 +1564,21 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
             <div className="doc-tab-content">
               {doc.overview && (
-                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: '28px', maxWidth: '760px', wordBreak: 'keep-all' }}>{doc.overview}</p>
+                <p style={{ ...TYPE.body2Reading, color: '#aaa', marginBottom: SP[28], maxWidth: '760px', wordBreak: 'keep-all' }}>{doc.overview}</p>
               )}
               <div style={{
-                background: '#ffffff', borderRadius: '16px', padding: '64px 40px',
+                background: SEM.static.white, borderRadius: R[16], padding: `${SP[64]} ${SP[40]}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '300px'
               }}>
                 <div style={{
-                  fontSize: '40px', fontWeight: 800, color: '#1a1a1a', lineHeight: 1.5,
+                  fontSize: '40px', fontWeight: 800, color: N.neutral10, lineHeight: 1.5,
                   letterSpacing: '-0.02em', textAlign: 'center', maxWidth: '660px', wordBreak: 'keep-all'
                 }}>
                   {(doc.words || []).map((w, i) => (
                     <span key={i}>
                       <span
                         style={{
-                          background: '#FAD4D4', borderRadius: '5px', padding: '2px 4px',
+                          background: '#FAD4D4', borderRadius: '5px', padding: `${SP[2]} ${SP[4]}`,
                           boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'
                         }}
                       >{w}</span>
@@ -1148,7 +1588,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                 </div>
               </div>
               {doc.usage && (
-                <p style={{ fontSize: '14px', color: '#cccccc', lineHeight: 1.7, marginTop: '24px', maxWidth: '760px', wordBreak: 'keep-all' }}>{doc.usage}</p>
+                <p style={{ fontSize: '14px', color: N.neutral80, lineHeight: 1.7, marginTop: SP[24], maxWidth: '760px', wordBreak: 'keep-all' }}>{doc.usage}</p>
               )}
             </div>
           </div>
@@ -1175,7 +1615,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                 ))}
               </div>
               {doc.note && (
-                <div className="doc-token-note" style={{ marginTop: '24px', padding: '16px 20px', backgroundColor: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: '8px', fontSize: '13px', lineHeight: '1.7', color: '#888', whiteSpace: 'pre-line' }}>
+                <div className="doc-token-note" style={{ marginTop: SP[24], padding: `${SP[16]} ${SP[20]}`, backgroundColor: N.neutral10, border: '1px solid #2e2e2e', borderRadius: R[8], fontSize: '13px', lineHeight: '1.7', color: '#888', whiteSpace: 'pre-line' }}>
                   {doc.note}
                 </div>
               )}
@@ -1184,15 +1624,16 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                   <button className="anim-play-btn" onClick={() => setAnimPlay(!animPlay)}>
                     ▶️ {animPlay ? '되돌리기 (Reverse)' : '재생 (Play)'}
                   </button>
-                  {[
-                    { label: 'Fast (150ms)', duration: '150ms' },
-                    { label: 'Normal (250ms)', duration: '250ms' },
-                    { label: 'Slow (350ms)', duration: '350ms' }
-                  ].map((anim, idx) => (
+                  {/* 미리보기도 토큰에서 만든다 — 표만 파생으로 바꾸고 여기를 3단계로 두면
+                      Base(200ms)·Layout(300ms)이 표에는 있는데 시연에는 없는 상태가 된다 */}
+                  {MOTION_DURATION.map((d) => ({
+                    label: `${d.key.charAt(0).toUpperCase()}${d.key.slice(1)} (${d.ms}ms)`,
+                    duration: `${d.ms}ms`,
+                  })).map((anim, idx) => (
                     <div key={idx} className="anim-track" style={{ paddingLeft: '160px', paddingRight: '160px' }}>
                       <span className="anim-track-label">{anim.label}</span>
                       <div className="anim-box" style={{ 
-                        transition: `transform ${anim.duration} cubic-bezier(0.4, 0, 0.2, 1)`,
+                        transition: `transform ${anim.duration} ${MO.standard}`,
                         transform: animPlay ? 'translateX(400px)' : 'translateX(0px)' 
                       }}></div>
                     </div>
@@ -1204,15 +1645,15 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                   <button className="anim-play-btn" onClick={() => setAnimPlay(!animPlay)}>
                     ▶️ {animPlay ? '되돌리기 (Reverse)' : '재생 (Play)'}
                   </button>
-                  {[
-                    { label: 'Standard', easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
-                    { label: 'Snappy', easing: 'cubic-bezier(0.17, 0.89, 0.32, 1.28)' },
-                    { label: 'Decel', easing: 'cubic-bezier(0, 0, 0.2, 1)' }
-                  ].map((anim, idx) => (
+                  {MOTION_EASING.map((e) => ({
+                    label: `${e.key.charAt(0).toUpperCase()}${e.key.slice(1)}`, easing: e.value,
+                  })).map((anim, idx) => (
                     <div key={idx} className="anim-track" style={{ paddingLeft: '160px', paddingRight: '160px' }}>
                       <span className="anim-track-label">{anim.label}</span>
                       <div className="anim-box" style={{ 
-                        transition: `transform 600ms ${anim.easing}`,
+                        // 곡선 시연이라 anim.easing 이 곧 timing-function 이다.
+                        //  여기에 MO.standard 를 덧붙이면 곡선이 둘이 되어 전환이 무효가 된다(실제로 그랬음).
+                        transition: `transform ${MO.layout} ${anim.easing}`,
                         transform: animPlay ? 'translateX(400px)' : 'translateX(0px)' 
                       }}></div>
                     </div>
@@ -1241,7 +1682,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                     </div>
                   ))}
                 </div>
-                <div className="doc-typography-table" style={{ marginTop: '48px' }}>
+                <div className="doc-typography-table" style={{ marginTop: SP[48] }}>
                   <div className="doc-typography-header" style={{ gridTemplateColumns: '1.5fr 1fr 2fr 1.5fr' }}>
                     <div>토큰 명칭 (Token)</div>
                     <div>색상 값 (Hex)</div>
@@ -1253,7 +1694,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                       <div className="doc-typo-name">{color.name}</div>
                       <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: color.hex, fontWeight: 'bold' }}>{color.hex}</div>
                       <div className="doc-typo-value" style={{ fontSize: '13px' }}>{color.role}</div>
-                      <div className="doc-typo-value" style={{ fontFamily: 'monospace', fontSize: '12px', color: '#0066FF' }}>{color.variable}</div>
+                      <div className="doc-typo-value" style={{ fontFamily: 'monospace', fontSize: '12px', color: T.primary }}>{color.variable}</div>
                     </div>
                   ))}
                 </div>
@@ -1276,7 +1717,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
         <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
           {/* Overview / Design Slogan */}
           {doc.overview && (
-            <p style={{ ...TYPE.body2Reading, color: '#cccccc', marginBottom: '32px' }}>
+            <p style={{ ...TYPE.body2Reading, color: N.neutral80, marginBottom: SP[32] }}>
               {doc.overview}
             </p>
           )}
@@ -1284,7 +1725,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           {/* Anatomy Preview */}
           <div className="doc-anatomy-section">
             <h2 className="doc-anatomy-title">Anatomy</h2>
-            <div className="doc-anatomy-box" style={{ background: '#111111', borderColor: '#222', padding: '32px' }}>
+            <div className="doc-anatomy-box" style={{ background: '#111111', borderColor: '#222', padding: SP[32] }}>
               <MockUI componentId={componentId} componentName={doc.name} activeSubTab="anatomy" onNavigate={onNavigate} />
             </div>
           </div>
@@ -1292,14 +1733,14 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           {/* Interactive Playground */}
           <div className="doc-anatomy-section">
             <h2 className="doc-anatomy-title">Interactive Playground</h2>
-            <div style={{ background: '#171717', padding: '32px', borderRadius: '8px', border: '1px solid #222', marginBottom: '24px' }}>
+            <div style={{ background: '#171717', padding: SP[32], borderRadius: R[8], border: '1px solid #222', marginBottom: SP[24] }}>
               <MockUI componentId={componentId} componentName={doc.name} activeSubTab="interactive" onNavigate={onNavigate} />
             </div>
           </div>
 
           {/* Properties / Specs */}
           {doc.properties && doc.properties.length > 0 && (
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ marginTop: SP[40] }}>
               <h2 className="doc-anatomy-title">Design Specs</h2>
               {doc.properties.map((prop, idx) => (
                 <div key={idx} className="doc-property">
@@ -1346,20 +1787,20 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
 
           {/* Props (소스 자동 도출) — src/ds/*.jsx 시그니처를 AST로 추출한 실제 API (gen-component-props.mjs) */}
           {COMPONENT_PROPS[componentId] && COMPONENT_PROPS[componentId].props.length > 0 && (
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ marginTop: SP[40] }}>
               <h2 className="doc-anatomy-title">Props (소스 자동 도출)</h2>
-              <p style={{ color: '#999', fontSize: '13px', lineHeight: 1.6, margin: '0 0 14px', maxWidth: '760px', wordBreak: 'keep-all' }}>
-                정본 소스 <code style={{ color: '#bdbdc4' }}>{COMPONENT_PROPS[componentId].file}</code>의 시그니처에서 AST로 자동 추출한 실제 prop입니다 — 코드와 항상 일치합니다(위 Design Specs는 사람이 쓴 개념 설명).
+              <p style={{ color: '#999', fontSize: '13px', lineHeight: 1.6, margin: `0 0 ${SP[14]}`, maxWidth: '760px', wordBreak: 'keep-all' }}>
+                공용 소스 <code style={{ color: '#bdbdc4' }}>{COMPONENT_PROPS[componentId].file}</code>의 시그니처에서 AST로 자동 추출한 실제 prop입니다 — 코드와 항상 일치합니다(위 Design Specs는 사람이 쓴 개념 설명).
               </p>
-              <div style={{ maxWidth: '760px', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', gap: '1px', background: '#2a2a30', fontSize: '13px' }}>
+              <div style={{ maxWidth: '760px', border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', gap: '1px', background: SEM.line.border, fontSize: '13px' }}>
                   {['Prop', 'Type', 'Default'].map((h) => (
-                    <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '9px 12px' }}>{h}</div>
+                    <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `9px ${SP[12]}` }}>{h}</div>
                   ))}
                   {COMPONENT_PROPS[componentId].props.flatMap((p) => ([
-                    <div key={`${p.name}-n`} style={{ background: '#141416', color: '#e4e4e7', fontWeight: 600, padding: '9px 12px', fontFamily: 'monospace' }}>{p.name}</div>,
-                    <div key={`${p.name}-t`} style={{ background: '#141416', color: '#60a5fa', padding: '9px 12px', fontFamily: 'monospace' }}>{p.type}</div>,
-                    <div key={`${p.name}-d`} style={{ background: '#141416', color: p.default != null ? '#b5ce8e' : '#555', padding: '9px 12px', fontFamily: 'monospace' }}>{p.default != null ? p.default : '—'}</div>,
+                    <div key={`${p.name}-n`} style={{ background: '#141416', color: '#e4e4e7', fontWeight: 600, padding: `9px ${SP[12]}`, fontFamily: 'monospace' }}>{p.name}</div>,
+                    <div key={`${p.name}-t`} style={{ background: '#141416', color: '#60a5fa', padding: `9px ${SP[12]}`, fontFamily: 'monospace' }}>{p.type}</div>,
+                    <div key={`${p.name}-d`} style={{ background: '#141416', color: p.default != null ? '#b5ce8e' : '#555', padding: `9px ${SP[12]}`, fontFamily: 'monospace' }}>{p.default != null ? p.default : '—'}</div>,
                   ]))}
                 </div>
               </div>
@@ -1368,9 +1809,9 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
 
           {/* Design Behavior guidelines */}
           {doc.behavior && (
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ marginTop: SP[40] }}>
               <h2 className="doc-anatomy-title">Behavior</h2>
-              <p style={{ color: '#cccccc', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+              <p style={{ color: N.neutral80, fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
                 {doc.behavior}
               </p>
             </div>
@@ -1378,9 +1819,9 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
 
           {/* Design Usage guidelines */}
           {doc.usage && (
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ marginTop: SP[40] }}>
               <h2 className="doc-anatomy-title">Usage</h2>
-              <p style={{ color: '#cccccc', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+              <p style={{ color: N.neutral80, fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
                 {doc.usage}
               </p>
             </div>
@@ -1388,31 +1829,31 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
 
           {/* When to use — 컴포넌트 간 선택(whenToUse/related)·조합(combineRule) 규칙 */}
           {(doc.whenToUse || (doc.related && doc.related.length > 0) || doc.combineRule) && (
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ marginTop: SP[40] }}>
               <h2 className="doc-anatomy-title">언제 쓰나 (When to use)</h2>
               {doc.whenToUse && (
-                <p style={{ color: '#cccccc', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap', maxWidth: '760px', wordBreak: 'keep-all' }}>
+                <p style={{ color: N.neutral80, fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap', maxWidth: '760px', wordBreak: 'keep-all' }}>
                   {doc.whenToUse}
                 </p>
               )}
               {doc.related && doc.related.length > 0 && (
-                <div style={{ marginTop: '16px', maxWidth: '760px' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '10px' }}>대신 고려할 컴포넌트</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ marginTop: SP[16], maxWidth: '760px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[10] }}>대신 고려할 컴포넌트</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
                     {doc.related.map((r) => (
-                      <div key={r.id} style={{ display: 'flex', gap: '10px', alignItems: 'baseline', fontSize: '14px', lineHeight: 1.6, wordBreak: 'keep-all' }}>
+                      <div key={r.id} style={{ display: 'flex', gap: SP[10], alignItems: 'baseline', fontSize: '14px', lineHeight: 1.6, wordBreak: 'keep-all' }}>
                         <span style={{ flexShrink: 0, fontWeight: 600, color: '#60a5fa' }}>{COMPONENT_DOCS[r.id]?.name || r.id}</span>
                         <span style={{ color: '#666' }}>—</span>
-                        <span style={{ color: '#cccccc' }}>{r.note}</span>
+                        <span style={{ color: N.neutral80 }}>{r.note}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
               {doc.combineRule && (
-                <div style={{ marginTop: '16px', maxWidth: '760px', padding: '12px 14px', borderRadius: '8px', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.24)', wordBreak: 'keep-all' }}>
+                <div style={{ marginTop: SP[16], maxWidth: '760px', padding: `${SP[12]} ${SP[14]}`, borderRadius: R[8], background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.24)', wordBreak: 'keep-all' }}>
                   <span style={{ fontSize: '12px', fontWeight: 700, color: '#60a5fa', letterSpacing: '0.03em' }}>함께 쓰기 </span>
-                  <span style={{ fontSize: '14px', color: '#cccccc', lineHeight: 1.6 }}>{doc.combineRule}</span>
+                  <span style={{ fontSize: '14px', color: N.neutral80, lineHeight: 1.6 }}>{doc.combineRule}</span>
                 </div>
               )}
             </div>
@@ -1420,9 +1861,9 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
 
           {/* Design Tokens Table (if present, backup fallback) */}
           {doc.designTokens && (
-            <div style={{ marginTop: '40px' }}>
+            <div style={{ marginTop: SP[40] }}>
               <h2 className="doc-anatomy-title">Design Tokens</h2>
-              <div className="doc-typography-table" style={{ background: '#ffffff', borderColor: '#e0e0e0' }}>
+              <div className="doc-typography-table" style={{ background: SEM.static.white, borderColor: '#e0e0e0' }}>
                 <div className="doc-typography-header" style={{ gridTemplateColumns: '1.5fr 1.5fr 2fr', color: '#555', background: '#f5f5f5', borderBottom: '1px solid #e0e0e0' }}>
                   <div>토큰 명칭 (Token)</div>
                   <div>설정 값 (Value)</div>
@@ -1431,7 +1872,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                 {doc.designTokens.map((token, idx) => (
                   <div key={idx} className="doc-typography-row" style={{ gridTemplateColumns: '1.5fr 1.5fr 2fr', borderBottom: '1px solid #f0f0f0', color: '#666' }}>
                     <div className="doc-typo-name" style={{ color: '#111', fontWeight: 600 }}>{token.name}</div>
-                    <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: '#0066FF' }}>{token.value}</div>
+                    <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: T.primary }}>{token.value}</div>
                     <div className="doc-typo-value" style={{ color: '#666' }}>{token.role}</div>
                   </div>
                 ))}
@@ -1452,15 +1893,15 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
       return (
         <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
           {/* Web Implementation Overview */}
-          <p style={{ color: '#cccccc', fontSize: '15px', lineHeight: '1.6', marginBottom: '24px' }}>
+          <p style={{ color: N.neutral80, fontSize: '15px', lineHeight: '1.6', marginBottom: SP[24] }}>
             웹 표준 환경(React, HTML5, CSS3)에서 사용할 수 있는 {doc.name} 컴포넌트 명세입니다.
           </p>
 
           {/* React Props Table */}
           {activeProps.length > 0 ? (
-            <div style={{ marginBottom: '40px' }}>
+            <div style={{ marginBottom: SP[40] }}>
               <h2 className="doc-anatomy-title">React Props</h2>
-              <div className="doc-typography-table" style={{ background: '#ffffff', borderColor: '#e0e0e0' }}>
+              <div className="doc-typography-table" style={{ background: SEM.static.white, borderColor: '#e0e0e0' }}>
                 <div className="doc-typography-header" style={{ gridTemplateColumns: '1.2fr 1.5fr 1fr 2fr', background: '#f5f5f5', borderBottom: '1px solid #e0e0e0', color: '#555' }}>
                   <div>Prop 이름</div>
                   <div>타입 (Type)</div>
@@ -1480,10 +1921,10 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           ) : (
             // webProps가 없는 경우 일반 properties를 활용해 연동 표시해줍니다! (예: Button, Chip 등)
             doc.properties && doc.properties.length > 0 && (
-              <div style={{ marginBottom: '40px' }}>
+              <div style={{ marginBottom: SP[40] }}>
                 <h2 className="doc-anatomy-title">Design Specs & properties</h2>
-                <p style={{ fontSize: '13px', color: '#888', marginBottom: '12px' }}>아래 명세를 참조하여 Web 환경에 동일하게 속성(Attribute)을 선언할 수 있습니다.</p>
-                <div className="doc-typography-table" style={{ background: '#ffffff', borderColor: '#e0e0e0' }}>
+                <p style={{ fontSize: '13px', color: '#888', marginBottom: SP[12] }}>아래 명세를 참조하여 Web 환경에 동일하게 속성(Attribute)을 선언할 수 있습니다.</p>
+                <div className="doc-typography-table" style={{ background: SEM.static.white, borderColor: '#e0e0e0' }}>
                   <div className="doc-typography-header" style={{ gridTemplateColumns: '1.5fr 1.5fr 3fr', background: '#f5f5f5', borderBottom: '1px solid #e0e0e0', color: '#555' }}>
                     <div>속성 (Property)</div>
                     <div>분류 (Type)</div>
@@ -1511,9 +1952,9 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
               <h2 className="doc-anatomy-title">React / CSS Implementation</h2>
               <div style={{ position: 'relative' }}>
                 <pre style={{ 
-                  backgroundColor: '#1a1a1a', 
-                  padding: '24px', 
-                  borderRadius: '8px', 
+                  backgroundColor: N.neutral10, 
+                  padding: SP[24], 
+                  borderRadius: R[8], 
                   color: '#e0e0e0',
                   fontSize: '13px',
                   lineHeight: '1.6',
@@ -1534,10 +1975,10 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                     position: 'absolute',
                     top: '12px',
                     right: '12px',
-                    padding: '6px 12px',
+                    padding: `${SP[6]} ${SP[12]}`,
                     backgroundColor: '#333',
                     border: '1px solid #555',
-                    borderRadius: '4px',
+                    borderRadius: R[4],
                     color: '#fff',
                     fontSize: '11px',
                     cursor: 'pointer'
@@ -1562,15 +2003,15 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
       return (
         <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>
           {/* Cs Implementation Overview */}
-          <p style={{ color: '#cccccc', fontSize: '15px', lineHeight: '1.6', marginBottom: '24px' }}>
+          <p style={{ color: N.neutral80, fontSize: '15px', lineHeight: '1.6', marginBottom: SP[24] }}>
             C# 클라이언트 환경(WPF, XAML)에서 사용할 수 있는 {doc.name} 컴포넌트 명세입니다.
           </p>
 
           {/* Dependency Properties Table */}
           {activeCsProps.length > 0 ? (
-            <div style={{ marginBottom: '40px' }}>
+            <div style={{ marginBottom: SP[40] }}>
               <h2 className="doc-anatomy-title">Dependency Properties</h2>
-              <div className="doc-typography-table" style={{ background: '#ffffff', borderColor: '#e0e0e0' }}>
+              <div className="doc-typography-table" style={{ background: SEM.static.white, borderColor: '#e0e0e0' }}>
                 <div className="doc-typography-header" style={{ gridTemplateColumns: '1.5fr 1.2fr 2fr', background: '#f5f5f5', borderBottom: '1px solid #e0e0e0', color: '#555' }}>
                   <div>Property 이름</div>
                   <div>타입 (Type)</div>
@@ -1579,7 +2020,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                 {activeCsProps.map((prop, idx) => (
                   <div key={idx} className="doc-typography-row" style={{ gridTemplateColumns: '1.5fr 1.2fr 2fr', borderBottom: '#f0f0f0' }}>
                     <div className="doc-typo-name" style={{ fontWeight: 600, color: '#111' }}>{prop.name}</div>
-                    <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: '#0066FF' }}>{prop.type}</div>
+                    <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: T.primary }}>{prop.type}</div>
                     <div className="doc-typo-value" style={{ color: '#666' }}>{prop.desc}</div>
                   </div>
                 ))}
@@ -1588,10 +2029,10 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           ) : (
             // csProperties가 없는 경우 일반 properties를 활용해 WPF 바인딩 대응 표를 자동 제공합니다! (예: Button, Chip 등)
             doc.properties && doc.properties.length > 0 && (
-              <div style={{ marginBottom: '40px' }}>
+              <div style={{ marginBottom: SP[40] }}>
                 <h2 className="doc-anatomy-title">WPF Dependency Properties</h2>
-                <p style={{ fontSize: '13px', color: '#888', marginBottom: '12px' }}>WPF 커스텀 컨트롤 구현 시 바인딩(Binding) 가능해야 하는 의존성 속성 목록입니다.</p>
-                <div className="doc-typography-table" style={{ background: '#ffffff', borderColor: '#e0e0e0' }}>
+                <p style={{ fontSize: '13px', color: '#888', marginBottom: SP[12] }}>WPF 커스텀 컨트롤 구현 시 바인딩(Binding) 가능해야 하는 의존성 속성 목록입니다.</p>
+                <div className="doc-typography-table" style={{ background: SEM.static.white, borderColor: '#e0e0e0' }}>
                   <div className="doc-typography-header" style={{ gridTemplateColumns: '1.5fr 1.5fr 3fr', background: '#f5f5f5', borderBottom: '1px solid #e0e0e0', color: '#555' }}>
                     <div>의존성 속성 (Dependency Property)</div>
                     <div>데이터 타입 (Type)</div>
@@ -1600,7 +2041,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                   {doc.properties.map((prop, idx) => (
                     <div key={idx} className="doc-typography-row" style={{ gridTemplateColumns: '1.5fr 1.5fr 3fr', borderBottom: '1px solid #f0f0f0', color: '#666' }}>
                       <div className="doc-typo-name" style={{ fontWeight: 600, color: '#111' }}>{prop.name}Property</div>
-                      <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: '#0066FF' }}>
+                      <div className="doc-typo-value" style={{ fontFamily: 'monospace', color: T.primary }}>
                         {prop.type === 'ColorToken' ? 'Brush' : prop.type === 'SpacingMap' ? 'Thickness' : 'String'}
                       </div>
                       <div style={{ fontSize: '13px' }}>
@@ -1621,9 +2062,9 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
               <h2 className="doc-anatomy-title">XAML Style Template</h2>
               <div style={{ position: 'relative' }}>
                 <pre style={{ 
-                  backgroundColor: '#1a1a1a', 
-                  padding: '24px', 
-                  borderRadius: '8px', 
+                  backgroundColor: N.neutral10, 
+                  padding: SP[24], 
+                  borderRadius: R[8], 
                   color: '#e0e0e0',
                   fontSize: '13px',
                   lineHeight: '1.6',
@@ -1644,10 +2085,10 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                     position: 'absolute',
                     top: '12px',
                     right: '12px',
-                    padding: '6px 12px',
+                    padding: `${SP[6]} ${SP[12]}`,
                     backgroundColor: '#333',
                     border: '1px solid #555',
-                    borderRadius: '4px',
+                    borderRadius: R[4],
                     color: '#fff',
                     fontSize: '11px',
                     cursor: 'pointer'
@@ -1659,13 +2100,13 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
             </div>
           ) : (
             // csCode가 없는 경우 WPF 개발 편의를 위해 WPF용 기본 ControlTemplate XAML 코드를 자동 제네레이션해서 보여줍니다! (예: Button, Chip 등)
-            <div style={{ marginTop: '24px' }}>
+            <div style={{ marginTop: SP[24] }}>
               <h2 className="doc-anatomy-title">XAML Style Template (WPF)</h2>
               <div style={{ position: 'relative' }}>
                 <pre style={{ 
-                  backgroundColor: '#1a1a1a', 
-                  padding: '24px', 
-                  borderRadius: '8px', 
+                  backgroundColor: N.neutral10, 
+                  padding: SP[24], 
+                  borderRadius: R[8], 
                   color: '#e0e0e0',
                   fontSize: '13px',
                   lineHeight: '1.6',
@@ -1689,7 +2130,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
   return (
     <div className={`ds-main ${isDarkComponent ? 'ds-dark-theme' : ''}`} key={componentId} ref={scrollContainerRef}>
       <div className="fade-in">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '40px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: SP[40] }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 className="doc-title">{doc.name}</h1>
             <p className="doc-description">
@@ -1697,7 +2138,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
             </p>
           </div>
           {/* Web usage example preview (브라우저 목업) */}
-          <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', paddingTop: '4px' }}>
+          <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[10], paddingTop: SP[4] }}>
             <div style={{ width: '208px', height: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ transform: 'scale(1.3)' }}>
                 {renderComponentThumbnail(componentId)}
@@ -1713,12 +2154,12 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           justifyContent: 'space-between', 
           alignItems: 'flex-end', 
           borderBottom: '1px solid #2e2e2e', 
-          marginBottom: '24px',
+          marginBottom: SP[24],
           position: 'sticky',
           top: -80,
           backgroundColor: '#121212',
           zIndex: 10,
-          paddingTop: '8px'
+          paddingTop: SP[8]
         }}>
           <div className="doc-inner-tabs" style={{ borderBottom: 'none', marginBottom: '-1px' }}>
             {tabs.map(tab => (
@@ -1727,9 +2168,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                 className={`doc-inner-tab ${activeInnerTab === tab.id ? 'active' : ''}`}
                 onClick={() => {
                   setActiveInnerTab(tab.id);
-                  if (scrollContainerRef.current) {
-                    scrollContainerRef.current.scrollTo(0, 0);
-                  }
+                  window.scrollTo(0, 0);
                 }}
               >
                 {tab.label}
@@ -1738,7 +2177,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
           </div>
           
           {(componentId === 'foundation-overview-default' || isDownloadableTierId(componentId)) && (
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', gap: SP[8], marginBottom: SP[8] }}>
               <button 
                 onClick={() => {
                   let md = '';
@@ -1870,17 +2309,17 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                   link.click();
                 }}
                 style={{
-                  padding: '6px 12px',
+                  padding: `${SP[6]} ${SP[12]}`,
                   backgroundColor: 'transparent',
                   border: '1px solid #0066FF',
-                  borderRadius: '4px',
-                  color: '#0066FF',
+                  borderRadius: R[4],
+                  color: T.primary,
                   fontSize: '12px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  transition: 'all 0.2s'
+                  gap: SP[6],
+                  transition: `all ${MO.base} ${MO.standard}`
                 }}
                 onMouseOver={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0, 102, 255,0.1)' }}
                 onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
@@ -1963,17 +2402,17 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
                   link.click();
                 }}
                 style={{
-                  padding: '6px 12px',
+                  padding: `${SP[6]} ${SP[12]}`,
                   backgroundColor: 'transparent',
                   border: '1px solid #00A3FF',
-                  borderRadius: '4px',
+                  borderRadius: R[4],
                   color: '#00A3FF',
                   fontSize: '12px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  transition: 'all 0.2s'
+                  gap: SP[6],
+                  transition: `all ${MO.base} ${MO.standard}`
                 }}
                 onMouseOver={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0,163,255,0.1)' }}
                 onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
@@ -1990,7 +2429,7 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
         </div>
 
         {/* Content Rendering - Active Tab Only */}
-        <div className="doc-unified-content" style={{ marginTop: '24px' }}>
+        <div className="doc-unified-content" style={{ marginTop: SP[24] }}>
           {renderTabContent(activeInnerTab)}
         </div>
       </div>
@@ -2059,18 +2498,18 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
 
     return (
       <div style={{
-        padding: '24px 32px',
+        padding: `${SP[24]} ${SP[32]}`,
         backgroundColor: '#1e1e1e',
         color: '#eeeeee',
         fontFamily: T.font,
         textAlign: 'left',
-        borderRadius: '16px',
+        borderRadius: R[16],
         border: '1px solid #2e2e2e',
         boxShadow: '0 8px 30px rgba(0,0,0,0.2)'
       }}>
         {/* Foundations Header */}
-        <h1 style={{ fontSize: '36px', fontWeight: 800, marginBottom: '16px', letterSpacing: '-1.5px', color: '#ffffff' }}>Foundations</h1>
-        <p style={{ fontSize: '14px', lineHeight: '1.6', color: '#aaaaaa', marginBottom: '36px', maxWidth: '640px' }}>
+        <h1 style={{ fontSize: '36px', fontWeight: 800, marginBottom: SP[16], letterSpacing: '-1.5px', color: SEM.label.strong }}>Foundations</h1>
+        <p style={{ fontSize: '14px', lineHeight: '1.6', color: '#aaaaaa', marginBottom: SP[36], maxWidth: '640px' }}>
           모든 디자인 요소의 기반이 되는 가장 원자적인 단위들로 컬러, 타이포그래피, 스페이싱, 그리드 등 시각적 언어의 최소 단위들로 구성됩니다.
         </p>
 
@@ -2079,13 +2518,13 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
           width: '100%',
           height: '180px',
           backgroundColor: '#121212',
-          borderRadius: '16px',
+          borderRadius: R[16],
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
           position: 'relative',
-          marginBottom: '48px',
+          marginBottom: SP[48],
           border: '1px solid #2e2e2e'
         }}>
           <svg width="600" height="120" viewBox="0 0 600 120" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2148,7 +2587,7 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
         </div>
 
         {/* Base Material List */}
-        <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '20px', color: '#0f0f11', letterSpacing: '-0.5px' }}>Base material</h2>
+        <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: SP[20], color: '#0f0f11', letterSpacing: '-0.5px' }}>Base material</h2>
         
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {baseMaterials.map((item) => {
@@ -2163,20 +2602,20 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  padding: '16px 20px',
-                  borderRadius: '12px',
-                  margin: '6px 0',
+                  padding: `${SP[16]} ${SP[20]}`,
+                  borderRadius: R[12],
+                  margin: `${SP[6]} 0`,
                   cursor: 'pointer',
                   backgroundColor: isHovered ? '#f0f7ff' : 'transparent',
-                  transition: 'background-color 0.2s, transform 0.2s'
+                  transition: `background-color ${MO.base} ${MO.standard}, transform ${MO.base} ${MO.standard}`
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4] }}>
                   <span style={{
                     fontSize: '16px',
                     fontWeight: 700,
                     color: isHovered ? '#0066FF' : '#1f2937',
-                    transition: 'color 0.2s'
+                    transition: `color ${MO.base} ${MO.standard}`
                   }}>
                     {item.title}
                   </span>
@@ -2188,11 +2627,11 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
                 {/* Arrow indicator (only visible on hover) */}
                 <div style={{
                   fontSize: '20px',
-                  color: '#0066FF',
+                  color: T.primary,
                   opacity: isHovered ? 1 : 0,
                   transform: isHovered ? 'translateX(0)' : 'translateX(-8px)',
-                  transition: 'opacity 0.25s ease, transform 0.25s ease',
-                  paddingRight: '8px'
+                  transition: `opacity ${MO.normal} ${MO.standard}, transform ${MO.normal} ${MO.standard}`,
+                  paddingRight: SP[8]
                 }}>
                   ➔
                 </div>
@@ -2216,7 +2655,7 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
     return <TrafficFlowChartPlayground />;
   }
   if (componentId === 'selective-overview-default') {
-    return <SelectiveOverviewPlayground />;
+    return <SelectiveOverviewPlayground onNavigate={onNavigate} activeSubTab={activeSubTab} />;
   }
   if (componentId === 'detected-targets-default') {
     return <DetectedTargetsPlayground />;
@@ -2229,6 +2668,9 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
   }
   if (componentId === 'event-badge-default') {
     return <EventBadgePlayground />;
+  }
+  if (componentId === 'ai-verdict-badge-default') {
+    return <AiVerdictBadgePlayground />;
   }
   if (componentId === 'pedestrian-overview-default') {
     return <PedestrianOverviewPlayground />;
@@ -2332,6 +2774,9 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
   if (componentId === 'loading-skeleton') {
     return <SkeletonPlayground activeSubTab={activeSubTab} />;
   }
+  if (componentId === 'feedback-notice') {
+    return <NoticePlayground activeSubTab={activeSubTab} />;
+  }
   if (componentId === 'feedback-section-message') {
     return <SectionMessagePlayground activeSubTab={activeSubTab} />;
   }
@@ -2361,7 +2806,7 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
   }
   if (componentId === 'button-primary') {
     return (
-      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '32px', padding: '16px' }}>
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: SP[32], padding: SP[16] }}>
         <div className="btn-matrix-container">
           <div className="btn-matrix-grid">
             {/* Headers */}
@@ -2465,9 +2910,9 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
   }
   if (componentId === 'banner-summary') {
     return (
-      <div style={{ padding: '24px', display: 'flex', justifyContent: 'center' }}>
-        <div style={{ borderLeft: '4px solid #f59e0b', backgroundColor: '#2b2b2b', padding: '16px 20px', color: '#fff', width: '100%', maxWidth: '400px', borderRadius: '4px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', color: '#f59e0b', fontSize: '15px', fontWeight: 'bold', marginBottom: '8px' }}><FigTrendingUp size={18} style={{ marginRight: '6px' }} /> 16건 +77% 증가 <span style={{ fontSize: '12px', color: '#888', fontWeight: 'normal', marginLeft: '8px' }}>야간 집중</span></div>
+      <div style={{ padding: SP[24], display: 'flex', justifyContent: 'center' }}>
+        <div style={{ borderLeft: '4px solid #f59e0b', backgroundColor: '#2b2b2b', padding: `${SP[16]} ${SP[20]}`, color: '#fff', width: '100%', maxWidth: '400px', borderRadius: R[4] }}>
+          <div style={{ display: 'flex', alignItems: 'center', color: '#f59e0b', fontSize: '15px', fontWeight: 'bold', marginBottom: SP[8] }}><FigTrendingUp size={18} style={{ marginRight: SP[6] }} /> 16건 +77% 증가 <span style={{ fontSize: '12px', color: '#888', fontWeight: 'normal', marginLeft: SP[8] }}>야간 집중</span></div>
           <div style={{ fontSize: '12px', color: '#888' }}>비교 기준: 직전 4주 같은 요일 평균 (2026.04.02 - 04.29)</div>
         </div>
       </div>
@@ -2490,23 +2935,23 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
   }
   if (componentId === 'chart-mixed') {
     return (
-      <div style={{ padding: '32px', backgroundColor: '#2b2b2b', borderRadius: '8px', width: '100%', maxWidth: '700px', margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '20px', marginBottom: '40px', fontSize: '13px', color: '#bbb' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#0066FF' }}></div> 평균</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '8px', height: '8px', backgroundColor: '#f59e0b' }}></div> 전일 차이</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '16px', height: '0px', borderTop: '2px dashed #bbb', position: 'relative' }}><div style={{ position: 'absolute', width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#fff', top: '-3px', left: '6px' }}></div></div> 비교 기준</div>
+      <div style={{ padding: SP[32], backgroundColor: '#2b2b2b', borderRadius: R[8], width: '100%', maxWidth: '700px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: SP[20], marginBottom: SP[40], fontSize: '13px', color: '#bbb' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}><div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: T.primary }}></div> 평균</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}><div style={{ width: '8px', height: '8px', backgroundColor: '#f59e0b' }}></div> 전일 차이</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}><div style={{ width: '16px', height: '0px', borderTop: '2px dashed #bbb', position: 'relative' }}><div style={{ position: 'absolute', width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#fff', top: '-3px', left: '6px' }}></div></div> 비교 기준</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '180px' }}>
-          <div style={{ width: '8%', height: '40%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
-          <div style={{ width: '8%', height: '60%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
-          <div style={{ width: '8%', height: '80%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
-          <div style={{ width: '8%', height: '50%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
-          <div style={{ position: 'relative', width: '8%', height: '75%', background: '#f59e0b', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}>
+          <div style={{ width: '8%', height: '40%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
+          <div style={{ width: '8%', height: '60%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
+          <div style={{ width: '8%', height: '80%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
+          <div style={{ width: '8%', height: '50%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
+          <div style={{ position: 'relative', width: '8%', height: '75%', background: '#f59e0b', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}>
             <span style={{ position: 'absolute', top: '-24px', left: '50%', transform: 'translateX(-50%)', color: '#f59e0b', fontSize: '14px', fontWeight: 'bold' }}>23</span>
           </div>
-          <div style={{ width: '8%', height: '45%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
-          <div style={{ width: '8%', height: '30%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
-          <div style={{ width: '8%', height: '20%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' }}></div>
+          <div style={{ width: '8%', height: '45%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
+          <div style={{ width: '8%', height: '30%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
+          <div style={{ width: '8%', height: '20%', background: 'linear-gradient(to bottom, rgba(0, 102, 255,0.8), transparent)', borderTopLeftRadius: R[4], borderTopRightRadius: R[4] }}></div>
         </div>
       </div>
     );
@@ -2531,10 +2976,10 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
           <div style={{
             position: 'relative',
             background: '#efefef',
-            borderRadius: '16px',
+            borderRadius: R[16],
             width: '720px',
             height: '340px',
-            margin: '0 auto 24px',
+            margin: `0 auto ${SP[24]}`,
             overflow: 'hidden',
             boxSizing: 'border-box'
           }}>
@@ -2550,7 +2995,7 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
               justifyContent: 'center',
               background: 'transparent',
               border: 'none',
-              color: '#1ED45A',
+              color: T.positive,
               fontSize: '12px',
               fontWeight: 'bold',
               whiteSpace: 'nowrap',
@@ -2572,23 +3017,10 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
               <line x1="360" y1="270" x2="360" y2="188" stroke="#999" strokeWidth="1.2" />
             </svg>
 
-            {/* Callouts */}
-            <div style={{ position: 'absolute', left: '220px', top: '168px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-            <div style={{ position: 'absolute', left: '360px', top: '70px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-            <div style={{ position: 'absolute', left: '360px', top: '270px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
-          </div>
-
-          {/* Legend */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-            {[
-              { num: 1, label: 'Interactive Area (배경 및 테두리 없는 투명 영역)' },
-              { num: 2, label: 'Text Style (12px, Bold, Positive 색상 #1ED45A)' },
-              { num: 3, label: 'Hover Feedback (호버 시 불투명도 조절 또는 밝기 피드백)' }
-            ].map(item => (
-              <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-                {item.num}. {item.label}
-              </div>
-            ))}
+            {/* Callouts — 부위 라벨 */}
+            <CalloutLabel x={220} y={168} side="left">Interactive Area</CalloutLabel>
+            <CalloutLabel x={360} y={70} side="top">Text Style</CalloutLabel>
+            <CalloutLabel x={360} y={270} side="bottom">Hover Feedback</CalloutLabel>
           </div>
         </div>
       );
@@ -2649,51 +3081,38 @@ function ParkCctvScene() {
 }
 // Play button(play-button-default) — 영상 스냅샷(썸네일) 위에 올라오는 원형 재생 버튼 오버레이.
 //  프로스트 화이트 원 + Primary play 삼각형. 재생 시 pause로 전환. 스냅샷 클릭 = 영상 재생 진입점.
-function PlayButton({ size = 56, playing = false, hovered = false }) {
-  const ic = Math.round(size * 0.40);
-  // 모서리를 둥글린 play 삼각형(무게중심을 원 중심에 맞춘 8~20, 코너 반경 ≈2) ↔ 둥근 pause 막대(rx 1.5).
-  // 둥근 코너를 위해 실제 라운드 path/rect 사용. 전환은 크로스페이드(부드러운 페이드).
-  // (삼각형은 밑변 면적이 왼쪽에 쏠려 바운딩박스 중앙이면 왼쪽으로 보이므로 무게중심 기준 정렬 — 실브라우저 측정 검증)
-  const PLAY = 'M8 7 Q8 5 9.73 6.01 L18.27 10.99 Q20 12 18.27 13.01 L9.73 17.99 Q8 19 8 17 Z';
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-      width: `${size}px`, height: `${size}px`, borderRadius: '50%',
-      background: hovered ? '#ffffff' : 'rgba(255,255,255,0.92)',
-      boxShadow: hovered ? '0 6px 20px rgba(0,0,0,0.35)' : '0 4px 14px rgba(0,0,0,0.28)',
-      transform: hovered ? 'scale(1.06)' : 'scale(1)', transition: 'transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease',
-      backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
-    }}>
-      <svg width={ic} height={ic} viewBox="0 0 24 24" style={{ display: 'block', overflow: 'visible', transform: hovered ? 'scale(1.1)' : 'scale(1)', transformOrigin: 'center', transition: 'transform 0.16s ease' }}>
-        <path d={PLAY} fill={T.primary} style={{ opacity: playing ? 0 : 1, transition: 'opacity 0.2s ease' }} />
-        <g style={{ opacity: playing ? 1 : 0, transition: 'opacity 0.2s ease' }}>
-          <rect x="6" y="5" width="4" height="14" rx="1.5" fill={T.primary} />
-          <rect x="14" y="5" width="4" height="14" rx="1.5" fill={T.primary} />
-        </g>
-      </svg>
-    </span>
-  );
+//  ⚠ 전에는 이 자리에서 원·그림자·삼각형을 **다시 그렸습니다.** 그래서 문서가 보여 주는 것과
+//    화면이 import 하는 것이 달랐습니다 — 아이콘이 지름의 40%(규격은 42%)였고, 면 색·그림자는
+//    hex 를 직접 적었으며(rgba 3종), play 글리프도 공용 아이콘 세트가 아니라 여기서만 쓰는 path 였습니다.
+//    지금은 공용(src/ds/PlayButton.jsx)을 그대로 렌더합니다 — 문서가 곧 공용입니다.
+//  ⚠ px 를 받아 **축 이름으로** 옮깁니다. 문서가 쓰던 64 는 규격(40·56·72)에 없는 값이라
+//    Medium 으로 접힙니다. 64 를 축에 넣지 마세요 — 지름 축은 썸네일 크기에서 오는 3단입니다.
+//  ⚠ 호버는 여기서 계산하지 않습니다. 호버의 출처가 버튼이 아니라 **썸네일**이라
+//    VideoThumb 이 `pds-play-host` 클래스를 달고 CSS 가 잇습니다(JS 로 흉내 내면 focus-visible 이 깨집니다).
+function PlayButton({ size = 56, playing = false }) {
+  const key = size <= PLAY_SIZE.sm.d ? 'sm' : (size >= PLAY_SIZE.lg.d ? 'lg' : 'default');
+  return <DsPlayButton playing={playing} size={key} />;
 }
 function VideoThumb({ w = 320, size = 56, playing = false, hovered = false, onClick, onEnter, onLeave, label, schematic = false }) {
   return (
-    <div onClick={onClick} onMouseEnter={onEnter} onMouseLeave={onLeave} style={{
-      position: 'relative', width: `${w}px`, aspectRatio: '16 / 9', borderRadius: '10px', overflow: 'hidden',
+    <div className="pds-play-host" onClick={onClick} onMouseEnter={onEnter} onMouseLeave={onLeave} style={{
+      position: 'relative', width: `${w}px`, aspectRatio: '16 / 9', borderRadius: R[10], overflow: 'hidden',
       background: schematic ? 'linear-gradient(135deg, #cdd4dc, #aab3bd)' : '#2a2f38',
       cursor: onClick ? 'pointer' : 'default', flexShrink: 0, boxShadow: '0 2px 10px rgba(0,0,0,0.15)',
     }}>
       {schematic ? (
         <>
           {/* 스냅샷 플레이스홀더(추상) — 점선 프레임 + 흐린 이미지 아이콘 */}
-          <div style={{ position: 'absolute', inset: '8px', border: '1.5px dashed rgba(255,255,255,0.5)', borderRadius: '6px' }} />
+          <div style={{ position: 'absolute', inset: '8px', border: '1.5px dashed rgba(255,255,255,0.5)', borderRadius: R[6] }} />
           <svg style={{ position: 'absolute', left: '10px', top: '10px', opacity: 0.5 }} width={Math.round(w * 0.11)} height={Math.round(w * 0.11)} viewBox="0 0 24 24" fill="none" stroke="#5c6773" strokeWidth="1.4"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.6" /><path d="M21 15l-5-5L5 21" /></svg>
         </>
       ) : <ParkCctvScene />}
       {/* 스크림 — 재생 중(호버 아님)에는 옅게 낮춰 깨끗한 재생 화면처럼 보이게 */}
-      <div style={{ position: 'absolute', inset: 0, transition: 'background 0.24s ease', background: schematic ? 'rgba(0,0,0,0.10)' : `rgba(0,0,0,${(!playing || hovered) ? 0.22 : 0.06})` }} />
-      {label && !schematic && <span style={{ position: 'absolute', left: SP[8], top: SP[8], padding: `2px ${SP[8]}`, borderRadius: '4px', background: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: '11px', fontWeight: W.semibold, letterSpacing: '0.02em' }}>{label}</span>}
-      {/* 재생 버튼 오버레이 — 재생 시작하면 자동 페이드아웃, 호버하면 pause로 다시 등장(정본 미디어 컨트롤 동작) */}
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (!playing || hovered) ? 1 : 0, transition: 'opacity 0.24s ease', pointerEvents: 'none' }}>
-        <PlayButton size={size} playing={playing} hovered={hovered} />
+      <div style={{ position: 'absolute', inset: 0, transition: `background ${MO.normal} ${MO.standard}`, background: schematic ? 'rgba(0,0,0,0.10)' : `rgba(0,0,0,${(!playing || hovered) ? 0.22 : 0.06})` }} />
+      {label && !schematic && <span style={{ position: 'absolute', left: SP[8], top: SP[8], padding: `${SP[2]} ${SP[8]}`, borderRadius: R[4], background: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: '11px', fontWeight: W.semibold, letterSpacing: '0.02em' }}>{label}</span>}
+      {/* 재생 버튼 오버레이 — 재생 시작하면 자동 페이드아웃, 호버하면 pause로 다시 등장(공용 미디어 컨트롤 동작) */}
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (!playing || hovered) ? 1 : 0, transition: `opacity ${MO.normal} ${MO.standard}`, pointerEvents: 'none' }}>
+        <PlayButton size={size} playing={playing} />
       </div>
     </div>
   );
@@ -2721,7 +3140,11 @@ function PlayButtonPlayground({ activeSubTab }) {
             { n: 4, label: 'Play icon (재생 삼각형)' },
           ]}
           legendCols={4}
-          dims={[{ dir: 'h', x: 328, y: 180, length: 64, label: '64px' }]}
+          // y=180은 회색 리더선(n3)과 collinear + 재생 삼각형 관통 → 160으로 올리고 라벨은 더 위로
+          // 치수는 공용 축에서 끌어옵니다 — 숫자를 적어 두면 도해가 조용히 낡습니다.
+          //   실제로 그랬습니다: 그림은 64, 아래 표는 56 이었고 규격(40·56·72)에는 64 가 없습니다.
+          //   브래킷 x 는 썸네일 중심(360)에서 반지름만큼 왼쪽입니다.
+          dims={[{ dir: 'h', x: 360 - PLAY_SIZE.default.d / 2, y: 174, length: PLAY_SIZE.default.d, label: `${PLAY_SIZE.default.d}px`, lead: 46 }]}   // y174 = 브래킷이 원 좌우 에지에 착지(회색 리더 y180과 6px 이격)
           spec={{ rows: [
             ['버튼 지름', '—', '56', '기본 Medium(Small 40·Large 72)'],
             ['아이콘 크기', '—', '≈42%', '버튼 지름 대비'],
@@ -2730,7 +3153,7 @@ function PlayButtonPlayground({ activeSubTab }) {
           ], note: '※ 버튼은 SP 스케일이 아닌 미디어 컨트롤 규격(지름 40/56/72)입니다.' }}
         >
           <div style={{ position: 'absolute', left: '210px', top: '96px', zIndex: 2 }}>
-            <VideoThumb w={300} size={64} schematic />
+            <VideoThumb w={300} size={PLAY_SIZE.default.d} schematic />
           </div>
         </AnatomyFrame>
         <div style={{ fontSize: TYPE.label1.fontSize, color: '#888', lineHeight: '1.7', marginBottom: SP[48] }}>
@@ -2738,8 +3161,8 @@ function PlayButtonPlayground({ activeSubTab }) {
         </div>
         {/* Size — sm/md/lg */}
         <div style={{ marginBottom: SP[48] }}>
-          <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>Size</div>
-          <div style={{ background: '#ffffff', borderRadius: '16px', padding: '40px', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: SP[40], flexWrap: 'wrap' }}>
+          <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>Size</div>
+          <div style={{ background: SEM.static.white, borderRadius: R[16], padding: SP[40], display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: SP[40], flexWrap: 'wrap' }}>
             {[
               { name: 'Small', w: 200, size: 40, use: '리스트 썸네일·조밀한 그리드' },
               { name: 'Medium', w: 280, size: 56, use: '기본값 · 카드/패널 미리보기' },
@@ -2759,11 +3182,11 @@ function PlayButtonPlayground({ activeSubTab }) {
   // Interactive — 스냅샷 클릭 시 재생(play)↔일시정지(pause), 호버 시 버튼 강조
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ background: '#202024', borderRadius: '20px', minHeight: '300px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[16], padding: '32px 0' }}>
-        <VideoThumb w={420} size={64} playing={playing} hovered={hovered}
+      <div style={{ background: '#202024', borderRadius: R[20], minHeight: '300px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[16], padding: `${SP[32]} 0` }}>
+        <VideoThumb w={420} size={PLAY_SIZE.default.d} playing={playing} hovered={hovered}
           onClick={() => setPlaying((v) => !v)}
           onEnter={() => setHovered(true)} onLeave={() => setHovered(false)} />
-        <div style={{ fontSize: TYPE.label2.fontSize, color: '#8a8a92' }}>썸네일 클릭 = 재생 ↔ 일시정지 · 재생 중에는 버튼이 숨고, 호버 시 pause로 다시 표시</div>
+        <div style={{ fontSize: TYPE.label2.fontSize, color: SEM.label.secondary }}>썸네일 클릭 = 재생 ↔ 일시정지 · 재생 중에는 버튼이 숨고, 호버 시 pause로 다시 표시</div>
       </div>
     </div>
   );
@@ -2785,9 +3208,10 @@ function ContentBadgePlayground({ activeSubTab }) {
           { n: 4, x: 360, y: 250, line: { x1: 360, y1: 250, x2: 360, y2: 189 } },
         ]}
         dims={[
-          { pad: { x: 301, y: 157, w: 118, h: 26, t: 4, l: 8 } },
-          { dir: 'h', x: 301.5, y: 170, sp: 8 },
-          { dir: 'v', x: 392, y: 157.5, sp: 4 },
+          { pad: { x: 301, y: 157, w: 118, h: 26, t: 4, l: 8, r: 8 } },   // r 생략 시 rr=t(4)로 떨어져 좌우 밴드가 비대칭 렌더됨
+          // 배지 안쪽(패딩 밴드 내)에서 재되 회색 리더선(y=170)과는 6px 어긋냄
+          { dir: 'h', x: 301.5, y: 176, sp: 8, labelSide: 'down', lead: 40 },
+          { dir: 'v', x: 392, y: 157.5, sp: 4, labelDx: 20, labelDy: -40 },  // 라벨은 배지 위 빈 곳으로(Trailing icon 리더선 회피)
         ]}
         legend={[
           { n: 1, label: 'Leading icon' },
@@ -2802,7 +3226,7 @@ function ContentBadgePlayground({ activeSubTab }) {
           ['아이콘↔라벨 간격', 'SP[4]', '4', '내부 요소 간격'],
           ['모서리 반경', 'radius', '6', 'border-radius'],
           ['높이', 'xs20 / sm24 / md28', '28', '이 예시 = Medium'],
-        ], note: '※ 정본: MCP get_component(Content badge). 간격 전부 SP 스케일(4/8pt)로 정규화 완료.' }}
+        ], note: '※ 공용: MCP get_component(Content badge). 간격 전부 SP 스케일(4/8pt)로 정규화 완료.' }}
       >
           {/* 배지 컴포넌트 — 중앙 */}
           <div style={{
@@ -2814,9 +3238,9 @@ function ContentBadgePlayground({ activeSubTab }) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: SP[4],
-            padding: '4px 8px',
-            borderRadius: '6px',
-            background: '#ffffff',
+            padding: `${SP[4]} ${SP[8]}`,
+            borderRadius: R[6],
+            background: SEM.static.white,
             border: '1.5px solid #e4e4e7',
             color: '#18181b',
             fontSize: '13px',
@@ -2824,7 +3248,7 @@ function ContentBadgePlayground({ activeSubTab }) {
             boxSizing: 'border-box',
             zIndex: 3,
           }}>
-            <div style={{ width: '12px', height: '12px', border: '1.5px dashed #a1a1aa', borderRadius: '2px', flexShrink: 0 }} />
+            <div style={{ width: '12px', height: '12px', border: '1.5px dashed #a1a1aa', borderRadius: R[2], flexShrink: 0 }} />
             <span style={{ fontWeight: W.medium, lineHeight: 1 }}>Label</span>
             <span style={{ fontSize: TYPE.label1.fontSize, color: '#a1a1aa', flexShrink: 0, marginLeft: 'auto', lineHeight: 1, userSelect: 'none' }}>×</span>
           </div>
@@ -2843,7 +3267,7 @@ function ContentBadgePlayground({ activeSubTab }) {
     { level: 1, variant: 'neutral-outline', desc: '가장 낮은 우선순위의 부가 정보를 표시할 때 사용합니다.' },
   ];
   const hierBadgeStyle = (variant) => {
-    const base = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: '24px', minWidth: '52px', padding: '0 10px', borderRadius: '6px', fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold, whiteSpace: 'nowrap', boxSizing: 'border-box', flexShrink: 0 };
+    const base = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: '24px', minWidth: '52px', padding: `0 ${SP[10]}`, borderRadius: R[6], fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold, whiteSpace: 'nowrap', boxSizing: 'border-box', flexShrink: 0 };
     switch (variant) {
       case 'accent-filled':   return { ...base, background: T.primary, color: '#fff', border: `1px solid ${T.primary}` };
       case 'accent-outline':  return { ...base, background: 'transparent', color: T.primaryStrong, border: `1px solid ${T.primaryStrong}` };
@@ -2866,10 +3290,10 @@ function ContentBadgePlayground({ activeSubTab }) {
 
       {/* ── Hierarchy 섹션 ── */}
       <div style={{ marginBottom: SP[48] }}>
-        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>Hierarchy</div>
+        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>Hierarchy</div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {HIER.map((lv, i) => (
-            <div key={lv.level} style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '14px 4px', borderTop: i === 0 ? 'none' : '1px solid #232323' }}>
+            <div key={lv.level} style={{ display: 'flex', alignItems: 'center', gap: SP[20], padding: `${SP[14]} ${SP[4]}`, borderTop: i === 0 ? 'none' : '1px solid #232323' }}>
               <span style={hierBadgeStyle(lv.variant)}>Badge</span>
               <span style={{ fontSize: TYPE.label1.fontSize, color: '#c9c9cf', lineHeight: '1.6' }}>
                 <b style={{ color: '#fff', fontWeight: W.bold }}>Level.{lv.level}</b> → {lv.desc}
@@ -2881,13 +3305,13 @@ function ContentBadgePlayground({ activeSubTab }) {
 
       {/* ── Color 섹션 ── */}
       <div style={{ marginBottom: SP[48] }}>
-        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>Color customize</div>
+        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>Color customize</div>
 
         {/* 라이트 카드 — Neutral / Accent / Status 행 */}
         <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          padding: '36px 40px',
+          background: SEM.static.white,
+          borderRadius: R[16],
+          padding: `${SP[36]} ${SP[40]}`,
           display: 'flex',
           flexDirection: 'column',
           gap: SP[24],
@@ -2898,8 +3322,8 @@ function ContentBadgePlayground({ activeSubTab }) {
             const tint = (hex) => `${hex}22`;
             const colorBadge = (bg, fg, label) => (
               <span key={label} style={{
-                display: 'inline-flex', alignItems: 'center', height: '26px', padding: '0 12px',
-                borderRadius: '8px', background: bg, color: fg,
+                display: 'inline-flex', alignItems: 'center', height: '26px', padding: `0 ${SP[12]}`,
+                borderRadius: R[8], background: bg, color: fg,
                 fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, whiteSpace: 'nowrap', letterSpacing: '-0.1px',
               }}>{label}</span>
             );
@@ -2907,7 +3331,7 @@ function ContentBadgePlayground({ activeSubTab }) {
             // Neutral — 명도 위계 (Assistive → Strong)
             const NEUTRAL = [
               { label: 'Assistive',   bg: '#f1f1f3', fg: '#bcbcc2' },
-              { label: 'Alternative', bg: '#eeeef0', fg: '#9a9aa2' },
+              { label: 'Alternative', bg: '#eeeef0', fg: SEM.label.assistive },
               { label: 'Neutral',     bg: '#e9e9ec', fg: '#71717a' },
               { label: 'Normal',      bg: '#e4e4e7', fg: '#3f3f46' },
               { label: 'Strong',      bg: '#e0e0e4', fg: '#18181b' },
@@ -2931,7 +3355,7 @@ function ContentBadgePlayground({ activeSubTab }) {
 
             const Row = ({ name, items }) => (
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[40] }}>
-                <span style={{ width: '64px', flexShrink: 0, fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2' }}>{name}</span>
+                <span style={{ width: '64px', flexShrink: 0, fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive }}>{name}</span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: SP[12] }}>
                   {items.map((it) => colorBadge(it.bg, it.fg, it.label))}
                 </div>
@@ -2958,13 +3382,13 @@ function ContentBadgePlayground({ activeSubTab }) {
 
       {/* ── Size 섹션 ── */}
       <div style={{ marginBottom: SP[48] }}>
-        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>Size</div>
+        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>Size</div>
 
         {/* 라이트 카드 */}
         <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          padding: '48px 40px 40px',
+          background: SEM.static.white,
+          borderRadius: R[16],
+          padding: `${SP[48]} ${SP[40]} ${SP[40]}`,
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'center',
@@ -2986,7 +3410,7 @@ function ContentBadgePlayground({ activeSubTab }) {
                 <div style={{
                   height: `${item.h}px`,
                   padding: item.px,
-                  borderRadius: '4px',
+                  borderRadius: R[4],
                   background: '#f4f4f5',
                   border: '1px solid #e4e4e7',
                   display: 'flex',
@@ -3021,7 +3445,7 @@ function ContentBadgePlayground({ activeSubTab }) {
               </div>
 
               {/* 사이즈별 용처 */}
-              <div style={{ marginTop: SP[4], fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', lineHeight: '1.5', textAlign: 'center' }}>
+              <div style={{ marginTop: SP[4], fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, lineHeight: '1.5', textAlign: 'center' }}>
                 {item.use}
               </div>
             </div>
@@ -3037,13 +3461,13 @@ function ContentBadgePlayground({ activeSubTab }) {
 
       {/* ── Spacing 섹션 ── */}
       <div style={{ marginBottom: SP[48] }}>
-        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>Spacing</div>
+        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>Spacing</div>
 
         {/* 라이트 카드 — 사이즈별 나열 간격 */}
         <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          padding: '48px 40px',
+          background: SEM.static.white,
+          borderRadius: R[16],
+          padding: `${SP[48]} ${SP[40]}`,
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'center',
@@ -3059,7 +3483,7 @@ function ContentBadgePlayground({ activeSubTab }) {
               <div style={{
                 height: `${item.h}px`,
                 padding: item.px,
-                borderRadius: '4px',
+                borderRadius: R[4],
                 background: '#f4f4f5',
                 border: '1px solid #e4e4e7',
                 display: 'flex',
@@ -3072,7 +3496,7 @@ function ContentBadgePlayground({ activeSubTab }) {
               }}>Badge</div>
             );
             return (
-              <div key={item.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', width: '180px' }}>
+              <div key={item.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[20], width: '180px' }}>
                 {/* 컬럼 라벨 */}
                 <div style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#888' }}>{item.label}</div>
 
@@ -3129,29 +3553,29 @@ function ContentBadgePlayground({ activeSubTab }) {
       <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[16] }}>Variants</div>
 
       
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
         <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: SP[8],
-            padding: '6px 12px',
-            borderRadius: '6px',
+            padding: `${SP[6]} ${SP[12]}`,
+            borderRadius: R[6],
             background: badgeBg,
             border: badgeBorder,
             color: badgeColor,
             fontSize: TYPE.label1.fontSize,
             fontWeight: W.medium,
             lineHeight: 1,
-            transition: 'all 0.2s'
+            transition: `all ${MO.base} ${MO.standard}`
           }}>
             {leadingIcon && (
               <div style={{
                 width: '16px',
                 height: '16px',
                 border: `1.5px dashed ${iconBorderColor}`,
-                borderRadius: '4px',
+                borderRadius: R[4],
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -3170,7 +3594,7 @@ function ContentBadgePlayground({ activeSubTab }) {
                 width: '16px',
                 height: '16px',
                 border: `1.5px dashed ${iconBorderColor}`,
-                borderRadius: '4px',
+                borderRadius: R[4],
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -3203,53 +3627,9 @@ function ContentBadgePlayground({ activeSubTab }) {
           
           {/* Custom Radio Option Component matching the user's mockup */}
           {(() => {
-            const RadioOption = ({ label, checked, onChange }) => (
-              <div 
-                onClick={onChange}
-                className="ds-radio-option"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                  padding: '2px 0'
-                }}
-              >
-                <div 
-                  className="ds-radio-circle"
-                  style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    border: checked ? '2px solid #111' : '2px solid #3e3e42',
-                    backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxSizing: 'border-box',
-                    transition: 'all 0.15s'
-                  }}
-                >
-                  {checked && (
-                    <div style={{
-                      width: '6px',
-                      height: '6px',
-                      borderRadius: '50%',
-                      backgroundColor: '#ffffff'
-                    }} />
-                  )}
-                </div>
-                <span style={{
-                  marginLeft: '10px',
-                  fontSize: TYPE.label1.fontSize,
-                  color: checked ? '#ffffff' : '#a1a1aa',
-                  fontWeight: checked ? W.semibold : W.regular,
-                  transition: 'color 0.15s'
-                }}>
-                  {label}
-                </span>
-              </div>
-            );
+            // 라디오는 공용 PlaygroundRadioOption 하나만 씁니다 — 전에는 이 코드가 7벌 복제돼 있었고
+            //   그중 하나(공용 아님)의 결함(원이 눌리는 것·키보드 도달 불가)이 전부에 같이 들어 있었습니다.
+            const RadioOption = PlaygroundRadioOption;
 
             return (
               <>
@@ -3317,35 +3697,31 @@ function FramedStylePlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
         <div style={{
-          position: 'relative', background: '#efefef', borderRadius: '16px',
-          width: '720px', height: '300px', margin: '0 auto 24px',
+          position: 'relative', background: '#efefef', borderRadius: R[16],
+          width: '720px', height: '300px', margin: `0 auto ${SP[24]}`,
           display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
         }}>
           {/* 프레임 컨테이너 (콘텐츠 여백 SP[24] 정규화) */}
-          <div style={{ position: 'relative', width: '320px', height: '108px', border: '1.5px solid #c4c4c8', borderRadius: '10px', background: '#fff', boxSizing: 'border-box' }}>
-            <span style={{ position: 'absolute', top: '-9px', left: '16px', background: '#efefef', padding: '0 8px', fontSize: TYPE.caption1.fontSize, color: '#888' }}>Frame label</span>
-            <div style={{ margin: '24px', height: '60px', background: '#ececf3', borderRadius: '6px' }} />
+          <div style={{ position: 'relative', width: '320px', height: '108px', border: '1.5px solid #c4c4c8', borderRadius: R[10], background: '#fff', boxSizing: 'border-box' }}>
+            <span style={{ position: 'absolute', top: '-9px', left: '16px', background: '#efefef', padding: `0 ${SP[8]}`, fontSize: TYPE.caption1.fontSize, color: '#888' }}>Frame label</span>
+            <div style={{ margin: SP[24], height: '60px', background: '#ececf3', borderRadius: R[6] }} />
           </div>
 
           {/* 간격 치수선 — 프레임은 중앙 배치(left 200 / top 96), 콘텐츠 여백 SP[24] */}
           {showSpacing && (
             <>
-              <PaddingFill x={200} y={96} w={320} h={108} t={24} />
-              <DimLine dir="h" x={200} y={150} sp={24} />{/* 좌측 여백 */}
-              <DimLine dir="v" x={272} y={96} sp={24} />{/* 상단 여백 */}
+              <PaddingFill x={201.5} y={97.5} w={317} h={105} t={24} />
+              <DimLine dir="h" x={200} y={150} sp={24} labelSide="down" lead={30} />{/* 좌측 여백 — 라벨은 하단 여백 밴드 아래 빈 면으로(수선 접근이라 브래킷 여유 최대) */}
+              <DimLine dir="v" x={380} y={96} sp={24} labelDx={30} labelDy={-4} />{/* 상단 여백 — 치수선은 Frame label(x216~298) 오른쪽, 라벨은 상단 여백 밴드 안(콘텐츠 박스 위 얹힘 해소) */}
             </>
           )}
         </div>
 
         {/* Legend — 3열 그리드 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: `${SP[12]} 0` }}>
           {[
             { num: 1, label: 'Frame (테두리 컨테이너)' },
             { num: 2, label: 'Frame label (상단 라벨, 선택)' },
@@ -3359,19 +3735,19 @@ function FramedStylePlayground({ activeSubTab }) {
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['콘텐츠 여백', 'SP[24]', '24', '프레임 안쪽 4변 여백'],
               ['라벨 좌측 오프셋', 'SP[16]', '16', '상단 라벨 시작 위치'],
               ['라벨 패딩', 'SP[8]', '8', '라벨 좌우 여백'],
               ['프레임 반경', 'radius', '10', '테두리 border-radius'],
               ['콘텐츠 반경', 'radius', '6', '내부 콘텐츠 border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ anatomy 여백 22→SP[24] · 라벨 패딩 6→SP[8] 정규화. 반경은 radius 토큰(간격 스케일 아님).</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ anatomy 여백 22→SP[24] · 라벨 패딩 6→SP[8] 정규화. 반경은 radius 토큰(간격 스케일 아님).</div>
         </div>
         )}
       </div>
@@ -3401,7 +3777,7 @@ function FramedStylePlayground({ activeSubTab }) {
       case 'Normal':   return { border: selected ? T.primary : '#e2e2e8', fill: fillN };
       case 'Hovered':  return { border: selected ? T.primary : '#cbcbd4', fill: fillH };
       case 'Negative': return { border: T.error, fill: fillN };
-      case 'Disabled': return { border: '#e8e8ec', fill: fillD, opacity: 0.55 };
+      case 'Disabled': return { border: SEM.label.normal, fill: fillD, opacity: 0.55 };
       default: return null;
     }
   };
@@ -3412,27 +3788,27 @@ function FramedStylePlayground({ activeSubTab }) {
     return (
       <div style={{
         width: `${BOX_W}px`, height: `${BOX_H}px`, border: `1.5px solid ${st.border}`,
-        borderRadius: '12px', background: '#fff', padding: '10px',
+        borderRadius: R[12], background: '#fff', padding: SP[10],
         display: 'flex', alignItems: 'stretch', boxSizing: 'border-box', opacity: st.opacity || 1,
       }}>
-        <div style={{ flex: 1, background: st.fill, borderRadius: '6px' }} />
+        <div style={{ flex: 1, background: st.fill, borderRadius: R[6] }} />
       </div>
     );
   };
 
-  const colHeader = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2', textAlign: 'center' };
-  const rowLabel = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2' };
+  const colHeader = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive, textAlign: 'center' };
+  const rowLabel = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive };
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>States</div>
+      <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>States</div>
 
       {/* 라이트 카드 — States 매트릭스 */}
-      <div style={{ background: '#ffffff', borderRadius: '16px', padding: SP[40], display: 'flex', justifyContent: 'center', marginBottom: SP[16] }}>
+      <div style={{ background: SEM.static.white, borderRadius: R[16], padding: SP[40], display: 'flex', justifyContent: 'center', marginBottom: SP[16] }}>
         <div style={{
           display: 'grid',
           gridTemplateColumns: `90px ${BOX_W}px ${BOX_W}px`,
-          columnGap: SP[48], rowGap: '28px', alignItems: 'center',
+          columnGap: SP[48], rowGap: SP[28], alignItems: 'center',
         }}>
           {/* 헤더 행 */}
           <div />
@@ -3449,6 +3825,28 @@ function FramedStylePlayground({ activeSubTab }) {
         </div>
       </div>
 
+      {/* 공용 실물 — 위 매트릭스는 **라이트 카드 위 규격 도해**라 공용을 그대로 못 올립니다
+          (공용은 다크 UI 값이라 흰 바탕에서 안 보입니다). 그래서 도해는 그대로 두고,
+          아래에 **실제 공용**(src/ds/Framed.jsx)을 한 벌 올려 둡니다 — 문서가 규격과 실물을
+          함께 보여 주는 편이 「도해만 있고 실물은 다른」 상태보다 낫습니다. */}
+      <div style={{ display: 'flex', gap: SP[16], flexWrap: 'wrap', marginBottom: SP[16] }}>
+        <Framed label="검지 조건" style={{ minWidth: '220px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+            <Checkbox checked onChange={() => {}}>침입</Checkbox>
+            <Checkbox onChange={() => {}}>배회</Checkbox>
+          </div>
+        </Framed>
+        <Framed label="선택된 구획" tone="selected" filled style={{ minWidth: '220px' }}>
+          <span style={{ ...TYPE.caption1, color: SEM.label.secondary }}>tone=&quot;selected&quot; · filled</span>
+        </Framed>
+        <Framed label="오류" tone="negative" style={{ minWidth: '180px' }}>
+          <span style={{ ...TYPE.caption1, color: SEM.label.secondary }}>tone=&quot;negative&quot;</span>
+        </Framed>
+        <Framed label="비활성" disabled style={{ minWidth: '180px' }}>
+          <Checkbox checked onChange={() => {}}>안의 입력까지 잠깁니다</Checkbox>
+        </Framed>
+      </div>
+
       {/* 설명 */}
       <div style={{ fontSize: TYPE.label1.fontSize, color: '#888', lineHeight: '1.7' }}>
         프레임 컨테이너의 상호작용 상태를 정의합니다. Normal(기본) · Hovered(마우스 오버, fill을 한 단계 진하게) ·{' '}
@@ -3461,7 +3859,7 @@ function FramedStylePlayground({ activeSubTab }) {
 }
 
 // Text field(field-text) — 한 줄 입력. Anatomy(8요소 구조 도식) + Interactive(실동작).
-// Video — 카메라 영상 표출 셀(정본 ds/Video). F-2 미배치 채널 실시간 확인 레이아웃 기반.
+// Video — 카메라 영상 표출 셀(공용 ds/Video). F-2 미배치 채널 실시간 확인 레이아웃 기반.
 function VideoPlayground({ activeSubTab }) {
   if (activeSubTab === 'anatomy') {
     return (
@@ -3469,12 +3867,22 @@ function VideoPlayground({ activeSubTab }) {
         card={{ w: 760, h: 460, bg: '#f4f4f5' }}
         legendGap="14px 0"
         callouts={[
-          { n: 1, x: 214, y: 150, line: { x1: 270, y1: 150, x2: 220, y2: 150 } },
-          { n: 2, x: 402, y: 330, line: { x1: 402, y1: 300, x2: 402, y2: 316 } },
-          { n: 3, x: 214, y: 240, line: { x1: 342, y1: 220, x2: 220, y2: 240 } },
-          { n: 4, x: 214, y: 120, line: { x1: 300, y1: 120, x2: 220, y2: 120 } },
-          { n: 5, x: 560, y: 120, line: { x1: 470, y1: 120, x2: 552, y2: 120 } },
-          { n: 6, x: 560, y: 372, line: { x1: 490, y1: 372, x2: 552, y2: 372 } },
+          // 칩 두 개가 왼쪽에 쌓이므로(선택 y101..121 · 이벤트 y131..151) 라벨을 30px 간격으로 다시 뒀습니다.
+          //   왼쪽: Select chip · Event badge · Frame / 오른쪽: Detection box · Info bar / 아래: Timestamp
+          //   Detection box 를 오른쪽으로 옮긴 이유 — 왼쪽에 두면 지시선이 프레임을 가로질러 검지 박스를 지납니다.
+          { n: 1, x: 214, y: 195, line: { x1: 271, y1: 195, x2: 222, y2: 195 } },
+          // 2·3 은 지시선이 **아무것도 가리키지 않고 있었습니다**(실측):
+          //   목업 안쪽은 271/93 · 218×124 이므로 검지 박스는 left 34%·top 30%·30%×44% → 345..410 / 130..185 이고,
+          //   타임스탬프는 프레임 아래 변에서 4px 위(y≈206·가운데 x≈380)입니다.
+          //   전에는 2 가 (402,300)→(402,316) 짧은 토막이라 어디에도 닿지 않았고,
+          //   3 은 (342,220) 을 가리켰는데 그 좌표는 박스 아래(220 > 185)의 빈 곳이었습니다.
+          { n: 2, x: 402, y: 330, line: { x1: 402, y1: 316, x2: 386, y2: 216 } },
+          { n: 3, x: 560, y: 157, line: { x1: 410, y1: 157, x2: 552, y2: 157 } },
+          { n: 4, x: 214, y: 111, line: { x1: 279, y1: 111, x2: 222, y2: 111 } },
+          { n: 5, x: 214, y: 141, line: { x1: 279, y1: 141, x2: 222, y2: 141 } },
+          // 6 도 빈 곳을 가리키고 있었습니다 — 목업은 y 268 에서 끝나는데 y 372 를 향했습니다.
+          //   정보 바(271..489 · 217..267)의 오른쪽 변을 가리킵니다.
+          { n: 6, x: 560, y: 300, line: { x1: 489, y1: 250, x2: 552, y2: 296 } },
         ]}
         legend={[
           { n: 1, label: 'Frame' },
@@ -3484,6 +3892,21 @@ function VideoPlayground({ activeSubTab }) {
           { n: 5, label: 'Event badge' },
           { n: 6, label: 'Info bar' },
         ]}
+        dims={[
+          // 목업 상자: left 270 · top 92 · 220×176(테두리 1px 포함) → 안쪽 271/93, 218 폭.
+          //   프레임 높이 124 이므로 정보 바는 y 217 부터 50px.
+          // ① 정보 바 패딩 — 네 변 모두 SP[8]. 카메라명·상태 칩이 이 안에 들어갑니다.
+          { pad: { x: 271, y: 217, w: 218, h: 50, t: 8, r: 8, b: 8, l: 8 } },
+          // ② 오버레이 여백 — 선택 칩이 프레임 위 변에서 떨어지는 거리(SP[8]).
+          //   ⚠ top/left 를 둘 다 그리면 라벨이 서로 붙고 왼쪽 것은 'Select chip' 콜아웃과 겹칩니다(실측).
+          //     도식은 위쪽 하나만 그리고, "top/left 둘 다 8" 이라는 사실은 아래 스펙 표가 말합니다.
+          //   라벨은 프레임 위로 빼냅니다(영상 위에 얹으면 어두운 배경에서 읽기 어렵습니다).
+          { dir: 'v', x: 340, y: 93, sp: 8, labelDy: -30 },
+          // ③ 타임스탬프 하단 여백 — 프레임 아래 변에서 SP[4]. 오버레이 여백(8)보다 한 단 좁습니다:
+          //   시각은 영상 위에 얹히는 판독값이라 화면을 덜 가리는 쪽이 맞습니다.
+          //   ⚠ x 를 380(가운데)으로 두면 시각 글자 위에 겹칩니다 — 글자 오른쪽 빈 구간에서 잽니다.
+          { dir: 'v', x: 460, y: 213, sp: 4, labelSide: 'right' },
+        ]}
         spec={{ rows: [
           ['프레임 비율', 'aspect', '16:9', 'aspectRatio(기본)'],
           ['모서리 반경', 'radius', '6', 'border-radius'],
@@ -3492,17 +3915,28 @@ function VideoPlayground({ activeSubTab }) {
           ['상태 칩 높이', '20', '20', '연결상태 배지'],
         ], note: '※ 상태 색은 색만으로 가르지 않고 아이콘·글자 병기(정상 positive / 오류 error / 응답없음 cautionary / 스트림없음 neutral).' }}
       >
-        {/* 라이트 목업(정본은 다크 — 여기선 애너토미 배치만) */}
-        <div style={{ position: 'absolute', left: '270px', top: '92px', width: '220px', height: '176px', background: '#0a0a0c', border: '1px solid #2a2a30', borderRadius: '6px', overflow: 'hidden', zIndex: 3 }}>
-          <div style={{ position: 'relative', height: '124px', background: 'linear-gradient(160deg,#1c2230,#0c0f16)' }}>
+        {/* 라이트 목업 — 공용 Video 는 다크지만 **아나토미는 구조를 보여주는 도식**이라
+            다른 아나토미(Section header·Text field 등)와 같은 라이트 팔레트를 씁니다.
+            관용색: 배경 #fff / 영상판 #e4e4e7 / 글자 #18181b·#71717a.
+            ⚠ 전에는 이 자리가 다크(#0a0a0c)여서 라이트 카드(#f4f4f5) 위에 혼자 검은 상자였고,
+              주황 패딩 띠(rgba(234,88,12,0.18))도 어두운 정보 바 위에서 거의 안 보였습니다.
+            타임스탬프 글자는 공용에선 흰색(영상 위)이지만 여기선 밝은 판 위라 어두운 글자로 둡니다 —
+              도식에서 중요한 것은 **위치**이고, 안 읽히는 흰 글자는 위치도 못 보여줍니다. */}
+        <div style={{ position: 'absolute', left: '270px', top: '92px', width: '220px', height: '176px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[6], overflow: 'hidden', zIndex: 3 }}>
+          {/* 영상판 — 카드(#f4f4f5)·셀(#fff)과 구분되는 한 단 진한 회색 */}
+          <div style={{ position: 'relative', height: '124px', background: '#e4e4e7' }}>
             <span style={{ position: 'absolute', top: '8px', left: '8px', display: 'inline-flex', alignItems: 'center', gap: '3px', height: '20px', padding: `0 ${SP[8]}`, borderRadius: '7px', background: `linear-gradient(135deg, ${T.primaryStrong}, ${T.primaryHeavy})`, color: '#fff', fontSize: TYPE.caption2.fontSize, fontWeight: W.bold }}>선택</span>
-            <span style={{ position: 'absolute', top: '8px', right: '8px', height: '20px', padding: `0 ${SP[8]}`, display: 'inline-flex', alignItems: 'center', borderRadius: '6px', background: 'rgba(0,102,255,0.14)', border: '1px solid rgba(0,102,255,0.4)', color: '#8fb8ff', fontSize: TYPE.caption2.fontSize, fontWeight: W.bold }}>이벤트 2</span>
-            <div style={{ position: 'absolute', left: '34%', top: '30%', width: '30%', height: '44%', border: `1.5px solid ${T.positive}`, borderRadius: '2px' }} />
-            <span style={{ position: 'absolute', bottom: '4px', left: '50%', transform: 'translateX(-50%)', fontSize: TYPE.caption2.fontSize, color: '#fff', textShadow: '0 1px 3px #000' }}>14:22:07</span>
+            {/* 이벤트 배지 — **공용과 같은 자리**입니다: 선택 칩 아래(top 38) · 왼쪽(left 8).
+                ⚠ 전에는 top 8 / **right 8**(오른쪽 위)이라 도식이 공용과 달랐습니다 —
+                  Video.jsx 는 `top: selected ? 38 : SP[8]` · `left: SP[8]` 로 **둘 다 왼쪽에 쌓습니다**
+                  (선택은 배치 대상 표시, 이벤트는 미처리 건수 — 같은 축에 위계로 쌓는 것이 공용입니다). */}
+            <span style={{ position: 'absolute', top: '38px', left: '8px', height: '20px', padding: `0 ${SP[8]}`, display: 'inline-flex', alignItems: 'center', borderRadius: R[6], background: 'rgba(0,102,255,0.10)', border: '1px solid rgba(0,102,255,0.35)', color: T.primaryHeavy, fontSize: TYPE.caption2.fontSize, fontWeight: W.bold }}>이벤트 2</span>
+            <div style={{ position: 'absolute', left: '34%', top: '30%', width: '30%', height: '44%', border: `1.5px solid ${T.positive}`, borderRadius: R[2] }} />
+            <span style={{ position: 'absolute', bottom: '4px', left: '50%', transform: 'translateX(-50%)', fontSize: TYPE.caption2.fontSize, fontWeight: W.medium, color: '#18181b' }}>14:22:07</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: SP[8], background: '#16161a', borderTop: '1px solid #232329' }}>
-            <span style={{ fontSize: TYPE.caption1.fontSize, color: '#d4d4d8', fontWeight: W.semibold }}>정문 카메라</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: TYPE.caption2.fontSize, color: '#66e08f', fontWeight: W.bold }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: T.positive }} />정상</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: SP[8], background: '#fff', borderTop: '1px solid #e4e4e7' }}>
+            <span style={{ fontSize: TYPE.caption1.fontSize, color: '#18181b', fontWeight: W.semibold }}>정문 카메라</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: TYPE.caption2.fontSize, color: T.positive, fontWeight: W.bold }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: T.positive }} />정상</span>
           </div>
         </div>
       </AnatomyFrame>
@@ -3511,12 +3945,12 @@ function VideoPlayground({ activeSubTab }) {
   return <VideoInteractive />;
 }
 
-// Interactive — 정본 ds/Video 4개 연결상태 + 선택/이벤트/검지 박스.
+// Interactive — 공용 ds/Video 4개 연결상태 + 선택/이벤트/검지 박스.
 function VideoInteractive() {
   return (
     <div style={{ width: '100%', textAlign: 'left' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', minHeight: '220px', background: '#111', padding: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 200px)', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], minHeight: '220px', background: '#111', padding: SP[24] }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 200px)', gap: SP[16] }}>
           <Video state="ok" name="정문 카메라" no="CH-101" bbox="사람" event={2} />
           <Video state="error" name="후문 카메라" no="CH-103" selected />
           <Video state="wait" name="창고 카메라" no="CH-104" />
@@ -3527,7 +3961,7 @@ function VideoInteractive() {
   );
 }
 
-// Number field — 숫자 + ▲▼ 스텝 입력(정본 ds/NumberField 사용). 데이터 보관기간·정지시간 등 단위 정수 설정용.
+// Number field — 숫자 + ▲▼ 스텝 입력(공용 ds/NumberField 사용). 데이터 보관기간·정지시간 등 단위 정수 설정용.
 function NumberFieldPlayground({ activeSubTab }) {
   if (activeSubTab === 'anatomy') {
     const lightChevron = (up) => (
@@ -3546,7 +3980,9 @@ function NumberFieldPlayground({ activeSubTab }) {
           { n: 6, x: 196, y: 210, line: { x1: 246, y1: 210, x2: 202, y2: 210 } },
         ]}
         dims={[
-          { dir: 'v', x: 468, y: 146, length: 44, label: '32' },
+          // 필드 높이 — 필드 안쪽(값 '100' 왼쪽 빈 구간)에서 재고 라벨만 왼쪽 밖으로.
+          //  도식은 가독을 위해 44로 확대 표기(실동작 컨트롤 높이 32는 스펙 표 참조).
+          { dir: 'v', x: 262, y: 146, length: 44, label: '44px', labelSide: 'left', lead: 44 },
         ]}
         legend={[
           { n: 1, label: 'Label' },
@@ -3562,13 +3998,13 @@ function NumberFieldPlayground({ activeSubTab }) {
           ['스텝 컬럼 폭', '—', '22', '우측 증감 버튼'],
           ['값 ↔ 단위 간격', 'SP[8]', '8', '필드↔단위'],
           ['라벨 세로 간격', 'SP[8]', '8', 'Label↔Field'],
-        ], note: '※ 스텝 글리프는 가벼운 셰브런으로 통일(채운 삼각형 ▲▼ 금지). 필드 높이 32는 컨트롤 규격(스케일 예외).' }}
+        ], note: '※ 스텝 글리프는 가벼운 셰브런으로 통일(채운 삼각형 ▲▼ 금지). 필드 높이 32는 컨트롤 규격(스케일 예외) — anatomy 도식은 가독을 위해 44px로 확대해 그렸다(치수선 표기 44px).' }}
       >
-        <div style={{ position: 'absolute', left: '210px', top: '78px', width: '360px', height: '250px', background: '#fff', borderRadius: '12px', zIndex: 2 }} />
+        <div style={{ position: 'absolute', left: '210px', top: '78px', width: '360px', height: '250px', background: '#fff', borderRadius: R[12], zIndex: 2 }} />
         {/* Label */}
         <div style={{ position: 'absolute', left: '250px', top: '110px', fontSize: TYPE.label1.fontSize, fontWeight: W.bold, color: '#18181b', zIndex: 3 }}>보관 일수</div>
         {/* Field */}
-        <div style={{ position: 'absolute', left: '250px', top: '146px', width: '210px', height: '44px', display: 'flex', alignItems: 'center', background: '#fff', border: '1px solid #d4d4d8', borderRadius: '8px', overflow: 'hidden', boxSizing: 'border-box', zIndex: 3 }}>
+        <div style={{ position: 'absolute', left: '250px', top: '146px', width: '210px', height: '44px', display: 'flex', alignItems: 'center', background: '#fff', border: `1px solid ${SEM.label.neutral}`, borderRadius: R[8], overflow: 'hidden', boxSizing: 'border-box', zIndex: 3 }}>
           <span style={{ flex: 1, textAlign: 'center', fontSize: '16px', fontWeight: W.bold, color: '#18181b', fontVariantNumeric: 'tabular-nums' }}>100</span>
           <span style={{ display: 'flex', flexDirection: 'column', width: '30px', height: '100%', borderLeft: '1px solid #e4e4e7', flexShrink: 0 }}>
             <span style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px solid #e4e4e7' }}>{lightChevron(true)}</span>
@@ -3585,15 +4021,15 @@ function NumberFieldPlayground({ activeSubTab }) {
   return <NumberFieldInteractive />;
 }
 
-// Interactive — 정본 ds/NumberField 실동작(단위·스텝·min/max·비활성).
+// Interactive — 공용 ds/NumberField 실동작(단위·스텝·min/max·비활성).
 function NumberFieldInteractive() {
   const [sec, setSec] = useState(10);
   const [days, setDays] = useState(100);
   const [split, setSplit] = useState(9);
   return (
     <div style={{ width: '100%', textAlign: 'left' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', minHeight: '220px', background: '#1e1e1e', padding: '24px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], minHeight: '220px', background: '#1e1e1e', padding: SP[24] }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: SP[18] }}>
           <NumberField label="추출 정지 시간" value={sec} onChange={setSec} min={1} step={1} unit="초" hint="· 최소 1초" />
           <NumberField label="이벤트 정보 보관" value={days} onChange={setDays} min={1} step={10} unit="일" />
           <NumberField label="화면 분할" value={split} onChange={setSplit} min={1} max={64} step={1} unit="분할" />
@@ -3608,8 +4044,8 @@ function TextFieldPlayground({ activeSubTab }) {
   if (activeSubTab === 'anatomy') {
     const fieldBox = {
       position: 'absolute', left: '250px', width: '300px', height: '44px',
-      display: 'flex', alignItems: 'center', gap: SP[8], padding: '0 12px',
-      background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', boxSizing: 'border-box', zIndex: 3,
+      display: 'flex', alignItems: 'center', gap: SP[8], padding: `0 ${SP[12]}`,
+      background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], boxSizing: 'border-box', zIndex: 3,
     };
     const ph = { fontSize: TYPE.label1.fontSize, color: '#a1a1aa' };
     return (
@@ -3628,9 +4064,9 @@ function TextFieldPlayground({ activeSubTab }) {
         ]}
         dims={[
           { pad: { x: 251, y: 151, w: 298, h: 42, l: 12, r: 12 } },
-          { dir: 'h', x: 251, y: 172, sp: 12 },
-          { dir: 'v', x: 558, y: 150, length: 44, label: '44' },
-          { dir: 'h', x: 281, y: 272, sp: 8 },
+          { dir: 'h', x: 251, y: 182, sp: 12, labelDx: 76, labelDy: -40 },  // y182 = 좌측 패딩 밴드 안쪽(회색 Placeholder 리더선 y172와 분리)
+          { dir: 'v', x: 520, y: 150, length: 44, label: '44px', lead: 70 },   // 필드 안쪽에서 높이 측정(우단 550 밖 → 안쪽으로)
+          { dir: 'h', x: 280, y: 282, sp: 8, labelDx: 40, labelDy: -30 },   // 실측 갭 280~288 · y282로 Leading icon 리더선(y272)과 분리
         ]}
         legend={[
           { n: 1, label: 'Heading' },
@@ -3651,7 +4087,7 @@ function TextFieldPlayground({ activeSubTab }) {
         ], note: '※ 간격 SP 스케일(4/8pt)로 정규화 완료. 필드 높이 44는 컨트롤 규격(스케일 예외).' }}
       >
           {/* 필드 묶음 뒤 흰 패널(레이어드 룩) */}
-          <div style={{ position: 'absolute', left: '220px', top: '92px', width: '360px', height: '320px', background: '#fff', borderRadius: '12px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '220px', top: '92px', width: '360px', height: '320px', background: '#fff', borderRadius: R[12], zIndex: 2 }} />
 
           {/* Heading + Required badge */}
           <div style={{ position: 'absolute', left: '250px', top: '120px', display: 'inline-flex', alignItems: 'center', gap: '3px', zIndex: 3 }}>
@@ -3669,16 +4105,16 @@ function TextFieldPlayground({ activeSubTab }) {
 
           {/* Leading icon + Trailing contents 필드 */}
           <div style={{ ...fieldBox, top: '250px' }}>
-            <span style={{ width: '18px', height: '18px', borderRadius: '4px', border: '1.5px dashed #a1a1aa', flexShrink: 0 }} />
+            <span style={{ width: '18px', height: '18px', borderRadius: R[4], border: '1.5px dashed #a1a1aa', flexShrink: 0 }} />
             <span style={{ ...ph, flex: 1 }}>Placeholder</span>
             <span style={{ width: '22px', height: '22px', borderRadius: '5px', background: 'rgba(0,102,255,0.14)', flexShrink: 0 }} />
           </div>
 
           {/* Trailing button 필드 */}
           <div style={{ ...fieldBox, top: '330px', padding: 0 }}>
-            <span style={{ ...ph, flex: 1, padding: '0 12px' }}>Placeholder</span>
+            <span style={{ ...ph, flex: 1, padding: `0 ${SP[12]}` }}>Placeholder</span>
             <span style={{ alignSelf: 'stretch', width: '1px', background: '#e4e4e7' }} />
-            <span style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: T.primary, padding: '0 14px', whiteSpace: 'nowrap' }}>Button</span>
+            <span style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: T.primary, padding: `0 ${SP[14]}`, whiteSpace: 'nowrap' }}>Button</span>
           </div>
 
       </AnatomyFrame>
@@ -3697,7 +4133,7 @@ function TextFieldInteractive() {
   const borderColor = error ? T.error : focused ? T.primary : '#2e2e2e';
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', minHeight: '220px', background: '#1e1e1e', padding: '24px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], minHeight: '220px', background: '#1e1e1e', padding: SP[24] }}>
         <div style={{ width: '360px', display: 'flex', flexDirection: 'column', gap: SP[8] }}>
           {/* Heading + Required badge */}
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#a1a1aa' }}>
@@ -3705,11 +4141,11 @@ function TextFieldInteractive() {
           </label>
           {/* Field */}
           <div style={{
-            display: 'flex', alignItems: 'center', gap: '8px', height: '40px', padding: '0 12px',
-            background: '#161618', borderRadius: '8px', boxSizing: 'border-box',
+            display: 'flex', alignItems: 'center', gap: SP[8], height: '40px', padding: `0 ${SP[12]}`,
+            background: '#161618', borderRadius: R[8], boxSizing: 'border-box',
             border: `1px solid ${borderColor}`,
             boxShadow: focused ? '0 0 0 3px rgba(0,102,255,0.25)' : 'none',
-            transition: 'border-color 0.15s, box-shadow 0.15s',
+            transition: `border-color ${MO.fast} ${MO.standard}, box-shadow ${MO.fast} ${MO.standard}`,
           }}>
             <input
               value={v}
@@ -3721,6 +4157,7 @@ function TextFieldInteractive() {
             />
             {v && (
               <button type="button" aria-label="지우기" onClick={() => setV('')}
+                className="pds-hit24"
                 style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#3a3a40', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
                 <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="#d4d4d8" strokeWidth="1.6" strokeLinecap="round"><path d="M1 1l6 6M7 1L1 7" /></svg>
               </button>
@@ -3745,8 +4182,8 @@ function SearchFieldPlayground({ activeSubTab }) {
     // 입력 필드 한 줄(placeholder/value 두 가지 예시) 공통 스타일 — gap/padding/반경 SP 정규화
     const fieldBase = {
       position: 'absolute', left: '230px', width: '300px', height: '52px',
-      display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px',
-      borderRadius: '8px', boxSizing: 'border-box', zIndex: 3,
+      display: 'flex', alignItems: 'center', gap: SP[8], padding: `0 ${SP[12]}`,
+      borderRadius: R[8], boxSizing: 'border-box', zIndex: 3,
     };
     return (
       <AnatomyFrame
@@ -3761,8 +4198,8 @@ function SearchFieldPlayground({ activeSubTab }) {
         ]}
         dims={[
           { pad: { x: 231, y: 227, w: 298, h: 50, t: 0, l: 12, r: 12, b: 0 } },
-          { dir: 'h', x: 231, y: 252, sp: 12 },
-          { dir: 'v', x: 230, y: 202, sp: 24 },
+          { dir: 'h', x: 231, y: 258, sp: 12, labelSide: 'down', lead: 38 },  // 좌측 패딩 밴드 안쪽(Clear 리더선 y252와 분리), 라벨은 필드 아래로
+          { dir: 'v', x: 240, y: 202, sp: 24, labelSide: 'left' },   // 갭 밴드 안쪽(브래킷이 필드 경계 밖으로 돌출하지 않게)
         ]}
         legend={[
           { n: 1, label: 'Search icon' },
@@ -3780,7 +4217,7 @@ function SearchFieldPlayground({ activeSubTab }) {
         ], note: '※ anatomy 패딩 14→SP[12] · gap 10→SP[8] · 반경 10→8 정규화. 실동작 렌더: 높이 40 · 패딩 SP[12] · gap SP[8].' }}
       >
           {/* 필드 뒤 흰 패널(레이어드 룩) */}
-          <div style={{ position: 'absolute', left: '195px', top: '124px', width: '370px', height: '172px', background: '#fff', borderRadius: '12px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '195px', top: '124px', width: '370px', height: '172px', background: '#fff', borderRadius: R[12], zIndex: 2 }} />
 
           {/* 필드 1 — Placeholder(입력 전) */}
           <div style={{ ...fieldBase, top: '150px', background: '#f1f1f4', border: '1px solid #e4e4e7' }}>
@@ -3807,36 +4244,15 @@ function SearchFieldPlayground({ activeSubTab }) {
 
 function SearchFieldInteractive() {
   const [q, setQ] = useState('상수도 누수');
-  const [focused, setFocused] = useState(false);
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', height: '220px', background: '#1e1e1e' }}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: '10px', width: '360px', height: '40px', padding: '0 12px',
-          background: '#161618', borderRadius: '8px', boxSizing: 'border-box',
-          border: `1px solid ${focused ? T.primary : '#2e2e2e'}`,
-          boxShadow: focused ? `0 0 0 3px rgba(0,102,255,0.25)` : 'none',
-          transition: 'border-color 0.15s, box-shadow 0.15s',
-        }}>
-          <Icon name="search" size={18} color={focused ? T.primaryStrong : '#71717a'} />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            placeholder="검색어를 입력하세요"
-            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: TYPE.label1.fontSize, fontFamily: 'inherit' }}
-          />
-          {q && (
-            <button
-              type="button"
-              aria-label="지우기"
-              onClick={() => setQ('')}
-              style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#3a3a40', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}
-            >
-              <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="#d4d4d8" strokeWidth="1.6" strokeLinecap="round"><path d="M1 1l6 6M7 1L1 7" /></svg>
-            </button>
-          )}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], height: '220px', background: '#1e1e1e' }}>
+        {/* 공용을 그대로 렌더합니다(src/ds/SearchField.jsx). 전에는 이 자리에서 상자·돋보기·
+            초기화 버튼을 다시 그렸고, 그래서 문서가 보여 주는 것과 화면이 import 할 것이 달랐습니다 —
+            면/테두리를 hex 로 직접(#161618 · #2e2e2e) · 포커스 링 알파를 손으로(0.25, 우리 축은 0.5) ·
+            초기화 버튼도 공용 Button 이 아니라 자체 svg 였습니다. */}
+        <div style={{ width: '360px' }}>
+          <SearchField value={q} onChange={setQ} placeholder="검색어를 입력하세요" />
         </div>
       </div>
       <div style={{ marginTop: SP[12], fontSize: TYPE.caption1.fontSize, color: '#7a7a7a' }}>
@@ -3864,9 +4280,9 @@ function TextAreaPlayground({ activeSubTab }) {
         ]}
         dims={[
           { pad: { x: 221, y: 189, w: 318, h: 82, t: 12, r: 12, b: 12, l: 12 } },
-          { dir: 'h', x: 221, y: 210, sp: 12 },
-          { dir: 'v', x: 548, y: 188, length: 84, label: '84' },
-          { dir: 'v', x: 232, y: 180, sp: 8 },
+          { dir: 'h', x: 221, y: 228, sp: 12, labelSide: 'down', lead: 34 },  // y228 = 좌측 패딩 밴드 안쪽(리더선 y208과 분리) · 수선 접근으로 브래킷 융합 해소
+          { dir: 'v', x: 534, y: 188, length: 84, label: '84px' },   // 필드 우측 패딩 밴드 안쪽에서 높이 측정(우단 540 밖 → 안쪽으로)
+          { dir: 'v', x: 300, y: 180, sp: 8, labelDx: 62, labelDy: -8 },    // 같은 갭 밴드에서 Heading+* 오른쪽(브래킷이 Heading 밑줄처럼 보이던 문제)
         ]}
         legend={[
           { n: 1, label: 'Heading' },
@@ -3886,18 +4302,18 @@ function TextAreaPlayground({ activeSubTab }) {
         ], note: '※ 간격 SP 스케일(4/8pt)로 정규화 완료. 필드 높이 84는 멀티라인 규격(스케일 예외).' }}
       >
           {/* 뒤 흰 패널(레이어드 룩) */}
-          <div style={{ position: 'absolute', left: '195px', top: '146px', width: '380px', height: '150px', background: '#fff', borderRadius: '16px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '195px', top: '146px', width: '380px', height: '150px', background: '#fff', borderRadius: R[16], zIndex: 2 }} />
 
           {/* Heading + Required badge */}
           <div style={{ position: 'absolute', left: '220px', top: '162px', zIndex: 3, display: 'flex', alignItems: 'center', gap: '3px' }}>
             <span style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.bold, color: '#18181b' }}>Heading</span>
-            <span style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.bold, color: '#FF6363', lineHeight: 1 }}>*</span>
+            <span style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.bold, color: T.error, lineHeight: 1 }}>*</span>
           </div>
 
           {/* Field 박스 */}
           <div style={{
             position: 'absolute', left: '220px', top: '188px', width: '320px', height: '84px',
-            background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 3,
+            background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 3,
             display: 'flex', flexDirection: 'column', padding: SP[12], boxSizing: 'border-box',
           }}>
             <span style={{ fontSize: TYPE.label1.fontSize, color: '#a1a1aa', flex: 1 }}>Placeholder</span>
@@ -3925,19 +4341,9 @@ function TextAreaInteractive() {
   const [showButton, setShowButton] = useState(true);
   const MAX = 2000;
 
-  const RadioOption = ({ label, checked, onChange }) => (
-    <div onClick={onChange} className="ds-radio-option" style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', userSelect: 'none', padding: '2px 0' }}>
-      <div className="ds-radio-circle" style={{
-        width: '20px', height: '20px', borderRadius: '50%',
-        border: checked ? '2px solid #111' : '2px solid #3e3e42',
-        backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', transition: 'all 0.15s',
-      }}>
-        {checked && <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ffffff' }} />}
-      </div>
-      <span style={{ marginLeft: '10px', fontSize: '14px', color: checked ? '#ffffff' : '#a1a1aa', fontWeight: checked ? '600' : '400' }}>{label}</span>
-    </div>
-  );
+  // 라디오는 공용 PlaygroundRadioOption 하나만 씁니다 — 전에는 이 코드가 7벌 복제돼 있었고
+  //   그중 하나(공용 아님)의 결함(원이 눌리는 것·키보드 도달 불가)이 전부에 같이 들어 있었습니다.
+  const RadioOption = PlaygroundRadioOption;
 
   const over = val.length > MAX;
   const borderColor = error ? T.error : (focused ? T.primary : '#2e2e2e');
@@ -3945,19 +4351,19 @@ function TextAreaInteractive() {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24] }}>
           <div style={{ width: '100%', maxWidth: '380px' }}>
             {/* Heading + Required */}
-            <label style={{ display: 'flex', alignItems: 'center', gap: '3px', marginBottom: SP[8], fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: '#e8e8ec' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '3px', marginBottom: SP[8], fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: SEM.label.normal }}>
               조치 내용
               {required && <span style={{ color: T.error, fontWeight: W.bold, lineHeight: 1 }}>*</span>}
             </label>
             {/* Field */}
             <div style={{
-              background: '#161618', border: `1px solid ${borderColor}`, borderRadius: '8px',
-              boxShadow: ring, transition: 'border-color 0.15s, box-shadow 0.15s',
+              background: '#161618', border: `1px solid ${borderColor}`, borderRadius: R[8],
+              boxShadow: ring, transition: `border-color ${MO.fast} ${MO.standard}, box-shadow ${MO.fast} ${MO.standard}`,
               padding: SP[12], display: 'flex', flexDirection: 'column', gap: SP[8], boxSizing: 'border-box',
             }}>
               <textarea
@@ -3993,24 +4399,24 @@ function TextAreaInteractive() {
         </div>
 
         {/* Right: Controls */}
-        <div className="ds-playground-controls" style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
+        <div className="ds-playground-controls" style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[24], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Required badge</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Required badge</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="True" checked={required} onChange={() => setRequired(true)} />
               <RadioOption label="False" checked={!required} onChange={() => setRequired(false)} />
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>State</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>State</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="Default" checked={!error} onChange={() => setError(false)} />
               <RadioOption label="Error" checked={error} onChange={() => setError(true)} />
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Trailing content</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Trailing content</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="Button" checked={showButton} onChange={() => setShowButton(true)} />
               <RadioOption label="None" checked={!showButton} onChange={() => setShowButton(false)} />
             </div>
@@ -4038,8 +4444,9 @@ function SegmentedControlPlayground({ activeSubTab }) {
           { n: 3, x: 435, y: 280, line: { x1: 435, y1: 267, x2: 435, y2: 244 } },
         ]}
         dims={[
-          { dir: 'h', x: 265, y: 216, sp: 4 },
-          { dir: 'v', x: 369, y: 196, sp: 4 },
+          // 회색 리더선(수평)과 방향이 겹치지 않게 라벨을 대각으로 뺀다.
+          { dir: 'h', x: 265, y: 230, sp: 4, labelDx: -52, labelDy: -50 },  // 컨테이너 좌측 패딩 밴드 안쪽 아래(Segment 콜아웃·리더와 이격)
+          { dir: 'v', x: 369, y: 196, sp: 4, labelDx: 26, labelDy: -30 },
         ]}
         legend={[
           { n: 1, label: 'Segment' },
@@ -4057,9 +4464,9 @@ function SegmentedControlPlayground({ activeSubTab }) {
           {/* 세그먼트 컨테이너 */}
           <div style={{
             position: 'absolute', left: '265px', top: '196px',
-            display: 'inline-flex', padding: SP[4], background: '#dcdce0', borderRadius: '8px', zIndex: 3, boxSizing: 'border-box',
+            display: 'inline-flex', padding: SP[4], background: '#dcdce0', borderRadius: R[8], zIndex: 3, boxSizing: 'border-box',
           }}>
-            <div style={{ ...segBase, background: '#fff', color: '#18181b', fontWeight: W.semibold, borderRadius: '6px', boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}>Active</div>
+            <div style={{ ...segBase, background: '#fff', color: '#18181b', fontWeight: W.semibold, borderRadius: R[6], boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}>Active</div>
             <div style={{ ...segBase, color: '#8a8a90' }}>Inactive</div>
             <div style={{ ...segBase, color: '#8a8a90' }}>Inactive</div>
           </div>
@@ -4077,29 +4484,14 @@ function SegmentedControlInteractive() {
   const [sel, setSel] = useState('일별');
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', height: '220px', background: '#161618' }}>
-        <div style={{ display: 'inline-flex', padding: SP[4], background: '#1e1e1e', borderRadius: '8px' }}>
-          {OPTS.map((o) => {
-            const on = sel === o;
-            return (
-              <button
-                key={o}
-                type="button"
-                onClick={() => setSel(o)}
-                style={{
-                  padding: '6px 18px', border: 'none', cursor: 'pointer', borderRadius: '6px',
-                  fontSize: TYPE.label1.fontSize, fontFamily: 'inherit', transition: 'background 0.15s, color 0.15s',
-                  background: on ? '#2b2b2b' : 'transparent',
-                  color: on ? T.primary : '#888',
-                  fontWeight: on ? W.bold : W.medium,
-                }}
-              >{o}</button>
-            );
-          })}
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], height: '220px', background: '#161618' }}>
+        {/* 공용을 그대로 렌더합니다(src/ds/Segmented.jsx). 전에는 이 자리에서 트랙·알약을 다시
+            그렸고 값이 규격·축과 어긋나 있었습니다 — 트랙 패딩 SP[4](규격 2) · 활성 라벨이
+            Primary(이 표면에서 대비 3.28 로 AA 미달) · 높이를 padding 으로만 정해 축 밖. */}
+        <Segmented items={OPTS} value={sel} onChange={setSel} ariaLabel="기간 선택" />
       </div>
       <div style={{ marginTop: SP[12], fontSize: TYPE.caption1.fontSize, color: '#7a7a7a' }}>
-        선택한 세그먼트만 활성 배경(#2b2b2b) + 브랜드 컬러(#0066FF) 라벨로 강조됩니다. 현재 선택: <span style={{ color: '#bdbdc4' }}>{sel}</span>
+        선택한 세그먼트만 활성 알약(Background.ElevatedNormal) + 흰 라벨로 강조됩니다. 브랜드 컬러 라벨은 이 표면에서 대비 3.28 로 AA 를 밑돌아 쓰지 않습니다. 현재 선택: <span style={{ color: '#bdbdc4' }}>{sel}</span>
       </div>
     </div>
   );
@@ -4117,7 +4509,8 @@ function IconButtonPlayground({ activeSubTab }) {
           { n: 2, x: 470, y: 170, line: { x1: 457, y1: 170, x2: 390, y2: 170 } },
         ]}
         dims={[
-          { dir: 'h', x: 332, y: 170, sp: 16 },
+          // 아이콘 여백은 원 안쪽에서 재고(흰 케이싱으로 Primary 채움 위 판독 확보), 라벨만 아래 여백으로
+          { dir: 'h', x: 334, y: 180, sp: 16, labelSide: 'down', lead: 48 },   // 원 안쪽 유지 + 회색 리더 2개(y170)와 분리, 브래킷이 원 에지·아이콘 좌변에 착지
         ]}
         legend={[
           { n: 1, label: 'Icon' },
@@ -4206,13 +4599,13 @@ function IconButtonInteractive() {
     );
   };
 
-  const colHeader = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2', textAlign: 'center' };
-  const rowLabel = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2' };
+  const colHeader = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive, textAlign: 'center' };
+  const rowLabel = { fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive };
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
       {/* 라이트 카드 — States 매트릭스 */}
-      <div style={{ background: '#ffffff', borderRadius: '16px', padding: SP[40], display: 'flex', justifyContent: 'center', marginBottom: SP[16] }}>
+      <div style={{ background: SEM.static.white, borderRadius: R[16], padding: SP[40], display: 'flex', justifyContent: 'center', marginBottom: SP[16] }}>
         <div style={{ display: 'grid', gridTemplateColumns: `170px repeat(4, 90px)`, columnGap: SP[24], rowGap: '26px', alignItems: 'center' }}>
           {/* 헤더 행 */}
           <div />
@@ -4232,7 +4625,7 @@ function IconButtonInteractive() {
       <div style={{ fontSize: TYPE.label1.fontSize, color: '#888', lineHeight: '1.7' }}>
         변형(Normal · Outlined · Solid · Background)별 상호작용 상태입니다.{' '}
         <span style={{ color: '#60a5fa', fontWeight: W.semibold }}>Solid는 핀텔 Primary 위계 — Normal {T.primary} · Hovered {T.primaryStrong} · Pressed {T.primaryHeavy}</span>{' '}
-        를 따르며, Disabled는 투명도를 낮춰 표현합니다. 라벨이 없으므로 <code style={{ color: '#9a9aa2' }}>aria-label</code>을 반드시 제공합니다.
+        를 따르며, Disabled는 투명도를 낮춰 표현합니다. 라벨이 없으므로 <code style={{ color: SEM.label.assistive }}>aria-label</code>을 반드시 제공합니다.
       </div>
     </div>
   );
@@ -4257,7 +4650,7 @@ function RadioPlayground({ activeSubTab }) {
       background: selected ? T.primary : 'transparent',
       border: selected ? 'none' : '2px solid #71717A',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      opacity: disabled ? 0.4 : 1, transition: 'background 0.15s, border-color 0.15s',
+      opacity: disabled ? 0.4 : 1, transition: `background ${MO.fast} ${MO.standard}, border-color ${MO.fast} ${MO.standard}`,
     }}>
       {selected && <div style={{ width: `${dot}px`, height: `${dot}px`, borderRadius: '50%', background: '#fff' }} />}
     </div>
@@ -4274,7 +4667,7 @@ function RadioPlayground({ activeSubTab }) {
           { n: 2, x: 450, y: 160, line: { x1: 440, y1: 160, x2: 382, y2: 160 }, dot: true },
         ]}
         dims={[
-          { dir: 'h', x: 320, y: 160, sp: 8 },
+          { dir: 'h', x: 320, y: 166, sp: 8 },   // 원↔라벨 갭 안쪽 — y160은 콜아웃 리더 2개(240→298, 440→382)와 완전 공선
         ]}
         legend={[
           { n: 1, label: 'Control (선택 컨트롤 — 외곽 원 + 내부 점)' },
@@ -4308,7 +4701,7 @@ function RadioPlayground({ activeSubTab }) {
   const stateLayer = (st) => st === 'Hovered' ? '#f0f0f3' : st === 'Pressed' ? '#e0e0e6' : 'transparent';
   const STATE_ROWS = ['Normal', 'Hovered', 'Pressed', 'Disabled'];
   const StateCell = ({ state, checked }) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', opacity: state === 'Disabled' ? 0.4 : 1 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: SP[10], opacity: state === 'Disabled' ? 0.4 : 1 }}>
       <div style={{ position: 'relative', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: stateLayer(state) }} />
         <Radio selected={checked} outer={20} dot={8} />
@@ -4321,8 +4714,8 @@ function RadioPlayground({ activeSubTab }) {
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
       {/* ── Size 섹션 (2가지 사이즈) ── */}
       <div style={{ marginBottom: SP[48] }}>
-        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>Size</div>
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: SP[40], display: 'flex', justifyContent: 'center', gap: '96px', marginBottom: SP[16] }}>
+        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>Size</div>
+        <div style={{ background: SEM.static.white, borderRadius: R[16], padding: SP[40], display: 'flex', justifyContent: 'center', gap: '96px', marginBottom: SP[16] }}>
           {Object.values(SIZES).map((s) => (
             <div key={s.name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: SP[16] }}>
               <div style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#888' }}>{s.name} · 외곽 {s.outer}px</div>
@@ -4344,17 +4737,17 @@ function RadioPlayground({ activeSubTab }) {
 
       {/* ── States 섹션 ── */}
       <div style={{ marginBottom: SP[48] }}>
-        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: '20px' }}>States</div>
-        <div style={{ background: '#ffffff', borderRadius: '16px', padding: SP[40], display: 'flex', justifyContent: 'center', marginBottom: SP[16] }}>
+        <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[20] }}>States</div>
+        <div style={{ background: SEM.static.white, borderRadius: R[16], padding: SP[40], display: 'flex', justifyContent: 'center', marginBottom: SP[16] }}>
           <div style={{ display: 'grid', gridTemplateColumns: '120px 200px 200px', columnGap: SP[24], rowGap: '22px', alignItems: 'center' }}>
             {/* 헤더 행 */}
             <div />
-            <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2' }}>Unchecked</div>
-            <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2' }}>Checked</div>
+            <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive }}>Unchecked</div>
+            <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive }}>Checked</div>
             {/* 상태 행 */}
             {STATE_ROWS.map((r) => (
               <Fragment key={r}>
-                <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: '#9a9aa2' }}>{r}</div>
+                <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.medium, color: SEM.label.assistive }}>{r}</div>
                 <StateCell state={r} checked={false} />
                 <StateCell state={r} checked={true} />
               </Fragment>
@@ -4371,10 +4764,10 @@ function RadioPlayground({ activeSubTab }) {
       <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', marginBottom: SP[16] }}>Interactive</div>
       {/* 사이즈 토글 */}
       <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], marginBottom: SP[16] }}>
-        <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2' }}>Size</span>
+        <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive }}>Size</span>
         {['small', 'medium'].map((k) => (
           <button key={k} type="button" onClick={() => setSize(k)} style={{
-            minWidth: '64px', height: '26px', padding: '0 10px', borderRadius: '6px', cursor: 'pointer',
+            minWidth: '64px', height: '26px', padding: `0 ${SP[10]}`, borderRadius: R[6], cursor: 'pointer',
             fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold, fontFamily: 'inherit',
             color: size === k ? '#fff' : '#c9c9cf',
             background: size === k ? T.primary : '#2a2a30',
@@ -4382,7 +4775,7 @@ function RadioPlayground({ activeSubTab }) {
           }}>{SIZES[k].name}</button>
         ))}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[32], background: '#202024', borderRadius: '20px', height: '180px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[32], background: '#202024', borderRadius: R[20], height: '180px' }}>
         {OPTS.map((o) => (
           <div key={o.v} onClick={() => setSel(o.v)} style={{ display: 'inline-flex', alignItems: 'center', gap: `${sz.gap}px`, cursor: 'pointer', userSelect: 'none' }}>
             <Radio selected={sel === o.v} outer={sz.outer} dot={sz.dot} />
@@ -4419,8 +4812,8 @@ function SelectPlayground({ activeSubTab }) {
         ]}
         dims={[
           { pad: { x: 241, y: 251, w: 328, h: 42, t: 0, l: 12, r: 12, b: 0 } },
-          { dir: 'v', x: 240, y: 242, sp: 8 },
-          { dir: 'v', x: 240, y: 294, sp: 12 },
+          { dir: 'v', x: 248, y: 242, sp: 8, labelDx: 80, labelDy: -4 },    // 갭 밴드 안쪽(브래킷 돌출 제거), 라벨은 '*' 오른쪽 빈 곳으로
+          { dir: 'v', x: 248, y: 294, sp: 12, labelDx: 100, labelDy: 16 },  // 갭 밴드 안쪽, 라벨은 Placeholder 리더선(x=314)에서 떨어뜨림
         ]}
         legend={[
           { n: 1, label: 'Heading' },
@@ -4441,21 +4834,21 @@ function SelectPlayground({ activeSubTab }) {
         ], note: '※ off-grid gap 10→SP[8] · 설명 간격 11→SP[12] 정규화.' }}
       >
           {/* 필드 묶음 패널 */}
-          <div style={{ position: 'absolute', left: '220px', top: '185px', width: '370px', height: '140px', background: '#fff', borderRadius: '12px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '220px', top: '185px', width: '370px', height: '140px', background: '#fff', borderRadius: R[12], zIndex: 2 }} />
 
           {/* Heading + Required badge */}
           <div style={{ position: 'absolute', left: '240px', top: '222px', fontSize: TYPE.label1.fontSize, fontWeight: W.bold, color: '#18181b', zIndex: 3 }}>
-            Heading <span style={{ color: '#FF6363' }}>*</span>
+            Heading <span style={{ color: T.error }}>*</span>
           </div>
 
           {/* Field (트리거) */}
           <div style={{
             position: 'absolute', left: '240px', top: '250px', width: '330px', height: '44px',
-            background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px',
-            display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxSizing: 'border-box', zIndex: 3,
+            background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8],
+            display: 'flex', alignItems: 'center', gap: SP[8], padding: `0 ${SP[12]}`, boxSizing: 'border-box', zIndex: 3,
           }}>
             {/* Leading icon (점선 슬롯) */}
-            <div style={{ width: '18px', height: '18px', border: dash, borderRadius: '4px', flexShrink: 0 }} />
+            <div style={{ width: '18px', height: '18px', border: dash, borderRadius: R[4], flexShrink: 0 }} />
             {/* Placeholder */}
             <span style={{ flex: 1, fontSize: TYPE.label1.fontSize, color: '#a1a1aa' }}>Placeholder</span>
             {/* Dropdown icon */}
@@ -4473,38 +4866,38 @@ function SelectPlayground({ activeSubTab }) {
   const OPTS = ['강남구', '서초구', '송파구'];
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', background: '#202024', borderRadius: '20px', minHeight: '300px', padding: '48px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', background: '#202024', borderRadius: R[20], minHeight: '300px', padding: `${SP[48]} 0` }}>
         <div style={{ width: '320px', position: 'relative' }}>
           {/* Heading + Required */}
-          <div style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#e8e8ec', marginBottom: SP[8] }}>지점 선택 <span style={{ color: T.error }}>*</span></div>
+          <div style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: SEM.label.normal, marginBottom: SP[8] }}>지점 선택 <span style={{ color: T.error }}>*</span></div>
 
           {/* Field (트리거) */}
           <div
             onClick={() => setOpen(!open)}
             style={{
-              display: 'flex', alignItems: 'center', gap: SP[8], height: '40px', padding: '0 12px', cursor: 'pointer',
-              background: '#161618', borderRadius: '8px', boxSizing: 'border-box',
-              border: `1px solid ${open ? T.primary : '#2e2e35'}`, transition: 'border-color 0.15s',
+              display: 'flex', alignItems: 'center', gap: SP[8], height: '40px', padding: `0 ${SP[12]}`, cursor: 'pointer',
+              background: '#161618', borderRadius: R[8], boxSizing: 'border-box',
+              border: `1px solid ${open ? T.primary : '#2e2e35'}`, transition: `border-color ${MO.fast} ${MO.standard}`,
             }}
           >
             <Icon name="location_searching" size={16} color="#71717a" />
             <span style={{ flex: 1, fontSize: TYPE.label1.fontSize, color: val ? '#fff' : '#71717a' }}>{val || '지점을 선택하세요'}</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={open ? T.primaryStrong : '#8a8a92'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><polyline points="6 9 12 15 18 9" /></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={open ? T.primaryStrong : '#8a8a92'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: `transform ${MO.fast} ${MO.standard}` }}><polyline points="6 9 12 15 18 9" /></svg>
           </div>
 
           {/* Description */}
-          <div style={{ fontSize: TYPE.caption1.fontSize, color: '#7a7a7a', marginTop: '6px' }}>관제할 지점을 선택하세요</div>
+          <div style={{ fontSize: TYPE.caption1.fontSize, color: '#7a7a7a', marginTop: SP[6] }}>관제할 지점을 선택하세요</div>
 
           {/* 옵션 목록 */}
           {open && (
-            <div style={{ position: 'absolute', left: 0, right: 0, top: '62px', background: '#1e1e22', border: '1px solid #2e2e35', borderRadius: '8px', boxShadow: '0 12px 32px rgba(0,0,0,0.5)', overflow: 'hidden', zIndex: 10 }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: '62px', background: '#1e1e22', border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[8], boxShadow: '0 12px 32px rgba(0,0,0,0.5)', overflow: 'hidden', zIndex: 10 }}>
               {OPTS.map((o) => {
                 const on = val === o;
                 return (
                   <div
                     key={o}
                     onClick={() => { setVal(o); setOpen(false); }}
-                    style={{ padding: '10px 12px', fontSize: TYPE.label1.fontSize, cursor: 'pointer', color: on ? T.primaryStrong : '#d4d4d8', fontWeight: on ? W.semibold : W.regular, background: on ? 'rgba(0,102,255,0.1)' : 'transparent' }}
+                    style={{ padding: `${SP[10]} ${SP[12]}`, fontSize: TYPE.label1.fontSize, cursor: 'pointer', color: on ? T.primaryStrong : '#d4d4d8', fontWeight: on ? W.semibold : W.regular, background: on ? 'rgba(0,102,255,0.1)' : 'transparent' }}
                     onMouseEnter={(e) => { if (!on) e.currentTarget.style.background = '#262626'; }}
                     onMouseLeave={(e) => { if (!on) e.currentTarget.style.background = 'transparent'; }}
                   >{o}</div>
@@ -4564,16 +4957,17 @@ function SliderPlayground({ activeSubTab }) {
           </div>
 
           {/* Track 베이스(전체) */}
-          <div style={{ position: 'absolute', left: `${TRACK_L}px`, top: `${TRACK_Y}px`, transform: 'translateY(-50%)', width: `${TRACK_R - TRACK_L}px`, height: '4px', borderRadius: '2px', background: '#d4d4d8', zIndex: 1 }} />
+          <div style={{ position: 'absolute', left: `${TRACK_L}px`, top: `${TRACK_Y}px`, transform: 'translateY(-50%)', width: `${TRACK_R - TRACK_L}px`, height: '4px', borderRadius: R[2], background: SEM.label.neutral, zIndex: 1 }} />
           {/* Fill(선택 구간) */}
-          <div style={{ position: 'absolute', left: `${LO}px`, top: `${TRACK_Y}px`, transform: 'translateY(-50%)', width: `${HI - LO}px`, height: '4px', borderRadius: '2px', background: T.primary, zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: `${LO}px`, top: `${TRACK_Y}px`, transform: 'translateY(-50%)', width: `${HI - LO}px`, height: '4px', borderRadius: R[2], background: T.primary, zIndex: 2 }} />
           {/* Thumb 2개 */}
           <div style={thumb(LO)} />
           <div style={thumb(HI)} />
 
           {/* Value 라벨 (각 손잡이 아래) */}
-          <div style={{ position: 'absolute', left: `${LO}px`, top: '298px', transform: 'translateX(-50%)', fontSize: TYPE.label2.fontSize, color: '#18181b', zIndex: 3 }}>Value</div>
-          <div style={{ position: 'absolute', left: `${HI}px`, top: '298px', transform: 'translateX(-50%)', fontSize: TYPE.label2.fontSize, color: '#18181b', zIndex: 3 }}>Value</div>
+          {/* Value 라벨 top 301 — 썸 하단(277)과의 실제 간격을 SP[24]에 일치시켜 치수선 브래킷이 글자에 닿지 않게 함 */}
+          <div style={{ position: 'absolute', left: `${LO}px`, top: '301px', transform: 'translateX(-50%)', fontSize: TYPE.label2.fontSize, color: '#18181b', zIndex: 3 }}>Value</div>
+          <div style={{ position: 'absolute', left: `${HI}px`, top: '301px', transform: 'translateX(-50%)', fontSize: TYPE.label2.fontSize, color: '#18181b', zIndex: 3 }}>Value</div>
 
       </AnatomyFrame>
     );
@@ -4613,14 +5007,14 @@ function VideoRangeSlider() {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ background: '#202024', borderRadius: '20px', padding: '40px 48px 48px' }}>
+      <div style={{ background: '#202024', borderRadius: R[20], padding: `${SP[40]} ${SP[48]} ${SP[48]}` }}>
         <div style={{ maxWidth: '440px', margin: '0 auto' }}>
         {/* Heading — 하이라이트 시간대(시작 고정 ~ 손잡이) + 길이 */}
         <div style={{ textAlign: 'center', marginBottom: SP[32] }}>
           <div style={{ fontSize: TYPE.heading2.fontSize, fontWeight: W.bold, color: '#fff', letterSpacing: '-0.2px', fontVariantNumeric: 'tabular-nums' }}>
             {fmt(0)} ~ {fmt(value)}
           </div>
-          <div style={{ fontSize: TYPE.label2.fontSize, color: '#9a9aa2', marginTop: SP[4] }}>
+          <div style={{ fontSize: TYPE.label2.fontSize, color: SEM.label.assistive, marginTop: SP[4] }}>
             하이라이트 <span style={{ color: T.primaryStrong, fontWeight: W.semibold }}>{fmt(value)}</span> · 전체 {fmt(1)}
           </div>
         </div>
@@ -4629,17 +5023,17 @@ function VideoRangeSlider() {
         <div ref={trackRef} style={{ position: 'relative', height: '18px', margin: '0 9px' }}>
           {/* 눈금(타임라인 느낌) */}
           {[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => (
-            <div key={t} style={{ position: 'absolute', left: `${t * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: '1px', height: '10px', background: '#3a3a42' }} />
+            <div key={t} style={{ position: 'absolute', left: `${t * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: '1px', height: '10px', background: SEM.line.solidNormal }} />
           ))}
           {/* Track 베이스 */}
-          <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, transform: 'translateY(-50%)', height: '4px', borderRadius: '2px', background: '#3a3a42' }} />
+          <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, transform: 'translateY(-50%)', height: '4px', borderRadius: R[2], background: SEM.line.solidNormal }} />
           {/* Highlight Fill — 시작(0)부터 손잡이까지 */}
-          <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 0, width: `${value * 100}%`, height: '4px', borderRadius: '2px', background: T.primary }} />
+          <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 0, width: `${value * 100}%`, height: '4px', borderRadius: R[2], background: T.primary }} />
           {/* 고정 시작점 표시 (드래그 불가) */}
-          <div style={{ position: 'absolute', top: '50%', left: 0, transform: 'translate(-50%, -50%)', width: '4px', height: '12px', borderRadius: '2px', background: T.primary }} />
+          <div style={{ position: 'absolute', top: '50%', left: 0, transform: 'translate(-50%, -50%)', width: '4px', height: '12px', borderRadius: R[2], background: T.primary }} />
           {/* 11:00 지점 표시 — 세로 가이드선 + 위쪽 화살표 */}
           <div style={{ position: 'absolute', left: `${MARK * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: '2px', height: '18px', background: '#fff', opacity: 0.9, zIndex: 4 }} />
-          <div style={{ position: 'absolute', left: `${MARK * 100}%`, top: '-6px', transform: 'translate(-50%, -100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', zIndex: 5, whiteSpace: 'nowrap', pointerEvents: 'none' }}>
+          <div style={{ position: 'absolute', left: `${MARK * 100}%`, top: '-6px', transform: 'translate(-50%, -100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[2], zIndex: 5, whiteSpace: 'nowrap', pointerEvents: 'none' }}>
             <span style={{ fontSize: TYPE.caption2.fontSize, color: '#fff', fontWeight: W.semibold }}>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>11:00</span> 싸움
             </span>
@@ -4657,7 +5051,7 @@ function VideoRangeSlider() {
         </div>
 
         {/* 값 라벨 — 시작(고정) / 손잡이 */}
-        <div style={{ position: 'relative', height: '20px', margin: '8px 9px 0' }}>
+        <div style={{ position: 'relative', height: '20px', margin: `${SP[8]} 9px 0` }}>
           <span style={{ position: 'absolute', left: 0, transform: 'translateX(-50%)', fontSize: TYPE.caption1.fontSize, color: '#7a7a7a', fontVariantNumeric: 'tabular-nums' }}>{fmt(0)}</span>
           <span style={{ position: 'absolute', left: `${value * 100}%`, transform: 'translateX(-50%)', fontSize: TYPE.caption1.fontSize, color: '#c9c9cf', fontVariantNumeric: 'tabular-nums' }}>{fmt(value)}</span>
         </div>
@@ -4691,12 +5085,12 @@ function SwitchToggle({ checked, disabled, onClick, size = 'medium', forceHover 
       style={{
         position: 'relative', width: `${s.w}px`, height: `${s.h}px`, borderRadius: `${s.h / 2}px`, border: 'none', padding: 0,
         background: bg, cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.4 : 1, transition: 'background 0.15s', flexShrink: 0,
+        opacity: disabled ? 0.4 : 1, transition: `background ${MO.fast} ${MO.standard}`, flexShrink: 0,
       }}
     >
       <span style={{
         position: 'absolute', top: '2px', left: checked ? `${s.w - s.thumb - 2}px` : '2px', width: `${s.thumb}px`, height: `${s.thumb}px`,
-        borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.3)', transition: 'left 0.15s',
+        borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.3)', transition: `left ${MO.fast} ${MO.standard}`,
       }} />
     </button>
   );
@@ -4716,7 +5110,8 @@ function SwitchPlayground({ activeSubTab }) {
           { n: 2, x: 470, y: 150, line: { x1: 457, y1: 150, x2: 410, y2: 150 }, dot: true },
         ]}
         dims={[
-          { dir: 'h', x: 352, y: 150, length: 3, label: '3' },
+          // 썸 인셋 — 트랙 안쪽에서 재되 Thumb 리더선(y=150)과는 6px 어긋냄. 라벨은 단위 표기(맨 숫자는 번호 콜아웃과 혼동).
+          { dir: 'h', x: 352, y: 144, length: 3, label: '3px', labelDx: -44, labelDy: 34 },
         ]}
         legend={[
           { n: 1, label: 'Thumb (손잡이)' },
@@ -4741,15 +5136,15 @@ function SwitchPlayground({ activeSubTab }) {
   // Interactive — 토글 + 상태(Off/On/Disabled) 참고
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ background: '#202024', borderRadius: '20px', padding: '40px 48px' }}>
+      <div style={{ background: '#202024', borderRadius: R[20], padding: `${SP[40]} ${SP[48]}` }}>
         {/* 인터랙티브 토글 */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '320px', margin: '0 auto' }}>
-          <span style={{ fontSize: TYPE.label1.fontSize, color: '#e8e8ec', fontWeight: W.medium }}>오버레이 표시</span>
+          <span style={{ fontSize: TYPE.label1.fontSize, color: SEM.label.normal, fontWeight: W.medium }}>오버레이 표시</span>
           <SwitchToggle checked={on} onClick={() => setOn(!on)} />
         </div>
-        <div style={{ height: '1px', background: '#2e2e35', margin: '28px 0' }} />
+        <div style={{ height: '1px', background: SEM.line.solidAlternative, margin: `${SP[28]} 0` }} />
         {/* 상태 참고 */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '24px 24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: `${SP[24]} ${SP[24]}` }}>
           {[
             { label: 'Off', checked: false },
             { label: 'On', checked: true },
@@ -4760,20 +5155,20 @@ function SwitchPlayground({ activeSubTab }) {
           ].map((s) => (
             <div key={s.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[8] }}>
               <SwitchToggle checked={s.checked} disabled={s.disabled} forceHover={s.hover} />
-              <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', whiteSpace: 'nowrap' }}>{s.label}</span>
+              <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, whiteSpace: 'nowrap' }}>{s.label}</span>
             </div>
           ))}
         </div>
-        <div style={{ height: '1px', background: '#2e2e35', margin: '28px 0' }} />
+        <div style={{ height: '1px', background: SEM.line.solidAlternative, margin: `${SP[28]} 0` }} />
         {/* 사이즈 (2가지) */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '48px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: SP[48] }}>
           {[
             { label: 'Small · 36×20', size: 'small' },
             { label: 'Medium · 40×22', size: 'medium' },
           ].map((s) => (
             <div key={s.size} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[8] }}>
               <SwitchToggle checked size={s.size} onClick={() => {}} />
-              <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2' }}>{s.label}</span>
+              <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive }}>{s.label}</span>
             </div>
           ))}
         </div>
@@ -4799,13 +5194,13 @@ function ChipPlayground({ activeSubTab }) {
         callouts={[
           { n: 1, x: 210, y: 168, line: { x1: 210, y1: 168, x2: 288, y2: 168 } },
           { n: 2, x: 360, y: 90, line: { x1: 360, y1: 90, x2: 360, y2: 144 } },
-          { n: 3, x: 510, y: 168, line: { x1: 510, y1: 168, x2: 424, y2: 168 } },
+          { n: 3, x: 510, y: 168, line: { x1: 510, y1: 168, x2: 426, y2: 168 } },
           { n: 4, x: 360, y: 250, line: { x1: 360, y1: 250, x2: 360, y2: 190 } },
         ]}
         dims={[
-          { pad: { x: 280, y: 150, w: 160, h: 36, t: 6, l: 14, r: 14, b: 6 } },
-          { dir: 'h', x: 280, y: 178, sp: 12 },
-          { dir: 'v', x: 360, y: 150, sp: 8 },
+          { pad: { x: 281.5, y: 151.5, w: 157, h: 33, t: 8, l: 12, r: 12, b: 8 } },   // border 1.5px 보정
+          { dir: 'h', x: 281.5, y: 178, sp: 12 },   // 패딩 밴드(281.5~293.5) 안쪽 — 브래킷이 아이콘 좌변에 착지
+          { dir: 'v', x: 400, y: 151.5, sp: 8, labelDx: 30, labelDy: -26 },  // x360은 회색 리더와 동축 → 패딩 밴드 안 400(직선부), 라벨은 칩 위로
         ]}
         legend={[
           { n: 1, label: 'Leading Content' },
@@ -4814,12 +5209,12 @@ function ChipPlayground({ activeSubTab }) {
           { n: 4, label: 'Chip Container' },
         ]}
         spec={{ rows: [
-          ['가로 패딩', 'SP[12]', '14', '칩 좌우 여백'],
-          ['세로 패딩', 'SP[8]', '6', '칩 상하 여백'],
+          ['가로 패딩', 'SP[12]', '12', '칩 좌우 여백'],
+          ['세로 패딩', 'SP[8]', '8', '칩 상하 여백'],
           ['요소 간 간격', 'SP[8]', '8', '아이콘/라벨/× 간격'],
           ['모서리 반경', 'radius', '18', 'pill border-radius'],
           ['칩 높이', '—', '36', '컨트롤 높이'],
-        ], note: '※ off-grid 가로 14→SP[12] · 세로 6→SP[8] 정규화. gap SP[8] 준수.' }}
+        ], note: '※ 가로 SP[12] · 세로 SP[8] — 도식·실측 일치(이전 off-grid 14/6에서 정규화 완료). gap SP[8] 준수.' }}
       >
           {/* 칩 컴포넌트 — 중앙 */}
           <div style={{
@@ -4831,10 +5226,10 @@ function ChipPlayground({ activeSubTab }) {
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '8px',
-            padding: '6px 14px',
+            gap: SP[8],
+            padding: `${SP[8]} ${SP[12]}`,   /* 도식도 SP 토큰(이전 6/14 off-grid) */
             borderRadius: '18px',
-            background: '#ffffff',
+            background: SEM.static.white,
             border: '1.5px solid #e4e4e7',
             color: '#18181b',
             fontSize: '13px',
@@ -4844,7 +5239,7 @@ function ChipPlayground({ activeSubTab }) {
             zIndex: 3,
           }}>
             {/* Leading Icon slot */}
-            <div style={{ width: '16px', height: '16px', border: '1.5px dashed #a1a1aa', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '16px', height: '16px', border: '1.5px dashed #a1a1aa', borderRadius: R[4], display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <span style={{ width: '6px', height: '6px', backgroundColor: '#a1a1aa', borderRadius: '50%' }}></span>
             </div>
             <span>Label</span>
@@ -4864,21 +5259,21 @@ function ChipPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
         <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '8px',
-            padding: '6px 14px',
-            borderRadius: '16px',
+            gap: SP[8],
+            padding: `${SP[6]} ${SP[14]}`,
+            borderRadius: R[16],
             background: chipBg,
             border: chipBorder,
             color: chipColor,
             fontSize: '13px',
             fontWeight: 600,
-            transition: 'all 0.2s',
+            transition: `all ${MO.base} ${MO.standard}`,
             cursor: 'default',
             userSelect: 'none'
           }}>
@@ -4888,7 +5283,7 @@ function ChipPlayground({ activeSubTab }) {
                 width: '16px',
                 height: '16px',
                 border: '1.5px dashed rgba(255, 255, 255, 0.5)',
-                borderRadius: '4px',
+                borderRadius: R[4],
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -4920,7 +5315,7 @@ function ChipPlayground({ activeSubTab }) {
                 width: '16px',
                 height: '16px',
                 border: '1.5px dashed rgba(255, 255, 255, 0.5)',
-                borderRadius: '4px',
+                borderRadius: R[4],
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -4951,70 +5346,26 @@ function ChipPlayground({ activeSubTab }) {
             flex: 1, 
             background: '#1e1e20', 
             borderLeft: '1px solid #2a2a2c', 
-            padding: '24px', 
+            padding: SP[24], 
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '360px',
             overflowY: 'auto',
             boxSizing: 'border-box'
           }}
         >
           {(() => {
-            const RadioOption = ({ label, checked, onChange }) => (
-              <div 
-                onClick={onChange}
-                className="ds-radio-option"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                  padding: '2px 0'
-                }}
-              >
-                <div 
-                  className="ds-radio-circle"
-                  style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    border: checked ? '2px solid #111' : '2px solid #3e3e42',
-                    backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxSizing: 'border-box',
-                    transition: 'all 0.15s'
-                  }}
-                >
-                  {checked && (
-                    <div style={{
-                      width: '6px',
-                      height: '6px',
-                      borderRadius: '50%',
-                      backgroundColor: '#ffffff'
-                    }} />
-                  )}
-                </div>
-                <span style={{
-                  marginLeft: '10px',
-                  fontSize: '14px',
-                  color: checked ? '#ffffff' : '#a1a1aa',
-                  fontWeight: checked ? '600' : '400',
-                  transition: 'color 0.15s'
-                }}>
-                  {label}
-                </span>
-              </div>
-            );
+            // 라디오는 공용 PlaygroundRadioOption 하나만 씁니다 — 전에는 이 코드가 7벌 복제돼 있었고
+            //   그중 하나(공용 아님)의 결함(원이 눌리는 것·키보드 도달 불가)이 전부에 같이 들어 있었습니다.
+            const RadioOption = PlaygroundRadioOption;
 
             return (
               <>
                 {/* Style Group */}
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Style</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Style</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                     <RadioOption 
                       label="Solid" 
                       checked={styleMode === 'solid'} 
@@ -5030,8 +5381,8 @@ function ChipPlayground({ activeSubTab }) {
 
                 {/* Leading Content Option Group */}
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Leading content option</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Leading content option</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                     <RadioOption 
                       label="None" 
                       checked={leadingOption === 'none'} 
@@ -5052,8 +5403,8 @@ function ChipPlayground({ activeSubTab }) {
 
                 {/* Trailing Content Option Group */}
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Trailing content option</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Trailing content option</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                     <RadioOption 
                       label="None" 
                       checked={trailingOption === 'none'} 
@@ -5090,8 +5441,8 @@ function SectionHeaderPlayground({ activeSubTab }) {
   // 미니 Chip (헤딩 콘텐츠 슬롯 예시)
   const MiniChip = ({ dark = false }) => (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: '4px',
-      padding: '2px 8px', borderRadius: '12px',
+      display: 'inline-flex', alignItems: 'center', gap: SP[4],
+      padding: `${SP[2]} ${SP[8]}`, borderRadius: R[12],
       background: dark ? 'rgba(0,102,255,0.16)' : '#eef4ff',
       color: dark ? '#3385FF' : '#0066FF',
       fontSize: '12px', fontWeight: 600, lineHeight: '16px', whiteSpace: 'nowrap',
@@ -5135,16 +5486,16 @@ function SectionHeaderPlayground({ activeSubTab }) {
             height: '44px',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            padding: '0 16px',
-            background: '#ffffff',
-            borderRadius: '6px',
+            gap: SP[8],
+            padding: `0 ${SP[16]}`,
+            background: SEM.static.white,
+            borderRadius: R[6],
             boxSizing: 'border-box',
             zIndex: 3,
           }}>
             <span style={{ fontSize: '18px', fontWeight: 700, color: '#111111', whiteSpace: 'nowrap', letterSpacing: '-0.02em' }}>Heading</span>
             <MiniChip />
-            <span style={{ marginLeft: 'auto', fontSize: '14px', fontWeight: 500, color: '#9a9aa2', whiteSpace: 'nowrap' }}>Text</span>
+            <span style={{ marginLeft: 'auto', fontSize: '14px', fontWeight: 500, color: SEM.label.assistive, whiteSpace: 'nowrap' }}>Text</span>
           </div>
 
       </AnatomyFrame>
@@ -5152,51 +5503,41 @@ function SectionHeaderPlayground({ activeSubTab }) {
   }
 
   // Interactive Playground (activeSubTab !== 'anatomy')
-  const RadioOption = ({ label, checked, onChange }) => (
-    <div onClick={onChange} className="ds-radio-option" style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', userSelect: 'none', padding: '2px 0' }}>
-      <div className="ds-radio-circle" style={{
-        width: '20px', height: '20px', borderRadius: '50%',
-        border: checked ? '2px solid #111' : '2px solid #3e3e42',
-        backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', transition: 'all 0.15s',
-      }}>
-        {checked && <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ffffff' }} />}
-      </div>
-      <span style={{ marginLeft: '10px', fontSize: '14px', color: checked ? '#ffffff' : '#a1a1aa', fontWeight: checked ? '600' : '400', transition: 'color 0.15s' }}>{label}</span>
-    </div>
-  );
+  // 라디오는 공용 PlaygroundRadioOption 하나만 씁니다 — 전에는 이 코드가 7벌 복제돼 있었고
+  //   그중 하나(공용 아님)의 결함(원이 눌리는 것·키보드 도달 불가)이 전부에 같이 들어 있었습니다.
+  const RadioOption = PlaygroundRadioOption;
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
-        <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px' }}>
+        <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[32] }}>
           {/* 패널 카드 안의 섹션 헤더 */}
-          <div style={{ width: '100%', maxWidth: '420px', background: '#1b1c1e', border: '1px solid #2c2c30', borderRadius: '10px', padding: '20px' }}>
+          <div style={{ width: '100%', maxWidth: '420px', background: SEM.background.normalNormal, border: '1px solid #2c2c30', borderRadius: R[10], padding: SP[20] }}>
             <SectionHeader
               loading={loading}
               heading={loading ? undefined : '알림'}
               headingContent={loading ? undefined : (showHeadingContent ? <MiniChip dark /> : undefined)}
               trailing={loading ? undefined : (
-                trailingOption === 'link' ? <span style={{ fontSize: '15px', fontWeight: 500, color: '#3385FF', cursor: 'pointer' }}>모두 보기</span> :
+                trailingOption === 'link' ? <span style={{ fontSize: '15px', fontWeight: 500, color: T.primaryStrong, cursor: 'pointer' }}>모두 보기</span> :
                 trailingOption === 'meta' ? <span style={{ fontSize: '13px', fontWeight: 500, color: '#8a8a8f' }}>방금 갱신</span> :
                 trailingOption === 'icon' ? <Icon name="cycle" size={16} /> : undefined
               )}
             />
             {/* 본문 자리 표시(헤더와 본문의 관계를 보여주는 더미) */}
-            <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ height: '10px', borderRadius: '4px', background: '#26272b', width: '92%' }} />
-              <div style={{ height: '10px', borderRadius: '4px', background: '#26272b', width: '78%' }} />
+            <div style={{ marginTop: SP[16], display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+              <div style={{ height: '10px', borderRadius: R[4], background: '#26272b', width: '92%' }} />
+              <div style={{ height: '10px', borderRadius: R[4], background: '#26272b', width: '78%' }} />
             </div>
           </div>
         </div>
 
         {/* Right: Control Panel */}
-        <div className="ds-playground-controls" style={{ flex: 1, background: '#1e1e20', borderLeft: '1px solid #2a2a2c', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
+        <div className="ds-playground-controls" style={{ flex: 1, background: '#1e1e20', borderLeft: '1px solid #2a2a2c', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[24], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
           {/* Heading content */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Heading content</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Heading content</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="None" checked={!showHeadingContent} onChange={() => setShowHeadingContent(false)} />
               <RadioOption label="Chip" checked={showHeadingContent} onChange={() => setShowHeadingContent(true)} />
             </div>
@@ -5204,7 +5545,7 @@ function SectionHeaderPlayground({ activeSubTab }) {
 
           {/* Loading state */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Loading state</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Loading state</div>
             <button type="button" onClick={() => setLoading(!loading)} style={{
               height: 30, padding: `0 ${SP[12]}`, borderRadius: 6, cursor: 'pointer', fontFamily: T.font,
               fontSize: TYPE.caption1.fontSize, fontWeight: W.regular,
@@ -5216,9 +5557,9 @@ function SectionHeaderPlayground({ activeSubTab }) {
           </div>
 
           {/* Trailing content */}
-          <div style={{ marginTop: '24px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Trailing content</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ marginTop: SP[24] }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Trailing content</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="None" checked={trailingOption === 'none'} onChange={() => setTrailingOption('none')} />
               <RadioOption label="Text button (모두 보기)" checked={trailingOption === 'link'} onChange={() => setTrailingOption('link')} />
               <RadioOption label="Meta text (갱신 시각)" checked={trailingOption === 'meta'} onChange={() => setTrailingOption('meta')} />
@@ -5259,8 +5600,9 @@ function PushBadgePlayground({ activeSubTab }) {
           { n: 3, x: 560, y: 198, line: { x1: 545, y1: 198, x2: 485, y2: 198 } },
         ]}
         dims={[
-          { dir: 'h', x: 457, y: 142, length: 26, label: '26px' },
-          { dir: 'h', x: 245, y: 170, length: 10, label: '10px' },
+          // 지름 치수선은 대상 안쪽(지름을 지나는 선)에 둔다 — 흰 케이싱으로 채움 위에서도 판독됨. 라벨만 밖으로.
+          { dir: 'h', x: 457, y: 134, length: 26, label: '26px', lead: 26 },   // 배지 안쪽 상단(숫자 캡라인 위) — 중앙선은 글리프를 절단하고 리더선과 공선
+          { dir: 'h', x: 245, y: 176, length: 10, label: '10px', labelSide: 'down', lead: 26 },  // 점 하단 접선 — 정중앙선은 점 원형을 갈라 보이게 함
         ]}
         legend={[
           { n: 1, label: 'Dot badge' },
@@ -5287,50 +5629,33 @@ function PushBadgePlayground({ activeSubTab }) {
 
   // Interactive Playground (activeSubTab !== 'anatomy')
   const panelBg = '#121214';
-  const display = count > 99 ? '99+' : String(count);
   const hidden = variant === 'count' && count === 0;
 
-  const RadioOption = ({ label, checked, onChange }) => (
-    <div onClick={onChange} className="ds-radio-option" style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', userSelect: 'none', padding: '2px 0' }}>
-      <div className="ds-radio-circle" style={{
-        width: '20px', height: '20px', borderRadius: '50%',
-        border: checked ? '2px solid #111' : '2px solid #3e3e42',
-        backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', transition: 'all 0.15s',
-      }}>
-        {checked && <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ffffff' }} />}
-      </div>
-      <span style={{ marginLeft: '10px', fontSize: '14px', color: checked ? '#ffffff' : '#a1a1aa', fontWeight: checked ? '600' : '400', transition: 'color 0.15s' }}>{label}</span>
-    </div>
-  );
+  // 라디오는 공용 PlaygroundRadioOption 하나만 씁니다 — 전에는 이 코드가 7벌 복제돼 있었고
+  //   그중 하나(공용 아님)의 결함(원이 눌리는 것·키보드 도달 불가)이 전부에 같이 들어 있었습니다.
+  const RadioOption = PlaygroundRadioOption;
 
   const stepBtn = {
-    width: '28px', height: '28px', borderRadius: '6px', background: '#222', border: '1px solid #333',
+    width: '28px', height: '28px', borderRadius: R[6], background: '#222', border: '1px solid #333',
     color: '#ddd', fontSize: '16px', lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
   };
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
         <div style={{ flex: 1.8, background: panelBg, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
           {/* 배지가 우상단으로 삐져나오는 만큼 호스트를 좌하단으로 보정해 조합(호스트+배지)의
               바운딩 박스를 패널 정중앙에 맞춘다. (오버플로 ≈ 링 포함 count 8px / dot 4px → 절반 보정) */}
           <div style={{ position: 'relative', display: 'inline-flex', transform: hidden ? 'none' : (variant === 'dot' ? 'translate(-2px, 2px)' : 'translate(-4px, 4px)') }}>
             {/* Host (아이콘) — 배지가 얹히는 대상 */}
-            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#1f2024', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c2c4c8' }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: R[12], background: '#1f2024', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c2c4c8' }}>
               <Icon name="sensors" size={26} />
             </div>
-            {/* Badge 오버레이 */}
-            {!hidden && (variant === 'dot' ? (
-              <span style={{ position: 'absolute', top: '-2px', right: '-2px', width: '12px', height: '12px', borderRadius: '50%', background: T.primary, boxShadow: `0 0 0 2px ${panelBg}` }} />
-            ) : (
-              <span style={{
-                position: 'absolute', top: '-6px', right: '-6px', minWidth: '18px', height: '18px', padding: '0 5px',
-                borderRadius: '9px', background: T.primary, color: '#fff', fontSize: '11px', fontWeight: 700,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', boxShadow: `0 0 0 2px ${panelBg}`,
-              }}>{display}</span>
-            ))}
+            {/* 공용을 그대로 렌더합니다(src/ds/PushBadge.jsx). 전에는 이 자리에서 배지를 다시
+                그렸고 규격과 어긋나 있었습니다 — 점 지름 12(규격 8) · 오프셋 −2/−6(규격 −4) ·
+                테두리 대신 패널색 2px 링 · `99+` 축약도 여기서 다시 계산. */}
+            <PushBadge variant={variant} count={count} />
           </div>
           {hidden && (
             <span style={{ position: 'absolute', bottom: '16px', left: 0, right: 0, textAlign: 'center', fontSize: '12px', color: '#7a7a7a' }}>
@@ -5340,11 +5665,11 @@ function PushBadgePlayground({ activeSubTab }) {
         </div>
 
         {/* Right: Control Panel */}
-        <div className="ds-playground-controls" style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
+        <div className="ds-playground-controls" style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[24], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
           {/* Variant */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Variant</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Variant</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="Count (숫자형)" checked={variant === 'count'} onChange={() => setVariant('count')} />
               <RadioOption label="Dot (점형)" checked={variant === 'dot'} onChange={() => setVariant('dot')} />
             </div>
@@ -5352,21 +5677,21 @@ function PushBadgePlayground({ activeSubTab }) {
 
           {/* Count (count 변형일 때만) */}
           <div style={{ opacity: variant === 'count' ? 1 : 0.4, pointerEvents: variant === 'count' ? 'auto' : 'none' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Count</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Count</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[10], marginBottom: SP[12] }}>
               <button style={stepBtn} onClick={() => setCount(c => Math.max(0, c - 1))}>−</button>
               <span style={{ minWidth: '36px', textAlign: 'center', fontSize: '15px', fontWeight: 600, color: '#fff' }}>{count}</span>
               <button style={stepBtn} onClick={() => setCount(c => Math.min(999, c + 1))}>+</button>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: SP[8] }}>
               {[0, 1, 3, 12, 120].map(p => (
                 <button key={p} onClick={() => setCount(p)} style={{
-                  padding: '4px 10px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer',
+                  padding: `${SP[4]} ${SP[10]}`, borderRadius: R[6], fontSize: '12px', cursor: 'pointer',
                   background: count === p ? '#0066FF' : '#222', border: '1px solid', borderColor: count === p ? '#0066FF' : '#333', color: '#fff',
                 }}>{p}</button>
               ))}
             </div>
-            <div style={{ fontSize: '12px', color: '#777', marginTop: '12px', lineHeight: 1.5 }}>
+            <div style={{ fontSize: '12px', color: '#777', marginTop: SP[12], lineHeight: 1.5 }}>
               · 99 초과 시 <b style={{ color: '#aaa' }}>99+</b> 로 축약<br />· 0이면 배지 비표시
             </div>
           </div>
@@ -5391,8 +5716,8 @@ function Spinner({ size, color, thickness = 4, center }) {
 }
 function LinearBar({ color }) {
   return (
-    <div style={{ position: 'relative', width: '100%', maxWidth: '320px', height: '4px', borderRadius: '8px', background: '#1e1e1e', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', top: 0, bottom: 0, borderRadius: '8px', background: color, animation: 'pds-bar 1.2s ease-in-out infinite' }} />
+    <div style={{ position: 'relative', width: '100%', maxWidth: '320px', height: '4px', borderRadius: R[8], background: '#1e1e1e', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', top: 0, bottom: 0, borderRadius: R[8], background: color, animation: 'pds-bar 1.2s ease-in-out infinite' }} />
     </div>
   );
 }
@@ -5414,7 +5739,7 @@ function WaterCircle({ value, color }) {
   return (
     <div style={{ position: 'relative', width: `${SIZE}px`, height: `${SIZE}px`, borderRadius: '50%', overflow: 'hidden', border: `3px solid ${color}`, background: '#15151a', boxSizing: 'border-box' }}>
       {/* 물 (바닥 기준 value% 높이) — 위아래 출렁(bob), 물 컬러 투명도 0.6 */}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${value}%`, opacity: 0.6, transition: 'height 0.18s linear', animation: 'pds-bob 2.6s ease-in-out infinite' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${value}%`, opacity: 0.6, transition: `height ${MO.base} linear`, animation: 'pds-bob 2.6s ease-in-out infinite' }}>
         {/* 본체 — 아래로 넉넉히 늘려 bob 시 바닥 틈 방지(원이 클리핑) */}
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: '-40px', background: color }} />
         {/* 수면: 본체색 파도(정방향) + 흰색 하이라이트 파도(반대방향·짧은 파장) */}
@@ -5429,22 +5754,11 @@ function WaterCircle({ value, color }) {
   );
 }
 
-// Loading 컨트롤 라디오 — 모듈 스코프 고정(wave는 55ms마다 리렌더되어, 렌더 내부 정의 시 매번 remount→클릭 유실)
-function LoadingRadio({ label, checked, onChange, disabled }) {
-  return (
-    <div onClick={disabled ? undefined : onChange} className="ds-radio-option" style={{ display: 'flex', alignItems: 'center', cursor: disabled ? 'not-allowed' : 'pointer', userSelect: 'none', padding: '2px 0', opacity: disabled ? 0.4 : 1 }}>
-      <div className="ds-radio-circle" style={{
-        width: '20px', height: '20px', borderRadius: '50%',
-        border: checked ? '2px solid #111' : '2px solid #3e3e42',
-        backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', transition: 'all 0.15s',
-      }}>
-        {checked && <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ffffff' }} />}
-      </div>
-      <span style={{ marginLeft: '10px', fontSize: '14px', color: checked ? '#ffffff' : '#a1a1aa', fontWeight: checked ? '600' : '400' }}>{label}</span>
-    </div>
-  );
-}
+// Loading 컨트롤 라디오 — 공용 PlaygroundRadioOption 그대로입니다.
+//   ⚠ 모듈 스코프여야 합니다(wave 가 55ms 마다 리렌더되어 렌더 안에서 정의하면 매번 remount → 클릭이 유실됩니다).
+//   전에는 disabled 하나 때문에 따로 복사돼 있었고, 그래서 원이 눌리고 키보드로 못 가는 결함을 같이 갖고 있었습니다 —
+//   축을 공용 쪽으로 넓혀(disabled) 복사본을 없앴습니다.
+const LoadingRadio = PlaygroundRadioOption;
 
 // Loading(loading-default) — 처리 중 인디케이터. Anatomy(Track/Indicator/Label) + Interactive(circular/linear · status · scope).
 function LoadingPlayground({ activeSubTab }) {
@@ -5476,15 +5790,11 @@ function LoadingPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
         <div style={{
-          position: 'relative', background: '#f4f4f5', borderRadius: '16px',
-          width: '720px', height: '340px', margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box',
+          position: 'relative', background: '#f4f4f5', borderRadius: R[16],
+          width: '720px', height: '340px', margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box',
         }}>
           {/* 원형 스피너(정적) — 트랙 + 인디케이터 호 */}
           <div style={{ position: 'absolute', left: '324px', top: '114px', zIndex: 3 }}>
@@ -5507,43 +5817,31 @@ function LoadingPlayground({ activeSubTab }) {
             <line x1="360" y1="262" x2="360" y2="224" stroke="#999" strokeWidth="1.2" />
           </svg>
 
-          {/* Callouts */}
-          <div style={{ position: 'absolute', left: '235px', top: '150px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '360px', top: '72px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '360px', top: '262px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
+          {/* Callouts — 부위 라벨 */}
+          <CalloutLabel x={235} y={150} side="left">Track</CalloutLabel>
+          <CalloutLabel x={360} y={72} side="top">Indicator</CalloutLabel>
+          <CalloutLabel x={360} y={262} side="bottom">Label</CalloutLabel>
 
           {/* 간격 치수선 — Spinner ↔ Label 세로 간격 SP[24](23→24) */}
           {showSpacing && (
-            <DimLine dir="v" x={360} y={183} sp={24} />
+            /* 스피너↔라벨 — x360은 Indicator·Label 리더와 동축이라 368로 이격 */
+            <DimLine dir="v" x={368} y={183} sp={24} />
           )}
-        </div>
-
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Track (배경 트랙)' },
-            { num: 2, label: 'Indicator (활성 호)' },
-            { num: 3, label: 'Label (보조 안내)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['Spinner ↔ Label', 'SP[24]', '24', '스피너와 라벨 세로 간격'],
               ['스피너 지름', '—', '66', '트랙 외경(r30+stroke6)'],
               ['트랙 두께', '—', '6', 'stroke-width'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 23→SP[24] 정규화. 실동작 region 스피너 40 · gap SP[16].</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ off-grid 23→SP[24] 정규화. 실동작 region 스피너 40 · gap SP[16].</div>
         </div>
         )}
       </div>
@@ -5574,7 +5872,7 @@ function LoadingPlayground({ activeSubTab }) {
   } else if (scope === 'inline') {
     preview = (
       <button type="button" disabled style={{
-        display: 'inline-flex', alignItems: 'center', gap: SP[8], padding: '10px 18px', borderRadius: '8px',
+        display: 'inline-flex', alignItems: 'center', gap: SP[8], padding: `${SP[10]} ${SP[18]}`, borderRadius: R[8],
         background: T.primary, color: '#fff', border: 'none', fontSize: TYPE.label1.fontSize, fontWeight: W.semibold,
         opacity: 0.7, cursor: 'not-allowed',
       }}>
@@ -5586,12 +5884,12 @@ function LoadingPlayground({ activeSubTab }) {
     preview = (
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(18,18,18,0.7)', backdropFilter: 'blur(1px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[16] }}>
         <Spinner size={48} color={statusColor} thickness={4} center={elapsed} />
-        {showLabel && <span style={{ fontSize: TYPE.body1.fontSize, fontWeight: W.regular, color: '#e8e8ec' }}>보고서 생성 중…</span>}
+        {showLabel && <span style={{ fontSize: TYPE.body1.fontSize, fontWeight: W.regular, color: SEM.label.normal }}>보고서 생성 중…</span>}
       </div>
     );
   } else { // region
     preview = (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[16], width: '280px', height: '160px', background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '12px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[16], width: '280px', height: '160px', background: N.neutral10, border: '1px solid #2a2a2a', borderRadius: R[12] }}>
         <Spinner size={40} color={statusColor} thickness={4} center={elapsed} />
         {showLabel && <span style={{ fontSize: TYPE.body2.fontSize, fontWeight: W.regular, color: '#888' }}>{labelText}</span>}
       </div>
@@ -5600,25 +5898,25 @@ function LoadingPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview */}
-        <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24], position: 'relative', overflow: 'hidden' }}>
           {preview}
         </div>
 
         {/* Right: Controls */}
-        <div className="ds-playground-controls" style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
+        <div className="ds-playground-controls" style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[24], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Variant</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Variant</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <LoadingRadio label="Circular (스피너)" checked={variant === 'circular'} onChange={() => setVariant('circular')} />
               <LoadingRadio label="Linear (진행 바)" checked={variant === 'linear'} onChange={() => setVariant('linear')} />
               <LoadingRadio label="Wave (물 채움)" checked={variant === 'wave'} onChange={() => setVariant('wave')} />
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Status</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Status</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <LoadingRadio label="Default (Primary)" checked={status === 'default'} onChange={() => setStatus('default')} />
               <LoadingRadio label="Cautionary (지연)" checked={status === 'cautionary'} onChange={() => setStatus('cautionary')} />
               <LoadingRadio label="Negative (재시도)" checked={status === 'negative'} onChange={() => setStatus('negative')} />
@@ -5626,16 +5924,16 @@ function LoadingPlayground({ activeSubTab }) {
             </div>
           </div>
           <div style={{ opacity: variant === 'circular' ? 1 : 0.4 }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Scope (circular)</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Scope (circular)</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <LoadingRadio label="Region (영역)" checked={scope === 'region'} onChange={() => setScope('region')} disabled={variant !== 'circular'} />
               <LoadingRadio label="Inline (버튼)" checked={scope === 'inline'} onChange={() => setScope('inline')} disabled={variant !== 'circular'} />
               <LoadingRadio label="Fullscreen (오버레이)" checked={scope === 'fullscreen'} onChange={() => setScope('fullscreen')} disabled={variant !== 'circular'} />
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Label</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Label</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <LoadingRadio label="True" checked={showLabel} onChange={() => setShowLabel(true)} />
               <LoadingRadio label="False" checked={!showLabel} onChange={() => setShowLabel(false)} />
             </div>
@@ -5668,16 +5966,18 @@ function AlertPlayground({ activeSubTab }) {
           { n: 4, x: 524, y: 292, line: { x1: 524, y1: 292, x2: 524, y2: 216 } },
         ]}
         dims={[
-          { pad: { x: 150, y: 113, w: 420, h: 114, t: 12, l: 16, r: 16, b: 12 } },
-          { dir: 'h', x: 150, y: 200, sp: 16 },
-          { dir: 'v', x: 200, y: 113, sp: 12 },
+          // 좌측 4px 강조 보더 + border 1px 보정 — 실제 패딩 밴드는 154~170에서 시작
+          { pad: { x: 154, y: 114, w: 412, h: 112, t: 12, l: 16, r: 16, b: 12 } },
+          { dir: 'h', x: 154, y: 200, sp: 16, labelDx: -46 },          // 강조 보더 위가 아니라 패딩 밴드 안쪽 · 라벨은 카드 좌측 빈 면으로(밴드 위 얹힘 해소)
+          { dir: 'v', x: 200, y: 114, sp: 12, labelSide: 'left' },   // 라벨은 좌측으로 — Title 리더선(x=230) 종점과 붙지 않게
         ]}
         legend={[
-          { n: 1, label: 'Status Icon (상태 아이콘)' },
-          { n: 2, label: 'Title (알림 제목)' },
-          { n: 3, label: 'Message (본문 설명)' },
-          { n: 4, label: 'Action (하단 footer 버튼)' },
-          { n: 5, label: 'Close (Action 좌측 닫기 버튼)' },
+          // 부위명은 영문 anatomy 용어로 축약 — 긴 한글 병기는 좌측 카드 밖으로 잘리고 하단 두 개가 서로 겹쳐 인쇄됐다
+          { n: 1, label: 'Status icon' },
+          { n: 2, label: 'Title' },
+          { n: 3, label: 'Message' },
+          { n: 4, label: 'Action' },
+          { n: 5, label: 'Close' },
         ]}
         spec={{ rows: [
           ['좌우 패딩', 'SP[16]', '16', '컨테이너 좌우 여백'],
@@ -5695,44 +5995,44 @@ function AlertPlayground({ activeSubTab }) {
             left: '150px',
             top: '113px',
             width: '420px',
-            backgroundColor: '#ffffff',
-            borderRadius: '8px',
+            backgroundColor: SEM.static.white,
+            borderRadius: R[8],
             border: '1px solid #e4e4e7',
-            borderLeft: '4px solid #d4d4d8',
+            borderLeft: `4px solid ${SEM.label.neutral}`,
             boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
-            padding: '12px 16px', /* 스펙: 상하 12 / 좌우 16 */
+            padding: `${SP[12]} ${SP[16]}`, /* 스펙: 상하 12 / 좌우 16 */
             boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: SP[12],
             zIndex: 3,
           }}>
             {/* 상단 행 — 아이콘 + 콘텐츠 */}
-            <div style={{ display: 'flex', gap: '12px' }}>
+            <div style={{ display: 'flex', gap: SP[12] }}>
               {/* Status Icon (1) — 아이콘 placeholder(네모 점선) */}
-              <div style={{ flexShrink: 0, marginTop: '1px', width: '20px', height: '20px', border: '1.5px dashed #a1a1aa', borderRadius: '4px' }} />
+              <div style={{ flexShrink: 0, marginTop: '1px', width: '20px', height: '20px', border: '1.5px dashed #a1a1aa', borderRadius: R[4] }} />
               {/* Content 영역 — 제목 + 본문 플레이스홀더 */}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: SP[8], textAlign: 'left' }}>
                 {/* Title (2) */}
                 <div style={{ color: '#18181b', fontWeight: W.bold, fontSize: TYPE.label1.fontSize }}>Title</div>
                 {/* Message (3) — 본문 플레이스홀더 바 */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <div style={{ height: '8px', width: '100%', borderRadius: '4px', background: '#e4e4e7' }} />
-                  <div style={{ height: '8px', width: '62%', borderRadius: '4px', background: '#e4e4e7' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[6] }}>
+                  <div style={{ height: '8px', width: '100%', borderRadius: R[4], background: '#e4e4e7' }} />
+                  <div style={{ height: '8px', width: '62%', borderRadius: R[4], background: '#e4e4e7' }} />
                 </div>
               </div>
             </div>
             {/* 하단 footer 행 — [Close][Action] 우측 정렬 (5, 4) */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: SP[8] }}>
               {/* Close (5) — 보조 위계: 테두리만 있는 ghost */}
               <span style={{
-                display: 'inline-block', padding: '5px 12px', fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold,
-                background: 'transparent', border: '1px solid #d4d4d8', color: '#71717a', borderRadius: '4px', whiteSpace: 'nowrap',
+                display: 'inline-block', padding: `5px ${SP[12]}`, fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold,
+                background: 'transparent', border: `1px solid ${SEM.label.neutral}`, color: '#71717a', borderRadius: R[4], whiteSpace: 'nowrap',
               }}>Close</span>
               {/* Action (4) */}
               <span style={{
-                display: 'inline-block', padding: '5px 12px', fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold,
-                backgroundColor: '#f4f4f5', border: '1px solid #d4d4d8', color: '#71717a', borderRadius: '4px', whiteSpace: 'nowrap',
+                display: 'inline-block', padding: `5px ${SP[12]}`, fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold,
+                backgroundColor: '#f4f4f5', border: `1px solid ${SEM.label.neutral}`, color: '#71717a', borderRadius: R[4], whiteSpace: 'nowrap',
               }}>Action</span>
             </div>
           </div>
@@ -5757,20 +6057,20 @@ function AlertPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '380px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '380px' }}>
         {/* Left: Preview Panel */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', position: 'relative' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24], position: 'relative' }}>
           {(() => {
             const accent = alertType === 'success' ? '#10B981' :
                            alertType === 'error' ? '#EF4444' :
                            alertType === 'warning' ? '#F59E0B' : '#3B82F6';
-            // 공통 버튼 베이스 — 두 버튼 동일 규격(패딩/타이포/라운드/높이). Button 정본: SemiBold 600.
+            // 공통 버튼 베이스 — 두 버튼 동일 규격(패딩/타이포/라운드/높이). Button 공용: SemiBold 600.
             const footerBtnBase = {
-              padding: '6px 14px',
+              padding: `${SP[6]} ${SP[14]}`,
               fontSize: TYPE.label2.fontSize,      // 13px
               lineHeight: TYPE.label2.lineHeight,  // 18px
               fontWeight: W.semibold,              // 600
-              borderRadius: '6px',
+              borderRadius: R[6],
               border: '1px solid',
               whiteSpace: 'nowrap',
               cursor: 'pointer',
@@ -5805,7 +6105,7 @@ function AlertPlayground({ activeSubTab }) {
                 ...footerBtnBase,
                 background: 'transparent',
                 borderColor: 'rgba(255,255,255,0.24)',
-                color: '#d4d4d8',
+                color: SEM.label.neutral,
               }} onClick={() => alert('Alert closed!')}>
                 닫기
               </button>
@@ -5822,22 +6122,22 @@ function AlertPlayground({ activeSubTab }) {
                 border: '1px solid',
                 borderColor: accent,
                 borderLeftWidth: '4px',
-                borderRadius: '6px',
-                padding: '12px 16px',
+                borderRadius: R[6],
+                padding: `${SP[12]} ${SP[16]}`,
                 color: '#fff'
               }}>
                 {/* 상단 행 — 아이콘 + 본문 + (닫기, inline일 땐 액션) */}
                 <div style={{ display: 'flex' }}>
-                  <div className="ds-alert-icon" style={{ marginRight: '12px', color: accent, flexShrink: 0 }}>
+                  <div className="ds-alert-icon" style={{ marginRight: SP[12], color: accent, flexShrink: 0 }}>
                     {getIcon(alertType)}
                   </div>
                   <div className="ds-alert-content" style={{ flex: 1 }}>
-                    {showTitle && <div className="ds-alert-title" style={{ fontWeight: 600, fontSize: '14px', marginBottom: '4px' }}>{customTitle}</div>}
+                    {showTitle && <div className="ds-alert-title" style={{ fontWeight: 600, fontSize: '14px', marginBottom: SP[4] }}>{customTitle}</div>}
                     <div className="ds-alert-message" style={{ fontSize: '12px', color: '#ccc', lineHeight: '1.5' }}>{customMsg}</div>
                   </div>
                   {/* inline 레이아웃: 우측 상단 × + 액션 */}
                   {actionLayout === 'inline' && (showClose || showAction) && (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between', marginLeft: '12px', flexShrink: 0, gap: '8px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between', marginLeft: SP[12], flexShrink: 0, gap: SP[8] }}>
                       {closeBtn}
                       {actionBtn}
                     </div>
@@ -5845,7 +6145,7 @@ function AlertPlayground({ activeSubTab }) {
                 </div>
                 {/* 하단 footer 행 — [닫기] [실행 동작] 우측 정렬 (기본) */}
                 {actionLayout === 'bottom' && (showClose || showAction) && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', marginTop: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: SP[8], marginTop: SP[12] }}>
                     {closeFooterBtn}
                     {actionBtn}
                   </div>
@@ -5862,10 +6162,10 @@ function AlertPlayground({ activeSubTab }) {
             flex: 1, 
             background: '#141414', 
             borderLeft: '1px solid #2a2a2a', 
-            padding: '24px', 
+            padding: SP[24], 
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '380px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -5873,8 +6173,8 @@ function AlertPlayground({ activeSubTab }) {
         >
           {/* Alert Type Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Alert Type</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Alert Type</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {['success', 'info', 'warning', 'error'].map(type => (
                 <PlaygroundRadioOption 
                   key={type}
@@ -5903,8 +6203,8 @@ function AlertPlayground({ activeSubTab }) {
 
           {/* Show Title Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Show title</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Show title</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="True" 
                 checked={showTitle} 
@@ -5920,8 +6220,8 @@ function AlertPlayground({ activeSubTab }) {
 
           {/* Closeable Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Closeable</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Closeable</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="True" 
                 checked={showClose} 
@@ -5937,8 +6237,8 @@ function AlertPlayground({ activeSubTab }) {
 
           {/* Show Action Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Show action</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Show action</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="True" 
                 checked={showAction} 
@@ -5954,8 +6254,8 @@ function AlertPlayground({ activeSubTab }) {
 
           {/* Action Layout Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Action layout</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Action layout</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption
                 label="Bottom (하단 footer)"
                 checked={actionLayout === 'bottom'}
@@ -5971,23 +6271,23 @@ function AlertPlayground({ activeSubTab }) {
 
           {/* Edit Title */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Title text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Title text</div>
             <input 
               type="text" 
               value={customTitle} 
               onChange={(e) => setCustomTitle(e.target.value)} 
-              style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }} 
+              style={{ width: '100%', padding: `7px ${SP[10]}`, borderRadius: R[6], backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }} 
             />
           </div>
 
           {/* Edit Message */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Message text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Message text</div>
             <textarea 
               value={customMsg} 
               onChange={(e) => setCustomMsg(e.target.value)} 
               rows={3}
-              style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box', resize: 'vertical' }} 
+              style={{ width: '100%', padding: `7px ${SP[10]}`, borderRadius: R[6], backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box', resize: 'vertical' }} 
             />
           </div>
         </div>
@@ -6011,14 +6311,23 @@ function AccordionPlayground({ componentId, activeSubTab }) {
         card={{ w: 720, h: 340 }}
         linesBehind
         callouts={[
-          { n: 1, x: 110, y: 170, line: { x1: 123, y1: 170, x2: 180, y2: 170 } },
+          { n: 1, x: 110, y: 166, line: { x1: 123, y1: 166, x2: 180, y2: 166 } },
           { n: 2, x: 360, y: 48, line: { x1: 360, y1: 61, x2: 360, y2: 90 } },
-          { n: 3, x: 360, y: 292, line: { x1: 360, y1: 250, x2: 360, y2: 279 } },
+          { n: 3, x: 360, y: 284, line: { x1: 360, y1: 242, x2: 360, y2: 271 } },
         ]}
         dims={[
-          { pad: { x: 180, y: 90, w: 360, h: 48, t: 12, l: 16, r: 16, b: 12 } },
-          { dir: 'h', x: 180, y: 114, sp: 16 },
-          { dir: 'v', x: 200, y: 90, sp: 12 },
+          // 세로 여백이 있는 쪽은 **Content** 입니다 — Trigger 는 상하 0 이고 높이(CH.lg)가 세로를 정합니다.
+          //   그래서 패딩 밴드를 Trigger(옛 자리)가 아니라 Content 에 올립니다.
+          { pad: { x: 180, y: 130, w: 360, h: 112, t: 8, l: 16, r: 16, b: 16 } },
+          // 좌측에서 재면 오른쪽 브래킷이 글자 첫 획에 붙어 입력 캐럿으로 오독됨 → 우측 패딩 밴드(522.5~538.5)에서 측정
+          // 좌우 패딩(16)은 **왼쪽 밴드**에서 잽니다. 옛 주석은 "좌측에서 재면 브래킷이 글자 첫 획에 붙는다"며
+          //   우측(522.5)에서 쟀는데, 그건 치수선이 트리거 줄(y 114)에 있을 때 이야기입니다.
+          //   지금은 Content 의 빈 띠라 왼쪽에 글자가 없고, 오른쪽에 두면 오히려 "Value" 에 붙습니다.
+          //   ⚠ 라벨은 치수선보다 **약 37px 위**에 그려집니다 — y 를 두 값 행(149·177) 바로 아래에 두면
+          //     라벨이 그 행 위로 올라가 겹칩니다. 234 는 라벨이 197 에 떨어지도록 역산한 값입니다.
+          { dir: 'h', x: 180, y: 234, sp: 16 },
+          // 위 패딩(8) — 좌측 패딩 밴드(180~196) 안에 그려 본문 글자와 겹치지 않게 합니다.
+          { dir: 'v', x: 188, y: 130, sp: 8 },
         ]}
         legend={[
           { n: 1, label: 'Accordion.Item (항목 컨테이너)' },
@@ -6026,12 +6335,12 @@ function AccordionPlayground({ componentId, activeSubTab }) {
           { n: 3, label: 'Accordion.Content (상세 정보 콘텐츠)' },
         ]}
         spec={{ rows: [
-          ['좌우 패딩', 'SP[16]', '16', 'Trigger/Content 좌우 여백'],
-          ['상하 패딩', 'SP[12]', '12', 'Trigger/Content 상하 여백'],
-          ['콘텐츠 행 간격', 'SP[8]', '8', 'Content 내부 행 간격'],
-          ['Trigger 높이', '—', '48', '트리거 행 높이'],
-          ['모서리 반경', 'radius', '8', 'border-radius'],
-        ], note: '※ 이미 SP 준수(패딩 12/16 · gap 8).' }}
+          ['Trigger 높이', 'CH.lg', '40', "size 'sm' 은 CH.sm 32 — 클릭 높이 축에서 고릅니다"],
+          ['Trigger 패딩', 'SP[16]', '0 / 16', "상하 0 · 좌우 16. sm 은 SP[12] (높이가 세로를 정합니다)"],
+          ['Content 패딩', 'SP[8] SP[16] SP[16]', '8 / 16 / 16', '위 · 좌우 · 아래'],
+          ['구분선', 'SEM.line.divider', '1', 'Item 아래. divider 를 끄면 없습니다'],
+          ['모서리 반경', '—', '0', 'Item 에는 없습니다 — surface 를 켠 콘텐츠만 R[6]'],
+        ], note: '※ 이 표는 도해가 아니라 **공용 구현**(src/ds/Accordion.jsx)의 값입니다. 한때 높이 48 · 상하 패딩 12 · 반경 8 이라고 적혀 있었는데 셋 다 공용에 없는 값이었습니다 — 도해가 먼저 그려지고 공용이 나중에 생긴 자리라 아무도 대조하지 않았습니다. 바깥 테두리는 도해가 부분을 가리키려고 그은 선이고, 실제로 있는 선은 아래 구분선 하나뿐입니다.' }}
       >
           {/* 아코디언 컴포넌트 — 중앙 */}
           <div style={{
@@ -6039,8 +6348,9 @@ function AccordionPlayground({ componentId, activeSubTab }) {
             left: '180px',
             top: '90px',
             width: '360px',
-            backgroundColor: '#ffffff',
-            borderRadius: '8px',
+            backgroundColor: SEM.static.white,
+            // ⚠ 반경 0 — 공용 Item 에는 모서리가 없습니다(전에는 R[8] 이었고 치수표도 8 이라고 적었습니다).
+            borderRadius: 0,
             border: '1.5px solid #e4e4e7',
             boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
             boxSizing: 'border-box',
@@ -6054,13 +6364,15 @@ function AccordionPlayground({ componentId, activeSubTab }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '12px 16px',
-              height: '48px',
+              // 상하 0 · 좌우 16 — 세로는 높이(CH.lg 40)가 정합니다.
+              padding: `0 ${SP[16]}`,
+              height: '40px',
               borderBottom: '1px solid #e4e4e7',
               boxSizing: 'border-box',
-              backgroundColor: '#ffffff'
+              backgroundColor: SEM.static.white
             }}>
-              <span style={{ fontSize: '13px', fontWeight: '700', color: '#18181b' }}>Text 1 2</span>
+              {/* 공용은 TYPE.label1(14) + W.medium 입니다 — 13/700 은 도해가 따로 정한 값이었습니다. */}
+              <span style={{ fontSize: '14px', fontWeight: '500', color: '#18181b' }}>Text 1 2</span>
               {/* Chevron icon */}
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717a" strokeWidth="2">
                 <polyline points="6 9 12 15 18 9" />
@@ -6068,11 +6380,11 @@ function AccordionPlayground({ componentId, activeSubTab }) {
             </div>
             {/* Accordion.Content */}
             <div style={{
-              padding: '12px 16px',
+              padding: `${SP[8]} ${SP[16]} ${SP[16]}`,
               background: '#f9f9fb',
               display: 'flex',
               flexDirection: 'column',
-              gap: '8px',
+              gap: SP[8],
               height: '112px',
               boxSizing: 'border-box'
             }}>
@@ -6109,25 +6421,25 @@ function AccordionPlayground({ componentId, activeSubTab }) {
     <div style={{
       width: '100%',
       maxWidth: '440px',
-      background: '#1a1a1a',
-      borderRadius: '12px',
-      padding: '24px 20px 16px',
+      background: N.neutral10,
+      borderRadius: R[12],
+      padding: `${SP[24]} ${SP[20]} ${SP[16]}`,
       fontFamily: T.font,
       position: 'relative',
       border: '1px solid #2a2a2a',
       overflow: showAnatomy ? 'visible' : undefined,
     }}>
       {/* ── 헤더 ── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: SP[16] }}>
         <span style={{ fontSize: '17px', fontWeight: 700, color: '#FF4D4D' }}>보행신호 연장</span>
-        <span style={{ fontSize: '13px', fontWeight: 600, color: '#3385FF' }}>17개 지점</span>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: T.primaryStrong }}>17개 지점</span>
       </div>
 
       {/* ── 검색 ── */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: '8px',
-        background: '#111', border: '1px solid #333', borderRadius: '8px',
-        padding: '8px 12px', marginBottom: '12px',
+        display: 'flex', alignItems: 'center', gap: SP[8],
+        background: '#111', border: '1px solid #333', borderRadius: R[8],
+        padding: `${SP[8]} ${SP[12]}`, marginBottom: SP[12],
       }}>
         <span style={{ flex: 1, fontSize: '12px', color: '#666' }}>지점명 또는 횡단보도를 입력해주세요</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -6136,30 +6448,30 @@ function AccordionPlayground({ componentId, activeSubTab }) {
       </div>
 
       {/* ── 필터 칩 ── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <span onClick={() => setActiveFilter('all')} style={{
-            fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '6px', cursor: 'pointer',
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: SP[14] }}>
+        <div style={{ display: 'flex', gap: SP[6] }}>
+          <span onClick={() => setActiveFilter('all')} role={(() => setActiveFilter('all')) ? 'button' : undefined} tabIndex={(() => setActiveFilter('all')) ? 0 : undefined} onKeyDown={(e) => { const h = (() => setActiveFilter('all')); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{
+            fontSize: '11px', fontWeight: 600, padding: `${SP[4]} ${SP[10]}`, borderRadius: R[6], cursor: 'pointer',
             background: activeFilter === 'all' ? '#2a2a2a' : 'transparent',
             color: activeFilter === 'all' ? '#fff' : '#666',
             border: '1px solid #333',
           }}>전체 4</span>
-          <span onClick={() => setActiveFilter('alert')} style={{
-            fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '6px', cursor: 'pointer',
+          <span onClick={() => setActiveFilter('alert')} role={(() => setActiveFilter('alert')) ? 'button' : undefined} tabIndex={(() => setActiveFilter('alert')) ? 0 : undefined} onKeyDown={(e) => { const h = (() => setActiveFilter('alert')); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{
+            fontSize: '11px', fontWeight: 600, padding: `${SP[4]} ${SP[10]}`, borderRadius: R[6], cursor: 'pointer',
             background: activeFilter === 'alert' ? 'rgba(255,77,77,0.15)' : 'transparent',
             color: activeFilter === 'alert' ? '#FF4D4D' : '#666',
             border: activeFilter === 'alert' ? '1px solid #FF4D4D' : '1px solid #333',
           }}>장애 1</span>
         </div>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <span onClick={() => setActiveTime('1h')} style={{
-            fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '6px', cursor: 'pointer',
+        <div style={{ display: 'flex', gap: SP[6] }}>
+          <span onClick={() => setActiveTime('1h')} role={(() => setActiveTime('1h')) ? 'button' : undefined} tabIndex={(() => setActiveTime('1h')) ? 0 : undefined} onKeyDown={(e) => { const h = (() => setActiveTime('1h')); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{
+            fontSize: '11px', fontWeight: 600, padding: `${SP[4]} ${SP[10]}`, borderRadius: R[6], cursor: 'pointer',
             background: activeTime === '1h' ? '#2a2a2a' : 'transparent',
             color: activeTime === '1h' ? '#fff' : '#666',
             border: '1px solid #333',
           }}>1시간</span>
-          <span onClick={() => setActiveTime('day')} style={{
-            fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '6px', cursor: 'pointer',
+          <span onClick={() => setActiveTime('day')} role={(() => setActiveTime('day')) ? 'button' : undefined} tabIndex={(() => setActiveTime('day')) ? 0 : undefined} onKeyDown={(e) => { const h = (() => setActiveTime('day')); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{
+            fontSize: '11px', fontWeight: 600, padding: `${SP[4]} ${SP[10]}`, borderRadius: R[6], cursor: 'pointer',
             background: activeTime === 'day' ? '#2a2a2a' : 'transparent',
             color: activeTime === 'day' ? '#fff' : '#666',
             border: '1px solid #333',
@@ -6169,11 +6481,11 @@ function AccordionPlayground({ componentId, activeSubTab }) {
 
       {/* ── 테이블 헤더 ── */}
       <div style={{
-        display: 'flex', padding: '8px 4px', borderBottom: '1px solid #333', marginBottom: '2px',
+        display: 'flex', padding: `${SP[8]} ${SP[4]}`, borderBottom: '1px solid #333', marginBottom: SP[2],
       }}>
-        <span style={{ ...cellName, fontSize: '12px', fontWeight: 600, color: '#3385FF' }}>지점명</span>
-        <span style={{ ...cellUsage, fontSize: '12px', fontWeight: 600, color: '#3385FF' }}>연장 활용도</span>
-        <span style={{ ...cellTime, fontSize: '12px', fontWeight: 600, color: '#3385FF' }}>평균 연장 시간</span>
+        <span style={{ ...cellName, fontSize: '12px', fontWeight: 600, color: T.primaryStrong }}>지점명</span>
+        <span style={{ ...cellUsage, fontSize: '12px', fontWeight: 600, color: T.primaryStrong }}>연장 활용도</span>
+        <span style={{ ...cellTime, fontSize: '12px', fontWeight: 600, color: T.primaryStrong }}>평균 연장 시간</span>
       </div>
 
       {/* ── 행 목록 ── */}
@@ -6187,10 +6499,10 @@ function AccordionPlayground({ componentId, activeSubTab }) {
           <div key={row.id} style={{ position: 'relative', zIndex: isAnatomyTarget ? 100 : 'auto', overflow: isAnatomyTarget ? 'visible' : undefined }}>
             {isAnatomyTarget && (
               <div style={{
-                position: 'absolute', inset: '-4px -6px', border: '2px dashed #3385FF', borderRadius: '8px',
+                position: 'absolute', inset: '-4px -6px', border: '2px dashed #3385FF', borderRadius: R[8],
                 pointerEvents: 'none', zIndex: 1010,
               }}>
-                <span className="anatomy-badge" style={{ position: 'absolute', left: '-10px', top: '-10px', zIndex: 1020, backgroundColor: '#3385FF', fontSize: '10px', padding: '2px 6px' }}>Item</span>
+                <span className="anatomy-badge" style={{ position: 'absolute', left: '-10px', top: '-10px', zIndex: 1020, backgroundColor: T.primaryStrong, fontSize: '10px', padding: `${SP[2]} ${SP[6]}` }}>Item</span>
               </div>
             )}
 
@@ -6198,26 +6510,26 @@ function AccordionPlayground({ componentId, activeSubTab }) {
             <div
               onClick={() => isExpandable && toggleItem(row.id)}
               style={{
-                display: 'flex', alignItems: 'center', padding: '10px 4px',
+                display: 'flex', alignItems: 'center', padding: `${SP[10]} ${SP[4]}`,
                 borderBottom: isOpen && hasChildren ? 'none' : '1px solid #222',
                 cursor: isExpandable ? 'pointer' : 'default', userSelect: 'none',
                 background: isOpen && hasChildren ? '#222' : 'transparent',
                 fontWeight: isOpen && hasChildren ? 700 : 400,
                 position: 'relative',
                 borderRadius: isOpen && hasChildren ? '6px 6px 0 0' : '0',
-                transition: 'background 0.2s',
+                transition: `background ${MO.base} ${MO.standard}`,
               }}
             >
               {isAnatomyTarget && (
                 <div style={{
-                  position: 'absolute', inset: '-2px -3px', border: '2px dashed #22c55e', borderRadius: '6px',
+                  position: 'absolute', inset: '-2px -3px', border: '2px dashed #22c55e', borderRadius: R[6],
                   pointerEvents: 'none', zIndex: 999,
                 }}>
-                  <span className="anatomy-badge" style={{ position: 'absolute', right: '-10px', top: '-10px', zIndex: 1000, backgroundColor: '#22c55e', fontSize: '10px', padding: '2px 6px' }}>Trigger</span>
+                  <span className="anatomy-badge" style={{ position: 'absolute', right: '-10px', top: '-10px', zIndex: 1000, backgroundColor: '#22c55e', fontSize: '10px', padding: `${SP[2]} ${SP[6]}` }}>Trigger</span>
                 </div>
               )}
 
-              <span style={{ ...cellName, color: row.alert ? '#FF4D4D' : '#ccc', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ ...cellName, color: row.alert ? '#FF4D4D' : '#ccc', display: 'flex', alignItems: 'center', gap: SP[4] }}>
                 {row.alert && (
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="#FF4D4D" stroke="none"><circle cx="12" cy="12" r="5"/></svg>
                 )}
@@ -6232,24 +6544,24 @@ function AccordionPlayground({ componentId, activeSubTab }) {
               <div style={{
                 maxHeight: isOpen ? `${row.children.length * 42 + 8}px` : '0px',
                 overflow: isAnatomyTarget ? 'visible' : 'hidden',
-                transition: 'max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                transition: `max-height ${MO.layout} ${MO.standard}`,
                 background: '#1e1e1e',
                 borderBottom: isOpen ? '1px solid #222' : 'none',
-                borderRadius: '0 0 6px 6px',
+                borderRadius: `0 0 ${R[6]} ${R[6]}`,
                 position: 'relative',
               }}>
                 {isAnatomyTarget && (
                   <div style={{
-                    position: 'absolute', inset: '-2px -3px', border: '2px dashed #f59e0b', borderRadius: '0 0 6px 6px',
+                    position: 'absolute', inset: '-2px -3px', border: '2px dashed #f59e0b', borderRadius: `0 0 ${R[6]} ${R[6]}`,
                     pointerEvents: 'none', zIndex: 999,
                   }}>
-                    <span className="anatomy-badge" style={{ position: 'absolute', right: '-10px', bottom: '-10px', zIndex: 1000, backgroundColor: '#f59e0b', fontSize: '10px', padding: '2px 6px' }}>Content</span>
+                    <span className="anatomy-badge" style={{ position: 'absolute', right: '-10px', bottom: '-10px', zIndex: 1000, backgroundColor: '#f59e0b', fontSize: '10px', padding: `${SP[2]} ${SP[6]}` }}>Content</span>
                   </div>
                 )}
-                <div style={{ padding: '4px 0' }}>
+                <div style={{ padding: `${SP[4]} 0` }}>
                   {row.children.map((child, ci) => (
                     <div key={ci} style={{
-                      display: 'flex', alignItems: 'center', padding: '8px 4px 8px 20px',
+                      display: 'flex', alignItems: 'center', padding: `${SP[8]} ${SP[4]} ${SP[8]} ${SP[20]}`,
                       borderTop: ci > 0 ? '1px solid #1a1a1a' : 'none',
                     }}>
                       <span style={{ ...cellName, fontSize: '12px', color: '#777' }}>{child.label}</span>
@@ -6268,9 +6580,9 @@ function AccordionPlayground({ componentId, activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '520px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '520px' }}>
         {/* Left: Preview Panel */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', position: 'relative', overflow: 'auto' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24], position: 'relative', overflow: 'auto' }}>
           {renderPanel(false)}
         </div>
 
@@ -6281,10 +6593,10 @@ function AccordionPlayground({ componentId, activeSubTab }) {
             flex: 1, 
             background: '#141414', 
             borderLeft: '1px solid #2a2a2a', 
-            padding: '24px', 
+            padding: SP[24], 
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '520px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -6292,8 +6604,8 @@ function AccordionPlayground({ componentId, activeSubTab }) {
         >
           {/* Filter Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Filter Status</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Filter Status</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="All (전체)" 
                 checked={activeFilter === 'all'} 
@@ -6309,8 +6621,8 @@ function AccordionPlayground({ componentId, activeSubTab }) {
 
           {/* Time Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Time Range</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Time Range</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="1 Hour (1시간)" 
                 checked={activeTime === '1h'} 
@@ -6359,49 +6671,42 @@ function AnatomyCallout({ num, x, y }) {
   );
 }
 
-function PlaygroundRadioOption({ label, checked, onChange }) {
+// 문서 Playground 의 라디오 — **원은 공용 Radio 를 씁니다**(라벨만 여기서 배치).
+//   ⚠ 전에는 원과 점을 여기서 다시 그렸고, 그래서 공용과 이렇게 어긋나 있었습니다:
+//     ① **flexShrink 가 없어 긴 라벨이 원을 눌렀습니다** — AI 판정 배지 문서에서 실측 20×15 · 20×18 로
+//        타원이었고, 같은 패널의 한 줄짜리 「게이트 상태」만 20×20 이었습니다. 공용 원에는 flexShrink:0 이 있습니다.
+//     ② 채움이 #3385FF(primaryStrong)였습니다 — 공용은 T.primary(#0066FF)로 채웁니다.
+//        즉 **Radio 문서가 가르치는 라디오와 그 옆 Playground 의 라디오가 다른 파랑**이었습니다.
+//     ③ 선택 테두리가 '2px solid #111' 이라 패널(#161618) 위에서 원 둘레에 검은 띠가 생겼습니다 — DS 에 없는 표현입니다.
+//     ④ 미선택 테두리 #3e3e42 는 대응 토큰이 없는 값입니다(공용은 check_off 와 같은 SEM.line.normalNormal —
+//        같은 폼에서 체크박스와 나란히 섰을 때 두 컨트롤의 회색이 갈리지 않게 하려는 값입니다).
+//     ⑤ 점이 6px 이었습니다 — 6 은 원 16(sm)의 짝이고, 원 20(default)의 짝은 8 입니다.
+//     ⑥ **키보드로 도달할 수 없었습니다** — role·aria-checked·tabIndex 가 없는 <div onClick> 이라
+//        Tab 이 그냥 지나가고 보조기술은 라디오라는 것조차 몰랐습니다. 공용이 이 셋과 focus-visible 을 갖고 있습니다.
+//   ⚠ 라벨을 공용 children 으로 넘기지 **않는** 이유: 공용 Radio 는 whiteSpace:'nowrap' 이라
+//     이 패널의 두 줄짜리 설명 라벨(「리뷰 요청 — AI 가 판단을 유보했습니다…」)이 한 줄로 삐져나갑니다.
+//     공용은 children 이 없으면 원만 그리므로 **원만 받고 라벨은 여기서 감쌉니다.**
+//   ⚠ 바깥 행 클릭에 **공용 안에서 난 클릭은 제외**합니다 — 호출부 중에 토글형(setX(!x))이 있어
+//     원을 눌렀을 때 공용과 바깥이 각각 한 번씩 부르면 **두 번 뒤집혀 아무 일도 안 일어납니다.**
+function PlaygroundRadioOption({ label, checked, onChange, name, disabled = false }) {
   return (
-    <div 
-      onClick={onChange}
+    <div
       className="ds-radio-option"
+      onClick={disabled ? undefined : (e) => { if (!e.target.closest?.('.pds-radio')) onChange?.(); }}
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        cursor: 'pointer',
-        userSelect: 'none',
-        padding: '2px 0'
+        display: 'flex', alignItems: 'center', gap: SP[10], userSelect: 'none', padding: `${SP[2]} 0`,
+        cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1,
       }}
     >
-      <div 
-        className="ds-radio-circle"
-        style={{
-          width: '20px',
-          height: '20px',
-          borderRadius: '50%',
-          border: checked ? '2px solid #111' : '2px solid #3e3e42',
-          backgroundColor: checked ? '#3385FF' : '#1b1b1d',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxSizing: 'border-box',
-          transition: 'all 0.15s'
-        }}
-      >
-        {checked && (
-          <div style={{
-            width: '6px',
-            height: '6px',
-            borderRadius: '50%',
-            backgroundColor: '#ffffff'
-          }} />
-        )}
-      </div>
+      <Radio
+        size="default" checked={checked} disabled={disabled} onChange={onChange} name={name}
+        ariaLabel={typeof label === 'string' ? label : undefined}
+      />
       <span style={{
-        marginLeft: '10px',
-        fontSize: '14px',
-        color: checked ? '#ffffff' : '#a1a1aa',
-        fontWeight: checked ? '600' : '400',
-        transition: 'color 0.15s'
+        ...TYPE.label1,
+        color: checked ? SEM.label.strong : SEM.label.alternative,
+        fontWeight: checked ? W.semibold : W.regular,
+        transition: `color ${MO.fast} ${MO.standard}`,
       }}>
         {label}
       </span>
@@ -6481,7 +6786,7 @@ function AvatarPlayground({ activeSubTab }) {
                 width: '14px',
                 height: '14px',
                 borderRadius: '50%',
-                background: '#1ED45A',
+                background: T.positive,
                 border: '2px solid #efefef',
               }} />
             </div>
@@ -6496,12 +6801,12 @@ function AvatarPlayground({ activeSubTab }) {
   const fontSize = px > 48 ? '20px' : px > 36 ? '16px' : '13px';
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard GOV', sans-serif" }}>
-      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: '16px' }}>Variants</div>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: SP[16] }}>Variants</div>
 
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* 좌: 미리보기 */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px', position: 'relative' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[40], position: 'relative' }}>
           <div style={{ position: 'relative', display: 'inline-block' }}>
             <div style={{
               width: `${avatarPx}px`,
@@ -6514,7 +6819,7 @@ function AvatarPlayground({ activeSubTab }) {
               alignItems: 'center',
               justifyContent: 'center',
               overflow: 'hidden',
-              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+              transition: `all ${MO.normal} ${MO.standard}`,
               boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
             }}>
               {showImage ? (
@@ -6538,7 +6843,7 @@ function AvatarPlayground({ activeSubTab }) {
                 borderRadius: '50%',
                 background: statusColor,
                 border: '2px solid #1e1e1e',
-                transition: 'all 0.25s ease',
+                transition: `all ${MO.normal} ${MO.standard}`,
                 boxShadow: `0 0 0 1px rgba(0,0,0,0.2)`,
               }} />
             )}
@@ -6553,8 +6858,8 @@ function AvatarPlayground({ activeSubTab }) {
             fontSize: '11px',
             color: '#555',
             background: '#2a2a2a',
-            padding: '3px 10px',
-            borderRadius: '20px',
+            padding: `3px ${SP[10]}`,
+            borderRadius: R[20],
             whiteSpace: 'nowrap',
           }}>
             {avatarPx}×{avatarPx}px
@@ -6568,10 +6873,10 @@ function AvatarPlayground({ activeSubTab }) {
             width: '240px', 
             background: '#141414', 
             borderLeft: '1px solid #2a2a2a', 
-            padding: '24px 20px', 
+            padding: `${SP[24]} ${SP[20]}`, 
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '360px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -6579,8 +6884,8 @@ function AvatarPlayground({ activeSubTab }) {
         >
           {/* Size */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Size</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Size</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Small (32px)" checked={size === 'sm'} onChange={() => setSize('sm')} />
               <PlaygroundRadioOption label="Medium (40px)" checked={size === 'md'} onChange={() => setSize('md')} />
               <PlaygroundRadioOption label="Large (48px)" checked={size === 'lg'} onChange={() => setSize('lg')} />
@@ -6590,8 +6895,8 @@ function AvatarPlayground({ activeSubTab }) {
 
           {/* Shape */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Shape</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Shape</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Circle" checked={shape === 'circle'} onChange={() => setShape('circle')} />
               <PlaygroundRadioOption label="Rounded" checked={shape === 'rounded'} onChange={() => setShape('rounded')} />
             </div>
@@ -6599,8 +6904,8 @@ function AvatarPlayground({ activeSubTab }) {
 
           {/* Status */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Status</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Status</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="None" checked={status === 'none'} onChange={() => setStatus('none')} />
               <PlaygroundRadioOption label="● Online" checked={status === 'online'} onChange={() => setStatus('online')} />
               <PlaygroundRadioOption label="● Idle" checked={status === 'idle'} onChange={() => setStatus('idle')} />
@@ -6611,8 +6916,8 @@ function AvatarPlayground({ activeSubTab }) {
 
           {/* Type */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Type</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Type</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Initials" checked={!showImage} onChange={() => setShowImage(false)} />
               <PlaygroundRadioOption label="Image" checked={showImage} onChange={() => setShowImage(true)} />
             </div>
@@ -6725,12 +7030,12 @@ function AvatarGroupPlayground({ activeSubTab }) {
   }
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard GOV', sans-serif" }}>
-      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: '16px' }}>Variants</div>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: SP[16] }}>Variants</div>
 
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* 좌: 미리보기 */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[40] }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             {Array.from({ length: shown }).map((_, i) => (
               <div key={i} style={{
@@ -6748,7 +7053,7 @@ function AvatarGroupPlayground({ activeSubTab }) {
                 marginLeft: i === 0 ? 0 : `${gap}px`,
                 zIndex: shown - i,
                 boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                transition: 'all 0.25s ease',
+                transition: `all ${MO.normal} ${MO.standard}`,
                 flexShrink: 0,
               }}>
                 {initials[i % initials.length]}
@@ -6769,7 +7074,7 @@ function AvatarGroupPlayground({ activeSubTab }) {
                 border: '2px solid #1e1e1e',
                 marginLeft: `${gap}px`,
                 zIndex: 0,
-                transition: 'all 0.25s ease',
+                transition: `all ${MO.normal} ${MO.standard}`,
                 flexShrink: 0,
               }}>
                 +{extra}
@@ -6785,10 +7090,10 @@ function AvatarGroupPlayground({ activeSubTab }) {
             width: '240px', 
             background: '#141414', 
             borderLeft: '1px solid #2a2a2a', 
-            padding: '24px 20px', 
+            padding: `${SP[24]} ${SP[20]}`, 
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '360px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -6796,8 +7101,8 @@ function AvatarGroupPlayground({ activeSubTab }) {
         >
           {/* Total Count */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Total Count</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Total Count</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {[3, 4, 5, 6, 7].map(n => (
                 <PlaygroundRadioOption 
                   key={n}
@@ -6811,8 +7116,8 @@ function AvatarGroupPlayground({ activeSubTab }) {
 
           {/* Max Visible */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Max Visible</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Max Visible</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {[2, 3, 4, 5].map(n => (
                 <PlaygroundRadioOption 
                   key={n}
@@ -6826,8 +7131,8 @@ function AvatarGroupPlayground({ activeSubTab }) {
 
           {/* Overlap */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Overlap</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Overlap</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {[
                 { value: 'sm', label: 'Small (8px)' },
                 { value: 'md', label: 'Medium (14px)' },
@@ -6852,15 +7157,15 @@ function AvatarGroupPlayground({ activeSubTab }) {
 function PlayControl({ label, value, onChange, options }) {
   return (
     <div>
-      <div style={{ fontSize: '11px', fontWeight: '700', color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>{label}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <div style={{ fontSize: '11px', fontWeight: '700', color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: SP[8] }}>{label}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4] }}>
         {options.map(opt => (
           <button
             key={opt.value}
             onClick={() => onChange(opt.value)}
             style={{
-              padding: '6px 10px',
-              borderRadius: '6px',
+              padding: `${SP[6]} ${SP[10]}`,
+              borderRadius: R[6],
               border: '1px solid',
               borderColor: value === opt.value ? '#3385FF' : '#2a2a2a',
               background: 'transparent',
@@ -6869,8 +7174,8 @@ function PlayControl({ label, value, onChange, options }) {
               fontWeight: value === opt.value ? '600' : '400',
               cursor: 'pointer',
               textAlign: 'left',
-              transition: 'all 0.15s',
-              fontFamily: "'Pretendard GOV', sans-serif",
+              transition: `all ${MO.fast} ${MO.standard}`,
+              fontFamily: T.font,
             }}
           >
             {opt.label}
@@ -6884,13 +7189,13 @@ function PlayControl({ label, value, onChange, options }) {
 function PlayToggle({ label, value, onChange }) {
   return (
     <div>
-      <div style={{ fontSize: '11px', fontWeight: '700', color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>{label}</div>
+      <div style={{ fontSize: '11px', fontWeight: '700', color: '#555', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: SP[8] }}>{label}</div>
       <button
         onClick={() => onChange(!value)}
         style={{
           width: '100%',
-          padding: '7px 10px',
-          borderRadius: '6px',
+          padding: `7px ${SP[10]}`,
+          borderRadius: R[6],
           border: '1px solid',
           borderColor: value ? '#3385FF' : '#2a2a2a',
           background: 'transparent',
@@ -6899,11 +7204,11 @@ function PlayToggle({ label, value, onChange }) {
           fontWeight: value ? '600' : '400',
           cursor: 'pointer',
           textAlign: 'left',
-          transition: 'all 0.15s',
-          fontFamily: "'Pretendard GOV', sans-serif",
+          transition: `all ${MO.fast} ${MO.standard}`,
+          fontFamily: T.font,
           display: 'flex',
           alignItems: 'center',
-          gap: '8px',
+          gap: SP[8],
         }}
       >
         <span style={{
@@ -6915,7 +7220,7 @@ function PlayToggle({ label, value, onChange }) {
           border: '1px solid',
           borderColor: value ? '#3385FF' : '#444',
           flexShrink: 0,
-          transition: 'all 0.15s',
+          transition: `all ${MO.fast} ${MO.standard}`,
         }} />
         {value ? 'Image' : 'Initials'}
       </button>
@@ -6935,19 +7240,91 @@ const calloutStyle = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+  boxShadow: SEM.shadow.raised,
   userSelect: 'none',
   flexShrink: 0,
   cursor: 'default',
 };
 
+// ── anatomy 부위 라벨(주석 콜아웃) ───────────────────────────────────────
+//  번호 원(calloutStyle) 대신, 리더선 끝(앵커 x,y)에 부위명 텍스트를 직접 표기.
+//  side: 'left'(라벨을 앵커 왼쪽·우측정렬) | 'right'(오른쪽·좌측정렬) | 'top' | 'bottom' | 'center'.
+//  라이트 카드 위 가독 색(#3f3f46) + 아주 옅은 pill. small=조밀 영역용 작은 글자.
+const anatomyLabelStyle = {
+  position: 'absolute',
+  fontSize: '12px',
+  fontWeight: 600,
+  color: '#3f3f46',
+  whiteSpace: 'nowrap',
+  lineHeight: 1.25,
+  background: 'rgba(255,255,255,0.72)',
+  padding: '1px 5px',
+  borderRadius: R[4],
+  userSelect: 'none',
+  pointerEvents: 'none',
+};
+function CalloutLabel({ x, y, side = 'center', small, zIndex = 5, children }) {
+  const g = 6; // 앵커와 라벨 사이 간격
+  const st = { ...anatomyLabelStyle, left: x, top: y, zIndex };
+  if (small) st.fontSize = '11px';
+  if (side === 'left') { st.left = x - g; st.transform = 'translate(-100%, -50%)'; st.textAlign = 'right'; }
+  else if (side === 'right') { st.left = x + g; st.transform = 'translate(0, -50%)'; }
+  else if (side === 'top') { st.top = y - g; st.transform = 'translate(-50%, -100%)'; st.textAlign = 'center'; }
+  else if (side === 'bottom') { st.top = y + g; st.transform = 'translate(-50%, 0)'; st.textAlign = 'center'; }
+  else { st.transform = 'translate(-50%, -50%)'; st.textAlign = 'center'; }
+  return <div data-anatomy-label="1" style={st}>{children}</div>;
+}
+// 리더선 방향(앵커→부위)으로 라벨이 붙을 side 자동 판정
+function calloutSide(ax, ay, px, py) {
+  const dx = px - ax, dy = py - ay;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'left' : 'right';
+  return dy > 0 ? 'top' : 'bottom';
+}
+
 // ── anatomy 간격 명세용 치수선(dimension line) ────────────────────────────
-//  간격 바(#eae6ff)와 통일된 보라 계열. dir 'h'=(x,y)→오른쪽 length / 'v'=(x,y)→아래 length.
+//  간격 바(#fed7aa)와 통일된 주황 계열. dir 'h'=(x,y)→오른쪽 length / 'v'=(x,y)→아래 length.
 //  양끝 tick + SP 토큰 라벨. 라벨은 SP 토큰값을 그대로 표기해 토큰과 동기화(리빙 스펙).
-const DIM_C = '#8b5cf6';
+const DIM_C = '#ea580c';
+// 간격 **영역**의 점선 테두리 — 치수선·화살표는 실선입니다(선은 "얼마"를 재고 영역은 "어디까지"를 말합니다).
+//   Figma 의 간격 표시가 같은 방식입니다: 영역은 점선 테두리 + 아주 연한 채움, 재는 선은 실선.
+const DIM_DASH_BORDER = `1px dashed ${DIM_C}`;
+// 치수선 두께 — 1px 은 라이트 카드 위에서 너무 가늘어 목업 테두리와 구분이 안 됐습니다.
+//   ⚠ **CSS border 는 소수 두께를 렌더하지 않습니다.** 1.5px 로 뒀더니 브라우저가 1px 로 스냅해
+//     computed 가 그대로 1px 이었고(DPR 2 에서도 동일) 화면에는 아무 변화가 없었습니다.
+//     그래서 정수 2px 입니다 — border 로 굵기를 올리는 가장 작은 실제 단계입니다.
+const DIM_W = '2px';
+// 재는 구간(양 브래킷 **사이**)은 점선, 브래킷은 실선입니다 —
+//   점선이 "여기서 여기까지" 를 말하고 실선 브래킷이 그 양 끝을 못 박습니다.
+const DIM_SPAN = `${DIM_W} dotted ${DIM_C}`;
+const DIM_TICK = `${DIM_W} solid ${DIM_C}`;
+const DIM_TXT = '#c2410c';   // 간격 라벨 텍스트(라이트 카드 위 가독)
+const DIM_LEAD = 30;         // 라벨 ↔ 측정 지점 리더 화살표 길이(기본) — 라벨을 목업 밖 여백까지 빼서 가독 확보
+// 간격 라벨 = 주황 텍스트만(알약/보더/그림자 없음) — 부위 콜아웃과 같은 "라벨 + 리더" 어법.
+//  목업 위에 얹혀도 읽히도록 흰 halo만 얇게(배경 박스 대신).
 function DimLabel({ children, style }) {
   return (
-    <span style={{ position: 'absolute', fontSize: '10px', fontWeight: 700, color: '#6d28d9', background: '#fff', border: '1px solid #ddd6fe', borderRadius: '4px', padding: '0 4px', lineHeight: '15px', whiteSpace: 'nowrap', boxShadow: '0 1px 2px rgba(0,0,0,0.10)', zIndex: 7, ...style }}>{children}</span>
+    <span data-dim-label="1" style={{ position: 'absolute', fontSize: '12px', fontWeight: 700, color: DIM_TXT, lineHeight: 1.25, letterSpacing: '0.2px', whiteSpace: 'nowrap', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff', userSelect: 'none', pointerEvents: 'none', zIndex: 7, ...style }}>{children}</span>
+  );
+}
+// 라벨 → 측정 지점 리더 화살표. (x1,y1)=꼬리(라벨 쪽) → (x2,y2)=화살촉(측정 지점). 대각선도 가능.
+function DimArrow({ x1, y1, x2, y2 }) {
+  const left = Math.min(x1, x2), top = Math.min(y1, y2);
+  const [ax, ay, bx, by] = [x1 - left, y1 - top, x2 - left, y2 - top];
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const a = 3.4, b = 5.4; // 화살촉 폭·길이
+  const head = [
+    [bx - b * Math.cos(ang) + a * Math.sin(ang), by - b * Math.sin(ang) - a * Math.cos(ang)],
+    [bx, by],
+    [bx - b * Math.cos(ang) - a * Math.sin(ang), by - b * Math.sin(ang) + a * Math.cos(ang)],
+  ].map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' ');
+  return (
+    <svg data-dim-arrow="1" style={{ position: 'absolute', left, top, width: Math.max(1, Math.abs(x2 - x1)), height: Math.max(1, Math.abs(y2 - y1)), overflow: 'visible', zIndex: 7, pointerEvents: 'none' }}>
+      {/* 흰 케이싱(밑선) — 파란 채움·어두운 면 위에서도 주황선이 보이게 */}
+      <line x1={ax} y1={ay} x2={bx} y2={by} stroke="rgba(255,255,255,0.9)" strokeWidth="3" strokeLinecap="round" />
+      <polyline points={head} fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1={ax} y1={ay} x2={bx} y2={by} stroke={DIM_C} strokeWidth="1" />
+      <polyline points={head} fill="none" stroke={DIM_C} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 // SP 토큰(Foundation 스케일, tokens.js)에서 px 파생 — 단일 출처 바인딩
@@ -6960,34 +7337,73 @@ function spPxCell(row, j, cell) {
   }
   return cell;
 }
-function DimLine({ x, y, length, dir = 'h', label, sp }) {
-  const t = 4; // tick 반길이
+//  라벨 배치 = 측정 지점(측정선 중앙)에서 오프셋만큼 뺀 위치 + 그 지점을 가리키는 리더 화살표.
+//  labelSide: 뺄 방향 — dir 'h' → 'up'(기본)|'down' / dir 'v' → 'right'(기본)|'left'.
+//  lead: 리더 길이(기본 DIM_LEAD) · labelDx/labelDy: 임의 방향(대각선) 오프셋 — 목업 글자와 겹칠 때 빈 곳으로 뺀다.
+function DimLine({ x, y, length, dir = 'h', label, sp, labelSide, lead = DIM_LEAD, labelDx, labelDy }) {
+  const t = 7; // 양끝 브래킷 반길이 — 작은 간격(SP[4]·SP[8])도 무엇을 재는지 보이도록 길게
   if (sp != null) { length = spNum(sp); label = `SP[${sp}]`; } // sp 지정 시 토큰에서 길이·라벨 파생(단일 출처)
-  if (dir === 'v') {
-    return (
-      <>
-        <div style={{ position: 'absolute', left: x, top: y, width: 0, height: length, borderLeft: `1px solid ${DIM_C}`, zIndex: 6 }} />
-        <div style={{ position: 'absolute', left: x - t, top: y, width: t * 2, height: 0, borderTop: `1px solid ${DIM_C}`, zIndex: 6 }} />
-        <div style={{ position: 'absolute', left: x - t, top: y + length, width: t * 2, height: 0, borderTop: `1px solid ${DIM_C}`, zIndex: 6 }} />
-        <DimLabel style={{ left: x + 7, top: y + length / 2, transform: 'translateY(-50%)' }}>{label}</DimLabel>
-      </>
-    );
-  }
+  const vertical = dir === 'v';
+  const px = vertical ? x : x + length / 2;   // 측정 지점(화살촉이 가리키는 곳)
+  const py = vertical ? y + length / 2 : y;
+  // 오프셋 벡터 — 명시 dx/dy 우선, 없으면 labelSide 기본값
+  let ox = labelDx, oy = labelDy;
+  if (ox == null && oy == null) {
+    if (vertical) { ox = labelSide === 'left' ? -lead : lead; oy = 0; }
+    else { ox = 0; oy = labelSide === 'down' ? lead : -lead; }
+  } else { ox = ox || 0; oy = oy || 0; }
+  const raw = Math.max(1, Math.hypot(ox, oy));
+  const ux = ox / raw, uy = oy / raw;
+  // 측정 지점 ↔ 화살촉 여유(g) — 고정값이면 대각 접근에서 브래킷과 융합된다(고정 9일 때 실측 여유 2px).
+  //  브래킷이 차지하는 사각(가로 dim = ±length/2 × ±t, 세로 dim은 축 교환)을 진행 방향으로 벗어나는 거리 + 5px 여백.
+  const hx = vertical ? t : length / 2;
+  const hy = vertical ? length / 2 : t;
+  const g = Math.min(
+    Math.abs(ux) > 0.001 ? (hx + 5) / Math.abs(ux) : Infinity,
+    Math.abs(uy) > 0.001 ? (hy + 5) / Math.abs(uy) : Infinity,
+  );
+  // 오프셋이 너무 짧으면 화살표가 화살촉만 남으므로 최소 거리(여유 g + 꼬리 3 + 화살표 8)까지 라벨을 밀어냄
+  const len = Math.max(raw, g + 11);
+  // 화살표: 라벨 근처(끝에서 3px 안쪽) → 측정 지점에서 g만큼 떨어진 곳(브래킷과 엉키지 않게)
+  const a1x = px + ux * (len - 3), a1y = py + uy * (len - 3);
+  const a2x = px + ux * g, a2y = py + uy * g;
+  // 라벨 정렬 — 오프셋 우세 축 기준으로 바깥쪽 정렬
+  const tf = Math.abs(ox) > Math.abs(oy)
+    ? (ox > 0 ? 'translateY(-50%)' : 'translate(-100%, -50%)')
+    : (oy > 0 ? 'translateX(-50%)' : 'translate(-50%, -100%)');
+  const lx = px + ux * len + (Math.abs(ox) > Math.abs(oy) ? (ox > 0 ? 3 : -3) : 0);
+  const ly = py + uy * len + (Math.abs(ox) > Math.abs(oy) ? 0 : (oy > 0 ? 3 : -3));
+  // 치수선·브래킷은 재는 간격 '안쪽'에 그린다 → 파란 채움·어두운 면 위에도 얹히므로 흰 케이싱(box-shadow)으로 판독 확보
+  const CASE = '0 0 0 1px rgba(255,255,255,0.9)';
+  const ticks = vertical ? (
+    <>
+      <div style={{ position: 'absolute', left: x, top: y, width: 0, height: length, borderLeft: DIM_SPAN, boxShadow: CASE, zIndex: 6 }} />
+      <div style={{ position: 'absolute', left: x - t, top: y, width: t * 2, height: 0, borderTop: DIM_TICK, boxShadow: CASE, zIndex: 6 }} />
+      <div style={{ position: 'absolute', left: x - t, top: y + length, width: t * 2, height: 0, borderTop: DIM_TICK, boxShadow: CASE, zIndex: 6 }} />
+    </>
+  ) : (
+    <>
+      <div style={{ position: 'absolute', left: x, top: y, width: length, height: 0, borderTop: DIM_SPAN, boxShadow: CASE, zIndex: 6 }} />
+      <div style={{ position: 'absolute', left: x, top: y - t, width: 0, height: t * 2, borderLeft: DIM_TICK, boxShadow: CASE, zIndex: 6 }} />
+      <div style={{ position: 'absolute', left: x + length, top: y - t, width: 0, height: t * 2, borderLeft: DIM_TICK, boxShadow: CASE, zIndex: 6 }} />
+    </>
+  );
   return (
     <>
-      <div style={{ position: 'absolute', left: x, top: y, width: length, height: 0, borderTop: `1px solid ${DIM_C}`, zIndex: 6 }} />
-      <div style={{ position: 'absolute', left: x, top: y - t, width: 0, height: t * 2, borderLeft: `1px solid ${DIM_C}`, zIndex: 6 }} />
-      <div style={{ position: 'absolute', left: x + length, top: y - t, width: 0, height: t * 2, borderLeft: `1px solid ${DIM_C}`, zIndex: 6 }} />
-      <DimLabel style={{ left: x + length / 2, top: y - 17, transform: 'translateX(-50%)' }}>{label}</DimLabel>
+      {ticks}
+      <DimArrow x1={a1x} y1={a1y} x2={a2x} y2={a2y} />
+      <DimLabel style={{ left: lx, top: ly, transform: tf }}>{label}</DimLabel>
     </>
   );
 }
 
 // anatomy 여백(padding) 하이라이트 — 컴포넌트 박스(x,y,w,h) + 패딩값(t/r/b/l)으로 4변 여백을 보라 반투명 표시.
-//  치수선(DimLine)과 함께 "간격 표시" 토글에서 노출. List card 콘텐츠 바와 동일 보라 계열.
+//  치수선(DimLine)과 함께 "간격 표시" 토글에서 노출. List card 콘텐츠 바와 동일 주황 계열.
 function PaddingFill({ x, y, w, h, t = 0, r, b, l }) {
   const rr = r ?? t, bb = b ?? t, ll = l ?? (r ?? t);
-  const fill = 'rgba(139,92,246,0.20)';
+  // 채움을 0.18 → 0.10 으로 낮췄습니다. 경계를 **점선 테두리**가 말하므로 면이 진할 필요가 없고,
+  //   진한 면은 그 위에 얹힌 목업 글자를 덮어 읽기를 방해했습니다.
+  const fill = 'rgba(234,88,12,0.10)';
   const strip = (s) => ({ position: 'absolute', background: fill, zIndex: 5, pointerEvents: 'none', ...s });
   return (
     <>
@@ -6995,6 +7411,18 @@ function PaddingFill({ x, y, w, h, t = 0, r, b, l }) {
       {bb > 0 && <div style={strip({ left: x, top: y + h - bb, width: w, height: bb })} />}
       {ll > 0 && <div style={strip({ left: x, top: y + t, width: ll, height: h - t - bb })} />}
       {rr > 0 && <div style={strip({ left: x + w - rr, top: y + t, width: rr, height: h - t - bb })} />}
+      {/* 간격 영역의 경계 — **점선 테두리 하나**로 "어디까지가 여백인가" 를 말합니다.
+          네 변에 각각 테두리를 두르면 얇은 띠 4개가 각자 상자로 보여 무엇이 한 영역인지 흐려집니다.
+          ⚠ 치수선·화살표는 실선입니다 — 선은 "얼마" 를 재고 영역은 "어디까지" 를 말하는 다른 역할입니다.
+          box-sizing: border-box — 테두리가 영역 안쪽에 그려져 실측 좌표가 1px 도 밀리지 않습니다. */}
+      <div
+        aria-hidden
+        style={{
+          position: 'absolute', left: x, top: y, width: w, height: h,
+          boxSizing: 'border-box', border: DIM_DASH_BORDER, borderRadius: R[4],
+          zIndex: 5, pointerEvents: 'none',
+        }}
+      />
     </>
   );
 }
@@ -7002,13 +7430,13 @@ function PaddingFill({ x, y, w, h, t = 0, r, b, l }) {
 // ── 간격 스펙 표 — 토큰 셀이 SP[n]이면 px 자동 파생(spPxCell). AnatomyFrame이 사용 ──
 function SpacingSpecTable({ rows, note, maxW = 720 }) {
   return (
-    <div style={{ maxWidth: `${maxW}px`, margin: '20px auto 0' }}>
-      <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-        {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
-        {rows.map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+    <div style={{ maxWidth: `${maxW}px`, margin: `${SP[20]} auto 0` }}>
+      <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+        {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
+        {rows.map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
       </div>
-      {note && <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>{note}</div>}
+      {note && <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>{note}</div>}
     </div>
   );
 }
@@ -7017,7 +7445,8 @@ function SpacingSpecTable({ rows, note, maxW = 720 }) {
 //  간격 표시 토글(기본 ON) + 라이트 카드 + 목업(children) + 번호 콜아웃/연결선
 //  + 게이트 치수선/여백 하이라이트(dims) + 범례(legend) + 게이트 스펙 표(spec).
 //  callouts: [{ n, x, y, line:{x1,y1,x2,y2}?, to:{x,y}?, dot?, sm? }] (line=정확선, to=원중심→끝점)
-//  dims: [{ dir:'h'|'v', x, y, sp } | { ..., length, label } | { pad:{x,y,w,h,t,r,b,l} }]
+//  dims: [{ dir:'h'|'v', x, y, sp } | { ..., length, label } | { ..., labelSide, lead, labelDx, labelDy } | { pad:{x,y,w,h,t,r,b,l} }]
+//        labelSide/lead = 간격 라벨을 뺄 방향('up'|'down'|'left'|'right')·리더 길이 · labelDx/labelDy = 임의(대각) 오프셋(겹침 회피용)
 //  legend: [{ n, label }]   spec: { rows:[[항목, 'SP[n]'|토큰문자열, 용도]], note }
 //  legendGap: 범례 row-gap(기본 '12px 0', 일부 원본은 '14px 0') · linesBehind: 연결선 svg를 목업 뒤(zIndex 1)에 그림(원본이 svg zIndex 1일 때, 오버슛 가림 유지)
 function AnatomyFrame({ card = {}, callouts = [], dims = [], legend = [], legendCols = 3, legendGap = '12px 0', linesBehind = false, spec = null, children }) {
@@ -7026,13 +7455,9 @@ function AnatomyFrame({ card = {}, callouts = [], dims = [], legend = [], legend
   return (
     <div style={{ width: '100%' }}>
       {/* 간격 표시 토글 */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: `${w}px`, margin: '0 auto 10px' }}>
-        <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-        </button>
-      </div>
+      <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={w} />
       {/* 라이트 카드 */}
-      <div style={{ position: 'relative', background: bg, borderRadius: '16px', width: `${w}px`, height: `${h}px`, margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box' }}>
+      <div style={{ position: 'relative', background: bg, borderRadius: R[16], width: `${w}px`, height: `${h}px`, margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box' }}>
         {children}
         {callouts.some((c) => c.line || c.to) && (
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: linesBehind ? 1 : 3 }}>
@@ -7043,18 +7468,17 @@ function AnatomyFrame({ card = {}, callouts = [], dims = [], legend = [], legend
             })}
           </svg>
         )}
-        {callouts.map((c, i) => (
-          <div key={i} style={{ position: 'absolute', left: `${c.x}px`, top: `${c.y}px`, transform: 'translate(-50%, -50%)', zIndex: 4, ...(c.sm ? calloutStyleSm : calloutStyle) }}>{c.n}</div>
-        ))}
+        {callouts.map((c, i) => {
+          const item = legend.find((l) => l.n === c.n);
+          const lbl = item ? item.label : c.n;
+          const ln = c.line || (c.to ? { x1: c.x, y1: c.y, x2: c.to.x, y2: c.to.y } : null);
+          const side = ln ? calloutSide(c.x, c.y, ln.x2, ln.y2) : 'center';
+          return <CalloutLabel key={i} x={c.x} y={c.y} side={side} small={c.sm} zIndex={4}>{lbl}</CalloutLabel>;
+        })}
         {showSpacing && dims.map((d, i) => d.pad
           ? <PaddingFill key={i} {...d.pad} />
-          : <DimLine key={i} dir={d.dir} x={d.x} y={d.y} length={d.length} label={d.label} sp={d.sp} />)}
+          : <DimLine key={i} dir={d.dir} x={d.x} y={d.y} length={d.length} label={d.label} sp={d.sp} labelSide={d.labelSide} lead={d.lead} labelDx={d.labelDx} labelDy={d.labelDy} />)}
       </div>
-      {legend.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${legendCols}, 1fr)`, gap: legendGap, marginBottom: SP[16] }}>
-          {legend.map((item) => (<div key={item.n} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.n}. {item.label}</div>))}
-        </div>
-      )}
       {spec && showSpacing && <SpacingSpecTable rows={spec.rows} note={spec.note} maxW={w} />}
     </div>
   );
@@ -7062,12 +7486,12 @@ function AnatomyFrame({ card = {}, callouts = [], dims = [], legend = [], legend
 
 /**
  * Tooltip(present-tooltip) — Anatomy + Interactive.
- * 정본 토큰: 본문 #1a1a1a · 보더 #2e2e2e · radius 8 · 패딩 8/12 · 대상과 8px 간격 · 화살표 8px(본문 동일 배경) · 본문 14px.
+ * 공용 토큰: 본문 #1a1a1a · 보더 #2e2e2e · radius 8 · 패딩 8/12 · 대상과 8px 간격 · 화살표 8px(본문 동일 배경) · 본문 14px.
  * 구성: 1 Container · 2 Arrow · 3 Label · 4 Shortcut.
  */
 function TooltipPlayground({ activeSubTab }) {
   const [show, setShow] = useState(true);
-  const [size, setSize] = useState('M'); // 툴팁 사이즈: S(컴팩트) / M(정본 기본)
+  const [size, setSize] = useState('M'); // 툴팁 사이즈: S(컴팩트) / M(공용 기본)
 
   if (activeSubTab === 'anatomy') {
     return (
@@ -7081,9 +7505,9 @@ function TooltipPlayground({ activeSubTab }) {
           { n: 4, x: 490, y: 170, line: { x1: 477, y1: 170, x2: 398, y2: 170 }, dot: true },
         ]}
         dims={[
-          { pad: { x: 310, y: 154, w: 100, h: 36, t: 8, l: 12, r: 12, b: 8 } },
-          { dir: 'h', x: 310, y: 172, sp: 12 },
-          { dir: 'v', x: 345, y: 155, sp: 8 },
+          { pad: { x: 309, y: 153, w: 102, h: 40, t: 8, l: 12, r: 12, b: 8 } },   // 실측 박스 308~410 × 153~193 반영
+          { dir: 'h', x: 310, y: 162, sp: 12 },   // 좌측 패딩 컬럼 안 유지 + 브래킷을 텍스트 잉크(169~) 위로
+          { dir: 'v', x: 345, y: 155, sp: 8, labelDx: 32, labelDy: -30 },   // 라벨은 툴팁 위로(Ctrl+C 글자·Shortcut 리더선 회피)
         ]}
         legend={[
           { n: 1, label: 'Container' },
@@ -7098,13 +7522,13 @@ function TooltipPlayground({ activeSubTab }) {
           ['대상과 간격', 'SP[8]', '8', '툴팁↔대상(화살표 포함)'],
           ['화살표', '—', '8', '8×8 회전 사각'],
           ['모서리 반경', 'radius', '8', 'border-radius'],
-        ], note: '※ 정본: MCP get_component(Tooltip). 이미 SP 스케일(8/12) 준수 — 정규화 불필요.' }}
+        ], note: '※ 공용: MCP get_component(Tooltip). 이미 SP 스케일(8/12) 준수 — 정규화 불필요.' }}
       >
         {/* Tooltip 컴포넌트 — 중앙(anatomy는 화이트 톤으로 표현) */}
         <div style={{
           position: 'absolute', left: '50%', top: '154px', transform: 'translateX(-50%)',
-          display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 12px',
-          borderRadius: '8px', background: '#fff', border: '1px solid #e4e4e7',
+          display: 'inline-flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[12]}`,
+          borderRadius: R[8], background: '#fff', border: '1px solid #e4e4e7',
           color: '#18181b', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap', zIndex: 3,
           boxShadow: '0 6px 16px rgba(0,0,0,0.12)',
         }}>
@@ -7117,26 +7541,26 @@ function TooltipPlayground({ activeSubTab }) {
     );
   }
 
-  // Interactive — 사이즈(S/M) 토글 + 정본 양식 툴팁(위쪽, 아래로 향한 화살표)
-  // 툴팁이 일반적으로 쓰이는 두 사이즈: M = 정본 기본(Body 14px · 패딩 8×12 · radius 8),
+  // Interactive — 사이즈(S/M) 토글 + 공용 양식 툴팁(위쪽, 아래로 향한 화살표)
+  // 툴팁이 일반적으로 쓰이는 두 사이즈: M = 공용 기본(Body 14px · 패딩 8×12 · radius 8),
   // S = 컴팩트 변형(12px · 패딩 5×9 · radius 6) — 좁은 공간의 짧은 라벨용.
   const SIZES = {
-    S: { name: 'Small', pad: '5px 9px', font: '12px', gap: '6px', sc: '11px', radius: '6px' },
-    M: { name: 'Medium', pad: '8px 12px', font: '14px', gap: '8px', sc: '12px', radius: '8px' },
+    S: { name: 'Small', pad: '5px 9px', font: '12px', gap: SP[6], sc: '11px', radius: '6px' },
+    M: { name: 'Medium', pad: '8px 12px', font: '14px', gap: SP[8], sc: '12px', radius: '8px' },
   };
   const sz = SIZES[size];
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
       {/* 사이즈 토글 (S / M) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-        <span style={{ fontSize: '12px', color: '#9a9aa2' }}>Size</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], marginBottom: SP[12] }}>
+        <span style={{ fontSize: '12px', color: SEM.label.assistive }}>Size</span>
         {['S', 'M'].map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setSize(k)}
             style={{
-              minWidth: '34px', height: '26px', padding: '0 10px', borderRadius: '6px', cursor: 'pointer',
+              minWidth: '34px', height: '26px', padding: `0 ${SP[10]}`, borderRadius: R[6], cursor: 'pointer',
               fontSize: '12px', fontWeight: 600, fontFamily: 'inherit',
               color: size === k ? '#fff' : '#c9c9cf',
               background: size === k ? T.primary : '#2a2a30',
@@ -7144,10 +7568,10 @@ function TooltipPlayground({ activeSubTab }) {
             }}
           >{k}</button>
         ))}
-        <span style={{ fontSize: '11px', color: '#7a7a7a', marginLeft: '4px' }}>{sz.name} · {sz.font}</span>
+        <span style={{ fontSize: '11px', color: '#7a7a7a', marginLeft: SP[4] }}>{sz.name} · {sz.font}</span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', height: '320px', background: '#1e1e1e', position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], height: '320px', background: '#1e1e1e', position: 'relative' }}>
         <div
           style={{ position: 'relative', display: 'inline-flex' }}
           onMouseEnter={() => setShow(true)}
@@ -7157,18 +7581,18 @@ function TooltipPlayground({ activeSubTab }) {
             <div style={{
               position: 'absolute', bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)',
               display: 'inline-flex', alignItems: 'center', gap: sz.gap, padding: sz.pad,
-              borderRadius: sz.radius, background: '#1a1a1a', border: '1px solid #2e2e2e',
+              borderRadius: sz.radius, background: N.neutral10, border: '1px solid #2e2e2e',
               color: '#fff', fontSize: sz.font, fontWeight: 600, whiteSpace: 'nowrap',
               boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
             }}>
-              복사 <span style={{ fontSize: sz.sc, color: '#9a9aa2', fontWeight: 500 }}>Ctrl+C</span>
-              <span style={{ position: 'absolute', left: '50%', bottom: '-5px', marginLeft: '-4px', width: '8px', height: '8px', background: '#1a1a1a', borderRight: '1px solid #2e2e2e', borderBottom: '1px solid #2e2e2e', transform: 'rotate(45deg)' }} />
+              복사 <span style={{ fontSize: sz.sc, color: SEM.label.assistive, fontWeight: 500 }}>Ctrl+C</span>
+              <span style={{ position: 'absolute', left: '50%', bottom: '-5px', marginLeft: '-4px', width: '8px', height: '8px', background: N.neutral10, borderRight: '1px solid #2e2e2e', borderBottom: '1px solid #2e2e2e', transform: 'rotate(45deg)' }} />
             </div>
           )}
           <button
             type="button"
             aria-label="복사"
-            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', borderRadius: '8px', background: '#2a2a30', border: '1px solid #3a3a42', color: '#e8e8ec', cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', borderRadius: R[8], background: SEM.line.border, border: `1px solid ${SEM.line.solidNormal}`, color: SEM.label.normal, cursor: 'pointer' }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 012-2h10" />
@@ -7200,32 +7624,28 @@ function PopupPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
-        <div style={{ position: 'relative', background: '#efefef', borderRadius: '16px', width: '720px', height: '360px', margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#efefef', borderRadius: R[16], width: '720px', height: '360px', margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box' }}>
           {/* 3. Scrim (딤 배경) */}
-          <div style={{ position: 'absolute', inset: '28px', borderRadius: '12px', background: '#8a8a90' }} />
+          <div style={{ position: 'absolute', inset: '28px', borderRadius: R[12], background: '#8a8a90' }} />
 
           {/* 모달 본체 */}
           <div style={{
             position: 'absolute', left: '210px', top: '64px', width: '300px',
-            background: '#ffffff', borderRadius: '12px', boxShadow: '0 12px 32px rgba(0,0,0,0.22)',
+            background: SEM.static.white, borderRadius: R[12], boxShadow: '0 12px 32px rgba(0,0,0,0.22)',
             display: 'flex', flexDirection: 'column', overflow: 'hidden', zIndex: 3, boxSizing: 'border-box',
           }}>
             {/* 1. Navigation (헤더: 타이틀 + 닫기) */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 16px', borderBottom: '1px solid #ececef' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `13px ${SP[16]}`, borderBottom: '1px solid #ececef' }}>
               <span style={{ fontSize: '14px', fontWeight: 700, color: '#18181b' }}>snap shot pop up</span>
               <Icon name="cancel" size={16} color="#18181b" />
             </div>
             {/* 2. Contents area */}
-            <div style={{ margin: '14px 16px', height: '96px', background: '#eef0fb', borderRadius: '8px' }} />
+            <div style={{ margin: `${SP[14]} ${SP[16]}`, height: '96px', background: '#eef0fb', borderRadius: R[8] }} />
             {/* 4. Action area */}
-            <div style={{ padding: '0 16px 16px' }}>
-              <div style={{ height: '40px', borderRadius: '8px', background: '#0066FF', color: '#fff', fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Action</div>
+            <div style={{ padding: `0 ${SP[16]} ${SP[16]}` }}>
+              <div style={{ height: '40px', borderRadius: R[8], background: T.primary, color: '#fff', fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Action</div>
             </div>
           </div>
 
@@ -7237,42 +7657,28 @@ function PopupPlayground({ activeSubTab }) {
             <line x1="538" y1="254" x2="512" y2="254" stroke="#999" strokeWidth="1.2" /><circle cx="512" cy="254" r="1.6" fill="#999" />
           </svg>
 
-          {/* 콜아웃 */}
-          <div style={{ position: 'absolute', left: '168px', top: '88px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '168px', top: '172px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '120px', top: '314px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle }}>3</div>
-          <div style={{ position: 'absolute', left: '552px', top: '254px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle }}>4</div>
+          {/* 콜아웃 라벨 */}
+          <CalloutLabel x={168} y={88} side="left">Navigation</CalloutLabel>
+          <CalloutLabel x={168} y={172} side="left">Contents area</CalloutLabel>
+          <CalloutLabel x={120} y={314} side="bottom">Scrim</CalloutLabel>
+          <CalloutLabel x={552} y={254} side="right">Action area</CalloutLabel>
 
           {/* 간격 치수선 — 모든 섹션 좌우 패딩 SP[16] · 헤더 상하 패딩 SP[12](13→12) */}
           {showSpacing && (
             <>
               <PaddingFill x={210} y={64} w={300} h={226} t={0} l={16} r={16} b={0} />
-              <DimLine dir="h" x={210} y={200} sp={16} />{/* 좌우 패딩 */}
-              <DimLine dir="v" x={250} y={64} sp={12} />{/* 헤더 상단 패딩 */}
+              <DimLine dir="h" x={210} y={200} sp={16} labelSide="up" lead={30} />{/* 좌우 패딩 — 수선 접근(화살촉이 브래킷과 융합하던 문제), 라벨은 콘텐츠 면 위 빈 곳 */}
+              <DimLine dir="v" x={250} y={64} sp={12} lead={76} />{/* 헤더 상단 패딩 — 라벨은 헤더 우측 빈 곳(리더가 가로 치수선처럼 길어 보이던 것 축소) */}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Navigation' },
-            { num: 2, label: 'Contents area' },
-            { num: 3, label: 'Scrim' },
-            { num: 4, label: 'Action area' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: 600, color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
-
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['좌우 패딩', 'SP[16]', '16', '모든 섹션 좌우 여백'],
               ['헤더 상하 패딩', 'SP[12]', '13', 'Navigation 상하'],
@@ -7280,37 +7686,37 @@ function PopupPlayground({ activeSubTab }) {
               ['하단 여백', 'SP[16]', '16', 'Action area 하단'],
               ['버튼 간 간격', 'SP[8]', '8', '액션 버튼 간격(실동작)'],
               ['모서리 반경', 'radius', '12', 'border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 헤더 13→SP[12] · 콘텐츠 14→SP[12] 정규화. 좌우 16 = SP[16] 준수.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ off-grid 헤더 13→SP[12] · 콘텐츠 14→SP[12] 정규화. 좌우 16 = SP[16] 준수.</div>
         </div>
         )}
       </div>
     );
   }
 
-  // Interactive — 트리거로 모달 열기/닫기(정본 다크 룩: 딤 배경 + 패널 #1a1a1a)
+  // Interactive — 트리거로 모달 열기/닫기(공용 다크 룩: 딤 배경 + 패널 #1a1a1a)
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', height: '360px', background: '#1e1e1e', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], height: '360px', background: '#1e1e1e', position: 'relative', overflow: 'hidden' }}>
         {!open && (
           <button type="button" onClick={() => setOpen(true)}
-            style={{ height: '36px', padding: '0 16px', borderRadius: '8px', background: '#2a2a30', border: '1px solid #3a3a42', color: '#e8e8ec', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+            style={{ height: '36px', padding: `0 ${SP[16]}`, borderRadius: R[8], background: SEM.line.border, border: `1px solid ${SEM.line.solidNormal}`, color: SEM.label.normal, fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
             팝업 열기
           </button>
         )}
         {open && (
           <>
             <div onClick={() => setOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)' }} />
-            <div style={{ position: 'relative', zIndex: 2, width: '320px', background: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: '8px', boxShadow: '0 16px 48px rgba(0,0,0,0.6)', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid #2e2e2e' }}>
+            <div style={{ position: 'relative', zIndex: 2, width: '320px', background: N.neutral10, border: '1px solid #2e2e2e', borderRadius: R[8], boxShadow: '0 16px 48px rgba(0,0,0,0.6)', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[14]} ${SP[16]}`, borderBottom: '1px solid #2e2e2e' }}>
                 <span style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>snap shot pop up</span>
-                <span onClick={() => setOpen(false)} style={{ display: 'inline-flex', cursor: 'pointer' }}><Icon name="cancel" size={16} color="#9a9aa2" /></span>
+                <span onClick={() => setOpen(false)} role={(() => setOpen(false)) ? 'button' : undefined} tabIndex={(() => setOpen(false)) ? 0 : undefined} onKeyDown={(e) => { const h = (() => setOpen(false)); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{ display: 'inline-flex', cursor: 'pointer' }}><Icon name="cancel" size={16} color="#9a9aa2" /></span>
               </div>
-              <div style={{ padding: '16px', fontSize: '14px', lineHeight: 1.6, color: '#888' }}>현재 화면을 스냅샷으로 저장할까요?</div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', padding: '0 16px 16px' }}>
-                <button type="button" onClick={() => setOpen(false)} style={{ height: '36px', padding: '0 14px', borderRadius: '8px', background: 'transparent', border: '1px solid #2e2e2e', color: '#888', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>취소</button>
-                <button type="button" onClick={() => setOpen(false)} style={{ height: '36px', padding: '0 14px', borderRadius: '8px', background: T.primary, border: `1px solid ${T.primary}`, color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>확인</button>
+              <div style={{ padding: SP[16], fontSize: '14px', lineHeight: 1.6, color: '#888' }}>현재 화면을 스냅샷으로 저장할까요?</div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: SP[8], padding: `0 ${SP[16]} ${SP[16]}` }}>
+                <button type="button" onClick={() => setOpen(false)} style={{ height: '36px', padding: `0 ${SP[14]}`, borderRadius: R[8], background: 'transparent', border: '1px solid #2e2e2e', color: '#888', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>취소</button>
+                <button type="button" onClick={() => setOpen(false)} style={{ height: '36px', padding: `0 ${SP[14]}`, borderRadius: R[8], background: T.primary, border: `1px solid ${T.primary}`, color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>확인</button>
               </div>
             </div>
           </>
@@ -7323,7 +7729,7 @@ function PopupPlayground({ activeSubTab }) {
   );
 }
 
-// 우클릭 컨텍스트 메뉴(Menu) — PREVAX 실시간 영상 videoContext 정본.
+// 우클릭 컨텍스트 메뉴(Menu) — PREVAX 실시간 영상 videoContext 공용.
 // 아이콘·순서는 Figma "Component 24"(783:1750) 세트를 따른다(keep → settings → …).
 const CTX_MENU_ITEMS = [
   { label: '영상 분석 설정', icon: 'settings' },
@@ -7333,11 +7739,11 @@ const CTX_MENU_ITEMS = [
   { label: '카메라 웹 연결', icon: 'language' },
   { label: '카메라 점검모드로 전환', icon: 'flip_camera_ios' },
 ];
-const ctxMenuItemStyle = (extra) => ({ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[12]}`, ...TYPE.caption1, color: '#d4d4d8', cursor: 'pointer', whiteSpace: 'nowrap', ...extra });
+const ctxMenuItemStyle = (extra) => ({ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[12]}`, ...TYPE.caption1, color: SEM.label.neutral, cursor: 'pointer', whiteSpace: 'nowrap', ...extra });
 
 function ContextMenuBody({ pinned = false, onPin, onPick }) {
   return (
-    <div onClick={(e) => e.stopPropagation()} style={{ width: '216px', background: '#1E2229', border: '1px solid #2c3540', borderRadius: '8px', boxShadow: '0 18px 48px rgba(0,0,0,0.72)', padding: `${SP[4]} 0`, overflow: 'hidden' }}>
+    <div onClick={(e) => e.stopPropagation()} style={{ width: '216px', background: '#1E2229', border: '1px solid #2c3540', borderRadius: R[8], boxShadow: '0 18px 48px rgba(0,0,0,0.72)', padding: `${SP[4]} 0`, overflow: 'hidden' }}>
       <div onClick={onPin} style={ctxMenuItemStyle({ color: '#ffd699', fontWeight: W.bold, borderBottom: '1px solid #2c3540' })}>
         <span style={{ width: '14px', height: '14px', flexShrink: 0, display: 'inline-flex' }}><Icon name="keep" size={14} color={T.cautionary} /></span>
         {pinned ? '고정 해제' : '고정'}
@@ -7361,28 +7767,24 @@ function ContextMenuPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
         {/* 라이트 카드 — Text field anatomy와 동일 시각 언어(흰 패널 + 흰 콜아웃) */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '340px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '340px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 5. 컨테이너 — 메뉴 패널(흰 패널), center x=380 */}
-          <div style={{ position: 'absolute', left: '260px', top: '52px', width: '240px', height: '232px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '260px', top: '52px', width: '240px', height: '232px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 1. 강조 항목 — 강조 색상으로 부각된 행(미세 하이라이트) */}
           <div style={{ position: 'absolute', left: '261px', top: '60px', width: '238px', height: '40px', background: 'rgba(255,169,56,0.08)', borderRadius: '7px 7px 0 0', zIndex: 2 }} />
-          <div style={{ position: 'absolute', left: '272px', top: '73px', width: '14px', height: '14px', borderRadius: '4px', background: 'rgba(255,169,56,0.5)', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '73px', width: '14px', height: '14px', borderRadius: R[4], background: 'rgba(255,169,56,0.5)', zIndex: 3 }} />
           <div style={{ position: 'absolute', left: '294px', top: '71px', zIndex: 3, fontSize: TYPE.label2.fontSize, fontWeight: W.bold, color: '#8a6d3b' }}>Label</div>
           {/* 4. 구분선 */}
           <div style={{ position: 'absolute', left: '260px', top: '100px', width: '240px', height: '1px', background: '#e4e4e7', zIndex: 3 }} />
           {/* 일반 행 — 아이콘(점선 placeholder) + 라벨(스켈레톤 바) */}
-          <div style={{ position: 'absolute', left: '272px', top: '119px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '294px', top: '122px', width: '140px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '272px', top: '159px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '294px', top: '162px', width: '120px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '272px', top: '199px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '294px', top: '202px', width: '150px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '119px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '294px', top: '122px', width: '140px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '159px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '294px', top: '162px', width: '120px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '199px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '294px', top: '202px', width: '150px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
 
           {/* SVG 연결선 — 요소 경계까지 정확히 그음 */}
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
@@ -7397,41 +7799,29 @@ function ContextMenuPlayground({ activeSubTab }) {
             {/* 5. 컨테이너 상단 경계(y=52) x=380 */}
             <line x1="380" y1="36" x2="380" y2="52" stroke="#999" strokeWidth="1.2" /><circle cx="380" cy="52" r="1.6" fill="#999" />
           </svg>
-          {/* Callouts — 흰 원 + 검정 텍스트 */}
-          <div style={{ position: 'absolute', left: '226px', top: '80px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '226px', top: '126px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '534px', top: '166px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '534px', top: '100px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '380px', top: '28px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>5</div>
+          {/* Callouts — 부위 라벨 */}
+          <CalloutLabel x={226} y={80} side="left">Emphasis</CalloutLabel>
+          <CalloutLabel x={226} y={126} side="left">Icon</CalloutLabel>
+          <CalloutLabel x={534} y={166} side="right">Label</CalloutLabel>
+          <CalloutLabel x={534} y={100} side="right">Divider</CalloutLabel>
+          <CalloutLabel x={380} y={28} side="top">Container</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 실제 메뉴 스펙에 맞춤(행 가로 SP[12]·아이콘↔라벨 SP[8]) */}
           {showSpacing && (
             <>
-              <DimLine dir="h" x={260} y={126} sp={12} />{/* 행 좌측 패딩(아이콘 들여쓰기) */}
-              <DimLine dir="h" x={286} y={166} sp={8} />{/* 아이콘↔라벨 */}
+              <DimLine dir="h" x={260} y={150} sp={12} labelSide="down" lead={26} />{/* 행 좌측 패딩 — y126/134는 Icon 리더선(y126)과 융착, 행 사이 공백(133~159)으로 */}
+              <DimLine dir="h" x={286} y={206} sp={8} labelSide="down" lead={40} />{/* 아이콘↔라벨 — 화살촉이 스켈레톤 바 안에 떨어지던 문제(수선 접근 + 바 아래 라벨) */}
             </>
           )}
-        </div>
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '강조 기능 (Emphasis)' },
-            { num: 2, label: '아이콘 (Icon)' },
-            { num: 3, label: '라벨 (Label)' },
-            { num: 4, label: '구분선 (Divider)' },
-            { num: 5, label: '컨테이너 (메뉴 패널)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — 실제 메뉴(ctxMenuItem) 기준. 세로 패딩 7→SP[8] 정규화 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['행 세로 패딩', 'SP[8]', '8', '항목 상하(7→8 정규화)'],
@@ -7440,10 +7830,10 @@ function ContextMenuPlayground({ activeSubTab }) {
               ['패널 세로 패딩', 'SP[4]', '4', '메뉴 상하 여백'],
               ['모서리 반경', 'radius', '8', 'Panel border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 메뉴 행 세로 패딩 7→SP[8] 정규화, anatomy 들여쓰기도 실제(SP[12])에 맞춤 → 스펙 일치.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 메뉴 행 세로 패딩 7→SP[8] 정규화, anatomy 들여쓰기도 실제(SP[12])에 맞춤 → 스펙 일치.</div>
         </div>
         )}
       </div>
@@ -7459,7 +7849,7 @@ function ContextMenuPlayground({ activeSubTab }) {
   return (
     <div style={{ width: '100%' }}>
       <div onContextMenu={openAt} onClick={() => setMenu(null)}
-        style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: '12px', height: '360px', background: '#0e0e10', overflow: 'hidden', cursor: 'context-menu' }}>
+        style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #2a2a2a', borderRadius: R[12], height: '360px', background: '#0e0e10', overflow: 'hidden', cursor: 'context-menu' }}>
         <span style={{ fontSize: TYPE.label2.fontSize, color: '#7a7a7a' }}>영상 영역에서 마우스 오른쪽 버튼을 클릭하세요{pinned ? ' · 현재 고정됨' : ''}</span>
         {menu && (
           <div style={{ position: 'absolute', left: `${menu.x}px`, top: `${menu.y}px`, zIndex: 40 }}>
@@ -7480,15 +7870,11 @@ function ProgressIndicatorPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '300px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '300px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 선형: 1. 트랙 + 2. 채움 (top 128, height 8) */}
-          <div style={{ position: 'absolute', left: '210px', top: '128px', width: '320px', height: '8px', borderRadius: '4px', background: '#e4e4e7', zIndex: 2 }} />
-          <div style={{ position: 'absolute', left: '210px', top: '128px', width: '192px', height: '8px', borderRadius: '4px', background: T.primary, zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '210px', top: '128px', width: '320px', height: '8px', borderRadius: R[4], background: '#e4e4e7', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '210px', top: '128px', width: '192px', height: '8px', borderRadius: R[4], background: T.primary, zIndex: 3 }} />
           {/* 3. 퍼센트 라벨 */}
           <div style={{ position: 'absolute', left: '548px', top: '121px', zIndex: 3, fontSize: TYPE.label1.fontSize, color: '#6a6a6a' }}>60%</div>
           {/* 4. 원형 변형 (center 320,208) */}
@@ -7507,34 +7893,25 @@ function ProgressIndicatorPlayground({ activeSubTab }) {
             {/* 4. 원형 하단(y=228) x=320 */}
             <line x1="320" y1="262" x2="320" y2="228" stroke="#999" strokeWidth="1.2" /><circle cx="320" cy="228" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '300px', top: '68px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '470px', top: '68px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '562px', top: '68px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '320px', top: '274px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
+          <CalloutLabel x={300} y={68} side="top">Fill</CalloutLabel>
+          <CalloutLabel x={470} y={68} side="top">Track</CalloutLabel>
+          <CalloutLabel x={562} y={68} side="top">Percent</CalloutLabel>
+          <CalloutLabel x={320} y={274} side="bottom">Circular</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 트랙 높이 SP[8] */}
           {showSpacing && (
-            <DimLine dir="v" x={540} y={128} sp={8} />
+            /* 트랙 높이 — 라벨은 60% 텍스트를 피해 오른쪽 아래 빈 곳으로 */
+            <DimLine dir="v" x={505} y={128} sp={8} labelDx={26} labelDy={24} />
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '트랙 (Track)' },
-            { num: 2, label: '채움 (Fill)' },
-            { num: 3, label: '퍼센트 라벨 (Percent)' },
-            { num: 4, label: '원형 변형 (Circular)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — Progress indicator. 이미 SP 준수(트랙 8·radius 4) */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['선형 트랙/채움 높이', 'SP[8]', '8', '바 두께'],
@@ -7542,10 +7919,10 @@ function ProgressIndicatorPlayground({ activeSubTab }) {
               ['원형 지름', 'SP[40]', '40', '원형 변형'],
               ['원형 스트로크', 'SP[4]', '4', '원형 두께'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 이미 SP 스케일(8/4/40) 준수 — 정규화 불필요.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 이미 SP 스케일(8/4/40) 준수 — 정규화 불필요.</div>
         </div>
         )}
       </div>
@@ -7571,7 +7948,7 @@ function ProgressIndicatorPlayground({ activeSubTab }) {
       <style>{'@keyframes piBar{0%{left:-40%}100%{left:100%}}@keyframes piSpin{to{transform:rotate(360deg)}}'}</style>
       <div style={{ display: 'flex', gap: SP[16], flexWrap: 'wrap', alignItems: 'center', marginBottom: SP[16] }}>
         <div style={{ display: 'flex', gap: SP[4], alignItems: 'center' }}>
-          <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', marginRight: SP[4] }}>variant</span>
+          <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, marginRight: SP[4] }}>variant</span>
           {seg('linear', variant, setVariant, 'linear')}{seg('circular', variant, setVariant, 'circular')}
         </div>
         <button type="button" onClick={() => setIndet((v) => !v)} style={{
@@ -7583,13 +7960,13 @@ function ProgressIndicatorPlayground({ activeSubTab }) {
           <input type="range" min={0} max={100} value={value} onChange={(e) => setValue(Number(e.target.value))} style={{ width: 160, accentColor: T.primary }} />
         )}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '160px', border: '1px solid #2a2a2a', borderRadius: '12px', background: '#1a1a1a', padding: SP[24] }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '160px', border: '1px solid #2a2a2a', borderRadius: R[12], background: N.neutral10, padding: SP[24] }}>
         {variant === 'linear' ? (
           <div style={{ width: '320px', display: 'flex', alignItems: 'center', gap: SP[12] }}>
             <div style={{ position: 'relative', flex: 1, height: 6, borderRadius: 4, background: '#2e2e2e', overflow: 'hidden' }}>
               {indet
                 ? <div style={{ position: 'absolute', top: 0, width: '40%', height: '100%', borderRadius: 4, background: T.primary, animation: 'piBar 1.4s linear infinite' }} />
-                : <div style={{ width: `${value}%`, height: '100%', borderRadius: 4, background: fillColor, transition: 'width 0.2s' }} />}
+                : <div style={{ width: `${value}%`, height: '100%', borderRadius: 4, background: fillColor, transition: `width ${MO.base} ${MO.standard}` }} />}
             </div>
             {!indet && <span style={{ fontSize: TYPE.label1.fontSize, color: '#888', minWidth: 40, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{value}%</span>}
           </div>
@@ -7600,7 +7977,7 @@ function ProgressIndicatorPlayground({ activeSubTab }) {
               <circle cx="20" cy="20" r={R} fill="none" stroke={fillColor} strokeWidth="4" strokeLinecap="round"
                 strokeDasharray={C} strokeDashoffset={indet ? C * 0.75 : C * (1 - value / 100)} transform="rotate(-90 20 20)" />
             </svg>
-            {!indet && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.caption2.fontSize, fontWeight: W.bold, color: '#e8e8ec' }}>{value}</span>}
+            {!indet && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.caption2.fontSize, fontWeight: W.bold, color: SEM.label.normal }}>{value}</span>}
           </div>
         )}
       </div>
@@ -7623,18 +8000,14 @@ function PaginationPlayground({ activeSubTab }) {
   const [showSpacing, setShowSpacing] = useState(true); // anatomy 간격 치수선 토글(기본 표시)
   if (activeSubTab === 'anatomy') {
     // 버튼 top 124(32px) · 중심 y=140
-    const cellBase = { position: 'absolute', top: '124px', height: '32px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', zIndex: 3, fontSize: TYPE.label1.fontSize };
+    const cellBase = { position: 'absolute', top: '124px', height: '32px', borderRadius: R[8], display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', zIndex: 3, fontSize: TYPE.label1.fontSize };
     const inactive = { ...cellBase, width: '32px', background: '#fff', border: '1px solid #e4e4e7', color: '#a1a1aa' };
     const arrow = { ...inactive };
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '280px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '280px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 셀 피치 36 = 32(셀) + SP[4](간격), 실제 pagination과 일치 */}
           {/* 1. 이전 화살표 */}
           <div style={{ ...arrow, left: '248px' }}>‹</div>
@@ -7661,39 +8034,28 @@ function PaginationPlayground({ activeSubTab }) {
             {/* 3. 비활성 하단(y=156) x=372 */}
             <line x1="372" y1="208" x2="372" y2="156" stroke="#999" strokeWidth="1.2" /><circle cx="372" cy="156" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '336px', top: '60px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '404px', top: '60px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '472px', top: '60px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>5</div>
-          <div style={{ position: 'absolute', left: '264px', top: '220px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '372px', top: '220px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
+          <CalloutLabel x={336} y={60} side="top">Active</CalloutLabel>
+          <CalloutLabel x={404} y={60} side="top">Ellipsis</CalloutLabel>
+          <CalloutLabel x={472} y={60} side="top">Next</CalloutLabel>
+          <CalloutLabel x={264} y={220} side="bottom">Prev</CalloutLabel>
+          <CalloutLabel x={372} y={220} side="bottom">Inactive</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 셀 32 + 셀 간격 SP[4] */}
           {showSpacing && (
             <>
-              <DimLine dir="h" x={284} y={172} length={32} label="32" />{/* 셀 폭 */}
-              <DimLine dir="h" x={316} y={140} sp={4} />{/* 셀 간격 */}
+              <DimLine dir="h" x={356} y={149} length={32} label="32px" labelDx={-44} labelDy={32} />{/* 셀 폭 — "3"셀 내부를 통과(셀 아래 부유 상태였음) */}
+              <DimLine dir="h" x={316} y={140} sp={4} labelDx={-26} labelDy={-30} />{/* 셀 간격 — 라벨은 좌상단으로(Active 세로 리더선 x=336 회피) */}
             </>
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '이전 화살표 (Prev)' },
-            { num: 2, label: '활성 페이지 (Active)' },
-            { num: 3, label: '비활성 번호 (Inactive)' },
-            { num: 4, label: '생략 표시 (Ellipsis)' },
-            { num: 5, label: '다음 화살표 (Next)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — 실제 Pagination 기준. 셀 간격 anatomy 8→SP[4]로 정합 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['셀 간격', 'SP[4]', '4', '번호·화살표 사이(8→4 정합)'],
@@ -7701,10 +8063,10 @@ function PaginationPlayground({ activeSubTab }) {
               ['생략 표시 폭', '—', '24', 'Ellipsis'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 pagination은 셀 간격 SP[4] — anatomy(8)를 SP[4]로 맞춰 일치.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 pagination은 셀 간격 SP[4] — anatomy(8)를 SP[4]로 맞춰 일치.</div>
         </div>
         )}
       </div>
@@ -7726,11 +8088,11 @@ function PaginationPlayground({ activeSubTab }) {
   );
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[4], minHeight: '160px', border: '1px solid #2a2a2a', borderRadius: '12px', background: '#1a1a1a', padding: SP[24] }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[4], minHeight: '160px', border: '1px solid #2a2a2a', borderRadius: R[12], background: N.neutral10, padding: SP[24] }}>
         {cell('‹', { disabled: cur === 1, onClick: cur === 1 ? undefined : () => setCur((v) => v - 1) })}
         {paginationRange(cur, TOTAL).map((p, i) => (
           p === '...'
-            ? <span key={`e${i}`} style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#8a8a92', fontSize: TYPE.label1.fontSize }}>…</span>
+            ? <span key={`e${i}`} style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: SEM.label.secondary, fontSize: TYPE.label1.fontSize }}>…</span>
             : <span key={p}>{cell(p, { active: p === cur, onClick: () => setCur(p) })}</span>
         ))}
         {cell('›', { disabled: cur === TOTAL, onClick: cur === TOTAL ? undefined : () => setCur((v) => v + 1) })}
@@ -7744,7 +8106,7 @@ function PaginationPlayground({ activeSubTab }) {
 function PageCounterPlayground({ activeSubTab }) {
   const [showSpacing, setShowSpacing] = useState(true); // anatomy 간격 치수선 토글(기본 표시)
 
-  // 정본(nav-page-counter) 수동 인디케이터 — 현재 값(강조 가능) / 구분자 / 전체 값
+  // 공용(nav-page-counter) 수동 인디케이터 — 현재 값(강조 가능) / 구분자 / 전체 값
   const PageCounter = ({ current, total, size = 'md', emphasis = false, onLight = false }) => {
     const fs = size === 'sm' ? TYPE.caption1.fontSize : size === 'lg' ? TYPE.body1.fontSize : TYPE.label1.fontSize;
     const single = total <= 1;
@@ -7769,61 +8131,49 @@ function PageCounterPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
         {/* 라이트 카드 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '280px', margin: '0 auto 24px', boxSizing: 'border-box', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '280px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box', overflow: 'hidden' }}>
           {/* 4. 컨테이너 pill */}
-          <div style={{ position: 'absolute', left: '296px', top: '104px', width: '168px', height: '68px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '14px', zIndex: 2 }} />
-          {/* 1. 현재 값 */}
-          <div style={{ position: 'absolute', left: '328px', top: '120px', zIndex: 3, fontSize: '32px', fontWeight: W.bold, color: '#18181b', lineHeight: 1 }}>6</div>
-          {/* 2. 구분자 */}
-          <div style={{ position: 'absolute', left: '366px', top: '121px', zIndex: 3, fontSize: '30px', color: '#a1a1aa', lineHeight: 1 }}>/</div>
-          {/* 3. 전체 값 */}
-          <div style={{ position: 'absolute', left: '392px', top: '120px', zIndex: 3, fontSize: '32px', color: '#a1a1aa', lineHeight: 1 }}>32</div>
+          <div style={{ position: 'absolute', left: '296px', top: '104px', width: '168px', height: '68px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[14], zIndex: 2 }} />
+          {/* 1·2·3. 현재 값 / 구분자 / 전체 값 — 간격을 토큰(gap SP[4])으로 묶어 도식이 실제 간격과 일치하게 함.
+              (이전에는 절대좌표 328/366/392로 놓아 시각 갭이 15.8px였고, 4px 치수선이 그 갭 안에 떠 보였다) */}
+          <div data-pc-row style={{ position: 'absolute', left: '328px', top: '120px', zIndex: 3, display: 'flex', alignItems: 'flex-start', gap: SP[4], lineHeight: 1 }}>
+            <span data-pc-cur style={{ fontSize: '32px', fontWeight: W.bold, color: '#18181b' }}>6</span>
+            <span data-pc-sep style={{ fontSize: '30px', color: '#a1a1aa', paddingTop: '1px' }}>/</span>
+            <span data-pc-tot style={{ fontSize: '32px', color: '#a1a1aa' }}>32</span>
+          </div>
 
           {/* SVG 연결선 — 요소 경계까지 정확히 그음 */}
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
             {/* 1. 현재 값 위 (x=337) */}
             <line x1="337" y1="66" x2="337" y2="104" stroke="#999" strokeWidth="1.2" /><circle cx="337" cy="104" r="1.6" fill="#999" />
-            {/* 3. 전체 값 위 (x=408) */}
-            <line x1="408" y1="66" x2="408" y2="104" stroke="#999" strokeWidth="1.2" /><circle cx="408" cy="104" r="1.6" fill="#999" />
-            {/* 2. 구분자 아래 (x=372) */}
-            <line x1="372" y1="214" x2="372" y2="172" stroke="#999" strokeWidth="1.2" /><circle cx="372" cy="172" r="1.6" fill="#999" />
+            {/* 3. 전체 값 위 — 라벨을 오른쪽으로 빼려고 대각 리더(Current 라벨과 붙는 것 방지) */}
+            <line x1="436" y1="70" x2="382" y2="104" stroke="#999" strokeWidth="1.2" /><circle cx="382" cy="104" r="1.6" fill="#999" />
+            {/* 2. 구분자 아래 (x=355 — 실측 구분자 박스 350.4~359.1 중심) */}
+            <line x1="355" y1="214" x2="355" y2="172" stroke="#999" strokeWidth="1.2" /><circle cx="355" cy="172" r="1.6" fill="#999" />
             {/* 4. 컨테이너 우측 (y=138) */}
             <line x1="490" y1="138" x2="464" y2="138" stroke="#999" strokeWidth="1.2" /><circle cx="464" cy="138" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '337px', top: '58px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '408px', top: '58px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '372px', top: '224px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '508px', top: '138px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
+          <CalloutLabel x={337} y={58} side="top">Current</CalloutLabel>
+          <CalloutLabel x={442} y={62} side="right">Total</CalloutLabel>
+          <CalloutLabel x={355} y={224} side="bottom">Separator</CalloutLabel>
+          <CalloutLabel x={508} y={138} side="right">Container</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 값↔구분자 gap SP[4] */}
           {showSpacing && (
-            <DimLine dir="h" x={347} y={188} sp={4} />
+            /* 숫자↔구분자 gap — 글리프 행(y140)에서 재고, 라벨은 큰 숫자를 피해 pill 아래 여백으로 */
+            <DimLine dir="h" x={346.4} y={140} sp={4} labelSide="down" lead={46} />
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '현재 값 (Current)' },
-            { num: 2, label: '구분자 (Separator)' },
-            { num: 3, label: '전체 값 (Total)' },
-            { num: 4, label: '컨테이너 (Container)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — Page counter (정보성 요소, 값 사이 SP[4] / 컨테이너 패딩 SP[8]) */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['요소 간격(값↔구분자)', 'SP[4]', '4', '현재·구분자·전체 사이'],
@@ -7831,10 +8181,10 @@ function PageCounterPlayground({ activeSubTab }) {
               ['모서리 반경', 'radius', '8', 'border-radius'],
               ['크기(기본 md)', '—', '14', 'sm 12 / md 14 / lg 16'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 정보성(수동) 요소 — 인터랙션 없음. anatomy는 값을 크게 그린 도식(실제 md=14px). 현재 값은 기본 텍스트, 구분자·전체 값은 보조 텍스트(#888).</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 정보성(수동) 요소 — 인터랙션 없음. anatomy는 값을 크게 그린 도식(실제 md=14px). 현재 값은 기본 텍스트, 구분자·전체 값은 보조 텍스트(#888).</div>
         </div>
         )}
       </div>
@@ -7844,18 +8194,18 @@ function PageCounterPlayground({ activeSubTab }) {
   // Usage/Variants — 인터랙션 없는 정보성 요소이므로 변형·크기 + 실제 사용 맥락을 보여준다
   const CARD = '#16161a';
   const BORDER = '#2a2a30';
-  const panel = { background: CARD, border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '20px' };
-  const sectionLabel = { fontSize: '12px', color: '#6a6a72', marginBottom: '14px', letterSpacing: '0.04em' };
+  const panel = { background: CARD, border: `1px solid ${BORDER}`, borderRadius: R[10], padding: SP[20] };
+  const sectionLabel = { fontSize: '12px', color: '#6a6a72', marginBottom: SP[14], letterSpacing: '0.04em' };
   const vRow = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[16], padding: `${SP[8]} 0` };
-  const vLabel = { fontSize: TYPE.label2.fontSize, color: '#8a8a92' };
-  const divider = <div style={{ height: 1, background: '#232329' }} />;
+  const vLabel = { fontSize: TYPE.label2.fontSize, color: SEM.label.secondary };
+  const divider = <div style={{ height: 1, background: SEM.line.divider }} />;
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: '13px', color: '#999', marginBottom: '20px' }}>
+      <div style={{ fontSize: '13px', color: '#999', marginBottom: SP[20] }}>
         Page counter는 콘텐츠 내 현재 위치를 숫자로 안내하는 <b style={{ color: '#bdbdc4' }}>정보성(수동)</b> 요소입니다. 클릭·이동 같은 인터랙션 없이 갤러리·슬라이더·문서 뷰어 등에서 진행 상황을 간결히 전달합니다.
       </div>
 
-      <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', background: '#0f0f12', border: `1px solid ${BORDER}`, borderRadius: '12px', padding: '32px' }}>
+      <div style={{ display: 'flex', gap: SP[24], flexWrap: 'wrap', background: '#0f0f12', border: `1px solid ${BORDER}`, borderRadius: R[12], padding: SP[32] }}>
         {/* 변형 */}
         <div style={{ ...panel, flex: '1 1 260px' }}>
           <div style={sectionLabel}>변형 (Variants)</div>
@@ -7882,10 +8232,10 @@ function PageCounterPlayground({ activeSubTab }) {
       </div>
 
       {/* 사용 맥락 */}
-      <div style={{ fontSize: '12px', color: '#6a6a72', margin: '24px 0 12px', letterSpacing: '0.04em' }}>사용 맥락 (Usage)</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+      <div style={{ fontSize: '12px', color: '#6a6a72', margin: `${SP[24]} 0 ${SP[12]}`, letterSpacing: '0.04em' }}>사용 맥락 (Usage)</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: SP[16] }}>
         {/* 1. CCTV 스냅샷 캐러셀 — 카운터 오버레이(우하단) */}
-        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: R[12], overflow: 'hidden' }}>
           <div style={{ position: 'relative', height: '130px', background: 'linear-gradient(135deg, #2a3340, #171c24)' }}>
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', background: 'linear-gradient(180deg, rgba(60,70,84,0), rgba(23,28,36,0.9))' }} />
             <div style={{ position: 'absolute', left: SP[8], top: SP[8], fontSize: TYPE.caption2.fontSize, color: 'rgba(255,255,255,0.7)', fontWeight: W.semibold, letterSpacing: '0.04em' }}>ROAD-CAM 03</div>
@@ -7893,12 +8243,12 @@ function PageCounterPlayground({ activeSubTab }) {
               <PageCounter current={3} total={12} />
             </div>
           </div>
-          <div style={{ padding: `${SP[12]} ${SP[16]}`, fontSize: TYPE.label2.fontSize, color: '#8a8a92' }}>CCTV 스냅샷 캐러셀</div>
+          <div style={{ padding: `${SP[12]} ${SP[16]}`, fontSize: TYPE.label2.fontSize, color: SEM.label.secondary }}>CCTV 스냅샷 캐러셀</div>
         </div>
 
         {/* 2. 문서 뷰어 — 라이트 배경, 하단 중앙 카운터 */}
-        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: '12px', overflow: 'hidden' }}>
-          <div style={{ height: '130px', background: '#f4f4f5', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '7px', boxSizing: 'border-box' }}>
+        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: R[12], overflow: 'hidden' }}>
+          <div style={{ height: '130px', background: '#f4f4f5', padding: `${SP[16]} ${SP[18]}`, display: 'flex', flexDirection: 'column', gap: '7px', boxSizing: 'border-box' }}>
             {[100, 88, 94, 70, 82, 60].map((w, i) => (<div key={i} style={{ height: '6px', width: `${w}%`, borderRadius: '3px', background: '#d9d9de' }} />))}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: `${SP[8]} 0`, borderTop: `1px solid ${BORDER}` }}>
@@ -7907,10 +8257,10 @@ function PageCounterPlayground({ activeSubTab }) {
         </div>
 
         {/* 3. 이벤트 리스트 — 하단 우측 카운터 */}
-        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: '12px', overflow: 'hidden' }}>
-          <div style={{ height: '130px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', boxSizing: 'border-box' }}>
+        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: R[12], overflow: 'hidden' }}>
+          <div style={{ height: '130px', padding: `${SP[14]} ${SP[16]}`, display: 'flex', flexDirection: 'column', gap: SP[8], boxSizing: 'border-box' }}>
             {['침입 감지', '무단횡단', '배회 경고'].map((t, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: SP[8], fontSize: TYPE.label2.fontSize, color: '#c4c4cc' }}>
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: SP[8], fontSize: TYPE.label2.fontSize, color: SEM.label.alternative }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: i === 0 ? T.error : '#4a4a52' }} />{t}
               </div>
             ))}
@@ -7938,16 +8288,12 @@ function TabPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '280px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '280px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 컨테이너 패널 */}
-          <div style={{ position: 'absolute', left: '130px', top: '100px', width: '500px', height: '100px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '130px', top: '100px', width: '500px', height: '100px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 5. 기준선 (Baseline) */}
-          <div style={{ position: 'absolute', left: '150px', top: '156px', width: '460px', height: '1px', background: '#d4d4d8', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '150px', top: '156px', width: '460px', height: '1px', background: SEM.label.neutral, zIndex: 3 }} />
           {/* 1. 활성 탭 라벨 + 3. 언더라인 */}
           <div style={{ position: 'absolute', left: '162px', top: '128px', zIndex: 3, fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: '#18181b' }}>Tab 1</div>
           <div style={{ position: 'absolute', left: '162px', top: '154px', width: '48px', height: '2px', background: T.primaryStrong, zIndex: 4 }} />
@@ -7969,36 +8315,26 @@ function TabPlayground({ activeSubTab }) {
             {/* 5. 기준선 하단(y=156) x=520 */}
             <line x1="520" y1="222" x2="520" y2="156" stroke="#999" strokeWidth="1.2" /><circle cx="520" cy="156" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '186px', top: '58px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '303px', top: '58px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '358px', top: '58px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '186px', top: '234px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '520px', top: '234px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>5</div>
+          <CalloutLabel x={186} y={58} side="top" zIndex={6}>Active</CalloutLabel>
+          <CalloutLabel x={303} y={58} side="top" zIndex={6}>Badge</CalloutLabel>
+          <CalloutLabel x={358} y={58} side="top" zIndex={6}>Inactive</CalloutLabel>
+          <CalloutLabel x={186} y={234} side="bottom" zIndex={6}>Underline</CalloutLabel>
+          <CalloutLabel x={520} y={234} side="bottom" zIndex={6}>Baseline</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 라벨↔배지 SP[8] */}
           {showSpacing && (
-            <DimLine dir="h" x={286} y={135} sp={8} />
+            /* 탭 라벨↔카운트 배지 — 라벨을 아래로(Badge 세로 리더선 x=303이 라벨을 관통하던 문제) */
+            <DimLine dir="h" x={286} y={135} sp={8} labelSide="down" />
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '활성 탭 (Active)' },
-            { num: 2, label: '비활성 탭 (Inactive)' },
-            { num: 3, label: '언더라인 (Underline)' },
-            { num: 4, label: '카운트 배지 (Badge)' },
-            { num: 5, label: '기준선 (Baseline)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — Tab. 탭 간격은 탭 패딩 기반(SP[16] 권장), 라벨↔배지 SP[8] */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['탭 패딩(간격)', 'SP[16]', '16', '탭 좌우 여백(권장)'],
@@ -8006,10 +8342,10 @@ function TabPlayground({ activeSubTab }) {
               ['언더라인 높이', '—', '2', '활성 탭 강조'],
               ['기준선', '—', '1', 'Baseline'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 탭 간격은 개별 탭 패딩(SP[16])으로 조절, 라벨↔배지는 SP[8].</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 탭 간격은 개별 탭 패딩(SP[16])으로 조절, 라벨↔배지는 SP[8].</div>
         </div>
         )}
       </div>
@@ -8020,7 +8356,7 @@ function TabPlayground({ activeSubTab }) {
   const [active, setActive] = useState(0);
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ border: '1px solid #2a2a2a', borderRadius: '12px', background: '#121212', overflow: 'hidden' }}>
+      <div style={{ border: '1px solid #2a2a2a', borderRadius: R[12], background: '#121212', overflow: 'hidden' }}>
         {/* 탭 바 */}
         <div style={{ display: 'flex', gap: SP[4], padding: `0 ${SP[8]}`, borderBottom: '1px solid #2e2e2e' }}>
           {TAB_ITEMS.map((t, i) => {
@@ -8041,8 +8377,8 @@ function TabPlayground({ activeSubTab }) {
           })}
         </div>
         {/* 콘텐츠 영역 */}
-        <div style={{ padding: SP[24], minHeight: '120px', fontSize: TYPE.label1.fontSize, color: '#d4d4d8' }}>
-          <span style={{ color: '#8a8a92' }}>선택된 섹션: </span>{TAB_ITEMS[active].label}
+        <div style={{ padding: SP[24], minHeight: '120px', fontSize: TYPE.label1.fontSize, color: SEM.label.neutral }}>
+          <span style={{ color: SEM.label.secondary }}>선택된 섹션: </span>{TAB_ITEMS[active].label}
         </div>
       </div>
     </div>
@@ -8057,22 +8393,18 @@ function PaginationDotsPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '260px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '260px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 3. 점 묶음 (컨테이너) */}
-          <div style={{ position: 'absolute', left: '230px', top: '108px', width: '300px', height: '64px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '230px', top: '108px', width: '300px', height: '64px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 점들 — 중앙 정렬, y center 140 (top 136) */}
-          <div style={{ position: 'absolute', left: '338px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: '#d4d4d8', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '354px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: '#d4d4d8', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '338px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: SEM.label.neutral, zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '354px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: SEM.label.neutral, zIndex: 3 }} />
           {/* 1. 활성 점 — 브랜드색 확장 pill */}
-          <div style={{ position: 'absolute', left: '370px', top: '136px', width: '20px', height: '8px', borderRadius: '4px', background: T.primary, zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '398px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: '#d4d4d8', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '370px', top: '136px', width: '20px', height: '8px', borderRadius: R[4], background: T.primary, zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '398px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: SEM.label.neutral, zIndex: 3 }} />
           {/* 2. 비활성 점 (우측 끝) */}
-          <div style={{ position: 'absolute', left: '414px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: '#d4d4d8', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '414px', top: '136px', width: '8px', height: '8px', borderRadius: '50%', background: SEM.label.neutral, zIndex: 3 }} />
 
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
             {/* 1. 활성 점 상단(y=136) x=380 */}
@@ -8082,32 +8414,23 @@ function PaginationDotsPlayground({ activeSubTab }) {
             {/* 3. 점 묶음 좌측 경계(x=230) y=140 */}
             <line x1="196" y1="140" x2="230" y2="140" stroke="#999" strokeWidth="1.2" /><circle cx="230" cy="140" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '380px', top: '82px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '418px', top: '208px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '182px', top: '140px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
+          <CalloutLabel x={380} y={82} side="top">Active dot</CalloutLabel>
+          <CalloutLabel x={418} y={208} side="bottom">Inactive dot</CalloutLabel>
+          <CalloutLabel x={182} y={140} side="left">Container</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 점 간격 SP[8] */}
           {showSpacing && (
             <DimLine dir="h" x={346} y={140} sp={8} />
           )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '활성 점 (Active dot)' },
-            { num: 2, label: '비활성 점 (Inactive dot)' },
-            { num: 3, label: '점 묶음 (Container)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 — Pagination dots (gap SP[8] 준수) */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['점 간격', 'SP[8]', '8', '점 사이'],
@@ -8115,10 +8438,10 @@ function PaginationDotsPlayground({ activeSubTab }) {
               ['활성 pill', '—', '20×8', '활성 점 확장'],
               ['모서리 반경', 'radius', '8', 'Container'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(gap SP[8]) — 정규화 불필요.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(gap SP[8]) — 정규화 불필요.</div>
         </div>
         )}
       </div>
@@ -8133,19 +8456,19 @@ function PaginationDotsPlayground({ activeSubTab }) {
       <div style={{ display: 'flex', gap: SP[8], marginBottom: SP[16] }}>
         <button type="button" onClick={() => setActive((v) => Math.max(0, v - 1))} disabled={active === 0} style={{
           height: 32, padding: `0 ${SP[12]}`, borderRadius: 6, cursor: active === 0 ? 'default' : 'pointer', fontFamily: T.font,
-          fontSize: TYPE.caption1.fontSize, background: '#2a2a30', border: '1px solid #3a3a42', color: active === 0 ? '#5a5a62' : '#d4d4d8',
+          fontSize: TYPE.caption1.fontSize, background: SEM.line.border, border: `1px solid ${SEM.line.solidNormal}`, color: active === 0 ? '#5a5a62' : '#d4d4d8',
         }}>이전</button>
         <button type="button" onClick={() => setActive((v) => Math.min(COUNT - 1, v + 1))} disabled={active === COUNT - 1} style={{
           height: 32, padding: `0 ${SP[12]}`, borderRadius: 6, cursor: active === COUNT - 1 ? 'default' : 'pointer', fontFamily: T.font,
           fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold, background: active === COUNT - 1 ? '#2a2a30' : T.primary, border: `1px solid ${active === COUNT - 1 ? '#3a3a42' : T.primary}`, color: active === COUNT - 1 ? '#5a5a62' : '#fff',
         }}>다음</button>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '160px', border: '1px solid #2a2a2a', borderRadius: '12px', background: '#1a1a1a', padding: SP[24] }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '160px', border: '1px solid #2a2a2a', borderRadius: R[12], background: N.neutral10, padding: SP[24] }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
           {Array.from({ length: COUNT }, (_, i) => (
-            <span key={i} onClick={() => setActive(i)} style={{
+            <span key={i} onClick={() => setActive(i)} role={(() => setActive(i)) ? 'button' : undefined} tabIndex={(() => setActive(i)) ? 0 : undefined} onKeyDown={(e) => { const h = (() => setActive(i)); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{
               width: i === active ? 20 : 8, height: 8, borderRadius: i === active ? 4 : '50%',
-              background: i === active ? T.primary : '#3a3a42', cursor: 'pointer', transition: 'width 0.2s, background 0.2s',
+              background: i === active ? T.primary : '#3a3a42', cursor: 'pointer', transition: `width ${MO.base} ${MO.standard}, background ${MO.base} ${MO.standard}`,
             }} />
           ))}
         </div>
@@ -8154,7 +8477,7 @@ function PaginationDotsPlayground({ activeSubTab }) {
   );
 }
 
-// Top navigation(nav-top) — PREVAX 전 화면 공유 상단 크롬. 정본: Library의 PrevaxTitleBar.
+// Top navigation(nav-top) — PREVAX 전 화면 공유 상단 크롬. 공용: Library의 PrevaxTitleBar.
 //  구성: 브랜드·권한(좌) · 경고 배너(중앙) · 상태·시각·언어·계정·창 컨트롤(우).
 function TopNavigationPlayground({ activeSubTab }) {
   const [showSpacing, setShowSpacing] = useState(true); // anatomy 간격 치수선 토글(기본 표시)
@@ -8162,20 +8485,16 @@ function TopNavigationPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '300px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '300px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 타이틀바 스트립(흰 패널) — 실제 PrevaxTitleBar 구조 */}
-          <div style={{ position: 'absolute', left: '100px', top: '118px', width: '560px', height: '44px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '100px', top: '118px', width: '560px', height: '44px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 1. 브랜드·권한(좌) */}
           <div style={{ position: 'absolute', left: '116px', top: '132px', width: '16px', height: '16px', borderRadius: '50%', background: `linear-gradient(135deg, ${T.primary}, ${T.primaryStrong})`, zIndex: 3 }} />
           <div style={{ position: 'absolute', left: '140px', top: '131px', zIndex: 3, fontSize: TYPE.label2.fontSize, fontWeight: W.bold, color: '#18181b' }}>PREVAX 4</div>
-          <div style={{ position: 'absolute', left: '210px', top: '135px', width: '72px', height: '8px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '210px', top: '135px', width: '72px', height: '8px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
           {/* 2. 경고 배너(중앙) */}
-          <div style={{ position: 'absolute', left: '320px', top: '128px', height: '24px', display: 'inline-flex', alignItems: 'center', gap: SP[4], padding: `0 ${SP[8]}`, background: 'rgba(255,169,56,0.12)', border: `1px solid ${T.cautionary}`, borderRadius: '6px', zIndex: 3 }}>
+          <div style={{ position: 'absolute', left: '320px', top: '128px', height: '24px', display: 'inline-flex', alignItems: 'center', gap: SP[4], padding: `0 ${SP[8]}`, background: 'rgba(255,169,56,0.12)', border: `1px solid ${T.cautionary}`, borderRadius: R[6], zIndex: 3 }}>
             <Icon name="error" size={12} color={T.cautionary} />
             <span style={{ fontSize: TYPE.caption2.fontSize, fontWeight: W.semibold, color: T.cautionary }}>Alert</span>
           </div>
@@ -8184,8 +8503,8 @@ function TopNavigationPlayground({ activeSubTab }) {
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: T.positive }} />
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: T.positive }} />
           </div>
-          <div style={{ position: 'absolute', left: '478px', top: '135px', width: '58px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '546px', top: '131px', zIndex: 3, fontSize: TYPE.caption1.fontSize, color: '#6f6f77' }}>EN ▾</div>
+          <div style={{ position: 'absolute', left: '478px', top: '135px', width: '58px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '546px', top: '131px', zIndex: 3, fontSize: TYPE.caption1.fontSize, color: SEM.label.disable }}>EN ▾</div>
           {/* 4. 계정·창 컨트롤(우) */}
           <div style={{ position: 'absolute', left: '580px', top: '130px', width: '18px', height: '18px', borderRadius: '50%', border: '1.5px dashed #a1a1aa', zIndex: 3 }} />
           <div style={{ position: 'absolute', left: '608px', top: '131px', zIndex: 3, fontSize: TYPE.caption1.fontSize, color: '#a1a1aa', letterSpacing: '2px' }}>— ▢ ✕</div>
@@ -8200,35 +8519,25 @@ function TopNavigationPlayground({ activeSubTab }) {
             {/* 4. 계정·창 컨트롤 상단(y=118) x=615 */}
             <line x1="615" y1="88" x2="615" y2="118" stroke="#999" strokeWidth="1.2" /><circle cx="615" cy="118" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '150px', top: '208px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '372px', top: '76px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '500px', top: '208px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '615px', top: '76px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
+          <CalloutLabel x={150} y={208} side="bottom">브랜드·권한</CalloutLabel>
+          <CalloutLabel x={372} y={76} side="top">경고 배너</CalloutLabel>
+          <CalloutLabel x={500} y={208} side="bottom">상태·시각·언어</CalloutLabel>
+          <CalloutLabel x={615} y={76} side="top">계정·창 컨트롤</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 경고 배너 좌측 패딩 SP[8] */}
           {showSpacing && (
             <DimLine dir="h" x={320} y={140} sp={8} />
           )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '브랜드 · 권한 (좌측)' },
-            { num: 2, label: '경고 배너 (중앙)' },
-            { num: 3, label: '상태 · 시각 · 언어 (우측)' },
-            { num: 4, label: '계정 · 창 컨트롤' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
-        </div>
-        <div style={{ marginTop: SP[16], fontSize: TYPE.caption1.fontSize, color: '#9a9aa2' }}>정본: <span style={{ color: '#d4d4d8' }}>PrevaxTitleBar</span> (Library.jsx 공통 크롬) — 새 화면에서 재사용하세요.</div>
+        <div style={{ marginTop: SP[16], fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive }}>공용: <span style={{ color: SEM.label.neutral }}>PrevaxTitleBar</span> (Library.jsx 공통 크롬) — 새 화면에서 재사용하세요.</div>
 
-        {/* 간격 스펙 표 — 정본 PrevaxTitleBar 기준 */}
+        {/* 간격 스펙 표 — 공용 PrevaxTitleBar 기준 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '16px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[16]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['타이틀바 높이', '—', '40', '상단 크롬 높이'],
@@ -8237,10 +8546,10 @@ function TopNavigationPlayground({ activeSubTab }) {
               ['경고 배너 패딩', 'SP[8]', '8', '배너 좌우'],
               ['모서리 반경', 'radius', '6', '배너·버튼'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 정본 PrevaxTitleBar(padding SP[12]·gap SP[8]) 기준. anatomy는 요소 배치 도식.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 공용 PrevaxTitleBar(padding SP[12]·gap SP[8]) 기준. anatomy는 요소 배치 도식.</div>
         </div>
         )}
       </div>
@@ -8249,7 +8558,6 @@ function TopNavigationPlayground({ activeSubTab }) {
 
   // Interactive — 실제 PrevaxTitleBar 크롬 재현(경고 배너 토글)
   const [warn, setWarn] = useState(true);
-  const winBtn = { width: 22, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#8a8a92', fontSize: TYPE.caption2.fontSize, cursor: 'pointer' };
   return (
     <div style={{ width: '100%' }}>
       <div style={{ marginBottom: SP[16] }}>
@@ -8259,36 +8567,13 @@ function TopNavigationPlayground({ activeSubTab }) {
           background: warn ? 'rgba(0,102,255,0.12)' : '#2a2a30', border: `1px solid ${warn ? T.primary : '#3a3a42'}`, color: warn ? T.primaryStrong : '#d4d4d8',
         }}>{warn ? '✓ 경고 배너' : '○ 경고 배너'}</button>
       </div>
-      <div style={{ border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', background: '#0e0e10' }}>
-        {/* PrevaxTitleBar 재현 */}
-        <div style={{ height: 40, background: '#141417', borderBottom: '1px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${SP[12]}` }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], flex: 1, minWidth: 0 }}>
-            <span style={{ width: 16, height: 16, borderRadius: '50%', background: `linear-gradient(135deg, ${T.primary}, ${T.primaryStrong})`, flexShrink: 0 }} />
-            <span style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.bold, color: '#fff' }}>PREVAX 4</span>
-            <span style={{ fontSize: TYPE.caption1.fontSize, color: '#6f6f77', whiteSpace: 'nowrap' }}>| 마스터 ( 최고 관리자 )</span>
-          </div>
-          {warn ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], background: 'rgba(255,169,56,0.14)', border: `1px solid ${T.cautionary}`, borderRadius: 6, padding: `3px 5px 3px ${SP[8]}`, flexShrink: 0 }}>
-              <Icon name="error" size={14} color={T.cautionary} />
-              <span style={{ fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold, color: T.cautionary }}>영상 분석 서버 지연</span>
-              <span style={{ fontSize: TYPE.caption2.fontSize, color: '#e8e8ec', background: '#33333a', borderRadius: 4, padding: `${SP[2]} ${SP[8]}` }}>관리</span>
-            </div>
-          ) : <span />}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[12], fontSize: TYPE.caption1.fontSize, color: '#bdbdc4', flex: 1 }}>
-            <span style={{ display: 'inline-flex', gap: SP[4] }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: T.positive }} />
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: T.positive }} />
-            </span>
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>2026.07.07 14:30:00</span>
-            <span style={{ cursor: 'pointer' }}>한국어 ▾</span>
-            <span style={{ display: 'inline-flex', color: T.primaryStrong }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 4-6.5 8-6.5s8 2.5 8 6.5" /></svg>
-            </span>
-            <span style={{ display: 'inline-flex', gap: SP[8], marginLeft: SP[4] }}>
-              <span style={winBtn}>—</span><span style={winBtn}>▢</span><span style={winBtn}>✕</span>
-            </span>
-          </div>
-        </div>
+      <div style={{ border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', background: '#0e0e10' }}>
+        {/* 공용을 그대로 렌더합니다(src/ds/TopNavigation.jsx). 전에는 이 자리에서 크롬을 **재현**했고,
+            그래서 문서가 보여 주는 것과 화면 46곳이 쓰는 것이 갈릴 수 있었습니다 — 실제로 창 컨트롤
+            크기(22×20)가 공용과 달랐고 경고 배너도 공용 Notice 가 아니라 직접 그린 상자였습니다. */}
+        {/* ⚠ 시각은 **짧게** 넘깁니다 — 이 미리보기 상자는 관제 화면(1920)보다 좁아
+              전체 날짜를 주면 두 줄로 접힙니다. 공용의 문제가 아니라 폭의 문제입니다. */}
+          <PrevaxTitleBar datetime="15:15:02" warning={warn ? '3개 카메라 비활성화' : ''} />
         {/* 본문 자리(크롬 구분용 더미) */}
         <div style={{ height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.caption1.fontSize, color: '#5a5a62' }}>본문 영역</div>
       </div>
@@ -8313,23 +8598,19 @@ function ProgressTrackerPlayground({ activeSubTab }) {
       const base = { position: 'absolute', left: `${cx - 14}px`, top: '136px', width: '28px', height: '28px', borderRadius: '50%', zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' };
       if (kind === 'done') return <div style={{ ...base, background: T.positive }}><Icon name="check" size={14} color="#fff" /></div>;
       if (kind === 'current') return <div style={{ ...base, background: T.primaryStrong, boxShadow: '0 0 0 4px rgba(0,102,255,0.25)', color: '#fff', fontSize: TYPE.caption1.fontSize, fontWeight: W.bold }}>{num}</div>;
-      return <div style={{ ...base, background: '#fff', border: '1px solid #d4d4d8', color: '#a1a1aa', fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold }}>{num}</div>;
+      return <div style={{ ...base, background: '#fff', border: `1px solid ${SEM.label.neutral}`, color: '#a1a1aa', fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold }}>{num}</div>;
     };
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '320px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '320px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 컨테이너 패널 */}
-          <div style={{ position: 'absolute', left: '110px', top: '104px', width: '540px', height: '116px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 1 }} />
+          <div style={{ position: 'absolute', left: '110px', top: '104px', width: '540px', height: '116px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 1 }} />
           {/* 연결선 — 완료 구간(positive)/미완료(회색) */}
           <div style={{ position: 'absolute', left: '200px', top: '149px', width: '120px', height: '2px', background: T.positive, zIndex: 2 }} />
           <div style={{ position: 'absolute', left: '320px', top: '149px', width: '120px', height: '2px', background: T.positive, zIndex: 2 }} />
-          <div style={{ position: 'absolute', left: '440px', top: '149px', width: '120px', height: '2px', background: '#d4d4d8', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '440px', top: '149px', width: '120px', height: '2px', background: SEM.label.neutral, zIndex: 2 }} />
           {/* 노드: 완료·완료·현재·대기 */}
           {node(NX[0], 'done')}
           {node(NX[1], 'done')}
@@ -8339,7 +8620,7 @@ function ProgressTrackerPlayground({ activeSubTab }) {
           {NX.map((cx, i) => (
             <div key={i} style={{ position: 'absolute', left: `${cx - 40}px`, top: '176px', width: '80px', textAlign: 'center', zIndex: 3 }}>
               <div style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#18181b' }}>{`Step ${i + 1}`}</div>
-              <div style={{ fontSize: TYPE.caption2.fontSize, color: '#a1a1aa', marginTop: '2px' }}>Description</div>
+              <div style={{ fontSize: TYPE.caption2.fontSize, color: '#a1a1aa', marginTop: SP[2] }}>Description</div>
             </div>
           ))}
 
@@ -8356,36 +8637,25 @@ function ProgressTrackerPlayground({ activeSubTab }) {
             {/* 5. 라벨/보조설명(x=320) y=192 */}
             <line x1="320" y1="252" x2="320" y2="192" stroke="#999" strokeWidth="1.2" /><circle cx="320" cy="192" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '200px', top: '72px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '440px', top: '72px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '560px', top: '72px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '260px', top: '264px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '320px', top: '264px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>5</div>
+          <CalloutLabel x={200} y={72} side="top">Completed</CalloutLabel>
+          <CalloutLabel x={440} y={72} side="top">Current</CalloutLabel>
+          <CalloutLabel x={560} y={72} side="top">Pending</CalloutLabel>
+          <CalloutLabel x={260} y={264} side="bottom">Connector</CalloutLabel>
+          <CalloutLabel x={320} y={264} side="bottom">라벨/보조설명</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 노드↔라벨 SP[12] */}
           {showSpacing && (
             <DimLine dir="v" x={200} y={164} sp={12} />
           )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '완료 노드 (Completed)' },
-            { num: 2, label: '현재 노드 (Current)' },
-            { num: 3, label: '대기 노드 (Pending)' },
-            { num: 4, label: '연결선 (Connector)' },
-            { num: 5, label: '라벨 / 보조설명' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 — Progress tracker */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['노드 ↔ 라벨', 'SP[12]', '12', '노드 하단↔라벨'],
@@ -8393,10 +8663,10 @@ function ProgressTrackerPlayground({ activeSubTab }) {
               ['노드 크기', '—', '28', '단계 노드 지름'],
               ['연결선', '—', '2', 'Connector 두께'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(노드↔라벨 SP[12]·줄간격 SP[2]) — 정규화 불필요. 단계 간격은 폭 균등 분배.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(노드↔라벨 SP[12]·줄간격 SP[2]) — 정규화 불필요. 단계 간격은 폭 균등 분배.</div>
         </div>
         )}
       </div>
@@ -8410,21 +8680,21 @@ function ProgressTrackerPlayground({ activeSubTab }) {
     const base = { width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxSizing: 'border-box', fontSize: TYPE.caption1.fontSize, fontWeight: W.bold };
     if (state === 'done') return <div style={{ ...base, background: T.positive, color: '#fff' }}><Icon name="check" size={14} color="#fff" /></div>;
     if (state === 'current') return <div style={{ ...base, background: T.primaryStrong, color: '#fff', boxShadow: '0 0 0 4px rgba(0,102,255,0.25)' }}>{i + 1}</div>;
-    return <div style={{ ...base, background: '#1e1e1e', border: '1px solid #2e2e2e', color: '#8a8a92' }}>{i + 1}</div>;
+    return <div style={{ ...base, background: '#1e1e1e', border: '1px solid #2e2e2e', color: SEM.label.secondary }}>{i + 1}</div>;
   };
   return (
     <div style={{ width: '100%' }}>
       <div style={{ display: 'flex', gap: SP[8], marginBottom: SP[16] }}>
         <button type="button" onClick={() => setActive((v) => Math.max(0, v - 1))} disabled={active === 0} style={{
           height: 32, padding: `0 ${SP[12]}`, borderRadius: 6, cursor: active === 0 ? 'default' : 'pointer', fontFamily: T.font,
-          fontSize: TYPE.caption1.fontSize, background: '#2a2a30', border: '1px solid #3a3a42', color: active === 0 ? '#5a5a62' : '#d4d4d8',
+          fontSize: TYPE.caption1.fontSize, background: SEM.line.border, border: `1px solid ${SEM.line.solidNormal}`, color: active === 0 ? '#5a5a62' : '#d4d4d8',
         }}>이전</button>
         <button type="button" onClick={() => setActive((v) => Math.min(PT_STEPS.length - 1, v + 1))} disabled={active === PT_STEPS.length - 1} style={{
           height: 32, padding: `0 ${SP[12]}`, borderRadius: 6, cursor: active === PT_STEPS.length - 1 ? 'default' : 'pointer', fontFamily: T.font,
           fontSize: TYPE.caption1.fontSize, fontWeight: W.semibold, background: active === PT_STEPS.length - 1 ? '#2a2a30' : T.primary, border: `1px solid ${active === PT_STEPS.length - 1 ? '#3a3a42' : T.primary}`, color: active === PT_STEPS.length - 1 ? '#5a5a62' : '#fff',
         }}>다음 단계</button>
       </div>
-      <div style={{ border: '1px solid #2a2a2a', borderRadius: '12px', background: '#1a1a1a', padding: `${SP[32]} ${SP[24]} 56px` }}>
+      <div style={{ border: '1px solid #2a2a2a', borderRadius: R[12], background: N.neutral10, padding: `${SP[32]} ${SP[24]} ${SP[56]}` }}>
         {/* Anatomy와 동일: 연결선이 노드에 붙고, 라벨/설명은 노드 아래 중앙 정렬 */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           {PT_STEPS.map((s, i) => (
@@ -8433,7 +8703,7 @@ function ProgressTrackerPlayground({ activeSubTab }) {
                 {nodeEl(i)}
                 <div style={{ position: 'absolute', top: '34px', left: '50%', transform: 'translateX(-50%)', width: '96px', textAlign: 'center' }}>
                   <div style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: i <= active ? '#e8e8ec' : '#8a8a92' }}>{s.label}</div>
-                  <div style={{ marginTop: '2px', fontSize: TYPE.caption2.fontSize, color: '#8a8a92' }}>{s.desc}</div>
+                  <div style={{ marginTop: SP[2], fontSize: TYPE.caption2.fontSize, color: SEM.label.secondary }}>{s.desc}</div>
                 </div>
               </div>
               {i < PT_STEPS.length - 1 && (
@@ -8455,23 +8725,19 @@ function PopoverPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '320px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '320px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 1. 앵커 (Anchor) — 트리거 요소 */}
-          <div style={{ position: 'absolute', left: '330px', top: '58px', width: '100px', height: '34px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#18181b' }}>Anchor</div>
+          <div style={{ position: 'absolute', left: '330px', top: '58px', width: '100px', height: '34px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#18181b' }}>Anchor</div>
           {/* 2. 화살표 (Arrow) — 앵커를 가리키는 삼각형 (회전 사각형) */}
           <div style={{ position: 'absolute', left: '372px', top: '106px', width: '12px', height: '12px', background: '#fff', borderLeft: '1px solid #e4e4e7', borderTop: '1px solid #e4e4e7', transform: 'rotate(45deg)', zIndex: 4 }} />
           {/* 4. 컨테이너 (Popover 패널) */}
-          <div style={{ position: 'absolute', left: '300px', top: '112px', width: '160px', height: '128px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '300px', top: '112px', width: '160px', height: '128px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 3. 콘텐츠 — 스켈레톤 바 (패널 패딩 SP[16]) */}
-          <div style={{ position: 'absolute', left: '316px', top: '128px', width: '120px', height: '11px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '316px', top: '152px', width: '100px', height: '9px', background: '#e4e4e7', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '316px', top: '172px', width: '110px', height: '9px', background: '#e4e4e7', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '316px', top: '192px', width: '80px', height: '9px', background: '#e4e4e7', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '316px', top: '128px', width: '120px', height: '11px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '316px', top: '152px', width: '100px', height: '9px', background: '#e4e4e7', borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '316px', top: '172px', width: '110px', height: '9px', background: '#e4e4e7', borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '316px', top: '192px', width: '80px', height: '9px', background: '#e4e4e7', borderRadius: R[4], zIndex: 3 }} />
 
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 5 }}>
             {/* 1. 앵커 상단(y=58) x=380 */}
@@ -8483,37 +8749,27 @@ function PopoverPlayground({ activeSubTab }) {
             {/* 4. 컨테이너 우측 경계(x=460) y=200 */}
             <line x1="520" y1="200" x2="460" y2="200" stroke="#999" strokeWidth="1.2" /><circle cx="460" cy="200" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '380px', top: '28px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '230px', top: '112px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '230px', top: '180px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '534px', top: '200px', transform: 'translate(-50%, -50%)', zIndex: 6, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
+          <CalloutLabel x={380} y={28} side="top" zIndex={6}>Anchor</CalloutLabel>
+          <CalloutLabel x={230} y={112} side="left" zIndex={6}>Arrow</CalloutLabel>
+          <CalloutLabel x={230} y={180} side="left" zIndex={6}>Content</CalloutLabel>
+          <CalloutLabel x={534} y={200} side="right" zIndex={6}>Container</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 패널 패딩 SP[16] */}
           {showSpacing && (
             <>
               <PaddingFill x={301} y={113} w={158} h={126} t={16} l={16} r={16} b={16} />
-              <DimLine dir="h" x={300} y={180} sp={16} />
+              <DimLine dir="h" x={300} y={216} sp={16} labelSide="down" lead={46} />{/* 패널 좌측 패딩 — 밴드 하단(209~223)에서 재고 라벨은 패널 밖(리더가 Content 리더선을 관통하던 문제) */}
             </>
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '앵커 (Anchor)' },
-            { num: 2, label: '화살표 (Arrow)' },
-            { num: 3, label: '콘텐츠 (Content)' },
-            { num: 4, label: '컨테이너 (Popover 패널)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — Popover. 앵커 간격 10→SP[8] 정규화, anatomy 패딩 20→SP[16] 정합 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['패널 패딩', 'SP[16]', '16', '팝오버 내부 여백'],
@@ -8522,10 +8778,10 @@ function PopoverPlayground({ activeSubTab }) {
               ['화살표', '—', '12', '12×12 회전 사각'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 앵커 간격 10→SP[8] 정규화, anatomy 패딩(20)도 SP[16]로 정합.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 앵커 간격 10→SP[8] 정규화, anatomy 패딩(20)도 SP[16]로 정합.</div>
         </div>
         )}
       </div>
@@ -8536,7 +8792,7 @@ function PopoverPlayground({ activeSubTab }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ width: '100%' }}>
-      <div onClick={() => setOpen(false)} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '300px', border: '1px solid #2a2a2a', borderRadius: '12px', background: '#121212', padding: SP[24] }}>
+      <div onClick={() => setOpen(false)} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '300px', border: '1px solid #2a2a2a', borderRadius: R[12], background: '#121212', padding: SP[24] }}>
         <div style={{ position: 'relative' }}>
           <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} style={{
             height: 36, padding: `0 ${SP[16]}`, borderRadius: 8, cursor: 'pointer', fontFamily: T.font,
@@ -8545,10 +8801,10 @@ function PopoverPlayground({ activeSubTab }) {
           }}>이벤트 상세</button>
           {open && (
             <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: `calc(100% + ${SP[8]})`, left: '50%', transform: 'translateX(-50%)', zIndex: 20 }}>
-              <div style={{ position: 'absolute', top: '-6px', left: '50%', transform: 'translateX(-50%) rotate(45deg)', width: 12, height: 12, background: '#1a1a1a', borderLeft: '1px solid #2e2e2e', borderTop: '1px solid #2e2e2e' }} />
-              <div style={{ width: 240, background: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: 8, boxShadow: '0 16px 40px rgba(0,0,0,0.5)', padding: SP[16] }}>
-                <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: '#e8e8ec', marginBottom: SP[8] }}>교차로 A-12</div>
-                <div style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', lineHeight: 1.6 }}>혼잡도 78% · 최근 이벤트 3건<br />신호 제어기 정상</div>
+              <div style={{ position: 'absolute', top: '-6px', left: '50%', transform: 'translateX(-50%) rotate(45deg)', width: 12, height: 12, background: N.neutral10, borderLeft: '1px solid #2e2e2e', borderTop: '1px solid #2e2e2e' }} />
+              <div style={{ width: 240, background: N.neutral10, border: '1px solid #2e2e2e', borderRadius: 8, boxShadow: SEM.shadow.overlay, padding: SP[16] }}>
+                <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: SEM.label.normal, marginBottom: SP[8] }}>교차로 A-12</div>
+                <div style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, lineHeight: 1.6 }}>혼잡도 78% · 최근 이벤트 3건<br />신호 제어기 정상</div>
               </div>
             </div>
           )}
@@ -8567,23 +8823,19 @@ function AutocompletePlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '360px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '360px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 1. 입력 필드 (Input field) */}
-          <div style={{ position: 'absolute', left: '260px', top: '60px', width: '240px', height: '40px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 3, display: 'flex', alignItems: 'center', padding: `0 ${SP[12]}`, fontSize: TYPE.label1.fontSize, color: '#18181b' }}>Search</div>
+          <div style={{ position: 'absolute', left: '260px', top: '60px', width: '240px', height: '40px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 3, display: 'flex', alignItems: 'center', padding: `0 ${SP[12]}`, fontSize: TYPE.label1.fontSize, color: '#18181b' }}>Search</div>
           {/* 2. 추천 목록 패널 (Suggestion list) */}
-          <div style={{ position: 'absolute', left: '260px', top: '104px', width: '240px', height: '168px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '260px', top: '104px', width: '240px', height: '168px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 4. 일치 강조 항목(첫 행) — 하이라이트 배경 + 일치 텍스트 */}
           <div style={{ position: 'absolute', left: '261px', top: '110px', width: '238px', height: '36px', background: 'rgba(0,102,255,0.08)', borderRadius: '7px 7px 0 0', zIndex: 2 }} />
           <div style={{ position: 'absolute', left: '272px', top: '120px', zIndex: 3, fontSize: TYPE.label2.fontSize, color: '#18181b' }}><span style={{ color: T.primary, fontWeight: W.bold }}>Search</span> result</div>
           {/* 3. 추천 항목(일반 행) — 스켈레톤 바 (항목 좌측 패딩 SP[12]) */}
-          <div style={{ position: 'absolute', left: '272px', top: '160px', width: '130px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '272px', top: '196px', width: '150px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '272px', top: '232px', width: '110px', height: '9px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '160px', width: '130px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '196px', width: '150px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '272px', top: '232px', width: '110px', height: '9px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
 
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
             {/* 1. 입력 필드 좌측(x=260) y=80 */}
@@ -8595,38 +8847,28 @@ function AutocompletePlayground({ activeSubTab }) {
             {/* 2. 추천 목록 우측(x=500) y=210 */}
             <line x1="520" y1="210" x2="500" y2="210" stroke="#999" strokeWidth="1.2" /><circle cx="500" cy="210" r="1.6" fill="#999" />
           </svg>
-          <div style={{ position: 'absolute', left: '226px', top: '80px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '226px', top: '164px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '534px', top: '128px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '534px', top: '210px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
+          <CalloutLabel x={226} y={80} side="left">Input</CalloutLabel>
+          <CalloutLabel x={226} y={164} side="left">Item</CalloutLabel>
+          <CalloutLabel x={534} y={128} side="right">Match</CalloutLabel>
+          <CalloutLabel x={534} y={210} side="right">Dropdown</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 입력·항목 가로 패딩 SP[12] */}
           {showSpacing && (
             <>
               <PaddingFill x={261} y={61} w={238} h={38} l={12} r={12} />
-              <DimLine dir="h" x={260} y={80} sp={12} />{/* 입력 좌측 패딩 */}
-              <DimLine dir="h" x={260} y={210} sp={12} />{/* 항목 좌측 패딩 */}
+              <DimLine dir="h" x={260} y={68} sp={12} />{/* 입력 좌측 패딩 — y80은 Input 리더선과 collinear라 68로 올림 */}
+              <DimLine dir="h" x={260} y={216} sp={12} labelDx={-56} labelDy={26} />{/* 항목 좌측 패딩 — y210은 Dropdown 리더와 동축이라 216(스켈레톤 행 사이) */}
             </>
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '입력 필드 (Input)' },
-            { num: 2, label: '추천 목록 (Dropdown)' },
-            { num: 3, label: '추천 항목 (Item)' },
-            { num: 4, label: '일치 강조 (Match)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — 실제 Autocomplete 기준(입력·항목 SP 준수). anatomy 항목 들여쓰기만 SP[12]로 정합 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['입력 가로 패딩', 'SP[12]', '12', '입력 필드 좌우'],
@@ -8636,10 +8878,10 @@ function AutocompletePlayground({ activeSubTab }) {
               ['높이', '40', '40', '입력 컨트롤 높이'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 Autocomplete는 이미 SP 준수 — anatomy 항목 들여쓰기(24)만 SP[12]로 맞춰 일치.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 Autocomplete는 이미 SP 준수 — anatomy 항목 들여쓰기(24)만 SP[12]로 맞춰 일치.</div>
         </div>
         )}
       </div>
@@ -8652,26 +8894,26 @@ function AutocompletePlayground({ activeSubTab }) {
   const matches = q ? AC_ITEMS.filter((x) => x.includes(q)) : [];
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ border: '1px solid #2a2a2a', borderRadius: '12px', background: '#121212', padding: SP[24], minHeight: '280px' }}>
+      <div style={{ border: '1px solid #2a2a2a', borderRadius: R[12], background: '#121212', padding: SP[24], minHeight: '280px' }}>
         <div style={{ maxWidth: '320px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], height: 40, padding: `0 ${SP[12]}`, background: '#161618', border: `1px solid ${T.primary}`, borderRadius: 8 }}>
             <Icon name="search" size={16} color="#8a8a92" />
             <input value={q} onChange={(e) => { setQ(e.target.value); setPicked(''); }} placeholder="도로명 검색"
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: '#e8e8ec', fontSize: TYPE.label1.fontSize, fontFamily: T.font }} />
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: SEM.label.normal, fontSize: TYPE.label1.fontSize, fontFamily: T.font }} />
           </div>
           {matches.length > 0 && !picked && (
-            <div style={{ marginTop: SP[4], background: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: 8, overflow: 'hidden' }}>
+            <div style={{ marginTop: SP[4], background: N.neutral10, border: '1px solid #2e2e2e', borderRadius: 8, overflow: 'hidden' }}>
               {matches.map((m) => {
                 const i = m.indexOf(q);
                 return (
-                  <div key={m} onClick={() => { setPicked(m); setQ(m); }} style={{ padding: `${SP[8]} ${SP[12]}`, cursor: 'pointer', fontSize: TYPE.label1.fontSize, color: '#d4d4d8' }}>
+                  <div key={m} onClick={() => { setPicked(m); setQ(m); }} style={{ padding: `${SP[8]} ${SP[12]}`, cursor: 'pointer', fontSize: TYPE.label1.fontSize, color: SEM.label.neutral }}>
                     {i >= 0 ? (<>{m.slice(0, i)}<span style={{ color: T.primaryStrong, fontWeight: W.bold }}>{m.slice(i, i + q.length)}</span>{m.slice(i + q.length)}</>) : m}
                   </div>
                 );
               })}
             </div>
           )}
-          {picked && <div style={{ marginTop: SP[12], fontSize: TYPE.caption1.fontSize, color: '#9a9aa2' }}>선택됨: <span style={{ color: '#e8e8ec' }}>{picked}</span></div>}
+          {picked && <div style={{ marginTop: SP[12], fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive }}>선택됨: <span style={{ color: SEM.label.normal }}>{picked}</span></div>}
         </div>
       </div>
     </div>
@@ -8705,23 +8947,152 @@ function SectionMessageContent({ variant = 'info', title, body }) {
   );
 }
 
+// Notice(feedback-notice) — 전역 상태 알림 띠. Anatomy(구조 도식) + Interactive(실제 공용 렌더).
+//  실물은 다크 위에서만 쓰이므로 Interactive 는 실제 자리(40px 타이틀바 · 패널 헤더)를 재현해 보여 줍니다 —
+//  버튼 하나만 띄워 두면 "이게 40px 바에 들어가나"라는 이 컴포넌트의 실제 제약이 안 보입니다.
+function NoticePlayground({ activeSubTab }) {
+  const [severity, setSeverity] = useState('caution');
+  const [variant, setVariant] = useState('pill');
+  const [withAction, setWithAction] = useState(true);
+
+  if (activeSubTab === 'anatomy') {
+    return (
+      <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+        <AnatomyFrame
+          card={{ w: 720, h: 360 }}
+          // ⚠ legend 의 label 이 카드 안 콜아웃 텍스트로 그대로 쓰입니다(AnatomyFrame 구조) —
+          //   길게 적으면 카드 좌우로 잘려 나갑니다. 짧게 두고 설명은 아래 산문·간격 표에 씁니다.
+          callouts={[
+            { n: 1, x: 170, y: 180, line: { x1: 184, y1: 180, x2: 208, y2: 180 }, dot: true },
+            { n: 2, x: 300, y: 110, line: { x1: 300, y1: 124, x2: 300, y2: 172 }, dot: true },
+            { n: 3, x: 552, y: 180, line: { x1: 538, y1: 180, x2: 512, y2: 180 }, dot: true },
+            { n: 4, x: 360, y: 262, line: { x1: 360, y1: 248, x2: 360, y2: 196 }, dot: true },
+          ]}
+          legend={[
+            { n: 1, label: 'Status icon' },
+            { n: 2, label: 'Message' },
+            { n: 3, label: 'Action' },
+            { n: 4, label: 'Pill container' },
+          ]}
+          legendCols={4}
+          dims={[{ dir: 'h', x: 200, y: 152, length: 8, label: 'SP[8]', lead: 34 }]}
+          spec={{ rows: [
+            ['알약 높이', '—', '32', '조치 버튼 24 + 상하 3px'],
+            ['조치 버튼', "size='xs'", '24', '공용 Button (재구현 금지)'],
+            ['상태 아이콘', '—', '14', 'severity 별 글리프'],
+            ['요소 간격', 'SP[8]', '8', '아이콘 ↔ 문구 ↔ 버튼'],
+            ['알약 좌측 패딩', 'SP[8]', '8', '아이콘 앞'],
+            ['알약 우측 패딩', '—', '3', '버튼이 자기 패딩을 가짐'],
+            ['모서리 반경', 'radius', '6', 'border-radius'],
+          ], note: '※ 알약 높이 32는 타이틀바(40px) 안에 위아래 4px 여유로 들어가도록 잡은 값입니다(실측 확인).' }}
+        >
+          {/* 4. 알약 컨테이너 */}
+          <div style={{ position: 'absolute', left: '200px', top: '164px', width: '312px', height: '32px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[6], zIndex: 2 }} />
+          {/* 1. 상태 아이콘 자리 */}
+          <div style={{ position: 'absolute', left: '208px', top: '173px', width: '14px', height: '14px', border: '1.5px dashed #a1a1aa', borderRadius: '3px', zIndex: 3 }} />
+          {/* 2. 상태 문구 */}
+          <div style={{ position: 'absolute', left: '230px', top: '172px', zIndex: 3, fontSize: TYPE.caption1.fontSize, fontWeight: W.medium, color: '#18181b' }}>3개 카메라 비활성화</div>
+          {/* 3. 조치 버튼 */}
+          <div style={{ position: 'absolute', left: '465px', top: '168px', width: '44px', height: '24px', background: T.primary, borderRadius: R[6], zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.caption1.fontSize, fontWeight: W.medium, color: '#fff' }}>관리</div>
+        </AnatomyFrame>
+        <div style={{ fontSize: TYPE.label1.fontSize, color: '#888', lineHeight: '1.7', marginBottom: SP[48] }}>
+          <span style={{ color: '#60a5fa', fontWeight: W.semibold }}>아이콘 · 문구 · 조치 버튼</span>이 한 줄로 붙습니다.
+          문구는 줄바꿈하지 않으며(여러 줄이 필요하면 <b>Section message</b>), 조치 버튼은 공용 Button 을 그대로 씁니다.
+          <b>variant=&apos;plain&apos;</b>은 위 알약 크롬만 없앤 형태로, 이미 보더로 구분된 패널 헤더 안에 놓일 때 씁니다.
+        </div>
+      </div>
+    );
+  }
+
+  const sev = NOTICE_SEV[severity];
+  return (
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', ...TYPE.body1, fontWeight: W.bold, margin: `0 0 ${SP[16]} 0` }}>알림 띠 (Notice)</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', minHeight: '360px' }}>
+        {/* Left: 실제 자리 두 곳을 재현 */}
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[24], justifyContent: 'center', boxSizing: 'border-box' }}>
+          {/* ① 타이틀바(40px) — pill 이 실제로 들어가는 자리 */}
+          <div>
+            <div style={{ ...TYPE.caption2, color: SEM.label.secondary, marginBottom: SP[8] }}>① 타이틀바 (높이 40px · 전역 경고)</div>
+            <div style={{ height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${SP[12]}`, background: SEM.background.elevatedAlternative, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[6] }}>
+              <span style={{ ...TYPE.caption1, fontWeight: W.bold, color: '#fff' }}>PREVAX 4</span>
+              <Notice severity={severity} variant={variant} action={withAction ? '관리' : undefined}>
+                {severity === 'positive' ? '전체 카메라 정상' : '3개 카메라 비활성화'}
+              </Notice>
+              <span style={{ ...TYPE.caption1, color: SEM.label.disable }}>2026.08.19 11:26</span>
+            </div>
+          </div>
+          {/* ② 패널 헤더 — plain 이 실제로 들어가는 자리 */}
+          <div>
+            <div style={{ ...TYPE.caption2, color: SEM.label.secondary, marginBottom: SP[8] }}>② 패널 헤더 (이미 보더로 구분된 줄 · 화면 범위 경고)</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[16]}`, background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[6] }}>
+              <span style={{ ...TYPE.label1, fontWeight: W.semibold, color: SEM.label.normal }}>알람 설정</span>
+              <span style={{ flex: 1 }} />
+              <Notice severity={severity} variant={variant} action={withAction ? '관리' : undefined}>
+                {severity === 'positive' ? '전체 카메라 정상' : '4개 카메라 이벤트 비활성화'}
+              </Notice>
+            </div>
+          </div>
+          {/* 상태 3종 나란히 — 색만으로 구분하지 않는다는 규칙을 눈으로 확인 */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: SP[16], padding: `${SP[12]} ${SP[16]}`, background: '#161618', borderRadius: R[8], border: '1px solid #2a2a2e' }}>
+            {Object.values(NOTICE_SEV).map((v) => (
+              <div key={v.key} style={{ display: 'flex', flexDirection: 'column', gap: SP[8], alignItems: 'flex-start' }}>
+                <Notice severity={v.key} variant={variant}>{v.key}</Notice>
+                <span style={{ ...TYPE.caption2, color: SEM.label.secondary }}>{v.key}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Right: Controls */}
+        <div
+          className="ds-playground-controls"
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], overflowY: 'auto', boxSizing: 'border-box' }}
+        >
+          <div>
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>상태 (Severity)</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+              {Object.values(NOTICE_SEV).map((v) => (
+                <PlaygroundRadioOption key={v.key} label={`${v.key} — ${v.desc}`} checked={severity === v.key} onChange={() => setSeverity(v.key)} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>변형 (Variant)</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+              <PlaygroundRadioOption label="pill — 알약 크롬 있음(타이틀바 등)" checked={variant === 'pill'} onChange={() => setVariant('pill')} />
+              <PlaygroundRadioOption label="plain — 크롬 없음(패널 헤더 등)" checked={variant === 'plain'} onChange={() => setVariant('plain')} />
+            </div>
+          </div>
+          <div>
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>조치 버튼 (Action)</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+              <PlaygroundRadioOption label="있음 — '관리' (공용 Button xs)" checked={withAction} onChange={() => setWithAction(true)} />
+              <PlaygroundRadioOption label="없음 — 알림만" checked={!withAction} onChange={() => setWithAction(false)} />
+            </div>
+          </div>
+          <div style={{ ...TYPE.caption1, color: SEM.label.secondary, lineHeight: 1.7, borderTop: '1px solid #2a2a2e', paddingTop: SP[16] }}>
+            현재 아이콘: <b style={{ color: sev.token }}>{sev.icon}</b> · 문구 색은
+            {variant === 'pill' ? ' 중립(Label Alternative) — 알약 크롬이 신호를 집니다.' : ` 상태색(${sev.token}) — 크롬이 없어 문구가 유일한 신호입니다.`}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SectionMessagePlayground({ activeSubTab }) {
   const [showSpacing, setShowSpacing] = useState(true); // anatomy 간격 치수선 토글(기본 표시)
   if (activeSubTab === 'anatomy') {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
         {/* 라이트 카드 — Text field anatomy와 동일 시각 언어 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '320px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '320px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 5. 컨테이너 — 메시지 박스. 좌측 강조 보더(4)를 컨테이너 자체 borderLeft로 통합(모서리 8px에 맞게 클립) */}
-          <div style={{ position: 'absolute', left: '230px', top: '108px', width: '340px', height: '96px', background: '#fff', border: '1px solid #e4e4e7', borderLeft: `3px solid ${T.primaryStrong}`, borderRadius: '8px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '230px', top: '108px', width: '340px', height: '96px', background: '#fff', border: '1px solid #e4e4e7', borderLeft: `3px solid ${T.primaryStrong}`, borderRadius: R[8], zIndex: 2 }} />
           {/* 1. 아이콘 — 점선 placeholder (20×20, center y=143 · 좌측 패딩 SP[16]) */}
-          <div style={{ position: 'absolute', left: '246px', top: '133px', width: '20px', height: '20px', border: '1.5px dashed #a1a1aa', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '246px', top: '133px', width: '20px', height: '20px', border: '1.5px dashed #a1a1aa', borderRadius: R[4], zIndex: 3 }} />
           {/* 2. 제목(Title) — 굵은 다크 텍스트 (아이콘↔텍스트 SP[12]) */}
           <div style={{ position: 'absolute', left: '278px', top: '133px', zIndex: 3, fontSize: TYPE.label1.fontSize, fontWeight: W.bold, color: '#18181b' }}>Title</div>
           {/* 3. 본문(Content) — 회색 텍스트 */}
@@ -8741,41 +9112,29 @@ function SectionMessagePlayground({ activeSubTab }) {
             <line x1="400" y1="240" x2="400" y2="204" stroke="#999" strokeWidth="1.2" /><circle cx="400" cy="204" r="1.6" fill="#999" />
           </svg>
           {/* Callouts — 흰 원 + 검정 텍스트 */}
-          <div style={{ position: 'absolute', left: '172px', top: '143px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '298px', top: '78px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '642px', top: '170px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '172px', top: '184px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '400px', top: '250px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>5</div>
+          <CalloutLabel x={172} y={143} side="left">Icon</CalloutLabel>
+          <CalloutLabel x={298} y={78} side="top">Title</CalloutLabel>
+          <CalloutLabel x={642} y={170} side="right">Content</CalloutLabel>
+          <CalloutLabel x={172} y={184} side="left">좌측 강조 보더</CalloutLabel>
+          <CalloutLabel x={400} y={250} side="bottom">Container</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 실제 스펙(가로 SP[16]·아이콘↔텍스트 SP[12]) */}
           {showSpacing && (
             <>
-              <PaddingFill x={231} y={109} w={338} h={94} t={12} l={16} r={16} b={12} />
-              <DimLine dir="h" x={230} y={143} sp={16} />{/* 컨테이너 좌측 패딩 */}
-              <DimLine dir="h" x={266} y={186} sp={12} />{/* 아이콘↔텍스트 */}
+              <PaddingFill x={233} y={109} w={334} h={94} t={12} l={16} r={16} b={12} />{/* borderLeft 3px 보정 */}
+              <DimLine dir="h" x={230} y={126} sp={16} lead={42} />{/* 컨테이너 좌측 패딩 — y143은 Icon 리더선과 collinear라 126으로 올림 */}
+              <DimLine dir="h" x={266} y={160} sp={12} labelSide="down" lead={46} />{/* 아이콘↔텍스트 — 라벨은 컨테이너(하단 204) 완전히 밖으로 */}
             </>
           )}
-        </div>
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '상태 아이콘 (Icon)' },
-            { num: 2, label: '제목 (Title)' },
-            { num: 3, label: '본문 (Content)' },
-            { num: 4, label: '좌측 강조 보더' },
-            { num: 5, label: '컨테이너 (메시지 박스)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — 실제 Section message 기준(이미 SP 준수). anatomy 들여쓰기/gap을 실제에 맞춤 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['가로 패딩', 'SP[16]', '16', '컨테이너 좌우'],
@@ -8785,10 +9144,10 @@ function SectionMessagePlayground({ activeSubTab }) {
               ['좌측 강조 보더', '—', '3', 'variant 색 강조'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 Section message는 이미 SP 준수(gap 12·padding 12/16). anatomy 들여쓰기·gap을 실제(SP[16]/SP[12])에 맞춰 일치.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 Section message는 이미 SP 준수(gap 12·padding 12/16). anatomy 들여쓰기·gap을 실제(SP[16]/SP[12])에 맞춰 일치.</div>
         </div>
         )}
       </div>
@@ -8808,10 +9167,10 @@ function SectionMessagePlayground({ activeSubTab }) {
   return (
     <div style={{ width: '100%' }}>
       <div style={{ display: 'flex', gap: SP[4], alignItems: 'center', marginBottom: SP[16] }}>
-        <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', marginRight: SP[4] }}>variant</span>
+        <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, marginRight: SP[4] }}>variant</span>
         {['info', 'caution', 'error', 'success'].map(seg)}
       </div>
-      <div style={{ border: '1px solid #2a2a2a', borderRadius: '12px', background: '#121212', padding: SP[24] }}>
+      <div style={{ border: '1px solid #2a2a2a', borderRadius: R[12], background: '#121212', padding: SP[24] }}>
         <div style={{ maxWidth: '460px' }}>
           <SectionMessageContent variant={variant} />
         </div>
@@ -8834,25 +9193,21 @@ function SkeletonPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
         {/* 라이트 카드 — Text field anatomy와 동일 시각 언어(레이어드 흰 패널 + 흰 콜아웃) */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '360px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '360px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 흰 패널(레이어드 룩) */}
-          <div style={{ position: 'absolute', left: '220px', top: '56px', width: '360px', height: '250px', background: '#fff', borderRadius: '12px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '220px', top: '56px', width: '360px', height: '250px', background: '#fff', borderRadius: R[12], zIndex: 2 }} />
 
           {/* 1. Text 변형 — 가로 막대 2줄(제목+본문) */}
-          <div style={{ position: 'absolute', left: '250px', top: '84px', width: '280px', height: '14px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
-          <div style={{ position: 'absolute', left: '250px', top: '106px', width: '190px', height: '14px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '250px', top: '84px', width: '280px', height: '14px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '250px', top: '106px', width: '190px', height: '14px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
           {/* 4. Shimmer — 제목 막대 위 좌→우 하이라이트 광원 */}
-          <div style={{ position: 'absolute', left: '380px', top: '84px', width: '64px', height: '14px', background: 'linear-gradient(90deg, rgba(244,244,246,0), #f4f4f6, rgba(244,244,246,0))', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '380px', top: '84px', width: '64px', height: '14px', background: 'linear-gradient(90deg, rgba(244,244,246,0), #f4f4f6, rgba(244,244,246,0))', borderRadius: R[4], zIndex: 3 }} />
           {/* 2. Circle 변형 — 정원(아바타) */}
-          <div style={{ position: 'absolute', left: '250px', top: '140px', width: '60px', height: '60px', background: '#d4d4d8', borderRadius: '50%', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '250px', top: '140px', width: '60px', height: '60px', background: SEM.label.neutral, borderRadius: '50%', zIndex: 3 }} />
           {/* 3. Card 변형 — 둥근 사각형(썸네일) */}
-          <div style={{ position: 'absolute', left: '250px', top: '222px', width: '240px', height: '72px', background: '#e4e4e7', borderRadius: '8px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '250px', top: '222px', width: '240px', height: '72px', background: '#e4e4e7', borderRadius: R[8], zIndex: 3 }} />
 
           {/* SVG 연결선 — 요소 경계까지 정확히 그음 */}
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
@@ -8866,35 +9221,24 @@ function SkeletonPlayground({ activeSubTab }) {
             <line x1="412" y1="52" x2="412" y2="84" stroke="#999" strokeWidth="1.2" /><circle cx="412" cy="84" r="1.6" fill="#999" />
           </svg>
           {/* Callouts — 흰 원 + 검정 텍스트 */}
-          <div style={{ position: 'absolute', left: '185px', top: '95px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '185px', top: '170px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '185px', top: '258px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '412px', top: '42px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
+          <CalloutLabel x={185} y={95} side="left">Text</CalloutLabel>
+          <CalloutLabel x={185} y={170} side="left">Circle</CalloutLabel>
+          <CalloutLabel x={185} y={258} side="left">Card</CalloutLabel>
+          <CalloutLabel x={412} y={42} side="top">Shimmer</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 텍스트 막대 줄 간격 SP[8] */}
           {showSpacing && (
             <DimLine dir="v" x={452} y={98} sp={8} />
           )}
         </div>
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: 'Text 변형 (막대)' },
-            { num: 2, label: 'Circle 변형 (아바타)' },
-            { num: 3, label: 'Card 변형 (썸네일)' },
-            { num: 4, label: 'Shimmer (하이라이트)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 — Skeleton */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['텍스트 막대 줄 간격', 'SP[8]', '8', '제목↔본문 막대'],
@@ -8902,10 +9246,10 @@ function SkeletonPlayground({ activeSubTab }) {
               ['카드 변형 반경', 'radius', '8', 'Card 변형'],
               ['아바타', '원형', '—', 'Circle 변형'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 이미 SP 스케일 준수 — 정규화 불필요.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 이미 SP 스케일 준수 — 정규화 불필요.</div>
         </div>
         )}
       </div>
@@ -8932,21 +9276,21 @@ function SkeletonPlayground({ activeSubTab }) {
     }}>
       {variant === 'text' && (
         <>
-          <div style={{ width: '100%', height: '14px', background: '#2e2e2e', borderRadius: '4px', marginBottom: SP[8] }} />
-          <div style={{ width: '80%', height: '14px', background: '#2e2e2e', borderRadius: '4px' }} />
+          <div style={{ width: '100%', height: '14px', background: '#2e2e2e', borderRadius: R[4], marginBottom: SP[8] }} />
+          <div style={{ width: '80%', height: '14px', background: '#2e2e2e', borderRadius: R[4] }} />
         </>
       )}
       {variant === 'circle' && (
         <div style={{ width: '60px', height: '60px', background: '#2e2e2e', borderRadius: '50%', flexShrink: 0 }} />
       )}
       {variant === 'card' && (
-        <div style={{ width: '100%', height: '120px', background: '#2e2e2e', borderRadius: '8px' }} />
+        <div style={{ width: '100%', height: '120px', background: '#2e2e2e', borderRadius: R[8] }} />
       )}
     </div>
   ) : variant === 'text' ? (
     <div>
-      <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: '#e8e8ec', marginBottom: SP[8] }}>교차로 12번 카메라</div>
-      <div style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', lineHeight: 1.6 }}>정상 작동 중 · 최근 이벤트 3건 · 마지막 갱신 방금 전</div>
+      <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: SEM.label.normal, marginBottom: SP[8] }}>교차로 12번 카메라</div>
+      <div style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, lineHeight: 1.6 }}>정상 작동 중 · 최근 이벤트 3건 · 마지막 갱신 방금 전</div>
     </div>
   ) : variant === 'circle' ? (
     <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
@@ -8954,18 +9298,18 @@ function SkeletonPlayground({ activeSubTab }) {
         <Icon name="nest_cam_outdoor" size={28} color="#fff" />
       </div>
       <div>
-        <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: '#e8e8ec' }}>관제 카메라</div>
-        <div style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2' }}>온라인</div>
+        <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: SEM.label.normal }}>관제 카메라</div>
+        <div style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive }}>온라인</div>
       </div>
     </div>
   ) : (
-    <div style={{ background: '#1e1e1e', border: '1px solid #2e2e2e', borderRadius: '8px', overflow: 'hidden' }}>
+    <div style={{ background: '#1e1e1e', border: '1px solid #2e2e2e', borderRadius: R[8], overflow: 'hidden' }}>
       <div style={{ height: '72px', background: 'linear-gradient(135deg, #1f2a44, #12203f)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="nest_cam_outdoor" size={28} color={T.primaryStrong} />
       </div>
       <div style={{ padding: SP[12] }}>
-        <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: '#e8e8ec' }}>강변북로 CCTV</div>
-        <div style={{ marginTop: SP[4], fontSize: TYPE.caption1.fontSize, color: '#9a9aa2' }}>실시간 영상 스트리밍 중</div>
+        <div style={{ fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: SEM.label.normal }}>강변북로 CCTV</div>
+        <div style={{ marginTop: SP[4], fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive }}>실시간 영상 스트리밍 중</div>
       </div>
     </div>
   );
@@ -8974,18 +9318,18 @@ function SkeletonPlayground({ activeSubTab }) {
     <div style={{ width: '100%' }}>
       <div style={{ display: 'flex', gap: SP[16], flexWrap: 'wrap', marginBottom: SP[16], alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: SP[4], alignItems: 'center' }}>
-          <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', marginRight: SP[4] }}>variant</span>
+          <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, marginRight: SP[4] }}>variant</span>
           {['text', 'circle', 'card'].map(x => seg(x, variant, setVariant, x))}
         </div>
         <button type="button" onClick={() => setLoading(!loading)} style={{
           height: 30, padding: `0 ${SP[12]}`, borderRadius: 6, cursor: 'pointer', fontFamily: T.font,
           fontSize: TYPE.caption1.fontSize, fontWeight: W.regular,
-          background: '#2a2a30', border: '1px solid #3a3a42', color: '#d4d4d8',
+          background: SEM.line.border, border: `1px solid ${SEM.line.solidNormal}`, color: SEM.label.neutral,
         }}>
           {loading ? 'loading (스켈레톤)' : 'loaded (콘텐츠)'}
         </button>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '240px', border: '1px solid #2a2a2a', borderRadius: '12px', background: '#121212', padding: SP[24] }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '240px', border: '1px solid #2a2a2a', borderRadius: R[12], background: '#121212', padding: SP[24] }}>
         <div style={{ width: '100%', maxWidth: '360px' }}>
           {skeletonEl}
         </div>
@@ -8998,7 +9342,7 @@ function SkeletonPlayground({ activeSubTab }) {
 //  variant(error/empty/forbidden) × size(compact/full), 액션 버튼(주요=Primary).
 const FALLBACK_VARIANTS = {
   error:     { icon: 'error',       color: T.error,      title: '데이터를 불러오지 못했습니다',   desc: '네트워크 상태를 확인한 뒤 다시 시도하세요', action: '재시도' },
-  empty:     { icon: 'folder_open', color: '#8a8a92',    title: '표시할 데이터가 없습니다',       desc: '검색 조건을 변경해 다시 시도해 보세요',   action: null },
+  empty:     { icon: 'folder_open', color: SEM.label.secondary,    title: '표시할 데이터가 없습니다',       desc: '검색 조건을 변경해 다시 시도해 보세요',   action: null },
   forbidden: { icon: 'warning',     color: T.cautionary, title: '접근 권한이 없습니다',           desc: '관리자에게 권한을 요청하세요',           action: null },
 };
 const FALLBACK_SIZES = {
@@ -9015,8 +9359,8 @@ function FallbackViewContent({ variant = 'empty', size = 'compact', loading = fa
       textAlign: 'center', gap: s.gap, padding: `${s.pad} ${SP[24]}`, width: '100%', boxSizing: 'border-box',
     }}>
       <Icon name={v.icon} size={s.icon} color={v.color} />
-      <div style={{ fontSize: s.title, fontWeight: W.semibold, color: '#e8e8ec' }}>{v.title}</div>
-      <div style={{ fontSize: s.desc, color: '#8a8a92', lineHeight: 1.5 }}>{v.desc}</div>
+      <div style={{ fontSize: s.title, fontWeight: W.semibold, color: SEM.label.normal }}>{v.title}</div>
+      <div style={{ fontSize: s.desc, color: SEM.label.secondary, lineHeight: 1.5 }}>{v.desc}</div>
       {v.action && (
         <button type="button" onClick={onRetry} disabled={loading} style={{
           marginTop: SP[8], height: 36, padding: `0 ${SP[16]}`, borderRadius: 8, cursor: loading ? 'default' : 'pointer',
@@ -9043,18 +9387,14 @@ function FallbackViewPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
         {/* 라이트 카드 — Text field anatomy와 동일 시각 언어(레이어드 흰 패널 + 실제 요소 + 흰 콜아웃) */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '400px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '400px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 5. 컨테이너 — Fallback 영역 흰 패널(레이어드 룩), center x=410 */}
-          <div style={{ position: 'absolute', left: '240px', top: '56px', width: '340px', height: '288px', background: '#fff', borderRadius: '12px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '240px', top: '56px', width: '340px', height: '288px', background: '#fff', borderRadius: R[12], zIndex: 2 }} />
 
           {/* 1. 일러스트/아이콘 — 점선 placeholder (76×76, center x=410, center y=130) */}
-          <div style={{ position: 'absolute', left: '372px', top: '92px', width: '76px', height: '76px', border: '1.5px dashed #a1a1aa', borderRadius: '12px', zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ position: 'absolute', left: '372px', top: '92px', width: '76px', height: '76px', border: '1.5px dashed #a1a1aa', borderRadius: R[12], zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#c4c4c8" strokeWidth="1.6"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.6" /><path d="M21 15l-5-5L5 21" /></svg>
           </div>
           {/* 2. 제목(Title) — 실제 텍스트(굵게) */}
@@ -9062,7 +9402,7 @@ function FallbackViewPlayground({ activeSubTab }) {
           {/* 3. 보조 설명(Description) — 실제 텍스트(회색) */}
           <div style={{ position: 'absolute', left: '300px', top: '220px', width: '220px', textAlign: 'center', zIndex: 3, fontSize: TYPE.label2.fontSize, color: '#a1a1aa' }}>Description</div>
           {/* 4. 액션 버튼(Action) — Button (96×36, center x=410, center y=280) */}
-          <div style={{ position: 'absolute', left: '362px', top: '262px', width: '96px', height: '36px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '8px', zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: T.primary }}>Button</div>
+          <div style={{ position: 'absolute', left: '362px', top: '262px', width: '96px', height: '36px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: TYPE.label1.fontSize, fontWeight: W.semibold, color: T.primary }}>Button</div>
 
           {/* SVG 연결선 — 요소 경계까지 정확히 그음 */}
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
@@ -9078,48 +9418,36 @@ function FallbackViewPlayground({ activeSubTab }) {
             <line x1="410" y1="40" x2="410" y2="56" stroke="#999" strokeWidth="1.2" /><circle cx="410" cy="56" r="1.6" fill="#999" />
           </svg>
           {/* Callouts — 흰 원 + 검정 텍스트 */}
-          <div style={{ position: 'absolute', left: '175px', top: '130px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '175px', top: '200px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '175px', top: '230px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
-          <div style={{ position: 'absolute', left: '640px', top: '280px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>4</div>
-          <div style={{ position: 'absolute', left: '410px', top: '30px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>5</div>
+          <CalloutLabel x={175} y={130} side="left">일러스트·아이콘</CalloutLabel>
+          <CalloutLabel x={175} y={200} side="left">Title</CalloutLabel>
+          <CalloutLabel x={175} y={230} side="left">Description</CalloutLabel>
+          <CalloutLabel x={640} y={280} side="right">Action</CalloutLabel>
+          <CalloutLabel x={410} y={30} side="top">Container</CalloutLabel>
 
           {/* 간격 치수선 — 세로 리듬(아이콘↔제목 SP[24] · 설명↔버튼 SP[24]), x=490 오른쪽 여백열 */}
           {showSpacing && (
             <>
-              <DimLine dir="v" x={490} y={168} sp={24} />{/* 아이콘 ↔ 제목 */}
-              <DimLine dir="v" x={490} y={238} sp={24} />{/* 설명 ↔ 버튼 */}
+              <DimLine dir="v" x={436} y={168} sp={24} />{/* 아이콘 ↔ 제목 — 갭 밴드 안쪽(x490은 대상 밖 빈 열) */}
+              <DimLine dir="v" x={436} y={238} sp={24} />{/* 설명 ↔ 버튼 — 갭 밴드 안쪽 */}
             </>
           )}
-        </div>
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '일러스트 / 아이콘' },
-            { num: 2, label: '제목 (Title)' },
-            { num: 3, label: '보조 설명 (Description)' },
-            { num: 4, label: '액션 버튼 (Action)' },
-            { num: 5, label: '컨테이너 (Fallback 영역)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['아이콘 ↔ 제목', 'SP[24]', '24', '일러스트와 제목 간격'],
               ['제목 ↔ 설명', 'SP[8]', '8', '제목과 보조 설명 간격'],
               ['설명 ↔ 버튼', 'SP[24]', '24', '설명과 액션 버튼 간격'],
               ['아이콘 크기', '—', '76', '일러스트 placeholder'],
               ['버튼 크기', '—', '96×36', '액션 버튼'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 22→SP[24] 정규화. 세로 리듬 SP[8]/SP[24] 기준.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ off-grid 22→SP[24] 정규화. 세로 리듬 SP[8]/SP[24] 기준.</div>
         </div>
         )}
       </div>
@@ -9139,16 +9467,16 @@ function FallbackViewPlayground({ activeSubTab }) {
     <div style={{ width: '100%' }}>
       <div style={{ display: 'flex', gap: SP[16], flexWrap: 'wrap', marginBottom: SP[16] }}>
         <div style={{ display: 'flex', gap: SP[4], alignItems: 'center' }}>
-          <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', marginRight: SP[4] }}>variant</span>
+          <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, marginRight: SP[4] }}>variant</span>
           {['error', 'empty', 'forbidden'].map(x => seg(x, variant, setVariant, x))}
         </div>
         <div style={{ display: 'flex', gap: SP[4], alignItems: 'center' }}>
-          <span style={{ fontSize: TYPE.caption1.fontSize, color: '#9a9aa2', marginRight: SP[4] }}>size</span>
+          <span style={{ fontSize: TYPE.caption1.fontSize, color: SEM.label.assistive, marginRight: SP[4] }}>size</span>
           {['compact', 'full'].map(x => seg(x, size, setSize, x))}
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '340px', border: '1px solid #2a2a2a', borderRadius: '12px', background: '#121212', padding: SP[16] }}>
-        <div style={{ width: size === 'full' ? '100%' : '320px', background: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '340px', border: '1px solid #2a2a2a', borderRadius: R[12], background: '#121212', padding: SP[16] }}>
+        <div style={{ width: size === 'full' ? '100%' : '320px', background: N.neutral10, border: '1px solid #2e2e2e', borderRadius: R[8] }}>
           <FallbackViewContent variant={variant} size={size} loading={loading} onRetry={retry} />
         </div>
       </div>
@@ -9166,10 +9494,10 @@ function CategoryPlayground({ activeSubTab }) {
     const inactiveChipStyle = {
       width: '84px',
       height: '36px',
-      backgroundColor: '#ffffff',
+      backgroundColor: SEM.static.white,
       color: '#71717a',
       border: '1px solid #e4e4e7',
-      borderRadius: '8px',
+      borderRadius: R[8],
       fontSize: '13px',
       display: 'flex',
       alignItems: 'center',
@@ -9180,19 +9508,15 @@ function CategoryPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
         <div style={{
           position: 'relative',
           background: '#efefef',
-          borderRadius: '16px',
+          borderRadius: R[16],
           width: '720px',
           height: '340px',
-          margin: '0 auto 24px',
+          margin: `0 auto ${SP[24]}`,
           overflow: 'hidden',
           boxSizing: 'border-box'
         }}>
@@ -9203,7 +9527,7 @@ function CategoryPlayground({ activeSubTab }) {
             top: '150px',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
+            gap: SP[8],
             zIndex: 3,
           }}>
             {/* Active chip (1) */}
@@ -9211,8 +9535,8 @@ function CategoryPlayground({ activeSubTab }) {
               width: '72px',
               height: '36px',
               backgroundColor: '#18181b',
-              color: '#ffffff',
-              borderRadius: '8px',
+              color: SEM.label.strong,
+              borderRadius: R[8],
               fontSize: '13px',
               fontWeight: 'bold',
               display: 'flex',
@@ -9229,9 +9553,9 @@ function CategoryPlayground({ activeSubTab }) {
             <div style={{
               width: '36px',
               height: '36px',
-              marginLeft: '24px',
+              marginLeft: SP[24],
               border: '1.5px dashed #a1a1aa',
-              borderRadius: '8px',
+              borderRadius: R[8],
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -9253,46 +9577,34 @@ function CategoryPlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '200px', top: '250px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '286px', top: '250px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '562px', top: '90px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
+          <CalloutLabel x={200} y={250} side="bottom">Active chip</CalloutLabel>
+          <CalloutLabel x={286} y={250} side="bottom">Inactive chip</CalloutLabel>
+          <CalloutLabel x={562} y={90} side="top">Icon button</CalloutLabel>
 
           {/* 간격 치수선 — 칩 간격 SP[8] · 아이콘 버튼 분리 SP[24] */}
           {showSpacing && (
             <>
               <DimLine dir="h" x={236} y={168} sp={8} />{/* 칩 간격 */}
-              <DimLine dir="h" x={512} y={168} sp={24} />{/* 아이콘 버튼 분리 */}
+              <DimLine dir="h" x={520} y={168} sp={24} />{/* 아이콘 버튼 분리 — marginLeft 24 밴드와 일치(우측 브래킷이 버튼 좌변에 착지) */}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Active chip (활성 카테고리 칩)' },
-            { num: 2, label: 'Inactive chip (비활성 카테고리 칩)' },
-            { num: 3, label: 'Icon button (더보기 / 펼쳐보기 버튼)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['칩 간격', 'SP[8]', '8', '카테고리 칩 사이 간격'],
               ['아이콘 버튼 분리', 'SP[24]', '24', '칩 그룹 ↔ 아이콘 버튼'],
               ['칩 높이', '—', '36', '칩/버튼 높이'],
               ['칩 반경', 'radius', '8', 'border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(gap SP[8] · 분리 SP[24]). 실동작 칩 패딩 8/16 = SP[8]/SP[16].</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(gap SP[8] · 분리 SP[24]). 실동작 칩 패딩 8/16 = SP[8]/SP[16].</div>
         </div>
         )}
       </div>
@@ -9301,23 +9613,23 @@ function CategoryPlayground({ activeSubTab }) {
 
   // ── Interactive Playground ───────────────────────
   return (
-    <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', alignItems: 'flex-start', width: '100%', textAlign: 'left' }}>
+    <div style={{ padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[20], alignItems: 'flex-start', width: '100%', textAlign: 'left' }}>
       <div style={{ fontSize: '13px', color: '#888', fontWeight: 'bold' }}>하위 카테고리 네비게이션 (Category)</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], flexWrap: 'wrap' }}>
         {items.map((label, idx) => (
           <button
             key={label}
             onClick={() => setActiveIdx(idx)}
             style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
+              padding: `${SP[8]} ${SP[16]}`,
+              borderRadius: R[8],
               fontSize: '14px',
               border: idx === activeIdx ? 'none' : '1px solid #3a3a3a',
               backgroundColor: idx === activeIdx ? '#0066FF' : 'transparent',
               color: idx === activeIdx ? '#fff' : '#aaa',
               fontWeight: idx === activeIdx ? 700 : 500,
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: `all ${MO.fast} ${MO.standard}`,
             }}
           >{label}</button>
         ))}
@@ -9327,7 +9639,7 @@ function CategoryPlayground({ activeSubTab }) {
           style={{
             width: '36px',
             height: '36px',
-            borderRadius: '8px',
+            borderRadius: R[8],
             border: '1px solid #3a3a3a',
             backgroundColor: 'transparent',
             color: '#aaa',
@@ -9355,19 +9667,15 @@ function ListCellPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
         <div style={{
           position: 'relative',
           background: '#efefef',
-          borderRadius: '16px',
+          borderRadius: R[16],
           width: '720px',
           height: '340px',
-          margin: '0 auto 24px',
+          margin: `0 auto ${SP[24]}`,
           overflow: 'hidden',
           boxSizing: 'border-box'
         }}>
@@ -9378,11 +9686,11 @@ function ListCellPlayground({ activeSubTab }) {
             top: '138px',
             width: '420px',
             height: '64px',
-            backgroundColor: '#ffffff',
-            borderRadius: '8px',
+            backgroundColor: SEM.static.white,
+            borderRadius: R[8],
             border: '1.5px solid #e4e4e7',
             boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
-            padding: '12px 20px',
+            padding: `${SP[12]} ${SP[16]}`,   /* 도식도 SP 토큰(이전 좌우 20 off-grid) */
             boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
@@ -9390,16 +9698,16 @@ function ListCellPlayground({ activeSubTab }) {
             zIndex: 3,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                 {/* 1. Leading content (점선 사각형) */}
                 <div style={{
                   width: '20px',
                   height: '20px',
                   border: '1.5px dashed #a1a1aa',
-                  borderRadius: '4px',
+                  borderRadius: R[4],
                   backgroundColor: '#f4f4f5'
                 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[2] }}>
                   {/* 2. Label */}
                   <span style={{ fontSize: '14px', fontWeight: 600, color: '#18181b', lineHeight: 1 }}>Label</span>
                   {/* 4. Description */}
@@ -9425,9 +9733,9 @@ function ListCellPlayground({ activeSubTab }) {
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
           >
             {/* 1. Leading content -> 수직선 위로 */}
-            <line x1="180" y1="100" x2="180" y2="155" stroke="#999" strokeWidth="1.2" />
+            <line x1="176" y1="100" x2="176" y2="155" stroke="#999" strokeWidth="1.2" />
             {/* 2. Label -> 수직선 위로 */}
-            <line x1="215" y1="100" x2="215" y2="151" stroke="#999" strokeWidth="1.2" />
+            <line x1="211" y1="100" x2="211" y2="151" stroke="#999" strokeWidth="1.2" />
             {/* 3. Trailing content -> 수평선 우측으로 */}
             <line x1="600" y1="168" x2="554" y2="168" stroke="#999" strokeWidth="1.2" />
             <circle cx="554" cy="168" r="1.5" fill="#999" />
@@ -9439,71 +9747,61 @@ function ListCellPlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '180px', top: '100px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '215px', top: '100px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '600px', top: '168px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
-          <div style={{ position: 'absolute', left: '130px', top: '183px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>4</div>
-          <div style={{ position: 'absolute', left: '360px', top: '250px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>5</div>
+          <CalloutLabel x={168} y={100} side="top">Leading</CalloutLabel>
+          <CalloutLabel x={232} y={100} side="top">Label</CalloutLabel>
+          <CalloutLabel x={600} y={168} side="right">Trailing</CalloutLabel>
+          <CalloutLabel x={130} y={183} side="left">Description</CalloutLabel>
+          <CalloutLabel x={360} y={250} side="bottom">Divider</CalloutLabel>
 
           {/* 간격 치수선 — 셀 패딩 좌우 SP[16](20→16) · 상하 SP[12] */}
           {showSpacing && (
             <>
-              <PaddingFill x={150} y={138} w={420} h={64} t={12} l={20} r={20} b={12} />
-              <DimLine dir="h" x={150} y={170} sp={16} />{/* 좌우 패딩 */}
+              <PaddingFill x={151.5} y={139.5} w={417} h={61} t={12} l={16} r={16} b={12} />{/* border 1.5px 보정 */}
+              <DimLine dir="h" x={151.5} y={170} sp={16} labelSide="down" lead={30} />{/* 좌우 패딩 — 밴드(151.5~167.5) 안쪽, 라벨은 셀 하단 밖 빈 면(화살촉·브래킷 융합 해소) */}
               <DimLine dir="v" x={300} y={138} sp={12} />{/* 상하 패딩 */}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Leading content' },
-            { num: 2, label: 'Label' },
-            { num: 3, label: 'Trailing content' },
-            { num: 4, label: 'Description' },
-            { num: 5, label: 'Divider' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
-              ['좌우 패딩', 'SP[16]', '20', '셀 좌우 여백'],
+              ['좌우 패딩', 'SP[16]', '16', '셀 좌우 여백'],
               ['상하 패딩', 'SP[12]', '12', '셀 상하 여백'],
               ['Leading ↔ 텍스트', 'SP[12]', '12', '아이콘과 라벨 간격'],
               ['Label ↔ Description', 'SP[4]', '2', '텍스트 세로 간격'],
               ['Divider 인셋', 'SP[16]', '20', '구분선 좌우 여백'],
               ['셀 높이', '—', '64', '리스트 셀 높이'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 좌우 패딩·Divider 20→SP[16] · Label/Desc 2→SP[4] 정규화.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 좌우 패딩·Divider 인셋 SP[16] — 도식·실측 일치(이전 off-grid 20에서 정규화 완료). Label/Desc 2→SP[4] 정규화.</div>
         </div>
         )}
       </div>
     );
   }
 
+  // 여기는 List Cell 아나토미 **도해**입니다 — 실제 컨트롤이 아니라 "끝자리에 무엇이 오는지" 그림입니다.
+  //   전에는 onClick 이 하나도 없는데 cursor:'pointer' 만 붙어 있어 누를 수 있다고 거짓말했고,
+  //   Checkbox·Switch 는 글리프가 18px 이라 클릭 영역 검사(check:height Ⓐ)에도 미달로 잡혔습니다.
+  //   도해이므로 넓혀야 할 클릭 영역이 애초에 없습니다 — 어포던스를 뺐습니다(4곳).
   const renderTrailingElement = (type) => {
     switch (type) {
       case 'Badge':
         return (
           <div style={{
-            padding: '3px 8px',
-            backgroundColor: '#3385FF',
-            color: '#ffffff',
+            padding: `3px ${SP[8]}`,
+            backgroundColor: T.primaryStrong,
+            color: SEM.label.strong,
             fontSize: '10px',
             fontWeight: 'bold',
-            borderRadius: '4px',
+            borderRadius: R[4],
             lineHeight: 1
           }}>
             Badge
@@ -9514,14 +9812,13 @@ function ListCellPlayground({ activeSubTab }) {
           <div style={{
             width: '18px',
             height: '18px',
-            backgroundColor: '#3385FF',
+            backgroundColor: T.primaryStrong,
             border: '1.5px solid #3385FF',
-            borderRadius: '4px',
+            borderRadius: R[4],
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#fff',
-            cursor: 'pointer'
+            color: '#fff'
           }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
@@ -9538,7 +9835,6 @@ function ListCellPlayground({ activeSubTab }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            cursor: 'pointer',
             color: '#8a8a8f'
           }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -9553,14 +9849,13 @@ function ListCellPlayground({ activeSubTab }) {
             height: '18px',
             borderRadius: '9px',
             backgroundColor: '#3a3a3c',
-            position: 'relative',
-            cursor: 'pointer'
+            position: 'relative'
           }}>
             <div style={{
               width: '14px',
               height: '14px',
               borderRadius: '50%',
-              backgroundColor: '#ffffff',
+              backgroundColor: SEM.static.white,
               position: 'absolute',
               top: '2px',
               right: '2px'
@@ -9570,10 +9865,9 @@ function ListCellPlayground({ activeSubTab }) {
       case 'Text button':
         return (
           <span style={{
-            color: '#3385FF',
+            color: T.primaryStrong,
             fontSize: '12px',
-            fontWeight: 'bold',
-            cursor: 'pointer'
+            fontWeight: 'bold'
           }}>
             Button
           </span>
@@ -9594,9 +9888,9 @@ function ListCellPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: '24px' }}>Interactive Demo</div>
+      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: SP[24] }}>Interactive Demo</div>
       
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left Side: Preview */}
         <div style={{
           flex: 1.8,
@@ -9604,7 +9898,7 @@ function ListCellPlayground({ activeSubTab }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '24px',
+          padding: SP[24],
           boxSizing: 'border-box'
         }}>
           {/* Card container */}
@@ -9613,7 +9907,7 @@ function ListCellPlayground({ activeSubTab }) {
             maxWidth: '320px',
             backgroundColor: '#151517',
             border: '1px solid #2a2a2a',
-            borderRadius: '12px',
+            borderRadius: R[12],
             overflow: 'hidden',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.24)'
           }}>
@@ -9623,31 +9917,31 @@ function ListCellPlayground({ activeSubTab }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '12px 16px',
+                padding: `${SP[12]} ${SP[16]}`,
                 minHeight: '56px',
                 boxSizing: 'border-box'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                   {/* Leading icon dashed placeholder */}
                   <div style={{
                     width: '20px',
                     height: '20px',
                     border: '1.5px dashed rgba(255, 255, 255, 0.4)',
-                    borderRadius: '4px',
+                    borderRadius: R[4],
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: 'rgba(255, 255, 255, 0.05)'
                   }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff' }}>Label</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: SEM.label.strong }}>Label</span>
                     <span style={{ fontSize: '11px', color: '#888888' }}>Description</span>
                   </div>
                 </div>
                 
                 {renderTrailingElement(trailingType)}
               </div>
-              {hasDivider && <div style={{ height: '1px', backgroundColor: '#2a2a2a', margin: '0 16px' }} />}
+              {hasDivider && <div style={{ height: '1px', backgroundColor: '#2a2a2a', margin: `0 ${SP[16]}` }} />}
             </div>
 
             {/* List cell 2 */}
@@ -9656,31 +9950,31 @@ function ListCellPlayground({ activeSubTab }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '12px 16px',
+                padding: `${SP[12]} ${SP[16]}`,
                 minHeight: '56px',
                 boxSizing: 'border-box'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                   {/* Leading icon dashed placeholder */}
                   <div style={{
                     width: '20px',
                     height: '20px',
                     border: '1.5px dashed rgba(255, 255, 255, 0.4)',
-                    borderRadius: '4px',
+                    borderRadius: R[4],
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: 'rgba(255, 255, 255, 0.05)'
                   }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff' }}>Label</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: SEM.label.strong }}>Label</span>
                     <span style={{ fontSize: '11px', color: '#888888' }}>Description</span>
                   </div>
                 </div>
                 
                 {renderTrailingElement(trailingType)}
               </div>
-              {hasDivider && <div style={{ height: '1px', backgroundColor: '#2a2a2a', margin: '0 16px' }} />}
+              {hasDivider && <div style={{ height: '1px', backgroundColor: '#2a2a2a', margin: `0 ${SP[16]}` }} />}
             </div>
 
             {/* List cell 3 */}
@@ -9689,24 +9983,24 @@ function ListCellPlayground({ activeSubTab }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '12px 16px',
+                padding: `${SP[12]} ${SP[16]}`,
                 minHeight: '56px',
                 boxSizing: 'border-box'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                   {/* Leading icon dashed placeholder */}
                   <div style={{
                     width: '20px',
                     height: '20px',
                     border: '1.5px dashed rgba(255, 255, 255, 0.4)',
-                    borderRadius: '4px',
+                    borderRadius: R[4],
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: 'rgba(255, 255, 255, 0.05)'
                   }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff' }}>Label</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: SEM.label.strong }}>Label</span>
                     <span style={{ fontSize: '11px', color: '#888888' }}>Description</span>
                   </div>
                 </div>
@@ -9725,19 +10019,19 @@ function ListCellPlayground({ activeSubTab }) {
             flex: 1,
             background: '#141414',
             borderLeft: '1px solid #2a2a2a',
-            padding: '24px',
+            padding: SP[24],
             boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '360px',
             overflowY: 'auto'
           }}
         >
           {/* Trailing Element Selection */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Trailing Element</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Trailing Element</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {['Badge', 'Checkbox', 'Icon button', 'Switch', 'Text button', 'Value'].map(type => (
                 <PlaygroundRadioOption
                   key={type}
@@ -9751,8 +10045,8 @@ function ListCellPlayground({ activeSubTab }) {
 
           {/* Divider selection */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Divider</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Divider</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption
                 label="True"
                 checked={hasDivider}
@@ -9795,80 +10089,63 @@ function FilterButtonPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '720px', height: '300px', margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '720px', height: '300px', margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box' }}>
           {/* 필터 트리거(활성) — 콜아웃/여백 하이라이트를 버튼·배지·캐럿의 자식으로 부착.
               내용 폭에 맞춰 크기가 변해도 실제 가장자리에 항상 정렬(픽셀 추정 불필요). */}
-          <div style={{ position: 'absolute', left: '286px', top: '132px', height: '36px', display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', borderRadius: '8px', background: 'rgba(0,102,255,0.10)', border: '1px solid #0066FF', color: '#0066FF', fontSize: '13px', fontWeight: 600, boxSizing: 'border-box', whiteSpace: 'nowrap', zIndex: 3 }}>
+          <div style={{ position: 'absolute', left: '286px', top: '132px', height: '36px', display: 'inline-flex', alignItems: 'center', gap: SP[8], padding: `0 ${SP[12]}`, borderRadius: R[8], background: 'rgba(0,102,255,0.10)', border: '1px solid #0066FF', color: T.primary, fontSize: '13px', fontWeight: 600, boxSizing: 'border-box', whiteSpace: 'nowrap', zIndex: 3 }}>
             {/* 좌우 패딩 하이라이트(SP[12]) — 버튼 자식이라 실제 좌우 가장자리에 항상 정렬 */}
             {showSpacing && (<>
-              <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '12px', background: 'rgba(139,92,246,0.22)', borderTopLeftRadius: '7px', borderBottomLeftRadius: '7px', pointerEvents: 'none' }} />
-              <span aria-hidden style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '12px', background: 'rgba(139,92,246,0.22)', borderTopRightRadius: '7px', borderBottomRightRadius: '7px', pointerEvents: 'none' }} />
+              <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '12px', background: 'rgba(234,88,12,0.20)', borderTopLeftRadius: '7px', borderBottomLeftRadius: '7px', pointerEvents: 'none' }} />
+              <span aria-hidden style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '12px', background: 'rgba(234,88,12,0.20)', borderTopRightRadius: '7px', borderBottomRightRadius: '7px', pointerEvents: 'none' }} />
             </>)}
 
             {/* 1. Label — 좌측 콜아웃 */}
             <span aria-hidden style={{ position: 'absolute', left: 0, top: '50%', width: '22px', height: 0, borderTop: '1.2px solid #999', transform: 'translate(-100%, -50%)' }} />
-            <div style={{ position: 'absolute', left: '-22px', top: '50%', transform: 'translate(-100%, -50%)', ...calloutStyle }}>1</div>
+            <CalloutLabel x={-16} y="50%" side="left">Label</CalloutLabel>
 
             이벤트 종류
 
             {/* 2. Count badge — 상단 콜아웃(배지에 부착) */}
-            <span style={{ position: 'relative', minWidth: '16px', height: '16px', padding: '0 4px', borderRadius: '8px', background: '#0066FF', color: '#fff', fontSize: '10px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ position: 'relative', minWidth: '16px', height: '16px', padding: `0 ${SP[4]}`, borderRadius: R[8], background: T.primary, color: '#fff', fontSize: '10px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
               2
-              <span aria-hidden style={{ position: 'absolute', left: '50%', bottom: '100%', width: 0, height: '40px', borderLeft: '1.2px solid #999', marginBottom: '2px' }} />
-              <div style={{ position: 'absolute', left: '50%', bottom: '100%', marginBottom: '42px', transform: 'translateX(-50%)', ...calloutStyle }}>2</div>
+              <span aria-hidden style={{ position: 'absolute', left: '50%', bottom: '100%', width: 0, height: '40px', borderLeft: '1.2px solid #999', marginBottom: SP[2] }} />
+              <CalloutLabel x="50%" y={-36} side="top">Count badge</CalloutLabel>
             </span>
 
             {/* 3. Dropdown caret — 우측 콜아웃(캐럿에 부착) */}
             <span style={{ position: 'relative', fontSize: '9px' }}>
               ▾
-              <span aria-hidden style={{ position: 'absolute', left: '100%', top: '50%', width: '30px', height: 0, borderTop: '1.2px solid #999', transform: 'translateY(-50%)', marginLeft: '12px' }} />
-              <div style={{ position: 'absolute', left: '100%', top: '50%', marginLeft: '54px', transform: 'translate(-50%, -50%)', ...calloutStyle }}>3</div>
+              <span aria-hidden style={{ position: 'absolute', left: '100%', top: '50%', width: '30px', height: 0, borderTop: '1.2px solid #999', transform: 'translateY(-50%)', marginLeft: SP[12] }} />
+              <CalloutLabel x={44} y="50%" side="right">Dropdown caret</CalloutLabel>
             </span>
 
             {/* 4. Container — 하단 콜아웃(버튼 중앙) */}
             <span aria-hidden style={{ position: 'absolute', left: '50%', top: '100%', width: 0, height: '44px', borderLeft: '1.2px solid #999' }} />
-            <div style={{ position: 'absolute', left: '50%', top: '100%', marginTop: '46px', transform: 'translate(-50%, -50%)', ...calloutStyle }}>4</div>
+            <CalloutLabel x="50%" y={74} side="bottom">Container</CalloutLabel>
           </div>
 
           {/* 좌우 패딩 치수선 — SP[12] 토큰 라벨(좌측 고정 좌표, 결정적) */}
           {showSpacing && <DimLine dir="h" x={286} y={158} sp={12} />}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Label' },
-            { num: 2, label: 'Count badge' },
-            { num: 3, label: 'Dropdown caret' },
-            { num: 4, label: 'Container' },
-          ].map((item) => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['좌우 패딩', 'SP[12]', '14', '트리거 좌우 여백'],
               ['요소 간 간격', 'SP[8]', '6', '라벨/배지/캐럿 간격'],
               ['카운트 배지 패딩', 'SP[4]', '4', '배지 좌우 여백'],
               ['트리거 높이', '—', '36', '컨트롤 높이'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 좌우 패딩 SP[12]·요소 간격 SP[8]로 정본 정렬(트리거는 내용 폭에 맞춰 좌우 대칭).</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 좌우 패딩 SP[12]·요소 간격 SP[8]로 공용 정렬(트리거는 내용 폭에 맞춰 좌우 대칭).</div>
         </div>
         )}
       </div>
@@ -9896,15 +10173,15 @@ function FilterButtonPlayground({ activeSubTab }) {
     const on = active;
     return (
       <button type="button" onClick={onClick} style={{
-        display: 'inline-flex', alignItems: 'center', gap: '6px', height: '34px', padding: '0 12px',
-        borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontFamily: FONT,
+        display: 'inline-flex', alignItems: 'center', gap: SP[6], height: '34px', padding: `0 ${SP[12]}`,
+        borderRadius: R[8], cursor: 'pointer', fontSize: '13px', fontFamily: FONT,
         background: on ? 'rgba(0,102,255,0.1)' : '#1a1a1f',
         border: `1px solid ${on ? PRIMARY : '#3a3a3a'}`,
         color: on ? PRIMARY : '#cccccc', fontWeight: on ? 600 : 500,
       }}>
         {label}
         {count > 0 && (
-          <span style={{ minWidth: '16px', height: '16px', padding: '0 4px', borderRadius: '8px', background: PRIMARY, color: '#fff', fontSize: '10px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{count}</span>
+          <span style={{ minWidth: '16px', height: '16px', padding: `0 ${SP[4]}`, borderRadius: R[8], background: PRIMARY, color: '#fff', fontSize: '10px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{count}</span>
         )}
         <span style={{ fontSize: '9px' }}>▾</span>
       </button>
@@ -9915,7 +10192,7 @@ function FilterButtonPlayground({ activeSubTab }) {
     const on = cats[label];
     return (
       <button type="button" onClick={() => toggleCat(label)} style={{
-        height: '30px', padding: '0 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontFamily: FONT,
+        height: '30px', padding: `0 ${SP[12]}`, borderRadius: R[8], cursor: 'pointer', fontSize: '13px', fontFamily: FONT,
         background: on ? 'rgba(0,102,255,0.14)' : '#23232a', border: `1px solid ${on ? PRIMARY : '#3a3a42'}`,
         color: on ? '#3385FF' : '#bdbdc4', fontWeight: on ? 600 : 400, whiteSpace: 'nowrap',
       }}>{label}</button>
@@ -9925,7 +10202,7 @@ function FilterButtonPlayground({ activeSubTab }) {
   const Radio = ({ label }) => {
     const on = cap === label;
     return (
-      <div onClick={() => setCap(label)} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 4px', cursor: 'pointer' }}>
+      <div onClick={() => setCap(label)} style={{ display: 'flex', alignItems: 'center', gap: SP[10], padding: `9px ${SP[4]}`, cursor: 'pointer' }}>
         <span style={{ width: '18px', height: '18px', borderRadius: '50%', border: `2px solid ${on ? PRIMARY : '#4a4a52'}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxSizing: 'border-box' }}>
           {on && <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: PRIMARY }} />}
         </span>
@@ -9935,31 +10212,31 @@ function FilterButtonPlayground({ activeSubTab }) {
   };
 
   const Footer = () => (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '12px 14px', borderTop: `1px solid ${BORDER}` }}>
-      <button type="button" style={{ height: '30px', padding: '0 12px', borderRadius: '6px', border: 'none', background: 'transparent', color: '#9a9aa2', fontSize: '12px', cursor: 'pointer', fontFamily: FONT }}>초기화</button>
-      <button type="button" style={{ height: '30px', padding: '0 18px', borderRadius: '6px', border: 'none', background: PRIMARY, color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>보기</button>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[8], padding: `${SP[12]} ${SP[14]}`, borderTop: `1px solid ${BORDER}` }}>
+      <button type="button" style={{ height: '30px', padding: `0 ${SP[12]}`, borderRadius: R[6], border: 'none', background: 'transparent', color: SEM.label.assistive, fontSize: '12px', cursor: 'pointer', fontFamily: FONT }}>초기화</button>
+      <button type="button" style={{ height: '30px', padding: `0 ${SP[18]}`, borderRadius: R[6], border: 'none', background: PRIMARY, color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>보기</button>
     </div>
   );
 
-  const panelWrap = { width: '300px', background: PANEL, border: `1px solid ${BORDER}`, borderRadius: '12px', boxShadow: '0 16px 40px rgba(0,0,0,0.5)', overflow: 'hidden' };
-  const panelHead = { padding: '14px 14px 4px', fontSize: '14px', fontWeight: 700, color: '#fff' };
+  const panelWrap = { width: '300px', background: PANEL, border: `1px solid ${BORDER}`, borderRadius: R[12], boxShadow: SEM.shadow.overlay, overflow: 'hidden' };
+  const panelHead = { padding: `${SP[14]} ${SP[14]} ${SP[4]}`, fontSize: '14px', fontWeight: 700, color: '#fff' };
   const popPos = { position: 'absolute', top: 'calc(100% + 8px)', left: 0, zIndex: 20 }; // 클릭한 버튼의 왼쪽 끝에 맞춰 아래로
 
   const categoryPanel = (
     <div style={panelWrap}>
       <div style={panelHead}>이벤트 종류</div>
-      <div style={{ padding: '10px 14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '36px', padding: '0 10px', background: '#141417', border: '1px solid #2e2e35', borderRadius: '8px' }}>
+      <div style={{ padding: `${SP[10]} ${SP[14]}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], height: '36px', padding: `0 ${SP[10]}`, background: SEM.background.elevatedAlternative, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[8] }}>
           <Icon name="search" size={15} color="#6f6f77" />
-          <span style={{ fontSize: '13px', color: '#6f6f77' }}>이벤트 이름으로 검색</span>
+          <span style={{ fontSize: '13px', color: SEM.label.disable }}>이벤트 이름으로 검색</span>
         </div>
       </div>
-      <div style={{ maxHeight: '210px', overflowY: 'auto', padding: '0 14px 8px' }} className="ds-playground-controls">
+      <div style={{ maxHeight: '210px', overflowY: 'auto', padding: `0 ${SP[14]} ${SP[8]}` }} className="ds-playground-controls">
         {GROUPS.map((g) => (
-          <div key={g.name} style={{ marginBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-              <span style={{ width: '16px', height: '16px', borderRadius: '4px', background: '#2a2a30' }} />
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#e8e8ec' }}>{g.name}</span>
+          <div key={g.name} style={{ marginBottom: SP[14] }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], marginBottom: SP[8] }}>
+              <span style={{ width: '16px', height: '16px', borderRadius: R[4], background: SEM.line.border }} />
+              <span style={{ fontSize: '13px', fontWeight: 600, color: SEM.label.normal }}>{g.name}</span>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
               {g.items.map((it) => <Chip key={it} label={it} />)}
@@ -9974,7 +10251,7 @@ function FilterButtonPlayground({ activeSubTab }) {
   const capPanel = (
     <div style={panelWrap}>
       <div style={panelHead}>장비 종류 <span style={{ fontSize: '11px', fontWeight: 400, color: '#6a6a72' }}>· 현장 설치 장비</span></div>
-      <div style={{ padding: '8px 14px' }}>
+      <div style={{ padding: `${SP[8]} ${SP[14]}` }}>
         {CAPS.map((c) => <Radio key={c} label={c} />)}
       </div>
       <Footer />
@@ -9990,45 +10267,40 @@ function FilterButtonPlayground({ activeSubTab }) {
   const triggerCount = isEvent && !isActive ? catCount : 0;
   const activePanel = isEvent ? categoryPanel : capPanel;
 
-  const RadioOption = ({ label, checked, onChange }) => (
-    <div onClick={onChange} className="ds-radio-option" style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', userSelect: 'none', padding: '2px 0' }}>
-      <div className="ds-radio-circle" style={{ width: '20px', height: '20px', borderRadius: '50%', border: checked ? '2px solid #111' : '2px solid #3e3e42', backgroundColor: checked ? '#3385FF' : '#1b1b1d', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', transition: 'all 0.15s' }}>
-        {checked && <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ffffff' }} />}
-      </div>
-      <span style={{ marginLeft: '10px', fontSize: '14px', color: checked ? '#ffffff' : '#a1a1aa', fontWeight: checked ? 600 : 400, transition: 'color 0.15s' }}>{label}</span>
-    </div>
-  );
-  const GroupTitle = ({ children }) => <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>{children}</div>;
+  // 라디오는 공용 PlaygroundRadioOption 하나만 씁니다 — 전에는 이 코드가 7벌 복제돼 있었고
+  //   그중 하나(공용 아님)의 결함(원이 눌리는 것·키보드 도달 불가)이 전부에 같이 들어 있었습니다.
+  const RadioOption = PlaygroundRadioOption;
+  const GroupTitle = ({ children }) => <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>{children}</div>;
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: FONT }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '480px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '480px' }}>
         {/* Left: Preview */}
-        <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: popover === 'open' ? 'flex-start' : 'center', justifyContent: 'center', position: 'relative', padding: '40px 24px', boxSizing: 'border-box', overflow: 'auto' }}>
+        <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: popover === 'open' ? 'flex-start' : 'center', justifyContent: 'center', position: 'relative', padding: `${SP[40]} ${SP[24]}`, boxSizing: 'border-box', overflow: 'auto' }}>
           <div style={{ position: 'relative' }}>
             <Trigger label={triggerLabel} active={isActive} count={triggerCount} onClick={() => setPopover((p) => (p === 'open' ? 'closed' : 'open'))} />
             {popover === 'open' && <div style={popPos}>{activePanel}</div>}
           </div>
         </div>
         {/* Right: Controls */}
-        <div className="ds-playground-controls" style={{ flex: 1, background: '#1e1e20', borderLeft: '1px solid #2a2a2c', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '480px', overflowY: 'auto', boxSizing: 'border-box' }}>
+        <div className="ds-playground-controls" style={{ flex: 1, background: '#1e1e20', borderLeft: '1px solid #2a2a2c', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[24], maxHeight: '480px', overflowY: 'auto', boxSizing: 'border-box' }}>
           <div>
             <GroupTitle>구성 (Selection)</GroupTitle>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="이벤트 종류 (다중 · 칩)" checked={isEvent} onChange={() => setVariant('event')} />
               <RadioOption label="장비 종류 (단일 · 라디오)" checked={!isEvent} onChange={() => setVariant('device')} />
             </div>
           </div>
           <div>
             <GroupTitle>상태 (State)</GroupTitle>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="Default" checked={stateMode === 'default'} onChange={() => setStateMode('default')} />
               <RadioOption label="Active (적용됨)" checked={stateMode === 'active'} onChange={() => setStateMode('active')} />
             </div>
           </div>
           <div>
             <GroupTitle>팝오버 (Popover)</GroupTitle>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <RadioOption label="열림" checked={popover === 'open'} onChange={() => setPopover('open')} />
               <RadioOption label="닫힘" checked={popover === 'closed'} onChange={() => setPopover('closed')} />
             </div>
@@ -10050,13 +10322,9 @@ function CheckboxPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '720px', height: '300px', margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '720px', height: '300px', margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box' }}>
           {/* 체크박스 컴포넌트 — 중앙 */}
           <div style={{ position: 'absolute', left: '345px', top: '139px', display: 'inline-flex', alignItems: 'center', gap: SP[8], zIndex: 3 }}>
             <Icon name="check_on" size={22} />
@@ -10074,34 +10342,24 @@ function CheckboxPlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '266px', top: '150px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '520px', top: '150px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
+          <CalloutLabel x={266} y={150} side="left">Control</CalloutLabel>
+          <CalloutLabel x={520} y={150} side="right">Label</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). Control↔Label = SP[8] */}
           {showSpacing && (
-            <DimLine dir="h" x={367} y={150} sp={8} />
+            /* Control↔Label 갭 — y150은 회색 리더 2개(284→345, 448→502)와 동축이라 157 */
+            <DimLine dir="h" x={367} y={157} sp={8} />
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Control' },
-            { num: 2, label: 'Label' },
-          ].map((item) => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 — 실제 체크박스(Chk) 기준. 간격 SP[8], 컨트롤 16/18px */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['Control ↔ Label 간격', 'SP[8]', '8', '박스↔라벨(anatomy 10→8 정규화)'],
@@ -10109,10 +10367,10 @@ function CheckboxPlayground({ activeSubTab }) {
               ['컨트롤 크기(단독)', '—', '16', '라벨 없이 그리드·헤더'],
               ['항목 간 세로 간격', 'SP[12]~SP[16]', '12·16', '목록 나열(권장)'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 체크박스는 이미 gap SP[8] — anatomy만 10이라 정규화해 일치. 컨트롤 크기는 라벨 동반 18 / 단독 16.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 체크박스는 이미 gap SP[8] — anatomy만 10이라 정규화해 일치. 컨트롤 크기는 라벨 동반 18 / 단독 16.</div>
         </div>
         )}
       </div>
@@ -10124,7 +10382,7 @@ function CheckboxPlayground({ activeSubTab }) {
     <span
       onClick={disabled ? undefined : onClick}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: '8px',
+        display: 'inline-flex', alignItems: 'center', gap: SP[8],
         cursor: disabled ? 'not-allowed' : 'pointer', userSelect: 'none',
         opacity: disabled ? 0.4 : 1,
         fontSize: '14px', color: on ? '#e8e8ec' : '#9a9aa2',
@@ -10135,7 +10393,7 @@ function CheckboxPlayground({ activeSubTab }) {
     </span>
   );
 
-  // 체크 인터랙션 데모용 애니메이션 체크박스 — 정본 check_on 형태(16px 라운드 사각 rx4·#0066FF·흰 체크)를
+  // 체크 인터랙션 데모용 애니메이션 체크박스 — 공용 check_on 형태(16px 라운드 사각 rx4·#0066FF·흰 체크)를
   // 그대로 맞추되, 체크 순간 ① 박스 팝(scale) ② 체크마크 draw-in(stroke-dashoffset) ③ 채움 페이드를 준다.
   const AnimatedCheck = ({ on, animate, size = 18 }) => (
     <span style={{ display: 'inline-flex', width: size, height: size, flexShrink: 0 }}>
@@ -10151,30 +10409,30 @@ function CheckboxPlayground({ activeSubTab }) {
         <rect x="2" y="2" width="16" height="16" rx="4"
           fill={on ? T.primary : 'transparent'}
           stroke={on ? T.primary : 'rgba(112,115,124,0.52)'} strokeWidth="1.4"
-          style={{ transition: 'fill 0.18s ease, stroke 0.18s ease' }} />
+          style={{ transition: `fill ${MO.base} ${MO.standard}, stroke ${MO.base} ${MO.standard}` }} />
         {/* 체크마크 — 켜질 때 광채가 번졌다 잦아들며 밝아짐 */}
         <g style={{ animation: (on && animate) ? 'ds-check-shine 0.6s ease-out' : 'none' }}>
           {/* ① 꼭짓점(9,13.2)에 점이 톡 생김 */}
           <circle cx="9" cy="13.2" r="1" fill="#ffffff"
-            style={{ transform: on ? 'scale(1)' : 'scale(0)', transformBox: 'fill-box', transformOrigin: 'center', transition: 'transform 0.14s ease' }} />
+            style={{ transform: on ? 'scale(1)' : 'scale(0)', transformBox: 'fill-box', transformOrigin: 'center', transition: `transform ${MO.fast} ${MO.standard}` }} />
           {/* ② 두 팔이 그 점에서 바깥으로 자라나며 그라데이션으로 밝아짐(전환 중에만 보임) */}
           <path d="M9 13.2 L6.2 10.6" fill="none" stroke="url(#dsCheckGrad)" strokeWidth="2" strokeLinecap="round"
             pathLength="1" strokeDasharray="1" strokeDashoffset={on ? 0 : 1}
-            style={{ transition: 'stroke-dashoffset 0.14s ease 0.08s' }} />
+            style={{ transition: `stroke-dashoffset ${MO.fast} ${MO.standard} 0.08s` }} />
           <path d="M9 13.2 L14 7.6" fill="none" stroke="url(#dsCheckGrad)" strokeWidth="2" strokeLinecap="round"
             pathLength="1" strokeDasharray="1" strokeDashoffset={on ? 0 : 1}
-            style={{ transition: 'stroke-dashoffset 0.24s cubic-bezier(0.65,0,0.35,1) 0.08s' }} />
+            style={{ transition: `stroke-dashoffset ${MO.normal} ${MO.standard} 0.08s` }} />
           {/* ③ 솔리드 흰색 V가 뒤늦게 채워져 최종엔 완전 흰색으로 꽉 참(정지 상태=솔리드 흰색) */}
           <path d="M9 13.2 L6.2 10.6" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round"
-            style={{ opacity: on ? 1 : 0, transition: on ? 'opacity 0.26s ease 0.30s' : 'opacity 0.16s ease' }} />
+            style={{ opacity: on ? 1 : 0, transition: on ? `opacity ${MO.normal} ${MO.standard} 0.30s` : `opacity ${MO.fast} ${MO.standard}` }} />
           <path d="M9 13.2 L14 7.6" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round"
-            style={{ opacity: on ? 1 : 0, transition: on ? 'opacity 0.26s ease 0.30s' : 'opacity 0.16s ease' }} />
+            style={{ opacity: on ? 1 : 0, transition: on ? `opacity ${MO.normal} ${MO.standard} 0.30s` : `opacity ${MO.fast} ${MO.standard}` }} />
         </g>
       </svg>
     </span>
   );
   const ChkAnim = ({ on, animate, onClick, children }) => (
-    <span onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none', fontSize: '14px', color: on ? '#e8e8ec' : '#9a9aa2' }}>
+    <span onClick={onClick} role={(onClick) ? 'button' : undefined} tabIndex={(onClick) ? 0 : undefined} onKeyDown={(e) => { const h = (onClick); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[8], cursor: 'pointer', userSelect: 'none', fontSize: '14px', color: on ? '#e8e8ec' : '#9a9aa2' }}>
       <AnimatedCheck on={on} animate={animate} />
       {children}
     </span>
@@ -10189,19 +10447,19 @@ function CheckboxPlayground({ activeSubTab }) {
   const toggle = (k) => { setAnim((a) => ({ ...a, [k]: !checked[k] })); setChecked((s) => ({ ...s, [k]: !s[k] })); };
   const toggleAll = () => { const v = !allOn; const next = {}, na = { 전체: v }; ITEMS.forEach((k) => { next[k] = v; na[k] = v; }); setAnim((a) => ({ ...a, ...na })); setChecked(next); };
 
-  const panel = { background: CARD, border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '20px' };
-  const sectionLabel = { fontSize: '12px', color: '#6a6a72', marginBottom: '14px', letterSpacing: '0.04em' };
+  const panel = { background: CARD, border: `1px solid ${BORDER}`, borderRadius: R[10], padding: SP[20] };
+  const sectionLabel = { fontSize: '12px', color: '#6a6a72', marginBottom: SP[14], letterSpacing: '0.04em' };
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: '20px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>Checkbox</div>
-      <div style={{ fontSize: '13px', color: '#999', marginBottom: '20px' }}>Library 화면에서 쓰는 표준 체크박스입니다. 디자인 시스템 아이콘 <code style={{ color: '#bdbdc4' }}>check_on / check_off</code>(18px)와 라벨로 구성합니다.</div>
+      <div style={{ fontSize: '20px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>Checkbox</div>
+      <div style={{ fontSize: '13px', color: '#999', marginBottom: SP[20] }}>Library 화면에서 쓰는 표준 체크박스입니다. 디자인 시스템 아이콘 <code style={{ color: '#bdbdc4' }}>check_on / check_off</code>(18px)와 라벨로 구성합니다.</div>
 
-      <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', background: '#0f0f12', border: `1px solid ${BORDER}`, borderRadius: '12px', padding: '32px' }}>
+      <div style={{ display: 'flex', gap: SP[24], flexWrap: 'wrap', background: '#0f0f12', border: `1px solid ${BORDER}`, borderRadius: R[12], padding: SP[32] }}>
         {/* 상태 */}
         <div style={{ ...panel, flex: '1 1 260px' }}>
           <div style={sectionLabel}>상태 (States)</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[14] }}>
             <Chk on={false}>미선택 (Default)</Chk>
             <Chk on>선택됨 (Checked)</Chk>
             <Chk on={false} disabled>비활성 — 미선택</Chk>
@@ -10213,15 +10471,15 @@ function CheckboxPlayground({ activeSubTab }) {
         <div style={{ ...panel, flex: '1 1 260px' }}>
           <div style={sectionLabel}>전체 선택 + 하위 항목 (인터랙티브 · 체크 애니메이션)</div>
           <ChkAnim on={allOn} animate={anim['전체']} onClick={toggleAll}><span style={{ fontWeight: 600 }}>전체</span></ChkAnim>
-          <div style={{ height: '1px', background: '#232329', margin: '12px 0' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingLeft: '6px' }}>
+          <div style={{ height: '1px', background: SEM.line.divider, margin: `${SP[12]} 0` }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12], paddingLeft: SP[6] }}>
             {ITEMS.map((k) => <ChkAnim key={k} on={checked[k]} animate={anim[k]} onClick={() => toggle(k)}>{k}</ChkAnim>)}
           </div>
         </div>
       </div>
 
-      <div style={{ marginTop: '16px', fontSize: '12px', color: '#6a6a72' }}>
-        ※ 체크 순간 인터랙션(선택): 박스 팝(scale) + 꼭짓점 점에서 V가 자라나며 그라데이션으로 밝아짐 → 마지막엔 완전 흰색으로 꽉 채워짐 + 광채 번짐. 정지 상태는 솔리드 흰색이며, 방금 켠 박스에만 발동. 정본 <code style={{ color: '#9a9aa2' }}>check_on</code> 형태(16px 라운드 사각·#0066FF·흰 체크)를 그대로 유지하고 전환만 부드럽게 합니다. 정적 캡처·표·매트릭스 헤더에는 기존 <code style={{ color: '#9a9aa2' }}>check_on/check_off</code> 아이콘을 그대로 씁니다.
+      <div style={{ marginTop: SP[16], fontSize: '12px', color: '#6a6a72' }}>
+        ※ 체크 순간 인터랙션(선택): 박스 팝(scale) + 꼭짓점 점에서 V가 자라나며 그라데이션으로 밝아짐 → 마지막엔 완전 흰색으로 꽉 채워짐 + 광채 번짐. 정지 상태는 솔리드 흰색이며, 방금 켠 박스에만 발동. 공용 <code style={{ color: SEM.label.assistive }}>check_on</code> 형태(16px 라운드 사각·#0066FF·흰 체크)를 그대로 유지하고 전환만 부드럽게 합니다. 정적 캡처·표·매트릭스 헤더에는 기존 <code style={{ color: SEM.label.assistive }}>check_on/check_off</code> 아이콘을 그대로 씁니다.
       </div>
     </div>
   );
@@ -10252,17 +10510,13 @@ function DatePickerPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '720px', height: '300px', margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '720px', height: '300px', margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box' }}>
           {/* 라벨 캡션 */}
           <div style={{ position: 'absolute', left: '242px', top: '110px', fontSize: '12px', fontWeight: 500, color: '#6b6b6b', zIndex: 3 }}>Label</div>
           {/* 트리거 입력 필드 — 중앙 */}
-          <div style={{ position: 'absolute', left: '242px', top: '134px', width: '236px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', borderRadius: '8px', background: '#ffffff', border: '1px solid #d4d4d8', boxSizing: 'border-box', zIndex: 3 }}>
+          <div style={{ position: 'absolute', left: '242px', top: '134px', width: '236px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${SP[14]}`, borderRadius: R[8], background: SEM.static.white, border: `1px solid ${SEM.label.neutral}`, boxSizing: 'border-box', zIndex: 3 }}>
             <span style={{ fontSize: '15px', color: '#18181b', fontVariantNumeric: 'tabular-nums' }}>2026.09.22</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8a92" strokeWidth="1.8">
               <rect x="3" y="4.5" width="18" height="16" rx="2" /><line x1="3" y1="9" x2="21" y2="9" />
@@ -10284,49 +10538,36 @@ function DatePickerPlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '186px', top: '156px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '257px', top: '74px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '534px', top: '156px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
-          <div style={{ position: 'absolute', left: '360px', top: '250px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>4</div>
+          <CalloutLabel x={186} y={156} side="left">Value</CalloutLabel>
+          <CalloutLabel x={257} y={74} side="top">Label</CalloutLabel>
+          <CalloutLabel x={534} y={156} side="right">Calendar icon</CalloutLabel>
+          <CalloutLabel x={360} y={250} side="bottom">Container</CalloutLabel>
 
           {/* 간격 치수선 — 필드 좌우 패딩 SP[12](14→12) · Label↔Field SP[8] */}
           {showSpacing && (
             <>
               <PaddingFill x={243} y={135} w={234} h={42} t={0} l={14} r={14} b={0} />{/* border 1px 보정 */}
-              <DimLine dir="h" x={242} y={166} sp={12} />{/* 좌우 패딩 */}
-              <DimLine dir="v" x={242} y={126} sp={8} />{/* Label ↔ Field */}
+              <DimLine dir="h" x={242} y={166} sp={12} labelSide="down" />{/* 좌우 패딩 — 라벨은 필드 아래로 */}
+              <DimLine dir="v" x={290} y={126} sp={8} labelDx={40} labelDy={-26} />{/* Label ↔ Field — 브래킷은 Label 글자(끝 x274) 오른쪽, 라벨은 우상단 빈 곳으로 */}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Value' },
-            { num: 2, label: 'Label' },
-            { num: 3, label: 'Calendar icon' },
-            { num: 4, label: 'Container' },
-          ].map((item) => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['필드 좌우 패딩', 'SP[12]', '14', '값/아이콘 좌우 여백'],
               ['Label ↔ Field', 'SP[8]', '8', '캡션과 입력 간격'],
               ['필드 높이', '—', '44', '컨트롤 높이'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 패딩 14→SP[12] 정규화.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ off-grid 패딩 14→SP[12] 정규화.</div>
         </div>
         )}
       </div>
@@ -10386,13 +10627,13 @@ function DatePickerPlayground({ activeSubTab }) {
   // 24시간제 시·분 드롭다운 (네이티브 type=time의 오전/오후 잘림·중복 아이콘 회피)
   const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
   const MINS = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
-  const selStyle = { appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none', border: 'none', outline: 'none', background: 'transparent', color: TEXT, fontSize: '14px', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'center', padding: '0 2px', colorScheme: 'dark', fontVariantNumeric: 'tabular-nums' };
+  const selStyle = { appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none', border: 'none', outline: 'none', background: 'transparent', color: TEXT, fontSize: '14px', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'center', padding: `0 ${SP[2]}`, colorScheme: 'dark', fontVariantNumeric: 'tabular-nums' };
   const TimeField = ({ label, value, onChange }) => {
     const [h, m] = (value || '00:00').split(':');
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
         <span style={{ fontSize: '13px', color: MUTED }}>{label}</span>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', height: '32px', padding: '0 10px', background: CTRL, border: `1px solid ${CTRL_BORDER}`, borderRadius: '6px' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4], height: '32px', padding: `0 ${SP[10]}`, background: CTRL, border: `1px solid ${CTRL_BORDER}`, borderRadius: R[6] }}>
           <Clock />
           <select value={h} onChange={(e) => onChange(`${e.target.value}:${m}`)} style={selStyle}>
             {HOURS.map((hh) => <option key={hh} value={hh}>{hh}</option>)}
@@ -10414,14 +10655,14 @@ function DatePickerPlayground({ activeSubTab }) {
     </svg>
   );
   const Trigger = ({ label, placeholder, value, icon, onClick, active }) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: SP[6] }}>
       <span style={{ fontSize: '12px', color: MUTED }}>{label}</span>
       <div
         onClick={onClick}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          width: '260px', height: '42px', padding: '0 14px', boxSizing: 'border-box',
-          background: CTRL, border: `1px solid ${active ? PRIMARY : CTRL_BORDER}`, borderRadius: '8px',
+          width: '260px', height: '42px', padding: `0 ${SP[14]}`, boxSizing: 'border-box',
+          background: CTRL, border: `1px solid ${active ? PRIMARY : CTRL_BORDER}`, borderRadius: R[8],
           cursor: onClick ? 'pointer' : 'default',
         }}
       >
@@ -10434,7 +10675,7 @@ function DatePickerPlayground({ activeSubTab }) {
   );
 
   const triggers = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: SP[16] }}>
       <Trigger label="날짜 (시간 없음)" placeholder="YYYY.MM.DD" value="2026.09.22"
         active={open && !withTime} onClick={() => { setWithTime(false); setOpen(true); }} />
       <Trigger label="연·월" placeholder="YYYY.MM" value="2026.09" />
@@ -10445,25 +10686,25 @@ function DatePickerPlayground({ activeSubTab }) {
   );
 
   const picker = (
-    <div style={{ width: '300px', background: CARD, borderRadius: '12px', border: `1px solid ${BORDER}`, boxShadow: '0 16px 40px rgba(0,0,0,0.5)', overflow: 'hidden', fontFamily: T.font }}>
+    <div style={{ width: '300px', background: CARD, borderRadius: R[12], border: `1px solid ${BORDER}`, boxShadow: SEM.shadow.overlay, overflow: 'hidden', fontFamily: T.font }}>
       {/* 헤더 */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 8px' }}>
-        <button type="button" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '15px', fontWeight: 700, color: '#fff' }}>
-          {monthLabel}<span style={{ fontSize: '9px', color: '#7f7f87' }}>▾</span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[14]} ${SP[16]} ${SP[8]}` }}>
+        <button type="button" style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4], border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '15px', fontWeight: 700, color: '#fff' }}>
+          {monthLabel}<span style={{ fontSize: '9px', color: SEM.label.faint }}>▾</span>
         </button>
-        <div style={{ display: 'flex', gap: '4px' }}>
+        <div style={{ display: 'flex', gap: SP[4] }}>
           {['‹', '›'].map((c, i) => (
             <button key={c} type="button" onClick={() => shiftMonth(i === 0 ? -1 : 1)}
-              style={{ width: '28px', height: '28px', border: 'none', background: 'transparent', cursor: 'pointer', borderRadius: '6px', color: '#c4c4cc', fontSize: '16px' }}>{c}</button>
+              style={{ width: '28px', height: '28px', border: 'none', background: 'transparent', cursor: 'pointer', borderRadius: R[6], color: SEM.label.alternative, fontSize: '16px' }}>{c}</button>
           ))}
         </div>
       </div>
       {/* 요일 */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', padding: '4px 10px' }}>
-        {WD.map((w) => <div key={w} style={{ textAlign: 'center', fontSize: '12px', color: '#8a8a92', padding: '4px 0' }}>{w}</div>)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', padding: `${SP[4]} ${SP[10]}` }}>
+        {WD.map((w) => <div key={w} style={{ textAlign: 'center', fontSize: '12px', color: SEM.label.secondary, padding: `${SP[4]} 0` }}>{w}</div>)}
       </div>
       {/* 날짜 그리드 */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', padding: '0 10px 8px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', padding: `0 ${SP[10]} ${SP[8]}` }}>
         {cells.map((c, i) => {
           const end = isEnd(c.day, c.cur);
           const mid = inRange(c.day, c.cur);
@@ -10486,15 +10727,15 @@ function DatePickerPlayground({ activeSubTab }) {
       </div>
       {/* 시간 입력 행 (시작·종료 세로 2줄) — 시간 없는 버전(withTime=false)에서는 숨김 */}
       {withTime && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px 16px', borderTop: `1px solid ${DIVIDER}` }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: SP[10], padding: `${SP[12]} ${SP[16]}`, borderTop: `1px solid ${DIVIDER}` }}>
           <TimeField label="시작 시간" value={startTime} onChange={setStartTime} />
           <TimeField label="종료 시간" value={endTime} onChange={setEndTime} />
         </div>
       )}
       {/* 푸터 */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderTop: `1px solid ${DIVIDER}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[12]} ${SP[16]}`, borderTop: `1px solid ${DIVIDER}` }}>
         <button type="button" onClick={() => { const d = new Date(); setView({ y: d.getFullYear(), m: d.getMonth() }); setRange({ start: d.getDate(), end: null }); }}
-          style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '14px', color: '#8a8a92' }}>오늘</button>
+          style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '14px', color: SEM.label.secondary }}>오늘</button>
         <button type="button"
           style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '14px', fontWeight: 700, color: PRIMARY_L }}>적용</button>
       </div>
@@ -10509,28 +10750,28 @@ function DatePickerPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: '20px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>Date + Time Picker</div>
-      <div style={{ fontSize: '13px', color: '#999', marginBottom: '20px' }}>트리거 필드(닫힘)에서 형식을 보여주고, 클릭하면 달력+시간 팝오버(펼침)가 열립니다. 시간 표기는 24시간제 <code style={{ color: '#bdbdc4' }}>YYYY.MM.DD HH:mm</code>(초 필요 시 :ss).</div>
-      <div style={{ display: 'flex', gap: '40px', alignItems: 'flex-start', justifyContent: 'center', flexWrap: 'wrap', background: '#0f0f12', border: '1px solid #2a2a30', borderRadius: '12px', padding: '32px' }}>
+      <div style={{ fontSize: '20px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>Date + Time Picker</div>
+      <div style={{ fontSize: '13px', color: '#999', marginBottom: SP[20] }}>트리거 필드(닫힘)에서 형식을 보여주고, 클릭하면 달력+시간 팝오버(펼침)가 열립니다. 시간 표기는 24시간제 <code style={{ color: '#bdbdc4' }}>YYYY.MM.DD HH:mm</code>(초 필요 시 :ss).</div>
+      <div style={{ display: 'flex', gap: SP[40], alignItems: 'flex-start', justifyContent: 'center', flexWrap: 'wrap', background: '#0f0f12', border: `1px solid ${SEM.line.border}`, borderRadius: R[12], padding: SP[32] }}>
         {/* 닫힘 — 트리거 필드 4종 */}
         <div>
-          <div style={{ fontSize: '12px', color: '#6a6a72', marginBottom: '14px', letterSpacing: '0.04em' }}>닫힘 — 트리거 필드</div>
+          <div style={{ fontSize: '12px', color: '#6a6a72', marginBottom: SP[14], letterSpacing: '0.04em' }}>닫힘 — 트리거 필드</div>
           {triggers}
         </div>
         {/* 펼침 — 팝오버 (시간 포함 / 날짜만) */}
         <div>
-          <div style={{ fontSize: '12px', color: '#6a6a72', marginBottom: '14px', letterSpacing: '0.04em' }}>
+          <div style={{ fontSize: '12px', color: '#6a6a72', marginBottom: SP[14], letterSpacing: '0.04em' }}>
             펼침 — {withTime ? '달력 + 시간 팝오버' : '달력 팝오버 (시간 없음)'}
           </div>
           {open ? picker : (
-            <div style={{ width: '300px', height: '120px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #2e2e35', borderRadius: '12px', color: '#5a5a62', fontSize: '13px' }}>
+            <div style={{ width: '300px', height: '120px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px dashed ${SEM.line.solidAlternative}`, borderRadius: R[12], color: '#5a5a62', fontSize: '13px' }}>
               좌측 트리거를 클릭하세요
             </div>
           )}
         </div>
       </div>
-      <div style={{ marginTop: '16px', textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 14px', background: '#141414', border: '1px solid #2a2a2a', borderRadius: '8px' }}>
+      <div style={{ marginTop: SP[16], textAlign: 'center' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: SP[8], padding: `${SP[10]} ${SP[14]}`, background: '#141414', border: '1px solid #2a2a2a', borderRadius: R[8] }}>
           <span style={{ fontSize: '12px', color: '#888' }}>선택된 일시</span>
           <span style={{ fontSize: '14px', color: '#fff', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{summary}</span>
         </div>
@@ -10543,22 +10784,18 @@ function TablePlayground({ activeSubTab }) {
   // ── Anatomy: 라이트 카드 + 번호 콜아웃(1 Header · 2 Cell · 3 Pagination · 4 Container) ──
   const [showSpacing, setShowSpacing] = useState(true); // anatomy 간격 치수선 토글(기본 표시)
   if (activeSubTab === 'anatomy') {
-    const thS = { padding: '8px 10px', textAlign: 'left', whiteSpace: 'nowrap' };
-    const tdS = { padding: '8px 10px', color: '#18181b', borderTop: '1px solid #f0f0f2', whiteSpace: 'nowrap' };
+    const thS = { padding: `${SP[8]} ${SP[8]}`, textAlign: 'left', whiteSpace: 'nowrap' };   /* 도식도 SP 토큰(이전 좌우 10 off-grid) */
+    const tdS = { padding: `${SP[8]} ${SP[8]}`, color: '#18181b', borderTop: '1px solid #f0f0f2', whiteSpace: 'nowrap' };
     const ckS = { width: '12px', height: '12px', border: '1.5px solid #b8b8c0', borderRadius: '3px', boxSizing: 'border-box', display: 'inline-block' };
     const cols = '28px 1fr 64px';
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '720px', height: '300px', margin: '0 auto 24px', overflow: 'hidden', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '720px', height: '300px', margin: `0 auto ${SP[24]}`, overflow: 'hidden', boxSizing: 'border-box' }}>
           {/* 미니 테이블 — 중앙 */}
-          <div style={{ position: 'absolute', left: '190px', top: '72px', width: '340px', background: '#fff', border: '1px solid #d9d9de', borderRadius: '8px', overflow: 'hidden', fontSize: '11px', zIndex: 3 }}>
+          <div style={{ position: 'absolute', left: '190px', top: '72px', width: '340px', background: '#fff', border: '1px solid #d9d9de', borderRadius: R[8], overflow: 'hidden', fontSize: '11px', zIndex: 3 }}>
             {/* 헤더 */}
             <div style={{ display: 'grid', gridTemplateColumns: cols, background: '#f0f0f2', borderBottom: '1px solid #e2e2e6', color: '#6b6b72', fontWeight: 600 }}>
               <div style={thS}><span style={ckS} /></div>
@@ -10574,7 +10811,7 @@ function TablePlayground({ activeSubTab }) {
               </div>
             ))}
             {/* 푸터 — 페이지네이션 (Pagination 컴포넌트 반영: 박스형 셀, active=파란 채움) */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '4px', padding: '7px 10px', borderTop: '1px solid #eee' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: SP[4], padding: `7px ${SP[10]}`, borderTop: '1px solid #eee' }}>
               {[
                 { t: '‹' },
                 { t: '1', active: true },
@@ -10584,7 +10821,7 @@ function TablePlayground({ activeSubTab }) {
               ].map((c, i) => (
                 <span key={i} style={{
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  width: '18px', height: '18px', borderRadius: '4px', boxSizing: 'border-box',
+                  width: '18px', height: '18px', borderRadius: R[4], boxSizing: 'border-box',
                   background: c.active ? '#0066FF' : 'transparent',
                   border: `1px solid ${c.active ? '#0066FF' : '#e2e2e6'}`,
                   color: c.active ? '#fff' : '#9a9aa2', fontWeight: c.active ? 700 : 400,
@@ -10607,48 +10844,35 @@ function TablePlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '255px', top: '42px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '152px', top: '119px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '440px', top: '248px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
-          <div style={{ position: 'absolute', left: '572px', top: '135px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>4</div>
+          <CalloutLabel x={255} y={42} side="top">Header</CalloutLabel>
+          <CalloutLabel x={152} y={119} side="left">Cell</CalloutLabel>
+          <CalloutLabel x={440} y={248} side="bottom">Pagination</CalloutLabel>
+          <CalloutLabel x={572} y={135} side="right">Container</CalloutLabel>
 
           {/* 간격 치수선 — 셀 패딩 좌우 SP[8](10→8) · 상하 SP[8] (미니 테이블) */}
           {showSpacing && (
             <>
-              <DimLine dir="h" x={190} y={85} sp={8} />{/* 셀 좌우 패딩 */}
-              <DimLine dir="v" x={230} y={72} sp={8} />{/* 셀 상하 패딩 */}
+              <DimLine dir="h" x={191} y={85} sp={8} lead={58} />{/* 셀 좌우 패딩 — 밴드 191~199(border 1px 보정), 리더를 길게 빼 아래 라벨과 이격 */}
+              <DimLine dir="v" x={230} y={72} sp={8} labelDx={-40} />{/* 셀 상하 패딩 — 라벨은 표 왼쪽 빈 곳으로 */}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Header' },
-            { num: 2, label: 'Cell' },
-            { num: 3, label: 'Pagination' },
-            { num: 4, label: 'Container' },
-          ].map((item) => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
-              ['셀 좌우 패딩', 'SP[8]', '10', '헤더/셀 좌우 여백'],
+              ['셀 좌우 패딩', 'SP[8]', '8', '헤더/셀 좌우 여백'],
               ['셀 상하 패딩', 'SP[8]', '8', '헤더/셀 상하 여백'],
               ['페이지네이션 간격', 'SP[8]', '6', '페이지 항목 간격'],
               ['테이블 반경', 'radius', '8', 'border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 10→SP[8] · 페이지 6→SP[8] 정규화. 실동작 셀 패딩 14/16 → SP[12]/SP[16].</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 셀 패딩 SP[8] — 도식·실측 일치(이전 off-grid 10에서 정규화 완료). 페이지 6→SP[8] 정규화. 실동작 셀 패딩 14/16 → SP[12]/SP[16].</div>
         </div>
         )}
       </div>
@@ -10665,14 +10889,15 @@ function TablePlayground({ activeSubTab }) {
   const toggleRow = (i) => setCheckedRows((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
   const toggleAll = () => setCheckedRows((s) => (s.size === rows.length ? new Set() : new Set(rows.map((_, i) => i))));
 
-  const thStyle = { textAlign: 'left', padding: '12px 16px', fontSize: '13px', fontWeight: 600, color: '#8a8a8f' };
-  const tdStyle = { textAlign: 'left', padding: '14px 16px', fontSize: '14px', color: '#ffffff' };
+  const thStyle = { textAlign: 'left', padding: `${SP[12]} ${SP[16]}`, fontSize: '13px', fontWeight: 600, color: '#8a8a8f' };
+  const tdStyle = { textAlign: 'left', padding: `${SP[14]} ${SP[16]}`, fontSize: '14px', color: SEM.label.strong };
 
   const Checkbox = ({ checked, onClick }) => (
     <div
       onClick={onClick}
+      className="pds-hit24"
       style={{
-        width: '18px', height: '18px', borderRadius: '4px', flexShrink: 0, boxSizing: 'border-box', cursor: 'pointer',
+        width: '18px', height: '18px', borderRadius: R[4], flexShrink: 0, boxSizing: 'border-box', cursor: 'pointer',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         border: `1.5px solid ${checked ? '#0066FF' : '#4a4a4e'}`, background: checked ? '#0066FF' : 'transparent',
       }}
@@ -10687,7 +10912,7 @@ function TablePlayground({ activeSubTab }) {
     // Pagination 컴포넌트(nav-pagination)와 동일한 박스형 셀 — active=파란 채움(#0066FF), 그 외 테두리 셀
     const cellBase = {
       minWidth: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      borderRadius: '6px', userSelect: 'none', boxSizing: 'border-box',
+      borderRadius: R[6], userSelect: 'none', boxSizing: 'border-box',
     };
     const arrow = (label, onClick, disabled) => (
       <span
@@ -10719,7 +10944,7 @@ function TablePlayground({ activeSubTab }) {
 
     if (pagination === 'Minimize') {
       return (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[10] }}>
           {arrow('‹', () => setPage((p) => Math.max(1, p - 1)), page === 1)}
           <span style={{ fontSize: '13px', color: '#71717a' }}>
             <b style={{ color: '#fff', fontWeight: 700 }}>{page}</b> / {totalPages}
@@ -10741,7 +10966,7 @@ function TablePlayground({ activeSubTab }) {
     }
 
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[4] }}>
         {arrow('‹', () => setPage((p) => Math.max(1, p - 1)), page === 1)}
         {items}
         {arrow('›', () => setPage((p) => Math.min(totalPages, p + 1)), page === totalPages)}
@@ -10750,11 +10975,11 @@ function TablePlayground({ activeSubTab }) {
   };
 
   const TablePreview = () => (
-    <div style={{ width: '100%', maxWidth: '420px', backgroundColor: '#151517', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.24)' }}>
+    <div style={{ width: '100%', maxWidth: '420px', backgroundColor: '#151517', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.24)' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ borderBottom: '1px solid #2a2a2a' }}>
-            {contentType === 'Input' && <th style={{ width: '44px', padding: '12px 0 12px 16px' }}><Checkbox checked={allChecked} onClick={toggleAll} /></th>}
+            {contentType === 'Input' && <th style={{ width: '44px', padding: `${SP[12]} 0 ${SP[12]} ${SP[16]}` }}><Checkbox checked={allChecked} onChange={toggleAll} ariaLabel="전체 선택" /></th>}
             <th style={thStyle}>Head</th>
             <th style={thStyle}>Head</th>
           </tr>
@@ -10763,7 +10988,7 @@ function TablePlayground({ activeSubTab }) {
           {rows.map((r, idx) => (
             <tr key={r} style={{ borderBottom: idx < rows.length - 1 ? '1px solid #232325' : 'none' }}>
               {contentType === 'Input' && (
-                <td style={{ padding: '14px 0 14px 16px' }}><Checkbox checked={checkedRows.has(idx)} onClick={() => toggleRow(idx)} /></td>
+                <td style={{ padding: `${SP[14]} 0 ${SP[14]} ${SP[16]}` }}><Checkbox checked={checkedRows.has(idx)} onClick={() => toggleRow(idx)} /></td>
               )}
               <td style={tdStyle}>Cell</td>
               <td style={tdStyle}>Cell</td>
@@ -10772,7 +10997,7 @@ function TablePlayground({ activeSubTab }) {
         </tbody>
       </table>
       {pagination !== 'None' && (
-        <div style={{ borderTop: '1px solid #2a2a2a', padding: '12px' }}>
+        <div style={{ borderTop: '1px solid #2a2a2a', padding: SP[12] }}>
           <Pager />
         </div>
       )}
@@ -10781,7 +11006,7 @@ function TablePlayground({ activeSubTab }) {
 
   if (activeSubTab === 'anatomy') {
     return (
-      <div style={{ width: '100%', display: 'flex', justifyContent: 'center', padding: '24px 0' }}>
+      <div style={{ width: '100%', display: 'flex', justifyContent: 'center', padding: `${SP[24]} 0` }}>
         <TablePreview />
       </div>
     );
@@ -10789,30 +11014,30 @@ function TablePlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: '24px' }}>Interactive Demo</div>
+      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: SP[24] }}>Interactive Demo</div>
 
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', minHeight: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', minHeight: '360px' }}>
         {/* Left: Preview */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24], boxSizing: 'border-box' }}>
           <TablePreview />
         </div>
 
         {/* Right: Controls */}
         <div
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: '24px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '420px', overflowY: 'auto' }}
+          style={{ flex: 1, background: '#141414', borderLeft: '1px solid #2a2a2a', padding: SP[24], boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: SP[24], maxHeight: '420px', overflowY: 'auto' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Content</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Content</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {['Normal', 'Input'].map((t) => (
                 <PlaygroundRadioOption key={t} label={t} checked={contentType === t} onChange={() => setContentType(t)} />
               ))}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Pagination</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Pagination</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {['None', 'Extended', 'Compact', 'Minimize'].map((t) => (
                 <PlaygroundRadioOption key={t} label={t} checked={pagination === t} onChange={() => setPagination(t)} />
               ))}
@@ -10830,13 +11055,13 @@ function ListCheckablePlayground() {
   const [checked, setChecked] = useState(() => new Set([0])); // 지점 B 기본 체크
   const toggle = (i) => setChecked((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
   return (
-    <div style={{ padding: '24px', display: 'flex', justifyContent: 'center' }}>
-      <div style={{ backgroundColor: '#1a1a1a', width: '250px', padding: '16px', borderRadius: '8px' }}>
+    <div style={{ padding: SP[24], display: 'flex', justifyContent: 'center' }}>
+      <div style={{ backgroundColor: N.neutral10, width: '250px', padding: SP[16], borderRadius: R[8] }}>
         {ITEMS.map((it, i) => {
           const on = checked.has(i);
           return (
-            <div key={it.name} onClick={() => toggle(i)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', color: on ? '#0066FF' : '#fff', cursor: 'pointer', userSelect: 'none' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div key={it.name} onClick={() => toggle(i)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[8]} 0`, color: on ? '#0066FF' : '#fff', cursor: 'pointer', userSelect: 'none' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[10] }}>
                 {on
                   ? <svg width="18" height="18" viewBox="0 0 24 24" fill="#0066FF"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                   : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="2"><circle cx="12" cy="12" r="10"/></svg>}
@@ -10866,19 +11091,15 @@ function ListCardPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
         <div style={{
           position: 'relative',
           background: '#efefef',
-          borderRadius: '16px',
+          borderRadius: R[16],
           width: '720px',
           height: '380px',
-          margin: '0 auto 24px',
+          margin: `0 auto ${SP[24]}`,
           overflow: 'hidden',
           boxSizing: 'border-box'
         }}>
@@ -10889,8 +11110,8 @@ function ListCardPlayground({ activeSubTab }) {
             top: '100px',
             width: '440px',
             height: '180px',
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
+            backgroundColor: SEM.static.white,
+            borderRadius: R[12],
             border: '1.5px solid #e4e4e7',
             boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
             padding: SP[16],
@@ -10904,20 +11125,20 @@ function ListCardPlayground({ activeSubTab }) {
             <div style={{
               width: '180px',
               height: '12px',
-              background: showSpacing ? '#eae6ff' : 'transparent',
-              borderRadius: '2px',
+              background: showSpacing ? '#fed7aa' : 'transparent',
+              borderRadius: R[2],
               alignSelf: 'flex-start',
               marginLeft: '120px' /* 썸네일 영역 뒤부터 시작 */
             }} />
 
             {/* Main Row */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[16], width: '100%' }}>
               {/* Leading content (3) */}
               <div style={{
                 width: '16px',
                 height: '16px',
-                background: showSpacing ? '#eae6ff' : 'transparent',
-                borderRadius: '2px',
+                background: showSpacing ? '#fed7aa' : 'transparent',
+                borderRadius: R[2],
                 flexShrink: 0
               }} />
 
@@ -10926,7 +11147,7 @@ function ListCardPlayground({ activeSubTab }) {
                 width: '80px',
                 height: '60px',
                 background: '#f4f4f5',
-                borderRadius: '6px',
+                borderRadius: R[6],
                 border: '1.5px dashed #a1a1aa',
                 display: 'flex',
                 alignItems: 'center',
@@ -10941,7 +11162,7 @@ function ListCardPlayground({ activeSubTab }) {
               </div>
 
               {/* Texts */}
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: SP[4] }}>
                 {/* Heading (4) — 줄 중심 y≈170 */}
                 <span style={{ fontSize: '14px', lineHeight: '20px', fontWeight: '700', color: '#18181b' }}>Heading</span>
                 {/* Caption (5) — 줄 중심 y≈192 */}
@@ -10954,8 +11175,8 @@ function ListCardPlayground({ activeSubTab }) {
               <div style={{
                 width: '16px',
                 height: '16px',
-                background: showSpacing ? '#eae6ff' : 'transparent',
-                borderRadius: '2px',
+                background: showSpacing ? '#fed7aa' : 'transparent',
+                borderRadius: R[2],
                 flexShrink: 0
               }} />
             </div>
@@ -10964,8 +11185,8 @@ function ListCardPlayground({ activeSubTab }) {
             <div style={{
               width: '180px',
               height: '12px',
-              background: showSpacing ? '#eae6ff' : 'transparent',
-              borderRadius: '2px',
+              background: showSpacing ? '#fed7aa' : 'transparent',
+              borderRadius: R[2],
               alignSelf: 'flex-start',
               marginLeft: '120px'
             }} />
@@ -10997,57 +11218,39 @@ function ListCardPlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '360px', top: '330px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '224px', top: '50px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          {showSpacing && <div style={{ position: 'absolute', left: '100px', top: '190px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>}
-          <div style={{ position: 'absolute', left: '410px', top: '168px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyleSm }}>4</div>
-          <div style={{ position: 'absolute', left: '410px', top: '192px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyleSm }}>5</div>
-          <div style={{ position: 'absolute', left: '410px', top: '216px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyleSm }}>6</div>
-          {showSpacing && <div style={{ position: 'absolute', left: '380px', top: '50px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>7</div>}
-          {showSpacing && <div style={{ position: 'absolute', left: '620px', top: '190px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>8</div>}
-          {showSpacing && <div style={{ position: 'absolute', left: '440px', top: '330px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>9</div>}
+          <CalloutLabel x={360} y={330} side="bottom">Container</CalloutLabel>
+          <CalloutLabel x={224} y={50} side="top">Thumbnail</CalloutLabel>
+          {showSpacing && <CalloutLabel x={100} y={190} side="left">Leading</CalloutLabel>}
+          <CalloutLabel x={410} y={168} side="right" small>Heading</CalloutLabel>
+          <CalloutLabel x={410} y={192} side="right" small>Caption</CalloutLabel>
+          <CalloutLabel x={410} y={216} side="right" small>Extra caption</CalloutLabel>
+          {showSpacing && <CalloutLabel x={380} y={50} side="top">Top content</CalloutLabel>}
+          {showSpacing && <CalloutLabel x={620} y={190} side="right">Trailing</CalloutLabel>}
+          {showSpacing && <CalloutLabel x={440} y={330} side="bottom">Bottom content</CalloutLabel>}
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰 라벨, 카드 좌표 기준) */}
           {showSpacing && (
             <>
               <PaddingFill x={140} y={100} w={440} h={180} t={16} l={16} r={16} b={16} />
-              <DimLine dir="h" x={141} y={190} sp={16} />{/* 좌측 내부 여백 */}
+              <DimLine dir="h" x={141} y={202} sp={16} />{/* 좌측 내부 여백 — y190은 Leading 리더선과 collinear라 202로 어긋냄 */}
               <DimLine dir="v" x={277} y={100} sp={16} />{/* 상단 내부 여백 */}
-              <DimLine dir="h" x={173} y={222} sp={16} />{/* leading↔썸네일 */}
-              <DimLine dir="h" x={269} y={222} sp={16} />{/* 썸네일↔텍스트 */}
-              <DimLine dir="v" x={348} y={180} sp={4} />{/* 텍스트 줄 간격(Heading↔Caption, 텍스트 우측 여백에 배치) */}
-              <DimLine dir="v" x={252} y={128} length={32} label="space-between" />{/* 상단 콘텐츠↔본문 세로 간격(자동 분배) */}
-              <DimLine dir="v" x={252} y={220} length={32} label="space-between" />{/* 본문↔하단 콘텐츠 세로 간격(자동 분배) */}
+              <DimLine dir="h" x={173} y={182} sp={16} labelDx={-50} labelDy={70} />{/* leading↔썸네일 — 실제 갭 행(y182)에서 측정, 라벨은 카드 좌측 아래로 */}
+              <DimLine dir="h" x={269} y={182} sp={16} labelDx={-26} labelDy={110} />{/* 썸네일↔텍스트 — 실제 갭 행(y182)에서 측정, 라벨은 카드 아래 빈 띠로 */}
+              <DimLine dir="v" x={348} y={180} sp={4} lead={18} />{/* 텍스트 줄 간격 — 라벨은 목업 텍스트와 회색 콜아웃 열 사이 균형 위치(양쪽 여지가 없어 lead만 축소) */}
+              <DimLine dir="v" x={300} y={130} length={30} label="space-between" />{/* 상단 콘텐츠↔본문 — 브래킷을 Top bar 하단·텍스트 열 상단에 정렬 */}
+              <DimLine dir="v" x={300} y={219} length={31} label="space-between" labelDx={26} labelDy={60} />{/* 본문↔하단 콘텐츠 — 브래킷 정렬 + 라벨은 카드 아래 오른쪽으로(다른 라벨과 분리) */}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Container' },
-            { num: 2, label: 'Thumbnail' },
-            { num: 3, label: 'Leading content' },
-            { num: 4, label: 'Heading' },
-            { num: 5, label: 'Caption' },
-            { num: 6, label: 'Extra caption' },
-            { num: 7, label: 'Top content' },
-            { num: 8, label: 'Trailing content' },
-            { num: 9, label: 'Bottom content' },
-          ].filter(item => showSpacing || ![3, 7, 8, 9].includes(item.num)).map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 — SP 토큰 기준(리빙 스펙). 토큰 열 보라 강조, off-grid 값은 권장 토큰 병기 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['카드 내부 여백', 'SP[16]', '16', 'Container padding'],
@@ -11055,10 +11258,10 @@ function ListCardPlayground({ activeSubTab }) {
               ['텍스트 줄 간격', 'SP[4]', '4', 'Heading·Caption·Extra caption'],
               ['상·하 콘텐츠 여백', 'space-between', '—', 'Top/Bottom content 분배'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 간격 SP 스케일(4/8pt)로 정규화(카드 여백 SP[16]). 상·하 콘텐츠(보라 바)의 세로 간격은 <b style={{ color: '#c4b5fd' }}>space-between</b>(자동 분배)이라 고정 토큰 없음 — 치수선에 "space-between"으로 표기.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 간격 SP 스케일(4/8pt)로 정규화(카드 여백 SP[16]). 상·하 콘텐츠(보라 바)의 세로 간격은 <b style={{ color: '#fdba74' }}>space-between</b>(자동 분배)이라 고정 토큰 없음 — 치수선에 "space-between"으로 표기.</div>
         </div>
         )}
       </div>
@@ -11067,11 +11270,11 @@ function ListCardPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: '24px' }}>Interactive Demo</div>
+      <div style={{ fontSize: '20px', fontWeight: '700', color: '#fff', marginBottom: SP[24] }}>Interactive Demo</div>
 
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '400px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '400px' }}>
         {/* Left: Preview Panel (flex: 1.8) */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px', position: 'relative' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[40], position: 'relative' }}>
           
           {/* Card container */}
           <div style={{
@@ -11079,8 +11282,8 @@ function ListCardPlayground({ activeSubTab }) {
             maxWidth: '440px',
             backgroundColor: '#111',
             border: '1px solid #222',
-            borderRadius: '8px',
-            padding: '16px',
+            borderRadius: R[8],
+            padding: SP[16],
             boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
@@ -11093,21 +11296,21 @@ function ListCardPlayground({ activeSubTab }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 alignSelf: 'flex-start',
-                padding: '2px 6px',
-                borderRadius: '4px',
+                padding: `${SP[2]} ${SP[6]}`,
+                borderRadius: R[4],
                 background: 'rgba(235, 94, 40, 0.15)',
                 border: '1px solid rgba(235, 94, 40, 0.3)',
                 color: '#eb5e28',
                 fontSize: '11px',
                 fontWeight: 'bold',
-                marginBottom: '10px'
+                marginBottom: SP[10]
               }}>
                 속도 위반 의심
               </div>
             )}
 
             {/* Main Row — 썸네일 top이 제목 top과 맞도록 상단 정렬(멀티라인 텍스트 대비) */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: SP[12], width: '100%' }}>
               {/* Leading content */}
               {leading && (
                 <div style={{ color: '#eb5e28', display: 'flex', alignItems: 'center' }}>
@@ -11121,8 +11324,8 @@ function ListCardPlayground({ activeSubTab }) {
                   width: '80px',
                   height: '60px',
                   background: '#222',
-                  borderRadius: '6px',
-                  border: '1.5px dashed #3a3a42',
+                  borderRadius: R[6],
+                  border: `1.5px dashed ${SEM.line.solidNormal}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -11138,8 +11341,8 @@ function ListCardPlayground({ activeSubTab }) {
               )}
 
               {/* Texts */}
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff' }}>{heading}</span>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: SEM.label.strong }}>{heading}</span>
                 {caption && <span style={{ fontSize: '12px', color: '#888888' }}>{caption}</span>}
                 {extraCaption && <span style={{ fontSize: '11px', color: '#aaaaaa' }}>{extraCaption}</span>}
               </div>
@@ -11151,8 +11354,8 @@ function ListCardPlayground({ activeSubTab }) {
                   background: '#222',
                   border: '1px solid #333',
                   color: '#fff',
-                  borderRadius: '4px',
-                  padding: '4px 8px',
+                  borderRadius: R[4],
+                  padding: `${SP[4]} ${SP[8]}`,
                   fontSize: '11px',
                   cursor: 'default'
                 }}>
@@ -11164,9 +11367,9 @@ function ListCardPlayground({ activeSubTab }) {
             {/* Bottom content */}
             {bottomContent && (
               <div style={{
-                marginTop: '10px',
+                marginTop: SP[10],
                 borderTop: '1px solid #222',
-                paddingTop: '8px',
+                paddingTop: SP[8],
                 fontSize: '11px',
                 color: '#888',
                 display: 'flex',
@@ -11187,10 +11390,10 @@ function ListCardPlayground({ activeSubTab }) {
             width: '240px',
             background: '#141414',
             borderLeft: '1px solid #2a2a2a',
-            padding: '24px 20px',
+            padding: `${SP[24]} ${SP[20]}`,
             display: 'flex',
             flexDirection: 'column',
-            gap: '24px',
+            gap: SP[24],
             boxSizing: 'border-box',
             maxHeight: '400px',
             overflowY: 'auto'
@@ -11198,8 +11401,8 @@ function ListCardPlayground({ activeSubTab }) {
         >
           {/* Thumbnail */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Thumbnail</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Thumbnail</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show" checked={thumbnail} onChange={() => setThumbnail(true)} />
               <PlaygroundRadioOption label="Hide" checked={!thumbnail} onChange={() => setThumbnail(false)} />
             </div>
@@ -11207,8 +11410,8 @@ function ListCardPlayground({ activeSubTab }) {
 
           {/* Leading */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Leading</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Leading</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show" checked={leading} onChange={() => setLeading(true)} />
               <PlaygroundRadioOption label="Hide" checked={!leading} onChange={() => setLeading(false)} />
             </div>
@@ -11216,8 +11419,8 @@ function ListCardPlayground({ activeSubTab }) {
 
           {/* Top Content */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Top Content</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Top Content</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show" checked={topContent} onChange={() => setTopContent(true)} />
               <PlaygroundRadioOption label="Hide" checked={!topContent} onChange={() => setTopContent(false)} />
             </div>
@@ -11225,8 +11428,8 @@ function ListCardPlayground({ activeSubTab }) {
 
           {/* Trailing */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Trailing</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Trailing</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show" checked={trailing} onChange={() => setTrailing(true)} />
               <PlaygroundRadioOption label="Hide" checked={!trailing} onChange={() => setTrailing(false)} />
             </div>
@@ -11234,8 +11437,8 @@ function ListCardPlayground({ activeSubTab }) {
 
           {/* Bottom Content */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Bottom Content</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Bottom Content</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show" checked={bottomContent} onChange={() => setBottomContent(true)} />
               <PlaygroundRadioOption label="Hide" checked={!bottomContent} onChange={() => setBottomContent(false)} />
             </div>
@@ -11243,15 +11446,15 @@ function ListCardPlayground({ activeSubTab }) {
 
           {/* Text Inputs */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Heading Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Heading Text</div>
             <input
               type="text"
               value={heading}
               onChange={(e) => setHeading(e.target.value)}
               style={{
                 width: '100%',
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 border: '1px solid #333',
                 color: '#fff',
@@ -11262,15 +11465,15 @@ function ListCardPlayground({ activeSubTab }) {
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Caption Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Caption Text</div>
             <input
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               style={{
                 width: '100%',
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 border: '1px solid #333',
                 color: '#fff',
@@ -11281,15 +11484,15 @@ function ListCardPlayground({ activeSubTab }) {
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Extra Caption Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Extra Caption Text</div>
             <input
               type="text"
               value={extraCaption}
               onChange={(e) => setExtraCaption(e.target.value)}
               style={{
                 width: '100%',
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 border: '1px solid #333',
                 color: '#fff',
@@ -11324,18 +11527,14 @@ function CardPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         <div style={{
           position: 'relative',
           background: '#efefef',
-          borderRadius: '16px',
+          borderRadius: R[16],
           width: '720px',
           height: '340px',
-          margin: '0 auto 24px',
+          margin: `0 auto ${SP[24]}`,
           overflow: 'hidden',
           boxSizing: 'border-box'
         }}>
@@ -11345,8 +11544,8 @@ function CardPlayground({ activeSubTab }) {
             top: '80px',
             width: '400px',
             height: '180px',
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
+            backgroundColor: SEM.static.white,
+            borderRadius: R[12],
             border: '1.5px solid #e4e4e7',
             boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
             padding: SP[16],
@@ -11359,9 +11558,9 @@ function CardPlayground({ activeSubTab }) {
               <span style={{ fontSize: '15px', fontWeight: '700', color: '#18181b' }}>Card Header</span>
               <div style={{
                 padding: `${SP[4]} ${SP[8]}`,
-                borderRadius: '4px',
+                borderRadius: R[4],
                 border: '1px solid #1ED45A',
-                color: '#1ED45A',
+                color: T.positive,
                 fontSize: '11px',
                 fontWeight: 'bold',
                 backgroundColor: 'rgba(30, 212, 90, 0.05)'
@@ -11371,8 +11570,8 @@ function CardPlayground({ activeSubTab }) {
               flex: 1,
               marginTop: SP[8],
               background: '#f4f4f5',
-              border: '1px dashed #d4d4d8',
-              borderRadius: '6px',
+              border: `1px dashed ${SEM.label.neutral}`,
+              borderRadius: R[6],
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -11389,43 +11588,30 @@ function CardPlayground({ activeSubTab }) {
             <line x1="360" y1="290" x2="360" y2="218" stroke="#999" strokeWidth="1.2" />
             <line x1="620" y1="140" x2="540" y2="140" stroke="#999" strokeWidth="1.2" />
           </svg>
-          <div style={{ position: 'absolute', left: '100px', top: '80px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '240px', top: '30px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '620px', top: '100px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
-          <div style={{ position: 'absolute', left: '360px', top: '290px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>4</div>
-          <div style={{ position: 'absolute', left: '620px', top: '140px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>5</div>
+          <CalloutLabel x={100} y={80} side="left">Container</CalloutLabel>
+          <CalloutLabel x={240} y={30} side="top">Card Header</CalloutLabel>
+          <CalloutLabel x={620} y={100} side="right">Header Action</CalloutLabel>
+          <CalloutLabel x={360} y={290} side="bottom">Card Body</CalloutLabel>
+          <CalloutLabel x={620} y={140} side="right">Spacing</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 카드 padding SP[16], 섹션 간격 SP[8] */}
           {showSpacing && (
             <>
               <PaddingFill x={161} y={81} w={398} h={178} t={16} l={16} r={16} b={16} />
-              <DimLine dir="h" x={161} y={110} sp={16} />{/* 좌측 내부 여백 */}
-              <DimLine dir="v" x={205} y={81} sp={16} />{/* 상단 내부 여백 */}
-              <DimLine dir="v" x={190} y={119} sp={8} />{/* 헤더↔바디 섹션 간격(바디 상단 좌측에 연결) */}
+              <DimLine dir="h" x={161} y={110} sp={16} labelDx={-46} labelDy={60} />{/* 좌측 내부 여백 — 라벨은 카드 좌측 아래 여백으로(Container 리더선 회피) */}
+              <DimLine dir="v" x={205} y={81} sp={16} labelDy={-36} />{/* 상단 내부 여백 — 라벨은 위로(Card Header 리더선 x=240 회피) */}
+              <DimLine dir="v" x={190} y={125} sp={8} labelDx={140} labelDy={-16} />{/* 헤더↔바디 섹션 간격 — 실측 갭 밴드 125~133, 라벨은 헤더 행 우측 위로(바디 텍스트 회피) */}
             </>
           )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Container (외곽 컨테이너)' },
-            { num: 2, label: 'Card Header (제목/구분 영역)' },
-            { num: 3, label: 'Header Action (헤더 우측 액션)' },
-            { num: 4, label: 'Card Body (콘텐츠 영역)' },
-            { num: 5, label: 'Spacing (내부 여백)' }
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — 카드 내부 간격(SP 토큰). 정규화 완료 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['카드 내부 여백', 'SP[16]', '16', 'Container padding'],
@@ -11433,10 +11619,10 @@ function CardPlayground({ activeSubTab }) {
               ['헤더 액션 배지 패딩', 'SP[4] × SP[8]', '4·8', 'Content badge 규격'],
               ['모서리 반경', 'radius', '12', 'Card border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 간격 SP 스케일(4/8pt)로 정규화 완료(카드 여백 SP[16], 섹션 간격 SP[8], 액션 배지 SP[4]×SP[8]).</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 간격 SP 스케일(4/8pt)로 정규화 완료(카드 여백 SP[16], 섹션 간격 SP[8], 액션 배지 SP[4]×SP[8]).</div>
         </div>
         )}
       </div>
@@ -11447,8 +11633,8 @@ function CardPlayground({ activeSubTab }) {
     switch (bannerState) {
       case 'danger':
         return {
-          borderColor: '#FF6363',
-          color: '#FF6363',
+          borderColor: T.error,
+          color: T.error,
           defaultTitle: '보행자 사고 발생 위험 시간대입니다.',
           defaultBadge: '사고 분석',
           icon: (
@@ -11459,8 +11645,8 @@ function CardPlayground({ activeSubTab }) {
         };
       case 'success':
         return {
-          borderColor: '#1ED45A',
-          color: '#1ED45A',
+          borderColor: T.positive,
+          color: T.positive,
           defaultTitle: '보행자 통행 안전성이 향상되었습니다.',
           defaultBadge: '개선 완료',
           icon: (
@@ -11471,8 +11657,8 @@ function CardPlayground({ activeSubTab }) {
         };
       case 'info':
         return {
-          borderColor: '#3385FF',
-          color: '#3385FF',
+          borderColor: T.primaryStrong,
+          color: T.primaryStrong,
           defaultTitle: '신규 보행신호 연장 알고리즘이 적용되었습니다.',
           defaultBadge: '안내 정보',
           icon: (
@@ -11484,8 +11670,8 @@ function CardPlayground({ activeSubTab }) {
       case 'warning':
       default:
         return {
-          borderColor: '#FFA938',
-          color: '#FFA938',
+          borderColor: T.cautionary,
+          color: T.cautionary,
           defaultTitle: '시간 % 증가 피크 타임입니다.',
           defaultBadge: '집중 요일',
           icon: (
@@ -11501,32 +11687,32 @@ function CardPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '540px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '540px' }}>
         {/* Left Panel */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24], boxSizing: 'border-box' }}>
           {cardType === 'banner' ? (
             <div style={{
               width: '100%',
               maxWidth: '540px',
-              background: '#1a1a1a',
+              background: N.neutral10,
               border: '1px solid #2a2a2a',
               borderLeft: `4px solid ${bannerDetails.borderColor}`,
-              borderRadius: '4px',
-              padding: '16px 20px',
-              transition: 'all 0.3s'
+              borderRadius: R[4],
+              padding: `${SP[16]} ${SP[20]}`,
+              transition: `all ${MO.layout} ${MO.standard}`
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#fff', fontSize: '14px', fontWeight: 700, marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], color: '#fff', fontSize: '14px', fontWeight: 700, marginBottom: SP[8] }}>
                 <span style={{ color: bannerDetails.borderColor, display: 'flex', alignItems: 'center' }}>
                   {bannerDetails.icon}
                 </span>
                 <span>{bannerTitle || bannerDetails.defaultTitle}</span>
-                <span style={{ color: '#777', fontSize: '11px', fontWeight: 'normal', marginLeft: '8px' }}>
+                <span style={{ color: '#777', fontSize: '11px', fontWeight: 'normal', marginLeft: SP[8] }}>
                   {bannerBadge || bannerDetails.defaultBadge}
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: '24px', fontSize: '12px', color: '#888', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: SP[24], fontSize: '12px', color: '#888', flexWrap: 'wrap' }}>
                 <div>
-                  <span style={{ color: '#666', marginRight: '8px' }}>비교 기준</span>
+                  <span style={{ color: '#666', marginRight: SP[8] }}>비교 기준</span>
                   <span style={{ color: '#aaa' }}>직전 4주 같은 요일 평균</span>
                 </div>
                 <div style={{ color: '#666' }}>
@@ -11538,17 +11724,17 @@ function CardPlayground({ activeSubTab }) {
             <div style={{
               width: '100%',
               maxWidth: '680px',
-              background: '#1a1a1a',
+              background: N.neutral10,
               border: '1px solid #2a2a2a',
-              borderRadius: '12px',
-              padding: '24px 20px'
+              borderRadius: R[12],
+              padding: `${SP[24]} ${SP[20]}`
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: SP[20] }}>
                 <span style={{ fontSize: '16px', fontWeight: 700, color: '#fff' }}>보행신호 연장 통계</span>
                 <button style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  backgroundColor: 'transparent', border: '1px solid #1ED45A', borderRadius: '4px',
-                  padding: '6px 12px', color: '#1ED45A', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer'
+                  display: 'inline-flex', alignItems: 'center', gap: SP[6],
+                  backgroundColor: 'transparent', border: '1px solid #1ED45A', borderRadius: R[4],
+                  padding: `${SP[6]} ${SP[12]}`, color: T.positive, fontSize: '12px', fontWeight: 'bold', cursor: 'pointer'
                 }}>
                   EXCEL
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -11561,23 +11747,23 @@ function CardPlayground({ activeSubTab }) {
                 display: 'flex',
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: '24px',
+                gap: SP[24],
                 flexWrap: 'wrap',
                 background: '#131314',
                 border: '1px solid #2c2c2e',
-                borderRadius: '6px',
-                padding: '12px 16px',
+                borderRadius: R[6],
+                padding: `${SP[12]} ${SP[16]}`,
                 color: '#bbb',
                 fontSize: '13px'
               }}>
                 {!showUnit && !showPeriod && !showMetric && (
-                  <div style={{ color: '#666', textAlign: 'center', width: '100%', padding: '8px' }}>노출할 필터를 선택해주세요.</div>
+                  <div style={{ color: '#666', textAlign: 'center', width: '100%', padding: SP[8] }}>노출할 필터를 선택해주세요.</div>
                 )}
 
                 {showUnit && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                     <span style={{ color: '#888', fontWeight: 600, flexShrink: 0 }}>단위</span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: SP[6] }}>
                       {['day', 'week', 'month'].map(unit => {
                         const label = unit === 'day' ? '일별' : unit === 'week' ? '주별' : '월별';
                         const isActive = filterUnit === unit;
@@ -11586,14 +11772,14 @@ function CardPlayground({ activeSubTab }) {
                             key={unit}
                             onClick={() => setFilterUnit(unit)}
                             style={{
-                              padding: '6px 12px',
+                              padding: `${SP[6]} ${SP[12]}`,
                               background: '#252528',
                               color: isActive ? '#00A3FF' : '#8e8e93',
-                              borderRadius: '4px',
+                              borderRadius: R[4],
                               fontWeight: isActive ? 'bold' : 'normal',
                               fontSize: '12px',
                               cursor: 'pointer',
-                              transition: 'all 0.15s',
+                              transition: `all ${MO.fast} ${MO.standard}`,
                               userSelect: 'none'
                             }}
                           >
@@ -11606,9 +11792,9 @@ function CardPlayground({ activeSubTab }) {
                 )}
 
                 {showPeriod && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                     <span style={{ color: '#888', fontWeight: 600, flexShrink: 0 }}>기간</span>
-                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: SP[6], alignItems: 'center' }}>
                       {['7d', '14d', '30d'].map(p => {
                         const label = p === '7d' ? '7일' : p === '14d' ? '14일' : '30일';
                         const isActive = filterPeriod === p;
@@ -11617,14 +11803,14 @@ function CardPlayground({ activeSubTab }) {
                             key={p}
                             onClick={() => setFilterPeriod(p)}
                             style={{
-                              padding: '6px 12px',
+                              padding: `${SP[6]} ${SP[12]}`,
                               background: '#252528',
                               color: isActive ? '#00A3FF' : '#8e8e93',
-                              borderRadius: '4px',
+                              borderRadius: R[4],
                               fontWeight: isActive ? 'bold' : 'normal',
                               fontSize: '12px',
                               cursor: 'pointer',
-                              transition: 'all 0.15s',
+                              transition: `all ${MO.fast} ${MO.standard}`,
                               userSelect: 'none'
                             }}
                           >
@@ -11635,11 +11821,11 @@ function CardPlayground({ activeSubTab }) {
                       <div style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '6px',
+                        gap: SP[6],
                         background: '#252528',
                         border: '1px solid #3a3a3c',
-                        padding: '6px 12px',
-                        borderRadius: '4px',
+                        padding: `${SP[6]} ${SP[12]}`,
+                        borderRadius: R[4],
                         fontSize: '12px',
                         color: '#00A3FF',
                         cursor: 'pointer',
@@ -11658,9 +11844,9 @@ function CardPlayground({ activeSubTab }) {
                 )}
 
                 {showMetric && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
                     <span style={{ color: '#888', fontWeight: 600, flexShrink: 0 }}>지표</span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: SP[6] }}>
                       {['usage', 'avgTime', 'count'].map(m => {
                         const label = m === 'usage' ? '활용도' : m === 'avgTime' ? '평균시간' : '건수';
                         const isActive = filterMetric === m;
@@ -11669,14 +11855,14 @@ function CardPlayground({ activeSubTab }) {
                             key={m}
                             onClick={() => setFilterMetric(m)}
                             style={{
-                              padding: '6px 12px',
+                              padding: `${SP[6]} ${SP[12]}`,
                               background: '#252528',
                               color: isActive ? '#00A3FF' : '#8e8e93',
-                              borderRadius: '4px',
+                              borderRadius: R[4],
                               fontWeight: isActive ? 'bold' : 'normal',
                               fontSize: '12px',
                               cursor: 'pointer',
-                              transition: 'all 0.15s',
+                              transition: `all ${MO.fast} ${MO.standard}`,
                               userSelect: 'none'
                             }}
                           >
@@ -11699,18 +11885,18 @@ function CardPlayground({ activeSubTab }) {
             flex: 1,
             background: '#141414',
             borderLeft: '1px solid #2a2a2a',
-            padding: '24px',
+            padding: SP[24],
             display: 'flex',
             flexDirection: 'column',
-            gap: '20px',
+            gap: SP[20],
             maxHeight: '540px',
             overflowY: 'auto',
             boxSizing: 'border-box'
           }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Card Type</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Card Type</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="Banner Card (알림 배너)" 
                 checked={cardType === 'banner'} 
@@ -11727,8 +11913,8 @@ function CardPlayground({ activeSubTab }) {
           {cardType === 'banner' ? (
             <>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Banner State</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Banner State</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                   <PlaygroundRadioOption 
                     label="Warning (주의 - 주황)" 
                     checked={bannerState === 'warning'} 
@@ -11769,30 +11955,30 @@ function CardPlayground({ activeSubTab }) {
               </div>
 
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Title text</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Title text</div>
                 <input 
                   type="text" 
                   value={bannerTitle} 
                   onChange={(e) => setBannerTitle(e.target.value)} 
-                  style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }} 
+                  style={{ width: '100%', padding: `7px ${SP[10]}`, borderRadius: R[6], backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }} 
                 />
               </div>
 
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Badge text</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Badge text</div>
                 <input 
                   type="text" 
                   value={bannerBadge} 
                   onChange={(e) => setBannerBadge(e.target.value)} 
-                  style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }} 
+                  style={{ width: '100%', padding: `7px ${SP[10]}`, borderRadius: R[6], backgroundColor: '#222', border: '1px solid #333', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }} 
                 />
               </div>
             </>
           ) : (
             <>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>필터 노출 설정</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>필터 노출 설정</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                   <PlaygroundRadioOption 
                     label="단위 (Unit) 표시" 
                     checked={showUnit} 
@@ -11813,8 +11999,8 @@ function CardPlayground({ activeSubTab }) {
 
               {showUnit && (
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>단위 설정 (Unit)</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>단위 설정 (Unit)</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                     <PlaygroundRadioOption 
                       label="일별 (Day)" 
                       checked={filterUnit === 'day'} 
@@ -11836,8 +12022,8 @@ function CardPlayground({ activeSubTab }) {
 
               {showPeriod && (
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>기간 설정 (Period)</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>기간 설정 (Period)</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                     <PlaygroundRadioOption 
                       label="7일 (7 Days)" 
                       checked={filterPeriod === '7d'} 
@@ -11859,8 +12045,8 @@ function CardPlayground({ activeSubTab }) {
 
               {showMetric && (
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>지표 설정 (Metric)</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>지표 설정 (Metric)</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
                     <PlaygroundRadioOption 
                       label="활용도 (Usage)" 
                       checked={filterMetric === 'usage'} 
@@ -11906,163 +12092,62 @@ function ActionAreaPlayground({ activeSubTab }) {
   }, [toastMessage]);
 
   if (activeSubTab === 'anatomy') {
+    // ⚠ 여기서 버튼을 **다시 그리지 않습니다** — 공용 ActionArea 를 그대로 렌더합니다.
+    //   전에는 손으로 그린 도해였고, 그래서 공용이 생긴 뒤 문서가 **정반대를 가르치고 있었습니다**:
+    //   세로 스택 · 검정 Main action · 간격 SP[12] · 높이 40px — 넷 다 우리 구현과 다릅니다
+    //   (실제는 가로 · Primary · SP[8] · 높이는 Button size 가 정함).
+    //   AI 판정 배지가 지운 필드를 계속 읽어 화면에 NaN% 를 찍던 것과 같은 종류라, 도해도 공용에서 읽게 했습니다.
+    const rows = [
+      ['버튼 간격', 'SP[8]', SP[8], '확정·취소 사이 — 공용이 정하며 호출부가 못 바꿉니다'],
+      ['확정 변형', "variant='default'", '—', '채운 Primary. 왼쪽입니다'],
+      ['취소 변형', "variant='outline'", '—', '테두리만. 오른쪽입니다'],
+      ['버튼 높이', "size 'sm'", `${CH.sm}px`, "size='xs' 면 " + CH.xs + 'px — 이 컴포넌트가 정하지 않습니다'],
+      ['구분선', 'SEM.line.divider', '1px', 'divider 를 켰을 때만'],
+    ];
     return (
       <div style={{ width: '100%' }}>
-        {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
-        {/* 라이트 카드 */}
-        <div style={{
-          position: 'relative',
-          background: '#efefef',
-          borderRadius: '16px',
-          width: '720px',
-          height: '340px',
-          margin: '0 auto 24px',
-          overflow: 'hidden',
-          boxSizing: 'border-box'
-        }}>
-          {/* 중앙 가상 디바이스/바텀시트 하단 영역 */}
-          <div style={{
-            position: 'absolute',
-            left: '210px',
-            top: '30px',
-            width: '300px',
-            height: '280px',
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
-            padding: '24px 20px 16px 20px',
-            boxSizing: 'border-box',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            zIndex: 3,
-          }}>
-            {/* 1. Main Action Button (Black theme applied as per user preference) */}
-            <div style={{
-              width: '100%',
-              height: '40px',
-              backgroundColor: '#18181b',
-              color: '#ffffff',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: 'bold',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '12px',
-              userSelect: 'none',
-              cursor: 'default'
-            }}>
-              Main action
-            </div>
-
-            {/* 2. Alternative Button (Outline theme, text color black) */}
-            <div style={{
-              width: '100%',
-              height: '40px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #e4e4e7',
-              color: '#18181b',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: 'bold',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '12px',
-              userSelect: 'none',
-              cursor: 'default'
-            }}>
-              Alternative
-            </div>
-
-            {/* 3. Sub Action (Link style) */}
-            <div style={{
-              color: '#71717a',
-              fontSize: '13px',
-              fontWeight: '500',
-              padding: '6px 12px',
-              userSelect: 'none',
-              cursor: 'default'
-            }}>
-              Sub action
-            </div>
+        <div style={{ maxWidth: '720px', margin: '0 auto', background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[12], overflow: 'hidden' }}>
+          <div style={{ padding: `${SP[24]} ${SP[16]} ${SP[16]}`, ...TYPE.caption1, color: SEM.label.secondary }}>
+            패널 안쪽 내용이 여기 옵니다 — 결정 영역은 그 아래에 붙습니다.
           </div>
-
-          {/* SVG 직선 */}
-          <svg
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
+          <ActionArea
+            hint="hint — 좌측 보조 문구"
+            confirm={{ label: '확인' }}
+            cancel={{ label: '취소' }}
+            divider
+            style={{ padding: `${SP[12]} ${SP[16]}` }}
           >
-            {/* 1. Main action -> 수평선 좌측으로 */}
-            <line x1="130" y1="190" x2="228" y2="190" stroke="#999" strokeWidth="1.2" />
-            {/* 2. Alternative -> 수평선 우측으로 */}
-            <line x1="590" y1="240" x2="492" y2="240" stroke="#999" strokeWidth="1.2" />
-            {/* 3. Sub action -> 수직선 아래로 */}
-            <line x1="360" y1="310" x2="360" y2="276" stroke="#999" strokeWidth="1.2" />
-          </svg>
-
-          {/* Callouts */}
-          <div style={{ position: 'absolute', left: '130px', top: '190px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '590px', top: '240px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
-          <div style={{ position: 'absolute', left: '360px', top: '310px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>3</div>
-
-          {/* 간격 치수선 — 컨테이너 패딩(상 SP[24] · 좌우 SP[16] · 하 SP[16]) + 버튼 간격 SP[12] */}
-          {showSpacing && (
-            <>
-              <PaddingFill x={210} y={30} w={300} h={280} t={24} l={20} r={20} b={16} />
-              <DimLine dir="v" x={460} y={30} sp={24} />{/* 상단 패딩 */}
-              <DimLine dir="h" x={210} y={237} sp={16} />{/* 좌우 패딩 */}
-              <DimLine dir="v" x={230} y={205} sp={12} />{/* 버튼 간격 */}
-            </>
-          )}
+            <Button variant="outline" size="sm">초기화</Button>
+          </ActionArea>
+        </div>
+        <div style={{ maxWidth: '720px', margin: `${SP[12]} auto 0`, display: 'flex', gap: SP[16], ...TYPE.caption2, color: SEM.label.secondary }}>
+          <span>① hint</span><span>② 보조 액션(children)</span><span>③ 확정</span><span>④ 취소</span>
+          <span style={{ marginLeft: 'auto' }}>왼쪽에서 오른쪽으로 이 순서이며, 호출부가 바꿀 수 없습니다.</span>
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Main action' },
-            { num: 2, label: 'Alternative' },
-            { num: 3, label: 'Sub action' }
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
-
-        {/* 간격 스펙 표 */}
-        {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
-            {[
-              ['상단 패딩', 'SP[24]', '24', '컨테이너 상단 여백'],
-              ['좌우 패딩', 'SP[16]', '20', '컨테이너 좌우 여백'],
-              ['하단 패딩', 'SP[16]', '16', '컨테이너 하단 여백'],
-              ['버튼 간격', 'SP[12]', '12', '액션 버튼 사이 간격'],
-              ['버튼 높이', '—', '40', '액션 버튼 높이'],
-              ['모서리 반경', 'radius', '8', '버튼 border-radius'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ ...TYPE.label2, fontWeight: W.bold, color: SEM.label.strong, marginBottom: SP[8] }}>규격</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.3fr 0.5fr 2fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[6], overflow: 'hidden' }}>
+            {['항목', '토큰', '값', '용도'].map((h) => (
+              <div key={h} style={{ background: '#1b1b1d', color: SEM.label.secondary, fontWeight: W.bold, padding: `${SP[6]} ${SP[8]}`, ...TYPE.caption2 }}>{h}</div>
+            ))}
+            {rows.map((r, i) => r.map((c, j) => (
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? ACC.accentOrange : SEM.label.alternative, fontWeight: j === 1 ? W.bold : W.regular, padding: `${SP[6]} ${SP[8]}`, ...TYPE.caption2 }}>{c}</div>
+            )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ off-grid 좌우 20→SP[16] 정규화. Sub action 패딩 6/12 = SP[8]/SP[12].</div>
+          <div style={{ marginTop: SP[8], ...TYPE.caption2, color: SEM.label.assistive }}>
+            ※ 여백·배경은 이 묶음이 정하지 않습니다 — 감싸는 패널의 성질이라 style 로 넘겨받습니다(화면 14곳의 padding 이 전부 다릅니다).
+          </div>
         </div>
-        )}
       </div>
     );
   }
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '380px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '380px' }}>
         {/* Left Side: Preview */}
-        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px', position: 'relative' }}>
+        <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[40], position: 'relative' }}>
           {/* Floating Toast Notification */}
           {toastMessage && (
             <div 
@@ -12074,12 +12159,12 @@ function ActionAreaPlayground({ activeSubTab }) {
                 transform: 'translateX(-50%)',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: SP[10],
                 backgroundColor: toastType === 'success' ? '#10B981' : toastType === 'warning' ? '#FFA938' : '#2C2C2E',
                 border: `1px solid ${toastType === 'success' ? '#10B981' : toastType === 'warning' ? '#FFA938' : '#3A3A3C'}`,
-                borderRadius: '8px',
-                padding: '10px 16px',
-                color: '#ffffff',
+                borderRadius: R[8],
+                padding: `${SP[10]} ${SP[16]}`,
+                color: SEM.label.strong,
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
                 zIndex: 10,
                 whiteSpace: 'nowrap',
@@ -12114,9 +12199,9 @@ function ActionAreaPlayground({ activeSubTab }) {
 
           <div style={{
             width: '320px',
-            backgroundColor: '#1a1a1a',
-            padding: '24px 20px 16px 20px',
-            borderRadius: '12px',
+            backgroundColor: N.neutral10,
+            padding: `${SP[24]} ${SP[20]} ${SP[16]} ${SP[20]}`,
+            borderRadius: R[12],
             border: '1px solid #2a2a2a',
             boxSizing: 'border-box',
             display: 'flex',
@@ -12127,14 +12212,14 @@ function ActionAreaPlayground({ activeSubTab }) {
               width: '100%',
               height: '40px',
               backgroundColor: '#18181b',
-              color: '#ffffff',
+              color: SEM.label.strong,
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: R[8],
               fontSize: '13px',
               fontWeight: 'bold',
               cursor: 'pointer',
-              marginBottom: '12px',
-              transition: 'opacity 0.2s'
+              marginBottom: SP[12],
+              transition: `opacity ${MO.base} ${MO.standard}`
             }}
             onMouseOver={(e) => e.currentTarget.style.opacity = 0.8}
             onMouseOut={(e) => e.currentTarget.style.opacity = 1}
@@ -12149,15 +12234,15 @@ function ActionAreaPlayground({ activeSubTab }) {
             <button style={{
               width: '100%',
               height: '40px',
-              backgroundColor: '#ffffff',
+              backgroundColor: SEM.static.white,
               border: '1px solid #e4e4e7',
               color: '#18181b',
-              borderRadius: '8px',
+              borderRadius: R[8],
               fontSize: '13px',
               fontWeight: 'bold',
               cursor: 'pointer',
-              marginBottom: '12px',
-              transition: 'background-color 0.2s'
+              marginBottom: SP[12],
+              transition: `background-color ${MO.base} ${MO.standard}`
             }}
             onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#f4f4f5'}
             onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
@@ -12178,8 +12263,8 @@ function ActionAreaPlayground({ activeSubTab }) {
               fontSize: '13px',
               fontWeight: '500',
               cursor: 'pointer',
-              marginBottom: '8px',
-              transition: 'color 0.2s'
+              marginBottom: SP[8],
+              transition: `color ${MO.base} ${MO.standard}`
             }}
             onMouseOver={(e) => e.currentTarget.style.color = '#ffffff'}
             onMouseOut={(e) => e.currentTarget.style.color = '#888888'}
@@ -12200,24 +12285,24 @@ function ActionAreaPlayground({ activeSubTab }) {
             width: '240px',
             background: '#141414',
             borderLeft: '1px solid #2a2a2a',
-            padding: '24px 20px',
+            padding: `${SP[24]} ${SP[20]}`,
             display: 'flex',
             flexDirection: 'column',
-            gap: '20px',
+            gap: SP[20],
             boxSizing: 'border-box',
             maxHeight: '380px',
             overflowY: 'auto'
           }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Main Action Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Main Action Text</div>
             <input
               type="text"
               value={mainText}
               onChange={(e) => setMainText(e.target.value)}
               style={{
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 color: '#fff',
                 border: '1px solid #333',
@@ -12229,14 +12314,14 @@ function ActionAreaPlayground({ activeSubTab }) {
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Alternative Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Alternative Text</div>
             <input
               type="text"
               value={altText}
               onChange={(e) => setAltText(e.target.value)}
               style={{
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 color: '#fff',
                 border: '1px solid #333',
@@ -12248,14 +12333,14 @@ function ActionAreaPlayground({ activeSubTab }) {
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Sub Action Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Sub Action Text</div>
             <input
               type="text"
               value={subText}
               onChange={(e) => setSubText(e.target.value)}
               style={{
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 color: '#fff',
                 border: '1px solid #333',
@@ -12281,19 +12366,15 @@ function ToastPlayground({ activeSubTab }) {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '760px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={760} />
         {/* 라이트 카드 — Section message anatomy와 동일 시각 언어 */}
-        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: '16px', width: '760px', height: '320px', margin: '0 auto 24px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', background: '#f4f4f5', borderRadius: R[16], width: '760px', height: '320px', margin: `0 auto ${SP[24]}`, boxSizing: 'border-box' }}>
           {/* 1. 컨테이너 — 토스트 pill(흰 패널), center x=380 · center y=160 */}
-          <div style={{ position: 'absolute', left: '240px', top: '134px', width: '280px', height: '52px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: '12px', zIndex: 2 }} />
+          <div style={{ position: 'absolute', left: '240px', top: '134px', width: '280px', height: '52px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[12], zIndex: 2 }} />
           {/* 2. 좌측 아이콘 — 점선 placeholder (좌측 패딩 SP[16]) */}
-          <div style={{ position: 'absolute', left: '256px', top: '151px', width: '18px', height: '18px', border: '1.5px dashed #a1a1aa', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '256px', top: '151px', width: '18px', height: '18px', border: '1.5px dashed #a1a1aa', borderRadius: R[4], zIndex: 3 }} />
           {/* 3. 메시지 — 스켈레톤 바 (아이콘↔메시지 SP[8]) */}
-          <div style={{ position: 'absolute', left: '282px', top: '155px', width: '148px', height: '10px', background: '#d4d4d8', borderRadius: '4px', zIndex: 3 }} />
+          <div style={{ position: 'absolute', left: '282px', top: '155px', width: '148px', height: '10px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
 
           {/* SVG 연결선 — 요소 경계까지 정확히 그음 */}
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 4 }}>
@@ -12305,37 +12386,27 @@ function ToastPlayground({ activeSubTab }) {
             <line x1="546" y1="160" x2="430" y2="160" stroke="#999" strokeWidth="1.2" /><circle cx="430" cy="160" r="1.6" fill="#999" />
           </svg>
           {/* Callouts — 흰 원 + 검정 텍스트 */}
-          <div style={{ position: 'absolute', left: '380px', top: '98px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>1</div>
-          <div style={{ position: 'absolute', left: '200px', top: '160px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>2</div>
-          <div style={{ position: 'absolute', left: '560px', top: '160px', transform: 'translate(-50%, -50%)', zIndex: 5, ...calloutStyle, backgroundColor: '#fff', color: '#111' }}>3</div>
+          <CalloutLabel x={380} y={98} side="top">Container</CalloutLabel>
+          <CalloutLabel x={200} y={160} side="left">Leading icon</CalloutLabel>
+          <CalloutLabel x={560} y={160} side="right">Message</CalloutLabel>
 
           {/* 간격 치수선 — 토글 시 표시(SP 토큰). 실제 토스트 스펙(가로 SP[16]·아이콘↔메시지 SP[8]) */}
           {showSpacing && (
             <>
               <PaddingFill x={241} y={135} w={278} h={50} t={8} l={16} r={16} b={8} />
-              <DimLine dir="h" x={240} y={160} sp={16} />{/* 컨테이너 좌측 패딩 */}
-              <DimLine dir="h" x={274} y={175} sp={8} />{/* 아이콘↔메시지 */}
+              <DimLine dir="h" x={240} y={146} sp={16} />{/* 컨테이너 좌측 패딩 — y160은 Leading icon 리더선과 collinear라 146으로 올림 */}
+              <DimLine dir="h" x={274} y={166} sp={8} labelSide="down" />{/* 아이콘↔메시지 — 요소 행 안쪽(y166), 라벨은 아래로 */}
             </>
           )}
-        </div>
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px 0' }}>
-          {[
-            { num: 1, label: '컨테이너 (Container)' },
-            { num: 2, label: '좌측 아이콘 (Leading icon)' },
-            { num: 3, label: '메시지 (Message)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: TYPE.label2.fontSize, fontWeight: W.semibold, color: '#fff' }}>{item.num}. {item.label}</div>
-          ))}
         </div>
 
         {/* 간격 스펙 표 — 실제 토스트 기준. gap 10→SP[8]·세로 패딩 10→SP[8] 정규화 */}
         {showSpacing && (
-        <div style={{ maxWidth: '760px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+        <div style={{ maxWidth: '760px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
             {['항목', '토큰', 'px', '용도'].map((h) => (
-              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>
+              <div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>
             ))}
             {[
               ['가로 패딩', 'SP[16]', '16', '토스트 좌우'],
@@ -12343,10 +12414,10 @@ function ToastPlayground({ activeSubTab }) {
               ['아이콘 ↔ 메시지', 'SP[8]', '8', '내부 요소 간격(10/14→8 정규화)'],
               ['모서리 반경', 'radius', '8', 'border-radius'],
             ].map((r, i) => r.map((c, j) => (
-              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
+              <div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>
             )))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 실제 토스트 gap 10·세로 패딩 10 → SP[8] 정규화, anatomy 들여쓰기·gap도 실제(SP[16]/SP[8])에 맞춤.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 실제 토스트 gap 10·세로 패딩 10 → SP[8] 정규화, anatomy 들여쓰기·gap도 실제(SP[16]/SP[8])에 맞춤.</div>
         </div>
         )}
       </div>
@@ -12407,12 +12478,12 @@ function ToastPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
         <div style={{
           flex: 1.8,
           background: '#1e1e1e',
-          padding: '48px 24px',
+          padding: `${SP[48]} ${SP[24]}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -12436,7 +12507,7 @@ function ToastPlayground({ activeSubTab }) {
             gap: SP[8],
             backgroundColor: colors.bg,
             border: `1px solid ${colors.border}`,
-            borderRadius: '8px',
+            borderRadius: R[8],
             padding: `${SP[8]} ${SP[16]}`,
             color: colors.text,
             boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
@@ -12467,10 +12538,10 @@ function ToastPlayground({ activeSubTab }) {
             flex: 1,
             background: '#141414',
             borderLeft: '1px solid #2a2a2a',
-            padding: '24px',
+            padding: SP[24],
             display: 'flex',
             flexDirection: 'column',
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '360px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -12478,8 +12549,8 @@ function ToastPlayground({ activeSubTab }) {
         >
           {/* Toast Type */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Toast Type</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Toast Type</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {['neutral', 'success', 'warning', 'error'].map(type => (
                 <PlaygroundRadioOption
                   key={type}
@@ -12504,15 +12575,15 @@ function ToastPlayground({ activeSubTab }) {
 
           {/* Message Input */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>Message Text</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>Message Text</div>
             <input
               type="text"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               style={{
                 width: '100%',
-                padding: '7px 10px',
-                borderRadius: '6px',
+                padding: `7px ${SP[10]}`,
+                borderRadius: R[6],
                 backgroundColor: '#222',
                 border: '1px solid #333',
                 color: '#fff',
@@ -12524,8 +12595,8 @@ function ToastPlayground({ activeSubTab }) {
 
           {/* Options */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Options</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Options</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption
                 label="Show Leading Icon"
                 checked={showIcon}
@@ -12556,9 +12627,9 @@ function IntersectionOverviewPlayground() {
     { id: 'center', title: '로컬 엣지 컴퓨터', desc: '현장에서 수집된 영상 데이터를 실시간 객체 분석하여 1초 이내에 차선별 혼잡도를 계산합니다.' }
   ];
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '18px', marginBottom: '16px', fontWeight: 700 }}>스마트 교차로 인프라 구성도</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '18px', marginBottom: SP[16], fontWeight: 700 }}>스마트 교차로 인프라 구성도</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left Panel */}
         <div style={{ flex: 1.8, background: '#121214', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', flexDirection: 'column' }}>
           <svg width="240" height="180" viewBox="0 0 240 180" style={{ opacity: 0.85 }}>
@@ -12570,21 +12641,21 @@ function IntersectionOverviewPlayground() {
             <rect x="155" y="65" width="10" height="50" fill="#555" />
             <rect x="95" y="45" width="50" height="10" fill="#555" />
             <rect x="95" y="125" width="50" height="10" fill="#555" />
-            <circle cx="90" cy="55" r="7" fill={activeArea === 'cctv' ? '#3385FF' : '#0066FF'} style={{ cursor: 'pointer', transition: 'all 0.2s' }} onClick={() => setActiveArea('cctv')} />
-            <circle cx="150" cy="125" r="7" fill={activeArea === 'cctv' ? '#3385FF' : '#0066FF'} style={{ cursor: 'pointer', transition: 'all 0.2s' }} onClick={() => setActiveArea('cctv')} />
-            <rect x="145" y="50" width="12" height="12" rx="2" fill={activeArea === 'controller' ? '#1ED45A' : '#15803d'} style={{ cursor: 'pointer', transition: 'all 0.2s' }} onClick={() => setActiveArea('controller')} />
-            <polygon points="90,120 96,132 84,132" fill={activeArea === 'center' ? '#c084fc' : '#6d28d9'} style={{ cursor: 'pointer', transition: 'all 0.2s' }} onClick={() => setActiveArea('center')} />
+            <circle cx="90" cy="55" r="7" fill={activeArea === 'cctv' ? '#3385FF' : '#0066FF'} style={{ cursor: 'pointer', transition: `all ${MO.base} ${MO.standard}` }} onClick={() => setActiveArea('cctv')} />
+            <circle cx="150" cy="125" r="7" fill={activeArea === 'cctv' ? '#3385FF' : '#0066FF'} style={{ cursor: 'pointer', transition: `all ${MO.base} ${MO.standard}` }} onClick={() => setActiveArea('cctv')} />
+            <rect x="145" y="50" width="12" height="12" rx="2" fill={activeArea === 'controller' ? '#1ED45A' : '#15803d'} style={{ cursor: 'pointer', transition: `all ${MO.base} ${MO.standard}` }} onClick={() => setActiveArea('controller')} />
+            <polygon points="90,120 96,132 84,132" fill={activeArea === 'center' ? '#c084fc' : '#6d28d9'} style={{ cursor: 'pointer', transition: `all ${MO.base} ${MO.standard}` }} onClick={() => setActiveArea('center')} />
           </svg>
           <div style={{ position: 'absolute', bottom: '12px', left: '12px', fontSize: '11px', color: '#666' }}>* 구성 요소를 클릭하여 상세 사양 확인</div>
         </div>
         {/* Right Panel */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: SP[20], display: 'flex', flexDirection: 'column', gap: SP[12], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           {areas.map(a => (
-            <div key={a.id} onClick={() => setActiveArea(a.id)} style={{ padding: '12px 16px', borderRadius: '8px', cursor: 'pointer', border: '1px solid', backgroundColor: activeArea === a.id ? 'rgba(0, 102, 255,0.1)' : '#1e1e1e', borderColor: activeArea === a.id ? '#0066FF' : '#2e2e2e', transition: 'all 0.2s' }}>
-              <h4 style={{ color: activeArea === a.id ? '#3385FF' : '#fff', fontSize: '14px', fontWeight: 600, margin: '0 0 4px 0' }}>{a.title}</h4>
+            <div key={a.id} onClick={() => setActiveArea(a.id)} style={{ padding: `${SP[12]} ${SP[16]}`, borderRadius: R[8], cursor: 'pointer', border: '1px solid', backgroundColor: activeArea === a.id ? 'rgba(0, 102, 255,0.1)' : '#1e1e1e', borderColor: activeArea === a.id ? '#0066FF' : '#2e2e2e', transition: `all ${MO.base} ${MO.standard}` }}>
+              <h4 style={{ color: activeArea === a.id ? '#3385FF' : '#fff', fontSize: '14px', fontWeight: 600, margin: `0 0 ${SP[4]} 0` }}>{a.title}</h4>
               <p style={{ color: '#aaa', fontSize: '12px', margin: 0, lineHeight: 1.4 }}>{a.desc}</p>
             </div>
           ))}
@@ -12601,8 +12672,8 @@ function IntersectionOverlayPlayground() {
   const [enableDetections, setEnableDetections] = useState(true);
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left Panel */}
         <div style={{ flex: 1.8, background: '#09090b', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at center, #1b1b1f 0%, #0d0d0f 100%)' }} />
@@ -12639,27 +12710,27 @@ function IntersectionOverlayPlayground() {
               </>
             )}
           </svg>
-          <div style={{ position: 'absolute', top: '16px', left: '16px', display: 'flex', gap: '8px' }}>
-            <span style={{ padding: '4px 8px', backgroundColor: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: '11px', borderRadius: '4px', border: '1px solid #333' }}>CAM_01_교차로북측</span>
-            <span style={{ padding: '4px 8px', backgroundColor: 'rgba(30,212,90,0.2)', color: '#1ED45A', fontSize: '11px', borderRadius: '4px', fontWeight: 'bold' }}>● LIVE</span>
+          <div style={{ position: 'absolute', top: '16px', left: '16px', display: 'flex', gap: SP[8] }}>
+            <span style={{ padding: `${SP[4]} ${SP[8]}`, backgroundColor: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: '11px', borderRadius: R[4], border: '1px solid #333' }}>CAM_01_교차로북측</span>
+            <span style={{ padding: `${SP[4]} ${SP[8]}`, backgroundColor: 'rgba(30,212,90,0.2)', color: T.positive, fontSize: '11px', borderRadius: R[4], fontWeight: 'bold' }}>● LIVE</span>
           </div>
         </div>
         {/* Right Panel */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Detections Overlay</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Detections Overlay</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Enable Overlay" checked={enableDetections} onChange={() => setEnableDetections(true)} />
               <PlaygroundRadioOption label="Disable Overlay" checked={!enableDetections} onChange={() => setEnableDetections(false)} />
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Object Filters</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Object Filters</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show Cars" checked={showCar && enableDetections} onChange={() => enableDetections && setShowCar(!showCar)} />
               <PlaygroundRadioOption label="Show Buses" checked={showBus && enableDetections} onChange={() => enableDetections && setShowBus(!showBus)} />
               <PlaygroundRadioOption label="Show Pedestrians" checked={showPed && enableDetections} onChange={() => enableDetections && setShowPed(!showPed)} />
@@ -12699,23 +12770,23 @@ function SignalQueuePlayground() {
   };
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left Panel */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', justifyContent: 'center', boxSizing: 'border-box' }}>
-          <h3 style={{ color: '#fff', fontSize: '15px', margin: '0 0 8px 0', fontWeight: 700 }}>실시간 차선별 대기행렬 현황</h3>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[12], justifyContent: 'center', boxSizing: 'border-box' }}>
+          <h3 style={{ color: '#fff', fontSize: '15px', margin: `0 0 ${SP[8]} 0`, fontWeight: 700 }}>실시간 차선별 대기행렬 현황</h3>
           {lanes.map(lane => {
             const isDanger = lane.queue > 50;
             const isWarning = lane.queue > 30 && lane.queue <= 50;
             const barColor = isDanger ? '#FF6363' : isWarning ? '#FFA938' : '#0066FF';
             return (
-              <div key={lane.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#1e1e1e', padding: '10px 14px', borderRadius: '6px', border: '1px solid #2e2e2e' }}>
+              <div key={lane.id} style={{ display: 'flex', alignItems: 'center', gap: SP[12], backgroundColor: '#1e1e1e', padding: `${SP[10]} ${SP[14]}`, borderRadius: R[6], border: '1px solid #2e2e2e' }}>
                 <div style={{ width: '100px', color: '#fff', fontSize: '12px', fontWeight: 600 }}>{lane.name}</div>
                 
-                <div onClick={() => toggleLaneSignal(lane.id)} style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: lane.signal === 'green' ? '#1ED45A' : '#FF6363', cursor: 'pointer', boxShadow: lane.signal === 'green' ? '0 0 8px rgba(30,212,90,0.6)' : '0 0 8px rgba(255,99,99,0.6)', transition: 'all 0.2s', flexShrink: 0 }} />
+                <div onClick={() => toggleLaneSignal(lane.id)} className="pds-hit24" style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: lane.signal === 'green' ? '#1ED45A' : '#FF6363', cursor: 'pointer', boxShadow: lane.signal === 'green' ? '0 0 8px rgba(30,212,90,0.6)' : '0 0 8px rgba(255,99,99,0.6)', transition: `all ${MO.base} ${MO.standard}`, flexShrink: 0 }} />
 
-                <div style={{ flex: 1, height: '8px', backgroundColor: '#111', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{ width: `${Math.min(100, (lane.queue / 90) * 100)}%`, height: '100%', backgroundColor: barColor, borderRadius: '4px', transition: 'all 0.4s' }} />
+                <div style={{ flex: 1, height: '8px', backgroundColor: '#111', borderRadius: R[4], overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.min(100, (lane.queue / 90) * 100)}%`, height: '100%', backgroundColor: barColor, borderRadius: R[4], transition: `all ${MO.layout} ${MO.standard}` }} />
                 </div>
 
                 <div style={{ width: '100px', textAlign: 'right', fontSize: '12px', fontWeight: 'bold', color: isDanger ? '#FF6363' : '#fff' }}>
@@ -12728,18 +12799,18 @@ function SignalQueuePlayground() {
         {/* Right Panel */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Simulation Controls</div>
-            <button onClick={simulateTraffic} style={{ width: '100%', padding: '10px 14px', border: '1px solid #0066FF', background: 'transparent', color: '#3385FF', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', transition: 'all 0.2s' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Simulation Controls</div>
+            <button onClick={simulateTraffic} style={{ width: '100%', padding: `${SP[10]} ${SP[14]}`, border: '1px solid #0066FF', background: 'transparent', color: T.primaryStrong, borderRadius: R[6], cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', transition: `all ${MO.base} ${MO.standard}` }}>
               🔄 교통상황 업데이트
             </button>
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Signal Controls</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Signal Controls</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
               {lanes.map(lane => (
                 <PlaygroundRadioOption
                   key={lane.id}
@@ -12769,12 +12840,12 @@ function TrafficFlowChartPlayground() {
   ];
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>교량 지점 시간대별 교통량 (혼합 그래프)</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>교량 지점 시간대별 교통량 (혼합 그래프)</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left Panel */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-          <div style={{ width: '100%', height: '180px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', borderBottom: '1px solid #333', paddingBottom: '8px', position: 'relative' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', height: '180px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', borderBottom: '1px solid #333', paddingBottom: SP[8], position: 'relative' }}>
             {data.map((item, idx) => {
               const maxVehicles = 1400;
               const barHeight = (item.vehicles / maxVehicles) * 160;
@@ -12789,7 +12860,7 @@ function TrafficFlowChartPlayground() {
                   style={{ width: '14%', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', position: 'relative' }}
                 >
                   {isHovered && (
-                    <div style={{ position: 'absolute', top: '-60px', backgroundColor: '#000', border: '1px solid #0066FF', color: '#fff', borderRadius: '4px', padding: '6px 8px', fontSize: '11px', whiteSpace: 'nowrap', zIndex: 10, boxShadow: '0 4px 10px rgba(0,0,0,0.5)' }}>
+                    <div style={{ position: 'absolute', top: '-60px', backgroundColor: '#000', border: '1px solid #0066FF', color: '#fff', borderRadius: R[4], padding: `${SP[6]} ${SP[8]}`, fontSize: '11px', whiteSpace: 'nowrap', zIndex: 10, boxShadow: '0 4px 10px rgba(0,0,0,0.5)' }}>
                       🚗 차량: {item.vehicles}대<br />
                       🚶 보행자: {item.pedestrians}명
                     </div>
@@ -12801,11 +12872,11 @@ function TrafficFlowChartPlayground() {
                       width: '8px',
                       height: '8px',
                       borderRadius: '50%',
-                      backgroundColor: '#1ED45A',
+                      backgroundColor: T.positive,
                       border: '2px solid #111',
                       zIndex: 2,
                       boxShadow: '0 0 6px #1ED45A',
-                      transition: 'all 0.2s'
+                      transition: `all ${MO.base} ${MO.standard}`
                     }} />
                   )}
                   {(selectedItem === 'all' || selectedItem === 'vehicles') && (
@@ -12815,8 +12886,8 @@ function TrafficFlowChartPlayground() {
                       background: isHovered 
                         ? 'linear-gradient(to top, #3385FF, #0066FF)'
                         : 'linear-gradient(to top, rgba(0, 102, 255,0.8), rgba(0, 102, 255,0.3))',
-                      borderRadius: '4px 4px 0 0',
-                      transition: 'all 0.2s'
+                      borderRadius: `${R[4]} ${R[4]} 0 0`,
+                      transition: `all ${MO.base} ${MO.standard}`
                     }} />
                   )}
                 </div>
@@ -12824,7 +12895,7 @@ function TrafficFlowChartPlayground() {
             })}
           </div>
 
-          <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', marginTop: '8px', color: '#888', fontSize: '12px' }}>
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', marginTop: SP[8], color: '#888', fontSize: '12px' }}>
             {data.map((item, idx) => (
               <div key={idx} style={{ width: '14%', textAlign: 'center', color: hoveredIndex === idx ? '#fff' : '#888' }}>
                 {item.hour}
@@ -12835,11 +12906,11 @@ function TrafficFlowChartPlayground() {
         {/* Right Panel */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Chart Data Filter</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Chart Data Filter</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show All (차량 & 보행자)" checked={selectedItem === 'all'} onChange={() => setSelectedItem('all')} />
               <PlaygroundRadioOption label="Vehicles Only (차량 통행량)" checked={selectedItem === 'vehicles'} onChange={() => setSelectedItem('vehicles')} />
               <PlaygroundRadioOption label="Pedestrians Only (보행자 수)" checked={selectedItem === 'pedestrians'} onChange={() => setSelectedItem('pedestrians')} />
@@ -12847,14 +12918,14 @@ function TrafficFlowChartPlayground() {
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Legend</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ccc' }}>
-                <div style={{ width: '12px', height: '12px', borderRadius: '2px', backgroundColor: '#0066FF' }} />
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Legend</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], fontSize: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], color: '#ccc' }}>
+                <div style={{ width: '12px', height: '12px', borderRadius: R[2], backgroundColor: T.primary }} />
                 차량 통행량 (바)
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ccc' }}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#1ED45A' }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], color: '#ccc' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: T.positive }} />
                 보행자 수 (포인트)
               </div>
             </div>
@@ -12865,45 +12936,141 @@ function TrafficFlowChartPlayground() {
   );
 }
 
-function SelectiveOverviewPlayground() {
-  const [activeRule, setActiveRule] = useState(0);
-  const rules = [
-    { title: '가상 침입 감지 (Intrusion)', cond: '관제 설정 구역 내 차량/사람 기물 파손 및 출입 제한 지역 무단 침입 시 화면 자동 팝업.', visual: '🔴 Intrusion Triggered' },
-    { title: '배회 행동 분석 (Loitering)', cond: '동일 객체가 특정 카메라 화각 영역 내에 15초 이상 머무를 경우 배회 이벤트로 등재.', visual: '🟡 Loitering Checked' },
-    { title: '이상 안전 사고 (Fall Down)', cond: '행인이 급격한 높이 강하 후 일정 시간 거동을 정지하여 쓰러짐 상황 의심 시 경고.', visual: '🔴 Fall Down Alarm' }
-  ];
+/**
+ * 선별관제 도메인의 **개요 페이지** — 「큰 화면 하나 → 거기서 갈라지는 상세」 구조입니다.
+ *
+ * 왜 이렇게 바꿨나(오너 지시 2026-09-30 「메인 화면으로 크게 보여주고 상세로 들어가는 UIUX」):
+ *   전에는 이 자리에 **제품에 없는 그림**이 있었습니다 — 빨간 점선 상자 안에 「Intrusion Triggered」
+ *   같은 문구를 띄우는 「룰 엔진」 목업이었고, 그 빨강은 선별관제 3밴드 팔레트가 아니라 `T.error` 였으며
+ *   세 룰이 전부 같은 빨강인데 배회 문구만 노란 표식이었습니다(미결 6번으로 적혀 있던 것입니다).
+ *   도메인 개요가 **그 도메인에 없는 시각 언어**를 가르치고 있었던 셈입니다.
+ *   지금은 실제 화면(`library-selective-ai`)을 그대로 띄웁니다 — 개요가 제품을 가리키고,
+ *   누르면 그 화면의 전체 크기·동작 설명으로 들어갑니다.
+ *
+ * ⚠ **이름·설명을 여기 적지 않습니다.** 화면은 `LIBRARY_TEMPLATES`, 공용 문서는 `COMPONENT_DOCS` 가
+ *   단일 출처입니다 — 옮겨 적으면 정본이 바뀌어도 이 페이지만 낡습니다(MCP 가 같은 값을 실어 보냅니다).
+ * ⚠ 이동 대상 id 는 **탭이 달라도 그대로 씁니다.** App 의 `navigateTo` 가 id → 탭 색인을 보고
+ *   탭까지 함께 바꿔 줍니다(화면 id 는 library 탭, 공용 문서 id 는 service-domain 탭).
+ */
+const SELECTIVE_HERO = 'library-selective-ai';
+// 이 화면을 이루는 공용 — 같은 도메인 안의 형제 문서입니다(사이드바 순서와 같게 둡니다).
+const SELECTIVE_PARTS = ['event-badge-default', 'ai-verdict-badge-default', 'detected-targets-default', 'event-grid-default', 'camera-radius-default'];
+// 같은 도메인의 다른 화면 — 히어로에서 축(ai·상세·대리 수신)만 다른 것들입니다.
+const SELECTIVE_SCREENS = ['library-selective-active', 'library-selective-eventdetail', 'library-selective-away'];
 
+// 설명은 정본에서 오므로 길이가 제각각입니다(292~685자). 잘라 **다시 적지 않고** 두 줄로 눌러 보여 주고,
+//   전문은 title 로 남깁니다 — 문자열을 자르면 어디서 자를지가 또 하나의 규칙이 됩니다.
+const CLAMP2 = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
+
+function SelectiveOverviewPlayground({ onNavigate, activeSubTab }) {
+  // 화면은 **이 탭 안에서 열렸다 닫힙니다** — 다른 탭으로 넘기지 않습니다(오너 지시 2026-09-30).
+  //   ⚠ 여는 것은 공용 `ScreenZoom`(Library.jsx)이라 닫는 방법(ESC·✕·배경)·스크롤 잠금이
+  //     Library 확대 보기와 **같은 코드**입니다. 여기서 다시 만들면 한쪽만 안 닫히게 됩니다.
+  const [zoom, setZoom] = useState(null);
+  const body = activeSubTab === 'interactive'
+    ? <SelectiveOverviewMap onNavigate={onNavigate} onOpen={setZoom} />
+    : <SelectiveOverviewHero onNavigate={onNavigate} onOpen={setZoom} />;
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>선별관제 자동 필터링 룰 엔진</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
-        {/* Left: Preview */}
-        <div style={{ flex: 1.5, background: '#121214', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', position: 'relative' }}>
-          <h4 style={{ color: '#fff', fontSize: '15px', fontWeight: 700, margin: '0 0 16px 0' }}>{rules[activeRule].title}</h4>
-          <div style={{ backgroundColor: '#09090b', borderRadius: '8px', padding: '24px 48px', textAlign: 'center', color: '#FF6363', fontSize: '16px', fontWeight: 'bold', border: '2px dashed #FF6363', boxShadow: '0 0 12px rgba(255, 99, 99, 0.2)' }}>
-            {rules[activeRule].visual}
-          </div>
-          <p style={{ color: '#888', fontSize: '12px', marginTop: '16px', maxWidth: '300px', textAlign: 'center', lineHeight: 1.4 }}>{rules[activeRule].cond}</p>
-        </div>
-        {/* Right: Controls */}
-        <div 
-          className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
-        >
-          <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Select Rule</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {rules.map((rule, idx) => (
-                <PlaygroundRadioOption
-                  key={idx}
-                  label={rule.title.split(' ')[0]}
-                  checked={activeRule === idx}
-                  onChange={() => setActiveRule(idx)}
-                />
-              ))}
+    <>
+      {body}
+      {zoom && (
+        <ScreenZoom id={zoom} title={LIBRARY_TEMPLATES[zoom]?.title} onClose={() => setZoom(null)} />
+      )}
+    </>
+  );
+}
+
+/** 메인 화면 — 실제 화면을 설계 크기로 그려 본문 폭에 맞춰 축소하고, 카드 전체가 여는 문입니다. */
+function SelectiveOverviewHero({ onNavigate, onOpen }) {
+  const meta = LIBRARY_TEMPLATES[SELECTIVE_HERO] || {};
+  return (
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      {/* 카드 전체가 하나의 클릭 대상입니다 — 안에 또 버튼을 넣지 않습니다.
+          ⚠ button 안에 button 은 HTML 이 금지합니다. 그래서 아래 「열기」는 버튼이 아니라 표식입니다.
+          ⚠ hover·focus-visible 은 `.pds-enter-card`(index.css)가 CSS 로 답니다 — JS 로 흉내 내면
+            마우스와 키보드를 구분하지 못해 focus-visible 이 깨집니다. */}
+      <button
+        type="button"
+        className="pds-enter-card"
+        onClick={() => onOpen(SELECTIVE_HERO)}
+        title={`${meta.title} — 전체 화면으로 열기`}
+      >
+        <ScreenPreview id={SELECTIVE_HERO} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: SP[16], padding: `${SP[12]} ${SP[16]}`, borderTop: '1px solid #242424', background: N.neutral10 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {meta.title}
+            </div>
+            {/* 구성 컴포넌트는 정본(`uses`)에서 옵니다 — 이 화면이 무엇으로 조립됐는지가 곧 개요입니다. */}
+            <div style={{ ...TYPE.caption1, color: SEM.label.assistive, marginTop: SP[4], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {(meta.uses || []).join(' · ')}
             </div>
           </div>
+          <span style={{ ...TYPE.label2, fontWeight: W.semibold, color: T.primaryStrong, whiteSpace: 'nowrap', flexShrink: 0 }}>
+            전체 화면으로 열기 ⤢
+          </span>
         </div>
+      </button>
+      {/* 미리보기는 실제 크기의 절반 이하로 줄어듭니다 — 글자는 읽히지 않는 것이 정상이고,
+          여기서 읽는 것은 **배치와 움직임**입니다. 글자를 읽으려면 열어야 한다는 것을 말해 둡니다.
+          ⚠ 「문서로 가기」는 **카드 밖**에 둡니다 — 카드 안에 넣으면 button 안 button 이 되고,
+            여는 것과 넘어가는 것이 한 자리에서 갈려 어느 쪽이 일어날지 예측이 안 됩니다. */}
+      <p style={{ ...TYPE.caption1, color: SEM.label.assistive, margin: `${SP[8]} 0 0`, display: 'flex', alignItems: 'center', gap: SP[8], flexWrap: 'wrap' }}>
+        <span>위 미리보기는 1920 × 1080 설계 화면을 본문 폭에 맞춰 축소한 것입니다. 누르면 이 탭 안에서 실제 크기로 열리고 ESC · 닫기 · 바깥 클릭으로 닫힙니다.</span>
+        {/* 공용 Button(link) — 처음엔 raw <button> 에 .pds-focus 로 링만 달았는데, 공용에 link 변형이 이미 있었습니다
+            (있는데 안 쓴 자리 · 2026-09-30 배포 지표 리뷰). ⚠ 글자가 옆 안내(12px)보다 한 단 큰 13px 입니다 —
+            버튼 글자는 크기 축이 정하므로 덮지 않습니다. */}
+        <Button variant="link" size="xs" onClick={() => onNavigate && onNavigate(SELECTIVE_HERO)}>
+          동작 설명·구성 문서 보기 →
+        </Button>
+      </p>
+    </div>
+  );
+}
+
+/** 자세히 보기 — 히어로에서 갈라지는 두 갈래(공용 · 다른 화면)를 같은 카드 규격으로 늘어놓습니다. */
+function SelectiveOverviewMap({ onNavigate, onOpen }) {
+  const parts = SELECTIVE_PARTS.map((id) => ({ id, title: COMPONENT_DOCS[id]?.name, desc: COMPONENT_DOCS[id]?.description }));
+  const screens = SELECTIVE_SCREENS.map((id) => ({ id, title: LIBRARY_TEMPLATES[id]?.title, desc: LIBRARY_TEMPLATES[id]?.description }));
+  return (
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: SP[24] }}>
+      <SelectiveOverviewGroup
+        label="이 화면을 이루는 공용"
+        hint="규격 문서로 넘어갑니다 — 각각이 메인 화면 어디에 서는지를 그 문서가 정합니다."
+        items={parts}
+        onAct={onNavigate}
+      />
+      <SelectiveOverviewGroup
+        label="같은 도메인의 다른 화면"
+        hint="메인 화면과 같은 방식으로 이 탭 안에서 실제 크기로 열립니다 — 판정 표출을 끈 상태 · 상세 패널 · 대리 수신."
+        items={screens}
+        onAct={onOpen}
+      />
+    </div>
+  );
+}
+
+/* ⚠ 행동이 갈립니다 — **문서 카드는 넘어가고 화면 카드는 엽니다.** 그래서 이 컴포넌트는
+     무엇을 할지 모르고 `onAct` 만 부릅니다(여기서 id 로 종류를 추측하면 규칙이 두 곳에 생깁니다). */
+function SelectiveOverviewGroup({ label, hint, items, onAct }) {
+  return (
+    <div>
+      <div style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>{label}</div>
+      <div style={{ ...TYPE.caption1, color: SEM.label.assistive, margin: `${SP[4]} 0 ${SP[12]}` }}>{hint}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: SP[12] }}>
+        {items.map((it) => (
+          <button
+            key={it.id}
+            type="button"
+            className="pds-enter-card"
+            onClick={() => onAct(it.id)}
+            title={it.desc || it.title}
+            style={{ borderRadius: R[12], padding: `${SP[12]} ${SP[16]}` }}
+          >
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal }}>{it.title}</div>
+            <div style={{ ...TYPE.caption1, color: SEM.label.assistive, marginTop: SP[4], ...CLAMP2 }}>{it.desc}</div>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -12935,21 +13102,23 @@ function DetectedTargetsPlayground() {
   };
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Feed Panel */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', justifyContent: 'center', boxSizing: 'border-box' }}>
-          <h3 style={{ color: '#fff', fontSize: '15px', margin: '0 0 8px 0', fontWeight: 700 }}>관심 객체 실시간 디텍션 피드</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[12], justifyContent: 'center', boxSizing: 'border-box' }}>
+          {/* 이 피드도 같은 축입니다 — 15/13/11px = body2·label2·caption2, `#fff`·`#666` 은 값이 같은 토큰이 있습니다. */}
+          <h3 style={{ color: SEM.label.strong, ...TYPE.body2, margin: `0 0 ${SP[8]} 0`, fontWeight: W.bold }}>관심 객체 실시간 디텍션 피드</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], maxHeight: '240px', overflowY: 'auto', paddingRight: SP[4] }}>
             {feed.map(item => (
-              <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#1e1e1e', padding: '8px 12px', borderRadius: '8px', border: '1px solid #2e2e2e', borderLeft: `4px solid ${item.severity === 'danger' ? '#FF6363' : item.severity === 'warning' ? '#FFA938' : '#3385FF'}` }}>
-                <span style={{ fontSize: '20px' }}>{item.icon}</span>
+              <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: SP[12], backgroundColor: '#1e1e1e', padding: `${SP[8]} ${SP[12]}`, borderRadius: R[8], border: '1px solid #2e2e2e', borderLeft: `4px solid ${item.severity === 'danger' ? T.error : item.severity === 'warning' ? T.cautionary : T.primaryStrong}` }}>
+                {/* 이모지는 글리프라 **크기만** 축에서 집습니다(줄높이까지 받으면 행 높이가 바뀝니다). */}
+                <span style={{ fontSize: TYPE.heading2.fontSize }}>{item.icon}</span>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#fff' }}>{item.target}</span>
-                    <span style={{ fontSize: '11px', color: '#666' }}>{item.time}</span>
+                    <span style={{ ...TYPE.label2, fontWeight: W.bold, color: SEM.label.strong }}>{item.target}</span>
+                    <span style={{ ...TYPE.caption2, color: N.neutral40 }}>{item.time}</span>
                   </div>
-                  <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>발생 카메라: {item.camera}</div>
+                  <div style={{ ...TYPE.caption2, color: '#888', marginTop: SP[2] }}>발생 카메라: {item.camera}</div>
                 </div>
               </div>
             ))}
@@ -12958,11 +13127,11 @@ function DetectedTargetsPlayground() {
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Feed Actions</div>
-            <button onClick={addDetection} style={{ width: '100%', padding: '8px 12px', border: 'none', background: '#0066FF', color: '#fff', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>Feed Actions</div>
+            <button onClick={addDetection} style={{ width: '100%', padding: `${SP[8]} ${SP[12]}`, border: 'none', background: T.primary, color: SEM.static.white, borderRadius: R[6], cursor: 'pointer', ...TYPE.caption1, fontWeight: W.bold }}>
               ⚡ 가상 이벤트 발생
             </button>
           </div>
@@ -12976,16 +13145,16 @@ function CameraRadiusPlayground() {
   const [radius, setRadius] = useState(60);
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>CCTV 탐지 커버리지 제어 (GIS 레이더)</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>CCTV 탐지 커버리지 제어 (GIS 레이더)</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview */}
         <div style={{ flex: 1.8, background: '#09090b', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ position: 'absolute', width: '40px', height: '40px', borderRadius: '50%', border: '1px dashed #222' }} />
           <div style={{ position: 'absolute', width: '100px', height: '100px', borderRadius: '50%', border: '1px dashed #222' }} />
           <div style={{ position: 'absolute', width: '160px', height: '160px', borderRadius: '50%', border: '1px dashed #222' }} />
 
-          <div style={{ zIndex: 3, width: '18px', height: '18px', borderRadius: '50%', backgroundColor: '#0066FF', border: '2px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 10px #0066FF' }}>
+          <div style={{ zIndex: 3, width: '18px', height: '18px', borderRadius: '50%', backgroundColor: T.primary, border: '2px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 10px #0066FF' }}>
             <span style={{ fontSize: '9px', color: '#fff' }}>📹</span>
           </div>
 
@@ -12996,20 +13165,20 @@ function CameraRadiusPlayground() {
             borderRadius: '50%',
             backgroundColor: 'rgba(30, 212, 90, 0.08)',
             border: '2px solid #1ED45A',
-            transition: 'width 0.05s ease, height 0.05s ease',
+            transition: `width 0.05s ${MO.standard}, height 0.05s ${MO.standard}`,
             zIndex: 1,
             pointerEvents: 'none'
           }} />
-          <div style={{ position: 'absolute', top: '12px', right: '12px', fontSize: '11px', color: '#1ED45A', fontWeight: 'bold' }}>탐지 반경: {radius}m</div>
+          <div style={{ position: 'absolute', top: '12px', right: '12px', fontSize: '11px', color: T.positive, fontWeight: 'bold' }}>탐지 반경: {radius}m</div>
         </div>
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Coverage Control</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Coverage Control</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#888' }}>
                 <span>최소: 20m</span>
                 <span>최대: 120m</span>
@@ -13020,7 +13189,7 @@ function CameraRadiusPlayground() {
                 max="120" 
                 value={radius} 
                 onChange={e => setRadius(parseInt(e.target.value))} 
-                style={{ width: '100%', accentColor: '#1ED45A', cursor: 'pointer' }}
+                style={{ width: '100%', accentColor: T.positive, cursor: 'pointer' }}
               />
             </div>
           </div>
@@ -13049,36 +13218,36 @@ function EventGridPlayground() {
   });
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>이상 행동 탐지 관제 그리드</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>이상 행동 탐지 관제 그리드</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Table */}
-        <div style={{ flex: 1.8, background: '#111', padding: '16px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', overflowX: 'auto' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[16], display: 'flex', flexDirection: 'column', boxSizing: 'border-box', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '360px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid #2e2e2e', color: '#888', fontSize: '11px' }}>
-                <th style={{ padding: '8px' }}>감지시각</th>
-                <th style={{ padding: '8px' }}>이벤트 유형</th>
-                <th style={{ padding: '8px' }}>카메라 ID</th>
-                <th style={{ padding: '8px' }}>처리상태</th>
-                <th style={{ padding: '8px', textAlign: 'center' }}>조치</th>
+                <th style={{ padding: SP[8] }}>감지시각</th>
+                <th style={{ padding: SP[8] }}>이벤트 유형</th>
+                <th style={{ padding: SP[8] }}>카메라 ID</th>
+                <th style={{ padding: SP[8] }}>처리상태</th>
+                <th style={{ padding: SP[8], textAlign: 'center' }}>조치</th>
               </tr>
             </thead>
             <tbody>
               {filteredEvents.map(ev => (
                 <tr key={ev.id} style={{ borderBottom: '1px solid #2e2e2e', fontSize: '12px', color: ev.resolved ? '#555' : '#fff', textDecoration: ev.resolved ? 'line-through' : 'none' }}>
-                  <td style={{ padding: '8px' }}>{ev.time}</td>
-                  <td style={{ padding: '8px', fontWeight: 'bold' }}>{ev.type}</td>
-                  <td style={{ padding: '8px' }}>{ev.camera}</td>
-                  <td style={{ padding: '8px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: ev.resolved ? '#1ED45A' : '#FF6363' }}>
+                  <td style={{ padding: SP[8] }}>{ev.time}</td>
+                  <td style={{ padding: SP[8], fontWeight: 'bold' }}>{ev.type}</td>
+                  <td style={{ padding: SP[8] }}>{ev.camera}</td>
+                  <td style={{ padding: SP[8] }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4], fontSize: '11px', color: ev.resolved ? '#1ED45A' : '#FF6363' }}>
                       <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: ev.resolved ? '#1ED45A' : '#FF6363' }} />
                       {ev.resolved ? '완료' : '미확인'}
                     </span>
                   </td>
-                  <td style={{ padding: '8px', textAlign: 'center' }}>
+                  <td style={{ padding: SP[8], textAlign: 'center' }}>
                     {!ev.resolved ? (
-                      <button onClick={() => resolveEvent(ev.id)} style={{ padding: '2px 8px', border: '1px solid #0066FF', background: 'transparent', color: '#3385FF', borderRadius: '4px', fontSize: '11px', cursor: 'pointer', fontWeight: 'bold' }}>
+                      <button onClick={() => resolveEvent(ev.id)} style={{ padding: `${SP[2]} ${SP[8]}`, border: '1px solid #0066FF', background: 'transparent', color: T.primaryStrong, borderRadius: R[4], fontSize: '11px', cursor: 'pointer', fontWeight: 'bold' }}>
                         확인
                       </button>
                     ) : (
@@ -13093,11 +13262,11 @@ function EventGridPlayground() {
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Event Filters</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Event Filters</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Show All (전체)" checked={filterMode === 'all'} onChange={() => setFilterMode('all')} />
               <PlaygroundRadioOption label="Active Warnings (미확인)" checked={filterMode === 'active'} onChange={() => setFilterMode('active')} />
               <PlaygroundRadioOption label="Resolved (조치 완료)" checked={filterMode === 'resolved'} onChange={() => setFilterMode('resolved')} />
@@ -13117,27 +13286,27 @@ function EventBadgePlayground() {
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
       <h3 style={{ color: '#fff', ...TYPE.body1, fontWeight: W.bold, margin: `0 0 ${SP[16]} 0` }}>이벤트 배지 (Event Badge)</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', minHeight: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', minHeight: '360px' }}>
         {/* Left: 영상 셀 미리보기 — 배지는 항상 좌상단 */}
         <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[16], justifyContent: 'center', boxSizing: 'border-box' }}>
-          <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: '8px', overflow: 'hidden', background: 'linear-gradient(160deg,#1c2230 0%,#12161f 45%,#0c0f16 100%)', border: `1px solid ${s.token}55` }}>
-            {/* 좌상단 — 이벤트 배지(정본 위치) */}
+          <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: R[8], overflow: 'hidden', background: 'linear-gradient(160deg,#1c2230 0%,#12161f 45%,#0c0f16 100%)', border: `1px solid ${s.token}55` }}>
+            {/* 좌상단 — 이벤트 배지(공용 위치) */}
             <div style={{ position: 'absolute', top: SP[12], left: SP[12], zIndex: 3 }}>
               <EventBadge severity={severity} size={size} />
             </div>
             {/* 우상단 — 카메라 식별(코너 규칙 참고) */}
             <span style={{ position: 'absolute', top: SP[12], right: SP[12], ...TYPE.caption2, fontWeight: W.semibold, color: '#9aa3b2', textShadow: '0 1px 2px rgba(0,0,0,0.85)' }}>CAM 07</span>
             {/* 중앙 — 검지 박스(위험 단계 색) */}
-            <div style={{ position: 'absolute', left: '34%', top: '30%', width: '30%', height: '44%', border: `1.5px solid ${s.token}`, borderRadius: '2px', background: `${s.token}22` }} />
+            <div style={{ position: 'absolute', left: '34%', top: '30%', width: '30%', height: '44%', border: `1.5px solid ${s.token}`, borderRadius: R[2], background: `${s.token}22` }} />
             {/* 하단 중앙 — 타임스탬프 */}
             <span style={{ position: 'absolute', bottom: SP[12], left: '50%', transform: 'translateX(-50%)', ...TYPE.caption2, fontWeight: W.medium, color: '#fff', fontVariantNumeric: 'tabular-nums', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>2026.07.01 14:22:07</span>
           </div>
           {/* 규격 참고 — S/M 나란히 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: SP[24], padding: `${SP[12]} ${SP[16]}`, background: '#161618', borderRadius: '8px', border: '1px solid #2a2a2e' }}>
-            {['M', 'S'].map(k => (
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[24], padding: `${SP[12]} ${SP[16]}`, background: '#161618', borderRadius: R[8], border: '1px solid #2a2a2e' }}>
+            {['sm', 'default', 'lg'].map(k => (
               <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: SP[8], alignItems: 'flex-start' }}>
                 <EventBadge severity={severity} size={k} />
-                <span style={{ ...TYPE.caption2, color: '#8a8a92' }}>{k} · {EVENT_BADGE_SIZE[k].spec}</span>
+                <span style={{ ...TYPE.caption2, color: SEM.label.secondary }}>{k} · {EVENT_BADGE_SIZE[k].spec}</span>
               </div>
             ))}
           </div>
@@ -13145,7 +13314,7 @@ function EventBadgePlayground() {
         {/* Right: Controls */}
         <div
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
             <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>위험 단계 (Severity)</div>
@@ -13162,13 +13331,127 @@ function EventBadgePlayground() {
               <PlaygroundRadioOption label="S — 밀집 (3×3+ 그리드)" checked={size === 'S'} onChange={() => setSize('S')} />
             </div>
           </div>
-          <div style={{ marginTop: 'auto', padding: SP[12], background: '#0e0e10', borderRadius: '8px', border: '1px solid #26262c' }}>
-            <div style={{ ...TYPE.caption2, color: '#8a8a92', lineHeight: 1.6 }}>
+          <div style={{ marginTop: 'auto', padding: SP[12], background: '#0e0e10', borderRadius: R[8], border: '1px solid #26262c' }}>
+            <div style={{ ...TYPE.caption2, color: SEM.label.secondary, lineHeight: 1.6 }}>
               <b style={{ color: '#cfcfd6' }}>표기법</b><br />
               · 위치: <b style={{ color: '#cfcfd6' }}>항상 좌상단</b><br />
               · 여백: 셀 가장자리에서 <b style={{ color: '#cfcfd6' }}>12px(SP[12])</b><br />
               · 색상: <b style={{ color: '#cfcfd6' }}>위험 단계</b>(위험/경고/주의)<br />
               · 카메라 식별은 우상단(코너 분리)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// AI 판정 배지 — 공용 AiVerdictBadge 만 씁니다(여기서 다시 그리지 않습니다).
+//  이 Playground 가 보여야 하는 것은 색 4종이 아니라 **왜 폭이 고정인가**와
+//  **왜 「미검증」이 빈칸이면 안 되는가** 둘입니다. 그 둘이 이 컴포넌트의 존재 이유입니다.
+//  ★ 세째가 붙었습니다(2026-09-16) — **전 행이 미검증이라고 다 고장은 아니다.**
+//    아래 「현장 상태」를 고장·대상 아님으로 바꿔 보면 둘이 어떻게 갈리는지 보입니다 —
+//    사유가 없던 때는 이 둘이 **글자 하나 다르지 않았습니다.**
+function AiVerdictBadgePlayground() {
+  const [verdict, setVerdict] = useState('review');
+  // 현장 상태 3종 — 전에는 정상/고장 둘뿐이었고, 그러면 **정상인 세번째 경우**가
+  //   고장과 같은 화면으로 보이는 문제를 보여 줄 자리가 없었습니다.
+  const [site, setSite] = useState('ok');            // 'ok' | 'down'(게이트 고장) | 'offTarget'(검증 대상 아님)
+  const v = AI_VERDICT[verdict];
+
+  // 목록 4행 — 배지 뒤에 캡션이 오는 실제 배치(선별관제 카드·이력조회 표뷰가 같은 구조).
+  const rows = [
+    { verdict: 'review', cam: 'CAM 07', cap: '터널 중앙에서 화염과 검은 연기가 솟아오르고 있습니다.' },
+    { verdict: 'verified', cam: 'CAM 12', cap: '보행자 한 명이 차도를 가로질러 건너고 있습니다.' },
+    { verdict: 'unverified', reason: 'failed', cam: 'CAM 03', cap: '판정 없음' },
+    { verdict: 'falseAlarm', cam: 'CAM 21', cap: '나뭇가지가 바람에 흔들린 것으로 보입니다.' },
+  ];
+  // 고장은 「줄이 멈춴」(대기) · 대상 아님은 「설정」입니다. 배지는 같은 3단이고 **낱말만** 다릅니다.
+  const forced = site === 'down' ? 'pending' : site === 'offTarget' ? 'notTarget' : null;
+
+  const cell = { display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[8]} ${SP[12]}`, borderBottom: `1px solid ${SEM.line.divider}` };
+  const cap = { ...TYPE.caption1, color: SEM.label.assistive, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
+
+  return (
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', ...TYPE.body1, fontWeight: W.bold, margin: `0 0 ${SP[16]} 0` }}>AI 판정 배지 (AI Verdict Badge)</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', minHeight: '360px' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[16], justifyContent: 'center', boxSizing: 'border-box' }}>
+          {/* 목록 — 폭 54px 고정이 만드는 것: 배지 오른쪽 경계와 캡션 시작이 세로로 정렬됩니다. */}
+          <div style={{ background: N.neutral10, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[8], overflow: 'hidden' }}>
+            {rows.map((r) => (
+              <div key={r.cam} style={cell}>
+                <AiVerdictBadge verdict={forced ? 'unverified' : r.verdict} reason={forced || r.reason} />
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative, width: '52px', flexShrink: 0 }}>{r.cam}</span>
+                <span style={cap}>{forced ? '판정 없음' : r.cap}</span>
+              </div>
+            ))}
+          </div>
+          {/*
+            같은 「전 행 미검증」인데 **한쪽은 고장이고 한쪽은 정상**입니다.
+              ⚠ 색으로 가르지 않습니다 — 가르는 것은 배지의 **낱말**이고, 이 줄은 그걸 읽어 줄 뿐입니다.
+                사유에 색을 주면 3단이 깨져 목록에서 「리뷰 요청」과 경쟁합니다.
+          */}
+          {site === 'down' && (
+            <div style={{ ...TYPE.caption1, color: T.cautionary, padding: `${SP[8]} ${SP[12]}`, background: hexA(T.cautionary, 0.1), borderRadius: R[6] }}>
+              전 행이 「대기」에서 멈춰 있습니다 — 검증 줄이 막혔다는 신호입니다. 배지가 없었다면 이 목록은 <b>정상처럼 보입니다</b>.
+            </div>
+          )}
+          {site === 'offTarget' && (
+            <div style={{ ...TYPE.caption1, color: SEM.label.assistive, padding: `${SP[8]} ${SP[12]}`, background: SEM.background.elevatedAlternative, borderRadius: R[6] }}>
+              전 행이 「대상 아님」입니다 — <b>고장이 아니라 설정</b>입니다. 사유가 없던 때는 이 화면이 위의 고장과 <b>글자 하나 다르지 않았습니다</b>.
+            </div>
+          )}
+          {/* 4종 나란히 — 위계 3단이 면적이 아니라 채움·테두리·굵기·글자색으로 만들어집니다. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[16], padding: `${SP[12]} ${SP[16]}`, background: '#161618', borderRadius: R[8], border: '1px solid #2a2a2e' }}>
+            {Object.values(AI_VERDICT).map((x) => (
+              <div key={x.key} style={{ display: 'flex', flexDirection: 'column', gap: SP[6], alignItems: 'flex-start' }}>
+                <AiVerdictBadge verdict={x.key} />
+                <span style={{ ...TYPE.caption2, color: SEM.label.secondary }}>{x.tier}단 · {x.weight}</span>
+              </div>
+            ))}
+          </div>
+          {/* 미검증의 사유 3종 — 위 네 칸과 **같은 줄에 두지 않습니다.**
+              나란히 놓으면 판정이 7종인 것처럼 보입니다 — 사유는 판정이 아니라 3단 한 칸의 **안**입니다. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[16], padding: `${SP[12]} ${SP[16]}`, background: '#161618', borderRadius: R[8], border: '1px solid #2a2a2e' }}>
+            <span style={{ ...TYPE.caption2, color: SEM.label.secondary, flexShrink: 0 }}>미검증의 사유</span>
+            {Object.values(AI_UNVERIFIED_REASON).map((x) => (
+              <AiVerdictBadge key={x.key} verdict="unverified" reason={x.key} />
+            ))}
+            <span style={{ ...TYPE.caption2, color: SEM.label.assistive, minWidth: 0 }}>셋 다 3단 — 바뀐 것은 낱말뿐입니다</span>
+          </div>
+        </div>
+
+        <div
+          className="ds-playground-controls"
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], overflowY: 'auto', boxSizing: 'border-box' }}
+        >
+          <div>
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>판정 (Verdict)</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+              {Object.values(AI_VERDICT).map((x) => (
+                <PlaygroundRadioOption key={x.key} label={`${x.label} — ${x.desc}`} checked={verdict === x.key} onChange={() => setVerdict(x.key)} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>현장 상태</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+              <PlaygroundRadioOption label="정상 — 판정이 행마다 다릅니다" checked={site === 'ok'} onChange={() => setSite('ok')} />
+              <PlaygroundRadioOption label="게이트 고장 — 전 행이 「대기」에서 멈췉니다" checked={site === 'down'} onChange={() => setSite('down')} />
+              <PlaygroundRadioOption label="검증 대상 아님 — 전 행이 「대상 아님」입니다(정상)" checked={site === 'offTarget'} onChange={() => setSite('offTarget')} />
+            </div>
+          </div>
+          <div style={{ marginTop: 'auto', padding: SP[12], background: '#0e0e10', borderRadius: R[8], border: '1px solid #26262c' }}>
+            <div style={{ ...TYPE.caption2, color: SEM.label.secondary, lineHeight: 1.6 }}>
+              <b style={{ color: '#cfcfd6' }}>지금 선택: {v.label}</b><br />
+              {/* ⚠ 값을 여기 적지 말고 **공용에서 읽으세요**. 전에 높이가 '18px' 로 박혀 있었고,
+                  테두리 축을 없앤 뒤에도 지운 필드(v.bdAlpha·v.dashed)를 계속 읽어 화면에 **NaN%** 가 찍혔습니다 —
+                  문서가 공용보다 낡으면 이렇게 조용히 틀린 값을 가르칩니다. */}
+              · 폭 <b style={{ color: '#cfcfd6' }}>{AI_VERDICT_BOX.width}px</b>(목록) / width="auto" 는 내용 폭 · 높이 <b style={{ color: '#cfcfd6' }}>{AI_VERDICT_BOX.height}px</b> · 모서리 {AI_VERDICT_BOX.radius} · 12px<br />
+              · 채움 {Math.round(v.bgAlpha * 100)}% · <b style={{ color: '#cfcfd6' }}>테두리 없음</b> · 굵기 {v.weight} · 글자 {v.fg}<br />
+              · 위험 등급 배지와 <b style={{ color: '#cfcfd6' }}>다른 축</b>입니다(등급은 VLM 과 무관)<br />
+              · 미검증은 <b style={{ color: '#cfcfd6' }}>reason</b> 으로 왜 판정이 없는지를 말합니다 — 고장을 세는 자리에서는 「대상 아님」을 <b style={{ color: '#cfcfd6' }}>분모에서 제외</b>하세요
             </div>
           </div>
         </div>
@@ -13186,25 +13469,25 @@ function PedestrianOverviewPlayground() {
   ];
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '12px', fontWeight: 700 }}>보행자 감응 횡단보도 동작 프로세스</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[12], fontWeight: 700 }}>보행자 감응 횡단보도 동작 프로세스</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Visual simulation */}
-        <div style={{ flex: 1.5, background: '#121214', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-          <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: '#0066FF', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: 'bold', marginBottom: '16px', boxShadow: '0 0 16px rgba(0, 102, 255,0.4)' }}>
+        <div style={{ flex: 1.5, background: '#121214', padding: SP[24], display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+          <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: T.primary, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: 'bold', marginBottom: SP[16], boxShadow: '0 0 16px rgba(0, 102, 255,0.4)' }}>
             {activeStep + 1}
           </div>
-          <h4 style={{ color: '#fff', fontSize: '15px', fontWeight: 700, margin: '0 0 8px 0', textAlign: 'center' }}>{steps[activeStep].title}</h4>
+          <h4 style={{ color: '#fff', fontSize: '15px', fontWeight: 700, margin: `0 0 ${SP[8]} 0`, textAlign: 'center' }}>{steps[activeStep].title}</h4>
           <p style={{ color: '#aaa', fontSize: '12px', margin: 0, textAlign: 'center', maxWidth: '300px', lineHeight: 1.5 }}>{steps[activeStep].desc}</p>
         </div>
         {/* Right: Steps controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Process Steps</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Process Steps</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {steps.map((step, idx) => (
                 <PlaygroundRadioOption
                   key={idx}
@@ -13226,12 +13509,12 @@ function PedestrianSensorPlayground() {
   const [zoneB, setZoneB] = useState(false);
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>진입 대기구역 센서 실시간 모니터링</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>진입 대기구역 센서 실시간 모니터링</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', boxSizing: 'border-box' }}>
-          <div style={{ flex: 1, maxWidth: '160px', backgroundColor: '#1e1e1e', border: '1px solid', borderColor: zoneA ? '#1ED45A' : '#2e2e2e', padding: '16px', borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', transition: 'all 0.2s', boxShadow: zoneA ? '0 0 12px rgba(30,212,90,0.15)' : 'none' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP[16], boxSizing: 'border-box' }}>
+          <div style={{ flex: 1, maxWidth: '160px', backgroundColor: '#1e1e1e', border: '1px solid', borderColor: zoneA ? '#1ED45A' : '#2e2e2e', padding: SP[16], borderRadius: R[8], display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[8], transition: `all ${MO.base} ${MO.standard}`, boxShadow: zoneA ? '0 0 12px rgba(30,212,90,0.15)' : 'none' }}>
             <span style={{ fontSize: '11px', color: '#888' }}>보행 대기 존 A (북측)</span>
             <div style={{ fontSize: '24px' }}>{zoneA ? '🚶' : '⚪'}</div>
             <span style={{ fontSize: '12px', fontWeight: 'bold', color: zoneA ? '#1ED45A' : '#555' }}>
@@ -13239,7 +13522,7 @@ function PedestrianSensorPlayground() {
             </span>
           </div>
 
-          <div style={{ flex: 1, maxWidth: '160px', backgroundColor: '#1e1e1e', border: '1px solid', borderColor: zoneB ? '#1ED45A' : '#2e2e2e', padding: '16px', borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', transition: 'all 0.2s', boxShadow: zoneB ? '0 0 12px rgba(30,212,90,0.15)' : 'none' }}>
+          <div style={{ flex: 1, maxWidth: '160px', backgroundColor: '#1e1e1e', border: '1px solid', borderColor: zoneB ? '#1ED45A' : '#2e2e2e', padding: SP[16], borderRadius: R[8], display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[8], transition: `all ${MO.base} ${MO.standard}`, boxShadow: zoneB ? '0 0 12px rgba(30,212,90,0.15)' : 'none' }}>
             <span style={{ fontSize: '11px', color: '#888' }}>보행 대기 존 B (남측)</span>
             <div style={{ fontSize: '24px' }}>{zoneB ? '🚶' : '⚪'}</div>
             <span style={{ fontSize: '12px', fontWeight: 'bold', color: zoneB ? '#1ED45A' : '#555' }}>
@@ -13250,11 +13533,11 @@ function PedestrianSensorPlayground() {
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Sensor Override</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Sensor Override</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="Zone A: Pedestrian" checked={zoneA} onChange={() => setZoneA(!zoneA)} />
               <PlaygroundRadioOption label="Zone B: Pedestrian" checked={zoneB} onChange={() => setZoneB(!zoneB)} />
             </div>
@@ -13296,21 +13579,21 @@ function ActuatedCountdownPlayground() {
   };
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>감응 신호 주기 카운트다운</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>감응 신호 주기 카운트다운</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Signal Preview */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[12], boxSizing: 'border-box' }}>
+          <div style={{ display: 'flex', gap: SP[16], alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[4] }}>
               <div style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: state === 'idle' ? '#FF6363' : '#333', boxShadow: state === 'idle' ? '0 0 10px #FF6363' : 'none' }} />
               <span style={{ fontSize: '10px', color: state === 'idle' ? '#FF6363' : '#666' }}>적색 (대기)</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[4] }}>
               <div style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: state === 'actuating' ? '#FFA938' : '#333', boxShadow: state === 'actuating' ? '0 0 10px #FFA938' : 'none' }} />
               <span style={{ fontSize: '10px', color: state === 'actuating' ? '#FFA938' : '#666' }}>감지 완료</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[4] }}>
               <div style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: state === 'green' ? '#1ED45A' : '#333', boxShadow: state === 'green' ? '0 0 10px #1ED45A' : 'none' }} />
               <span style={{ fontSize: '10px', color: state === 'green' ? '#1ED45A' : '#666' }}>녹색 (보행)</span>
             </div>
@@ -13329,17 +13612,17 @@ function ActuatedCountdownPlayground() {
         {/* Right: Simulation Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Simulator Trigger</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Simulator Trigger</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {state === 'idle' ? (
-                <button onClick={triggerActuation} style={{ width: '100%', padding: '10px 14px', border: 'none', background: '#0066FF', color: '#fff', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                <button onClick={triggerActuation} style={{ width: '100%', padding: `${SP[10]} ${SP[14]}`, border: 'none', background: T.primary, color: '#fff', borderRadius: R[6], cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
                   🚶 보행자 접근 시뮬레이션
                 </button>
               ) : (
-                <button disabled style={{ width: '100%', padding: '10px 14px', border: 'none', background: '#333', color: '#666', borderRadius: '6px', fontSize: '12px' }}>
+                <button disabled style={{ width: '100%', padding: `${SP[10]} ${SP[14]}`, border: 'none', background: '#333', color: '#666', borderRadius: R[6], fontSize: '12px' }}>
                   제어 동작 중...
                 </button>
               )}
@@ -13363,18 +13646,18 @@ function AudioControlPlayground() {
   };
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>현장 원격 지향성 스피커 제어</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>현장 원격 지향성 스피커 제어</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Speaker Status & Sound Wave Animation */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', justifyContent: 'center', boxSizing: 'border-box' }}>
-          <div style={{ backgroundColor: '#1e1e1e', padding: '16px', borderRadius: '8px', border: '1px solid #2e2e2e', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', flexDirection: 'column', gap: SP[16], justifyContent: 'center', boxSizing: 'border-box' }}>
+          <div style={{ backgroundColor: '#1e1e1e', padding: SP[16], borderRadius: R[8], border: '1px solid #2e2e2e', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <h4 style={{ margin: '0 0 4px 0', color: '#fff', fontSize: '14px' }}>횡단보도 스피커 #1</h4>
+              <h4 style={{ margin: `0 0 ${SP[4]} 0`, color: '#fff', fontSize: '14px' }}>횡단보도 스피커 #1</h4>
               <span style={{ fontSize: '12px', color: '#888' }}>볼륨: {volume}dB</span>
             </div>
 
-            <div style={{ display: 'flex', gap: '4px', height: '24px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: SP[4], height: '24px', alignItems: 'center' }}>
               {[1, 2, 3, 4, 5].map(bar => {
                 const activeHeight = broadcastState ? Math.floor(Math.random() * 20) + 4 : 4;
                 return (
@@ -13383,7 +13666,7 @@ function AudioControlPlayground() {
                     height: `${activeHeight}px`,
                     backgroundColor: broadcastState ? '#3385FF' : '#555',
                     borderRadius: '2.5px',
-                    transition: 'height 0.15s ease'
+                    transition: `height ${MO.fast} ${MO.standard}`
                   }} />
                 );
               })}
@@ -13391,7 +13674,7 @@ function AudioControlPlayground() {
           </div>
 
           {broadcastState && (
-            <div style={{ backgroundColor: 'rgba(0, 102, 255,0.1)', border: '1px solid #0066FF', borderRadius: '4px', padding: '10px', textAlign: 'center', color: '#3385FF', fontSize: '12px', fontWeight: 'bold' }}>
+            <div style={{ backgroundColor: 'rgba(0, 102, 255,0.1)', border: '1px solid #0066FF', borderRadius: R[4], padding: SP[10], textAlign: 'center', color: T.primaryStrong, fontSize: '12px', fontWeight: 'bold' }}>
               {broadcastState === 'curb' ? '📢 "위험하오니 차도로 들어가지 마세요"' : '📢 "신호가 켜졌습니다. 좌우를 살핀 후 건너세요"'}
             </div>
           )}
@@ -13399,27 +13682,27 @@ function AudioControlPlayground() {
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>음량 크기 조절</div>
-            <input type="range" min="30" max="95" value={volume} onChange={e => setVolume(parseInt(e.target.value))} style={{ width: '100%', accentColor: '#0066FF', cursor: 'pointer' }} />
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>음량 크기 조절</div>
+            <input type="range" min="30" max="95" value={volume} onChange={e => setVolume(parseInt(e.target.value))} style={{ width: '100%', accentColor: T.primary, cursor: 'pointer' }} />
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Remotely Broadcast</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Remotely Broadcast</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
               <button 
                 disabled={broadcastState !== null}
                 onClick={() => triggerBroadcast('curb')} 
-                style={{ width: '100%', padding: '8px 12px', border: '1px solid #FF6363', background: 'transparent', color: '#FF6363', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                style={{ width: '100%', padding: `${SP[8]} ${SP[12]}`, border: '1px solid #FF6363', background: 'transparent', color: T.error, borderRadius: R[6], cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
               >
                 🚨 대기선 침범 경고 송출
               </button>
               <button 
                 disabled={broadcastState !== null}
                 onClick={() => triggerBroadcast('safe')} 
-                style={{ width: '100%', padding: '8px 12px', border: '1px solid #1ED45A', background: 'transparent', color: '#1ED45A', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                style={{ width: '100%', padding: `${SP[8]} ${SP[12]}`, border: '1px solid #1ED45A', background: 'transparent', color: T.positive, borderRadius: R[6], cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
               >
                 🔊 안전보행 유도방송 송출
               </button>
@@ -13444,22 +13727,22 @@ function SchoolzoneOverviewPlayground() {
   };
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '18px', marginBottom: '16px', fontWeight: 700 }}>스마트 스쿨존 통합 안전 가이드</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '18px', marginBottom: SP[16], fontWeight: 700 }}>스마트 스쿨존 통합 안전 가이드</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Details Content Box */}
-        <div style={{ flex: 1.5, background: '#121214', padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'center', boxSizing: 'border-box' }}>
-          <h4 style={{ color: '#fff', fontSize: '15px', fontWeight: 700, margin: '0 0 12px 0' }}>{details[activeTab].title}</h4>
+        <div style={{ flex: 1.5, background: '#121214', padding: SP[24], display: 'flex', flexDirection: 'column', justifyContent: 'center', boxSizing: 'border-box' }}>
+          <h4 style={{ color: '#fff', fontSize: '15px', fontWeight: 700, margin: `0 0 ${SP[12]} 0` }}>{details[activeTab].title}</h4>
           <p style={{ color: '#aaa', fontSize: '13px', margin: 0, lineHeight: 1.6, maxWidth: '300px' }}>{details[activeTab].desc}</p>
         </div>
         {/* Right: Tabs Selection */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Schoolzone Rules</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Schoolzone Rules</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               {Object.keys(details).map(k => (
                 <PlaygroundRadioOption
                   key={k}
@@ -13481,21 +13764,21 @@ function SpeedLimitPlayground() {
   const isOver = speed > 30;
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>과속 경보 LED 전광판 시뮬레이터</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>과속 경보 LED 전광판 시뮬레이터</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Sign Panel */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
           <div style={{
             width: '240px',
-            padding: '16px 24px',
+            padding: `${SP[16]} ${SP[24]}`,
             backgroundColor: '#09090b',
             border: '4px solid #3f3f46',
-            borderRadius: '16px',
+            borderRadius: R[16],
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '8px',
+            gap: SP[8],
             boxShadow: isOver ? '0 0 20px rgba(239, 68, 68, 0.2)' : '0 0 20px rgba(30, 212, 90, 0.2)'
           }}>
             <div style={{
@@ -13517,7 +13800,7 @@ function SpeedLimitPlayground() {
               fontSize: '32px',
               fontWeight: 'bold',
               color: isOver ? '#FF6363' : '#1ED45A',
-              transition: 'color 0.2s'
+              transition: `color ${MO.base} ${MO.standard}`
             }}>
               {speed} km/h
             </div>
@@ -13534,10 +13817,10 @@ function SpeedLimitPlayground() {
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '8px' }}>속도 설정 (슬라이더 조절)</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[8] }}>속도 설정 (슬라이더 조절)</div>
             <input 
               type="range" 
               min="10" 
@@ -13549,8 +13832,8 @@ function SpeedLimitPlayground() {
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Preset Speed</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Preset Speed</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="25 km/h (Normal)" checked={speed === 25} onChange={() => setSpeed(25)} />
               <PlaygroundRadioOption label="45 km/h (Speeding)" checked={speed === 45} onChange={() => setSpeed(45)} />
             </div>
@@ -13591,42 +13874,42 @@ function IllegalParkingPlayground() {
   };
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>스쿨존 불법주정차 실시간 단속</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>스쿨존 불법주정차 실시간 단속</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
-        <div style={{ flex: 1.8, background: '#111', padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+        <div style={{ flex: 1.8, background: '#111', padding: SP[24], display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
           {active ? (
             <div style={{
               width: '100%',
               maxWidth: '320px',
               textAlign: 'center',
-              padding: '20px',
-              borderRadius: '8px',
+              padding: SP[20],
+              borderRadius: R[8],
               backgroundColor: '#09090b',
               border: '2px solid',
               borderColor: status === 'ticketed' ? '#FF6363' : '#FFA938',
               boxShadow: status === 'ticketed' ? '0 0 10px rgba(255,99,99,0.2)' : 'none',
-              transition: 'all 0.3s'
+              transition: `all ${MO.layout} ${MO.standard}`
             }}>
-              <h4 style={{ color: '#fff', fontSize: '14px', margin: '0 0 8px 0' }}>차량 검출: 경기 34가 9012</h4>
+              <h4 style={{ color: '#fff', fontSize: '14px', margin: `0 0 ${SP[8]} 0` }}>차량 검출: 경기 34가 9012</h4>
               {status === 'warning' ? (
                 <>
-                  <span style={{ fontSize: '11px', color: '#FFA938', fontWeight: 'bold' }}>⚠️ 단속 구역 불법 정차 중 (이동방송 송출)</span>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#fff', marginTop: '10px' }}>단속 유예 잔여: {seconds}초</div>
+                  <span style={{ fontSize: '11px', color: T.cautionary, fontWeight: 'bold' }}>⚠️ 단속 구역 불법 정차 중 (이동방송 송출)</span>
+                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#fff', marginTop: SP[10] }}>단속 유예 잔여: {seconds}초</div>
                 </>
               ) : (
                 <>
-                  <span style={{ fontSize: '12px', color: '#FF6363', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#FF6363' }} />
+                  <span style={{ fontSize: '12px', color: T.error, fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: SP[6], justifyContent: 'center' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: T.error }} />
                     🚨 과태료 대상 차량 등록 완료
                   </span>
-                  <div style={{ fontSize: '11px', color: '#888', marginTop: '6px' }}>자동 벌점 및 과태료 고지서 전송 상태</div>
+                  <div style={{ fontSize: '11px', color: '#888', marginTop: SP[6] }}>자동 벌점 및 과태료 고지서 전송 상태</div>
                 </>
               )}
             </div>
           ) : (
-            <div style={{ color: '#666', fontSize: '13px', padding: '32px 0' }}>
+            <div style={{ color: '#666', fontSize: '13px', padding: `${SP[32]} 0` }}>
               감지 구역 내 정차 차량 없음 (안전함)
             </div>
           )}
@@ -13634,17 +13917,17 @@ function IllegalParkingPlayground() {
         {/* Right: Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Simulation Actions</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Simulation Actions</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
               {!active ? (
-                <button onClick={triggerDetection} style={{ width: '100%', padding: '8px 12px', border: 'none', background: '#EF4444', color: '#fff', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                <button onClick={triggerDetection} style={{ width: '100%', padding: `${SP[8]} ${SP[12]}`, border: 'none', background: '#EF4444', color: '#fff', borderRadius: R[6], cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
                   스쿨존 정차 차량 감지
                 </button>
               ) : (
-                <button onClick={resetDetection} style={{ width: '100%', padding: '8px 12px', border: '1px solid #444', background: '#222', color: '#fff', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                <button onClick={resetDetection} style={{ width: '100%', padding: `${SP[8]} ${SP[12]}`, border: '1px solid #444', background: '#222', color: '#fff', borderRadius: R[6], cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
                   차량 이탈 처리 (초기화)
                 </button>
               )}
@@ -13662,9 +13945,9 @@ function CrosswalkWarningPlayground() {
   const isDanger = child && car;
 
   return (
-    <div style={{ width: '100%', textAlign: 'left', fontFamily: "'Pretendard', sans-serif" }}>
-      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: '16px', fontWeight: 700 }}>횡단보도 어린이 진입 조기 경보</h3>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+    <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
+      <h3 style={{ color: '#fff', fontSize: '16px', marginBottom: SP[16], fontWeight: 700 }}>횡단보도 어린이 진입 조기 경보</h3>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Visual Sign */}
         <div style={{ flex: 1.8, background: '#09090b', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ position: 'absolute', width: '100%', height: '30px', backgroundColor: '#333' }} />
@@ -13676,7 +13959,7 @@ function CrosswalkWarningPlayground() {
             left: child ? '45%' : '20%',
             top: '75px',
             fontSize: '24px',
-            transition: 'all 0.3s'
+            transition: `all ${MO.layout} ${MO.standard}`
           }}>🎒</div>
 
           <div style={{
@@ -13684,7 +13967,7 @@ function CrosswalkWarningPlayground() {
             left: car ? '55%' : '80%',
             top: '15px',
             fontSize: '24px',
-            transition: 'all 0.3s'
+            transition: `all ${MO.layout} ${MO.standard}`
           }}>🚗</div>
 
           {isDanger && (
@@ -13692,8 +13975,8 @@ function CrosswalkWarningPlayground() {
               position: 'absolute',
               backgroundColor: 'rgba(239,68,68,0.9)',
               border: '2px solid #fff',
-              borderRadius: '6px',
-              padding: '6px 12px',
+              borderRadius: R[6],
+              padding: `${SP[6]} ${SP[12]}`,
               color: '#fff',
               fontSize: '12px',
               fontWeight: 'bold',
@@ -13706,18 +13989,18 @@ function CrosswalkWarningPlayground() {
         {/* Right: Simulation Controls */}
         <div 
           className="ds-playground-controls"
-          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#161618', borderLeft: '1px solid #2a2a2e', padding: `${SP[24]} ${SP[20]}`, display: 'flex', flexDirection: 'column', gap: SP[20], maxHeight: '360px', overflowY: 'auto', boxSizing: 'border-box' }}
         >
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Pedestrian State</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Pedestrian State</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="어린이 대기선 진입" checked={child} onChange={() => setChild(!child)} />
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Traffic State</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Traffic State</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption label="차량 접근 중" checked={car} onChange={() => setCar(!car)} />
             </div>
           </div>
@@ -13745,26 +14028,22 @@ function CheckmarkPlayground({ activeSubTab }) {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+    boxShadow: SEM.shadow.raised,
   };
 
   if (activeSubTab === 'anatomy') {
     return (
       <div style={{ width: '100%' }}>
         {/* 간격 표시 토글 — 치수선(SP 토큰) on/off */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: '720px', margin: '0 auto 10px' }}>
-          <button type="button" onClick={() => setShowSpacing((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '28px', padding: '0 12px', borderRadius: '6px', border: `1px solid ${showSpacing ? '#8b5cf6' : '#3a3a42'}`, background: showSpacing ? 'rgba(139,92,246,0.16)' : '#202024', color: showSpacing ? '#c4b5fd' : '#a1a1aa', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#8b5cf6' }} />간격 {showSpacing ? '숨기기' : '표시'}
-          </button>
-        </div>
+        <SpacingToggle on={showSpacing} onToggle={() => setShowSpacing((v) => !v)} maxWidth={720} />
         {/* 라이트 카드 */}
         <div style={{
           position: 'relative',
           background: '#efefef',
-          borderRadius: '16px',
+          borderRadius: R[16],
           width: '720px',
           height: '340px',
-          margin: '0 auto 24px',
+          margin: `0 auto ${SP[24]}`,
           overflow: 'hidden',
           boxSizing: 'border-box'
         }}>
@@ -13775,14 +14054,18 @@ function CheckmarkPlayground({ activeSubTab }) {
             top: '150px',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '8px',
+            gap: SP[8],
             fontSize: '16px',
             fontWeight: 'bold',
             color: '#18181b',
             zIndex: 3,
             userSelect: 'none'
           }}>
-            <Icon name="check" size={18} color="#00A9FF" />
+            {/* ⚠ 여기만 공용 `Checkmark` 를 통째로 쓰지 않습니다 — 이 도해는 **밝은 카드** 위에 그리는데
+                공용 라벨색은 다크 UI 용(#e8e8ec)이라 흰 바탕에서 안 보입니다. 라벨은 도해가 칠하고,
+                **체크의 크기·색만 공용 축에서 끌어옵니다**(전에는 `size={18} color="#00A9FF"` 로 적혀 있었고
+                그 hex 는 우리 토큰에서 상태색 `T.info` 였습니다). */}
+            <Icon name="check" size={CHECKMARK_SIZE.default.mark} color={CHECKMARK_COLOR.accent} />
             <span>체크된 콘텐츠</span>
           </div>
 
@@ -13799,39 +14082,30 @@ function CheckmarkPlayground({ activeSubTab }) {
           </svg>
 
           {/* Callouts */}
-          <div style={{ position: 'absolute', left: '230px', top: '160px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>1</div>
-          <div style={{ position: 'absolute', left: '450px', top: '160px', transform: 'translate(-50%, -50%)', zIndex: 4, ...calloutStyle }}>2</div>
+          <CalloutLabel x={230} y={160} side="left">Check mark</CalloutLabel>
+          <CalloutLabel x={450} y={160} side="right">Content</CalloutLabel>
 
           {/* 간격 치수선 — 체크마크 ↔ 라벨 간격 SP[8] */}
           {showSpacing && (
-            <DimLine dir="h" x={318} y={160} sp={8} />
+            /* 체크마크↔콘텐츠 — y160은 브래킷이 글자에 붙고 회색 리더와 같은 선상이라 150으로 올림 */
+            /* 체크마크↔콘텐츠 갭 — 선 본체를 갭 밴드 안으로(회색 축 y160과 8px 이격) */
+            <DimLine dir="h" x={318} y={148} sp={8} />
           )}
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px 0' }}>
-          {[
-            { num: 1, label: 'Check mark (체크 표시 — Checkbox 상태 연동)' },
-            { num: 2, label: 'Content (체크된 콘텐츠 / 라벨)' },
-          ].map(item => (
-            <div key={item.num} style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-              {item.num}. {item.label}
-            </div>
-          ))}
-        </div>
 
         {/* 간격 스펙 표 */}
         {showSpacing && (
-        <div style={{ maxWidth: '720px', margin: '20px auto 0' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>간격 스펙 (Spacing)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: '#2a2a30', border: '1px solid #2a2a30', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
-            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: '7px 10px' }}>{h}</div>))}
+        <div style={{ maxWidth: '720px', margin: `${SP[20]} auto 0` }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: SP[8] }}>간격 스펙 (Spacing)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 0.4fr 1.5fr', gap: '1px', background: SEM.line.border, border: `1px solid ${SEM.line.border}`, borderRadius: R[8], overflow: 'hidden', fontSize: '12px' }}>
+            {['항목', '토큰', 'px', '용도'].map((h) => (<div key={h} style={{ background: '#1b1b1d', color: '#a1a1aa', fontWeight: 700, padding: `7px ${SP[10]}` }}>{h}</div>))}
             {[
               ['체크마크 ↔ 라벨', 'SP[8]', '8', '아이콘과 콘텐츠 간격'],
               ['체크 아이콘', '—', '18', 'check 글리프'],
-            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#c4b5fd' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: '7px 10px', fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
+            ].map((r, i) => r.map((c, j) => (<div key={`${i}-${j}`} style={{ background: '#161618', color: j === 1 ? '#fdba74' : '#d4d4d8', fontWeight: j === 1 ? 700 : 400, padding: `7px ${SP[10]}`, fontVariantNumeric: 'tabular-nums' }}>{spPxCell(r, j, c)}</div>)))}
           </div>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(gap SP[8]). 실동작 사이즈별 gap 8/10/12 · 패딩 12/24.</div>
+          <div style={{ marginTop: SP[8], fontSize: '11px', color: '#71717a' }}>※ 이미 SP 준수(gap SP[8]). 실동작 사이즈별 gap 8/10/12 · 패딩 12/24.</div>
         </div>
         )}
       </div>
@@ -13841,51 +14115,28 @@ function CheckmarkPlayground({ activeSubTab }) {
   // Interactive Tab Content
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', gap: '14px', background: '#202024', borderRadius: '20px', overflow: 'hidden', height: '360px', padding: '14px', boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', gap: SP[14], background: '#202024', borderRadius: R[20], overflow: 'hidden', height: '360px', padding: SP[14], boxSizing: 'border-box' }}>
         {/* Left: Preview Panel */}
         <div style={{ flex: 1.8, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+          {/* 공용을 그대로 렌더합니다(src/ds/Checkmark.jsx). 전에는 이 자리에서 체크·라벨을 다시 그렸고,
+              그래서 문서가 보여 주는 것과 화면이 import 할 것이 달랐습니다 — 체크 크기 16/20/24(규격은
+              14/18/22) · 같은 accent 인데 hex 가 두 개(#00A3FF, #00A9FF) · 비활성 0.4(우리 축은 0.5).
+              ⚠ 공용은 **표시 전용**이라 스스로 토글하지 않습니다. 이 미리보기의 클릭은 문서의 편의이고,
+                실제 상태는 Checkbox 가 쥡니다. 그래서 감싸는 상자가 클릭을 받습니다. */}
           <div
             onClick={() => !disabled && setChecked(!checked)}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: size === 'small' ? '8px' : size === 'medium' ? '10px' : '12px',
               cursor: disabled ? 'not-allowed' : 'pointer',
-              userSelect: 'none',
-              padding: '12px 24px',
-              borderRadius: '8px',
-              backgroundColor: 'transparent',
-              border: 'none',
-              opacity: disabled ? 0.4 : 1,
-              transition: 'all 0.15s'
+              padding: `${SP[12]} ${SP[24]}`,
+              borderRadius: R[8],
             }}
           >
-            <span style={{ 
-              color: checked ? (color === 'accent' ? '#00A3FF' : '#ffffff') : '#4e4e52',
-              fontSize: size === 'small' ? '16px' : size === 'medium' ? '20px' : '24px',
-              fontWeight: 'bold',
-              transition: 'all 0.15s',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: size === 'small' ? '16px' : size === 'medium' ? '20px' : '24px',
-              height: size === 'small' ? '16px' : size === 'medium' ? '20px' : '24px',
-              visibility: checked ? 'visible' : 'hidden'
-            }}>
-              <Icon
-                name="check"
-                size={size === 'small' ? 16 : size === 'medium' ? 20 : 24}
-                color={checked ? (color === 'accent' ? '#00A9FF' : '#ffffff') : '#4e4e52'}
-              />
-            </span>
-            <span style={{ 
-              fontSize: size === 'small' ? '13px' : size === 'medium' ? '15px' : '17px',
-              color: checked ? '#ffffff' : '#8e8e93',
-              fontWeight: checked ? '600' : '400',
-              transition: 'color 0.15s'
-            }}>
-              Checkmark
-            </span>
+            <Checkmark
+              checked={checked}
+              size={size === 'small' ? 'sm' : size === 'large' ? 'lg' : 'default'}
+              color={color}
+              disabled={disabled}
+            >Checkmark</Checkmark>
           </div>
         </div>
 
@@ -13894,12 +14145,12 @@ function CheckmarkPlayground({ activeSubTab }) {
           className="ds-playground-controls"
           style={{ 
             flex: 1, 
-            background: '#2a2a30',
-            borderRadius: '16px',
-            padding: '24px',
+            background: SEM.line.border,
+            borderRadius: R[16],
+            padding: SP[24],
             display: 'flex',
             flexDirection: 'column',
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '332px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -13907,8 +14158,8 @@ function CheckmarkPlayground({ activeSubTab }) {
         >
           {/* Checked Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>State</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>State</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="Checked" 
                 checked={checked} 
@@ -13924,10 +14175,10 @@ function CheckmarkPlayground({ activeSubTab }) {
 
           {/* Color Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Color</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Color</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
-                label="Accent (시안 블루)" 
+                label="Accent (Primary)" 
                 checked={color === 'accent'} 
                 onChange={() => setColor('accent')} 
               />
@@ -13941,8 +14192,8 @@ function CheckmarkPlayground({ activeSubTab }) {
 
           {/* Size Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Size</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Size</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="Small" 
                 checked={size === 'small'} 
@@ -13963,8 +14214,8 @@ function CheckmarkPlayground({ activeSubTab }) {
 
           {/* Disabled Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Disabled</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Disabled</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="False" 
                 checked={!disabled} 
@@ -13992,26 +14243,26 @@ function TextButtonPlayground({ activeSubTab }) {
 
   return (
     <div style={{ width: '100%', textAlign: 'left', fontFamily: T.font }}>
-      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: '12px', overflow: 'hidden', height: '360px' }}>
+      <div style={{ display: 'flex', border: '1px solid #2a2a2a', borderRadius: R[12], overflow: 'hidden', height: '360px' }}>
         {/* Left: Preview Panel */}
         <div style={{ flex: 1.8, background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '8px',
+            gap: SP[8],
             fontSize: '15px',
             color: buttonColor,
             fontWeight: '600',
             cursor: 'pointer',
             userSelect: 'none',
-            transition: 'color 0.2s',
+            transition: `color ${MO.base} ${MO.standard}`,
           }}>
             {leadingIcon && (
               <div style={{
                 width: '16px',
                 height: '16px',
                 border: '1.5px dashed rgba(255,255,255,0.4)',
-                borderRadius: '4px',
+                borderRadius: R[4],
                 display: 'inline-block',
                 boxSizing: 'border-box'
               }} />
@@ -14022,7 +14273,7 @@ function TextButtonPlayground({ activeSubTab }) {
                 width: '16px',
                 height: '16px',
                 border: '1.5px dashed rgba(255,255,255,0.4)',
-                borderRadius: '4px',
+                borderRadius: R[4],
                 display: 'inline-block',
                 boxSizing: 'border-box'
               }} />
@@ -14037,10 +14288,10 @@ function TextButtonPlayground({ activeSubTab }) {
             flex: 1, 
             background: '#18181a', 
             borderLeft: '1px solid #2a2a2e', 
-            padding: '24px 20px', 
+            padding: `${SP[24]} ${SP[20]}`, 
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '24px',
+            gap: SP[24],
             maxHeight: '360px',
             overflowY: 'auto',
             boxSizing: 'border-box'
@@ -14048,8 +14299,8 @@ function TextButtonPlayground({ activeSubTab }) {
         >
           {/* Color Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Color</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Color</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="Primary" 
                 checked={color === 'primary'} 
@@ -14065,8 +14316,8 @@ function TextButtonPlayground({ activeSubTab }) {
 
           {/* Leading Icon Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Leading icon</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Leading icon</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="False" 
                 checked={!leadingIcon} 
@@ -14082,8 +14333,8 @@ function TextButtonPlayground({ activeSubTab }) {
 
           {/* Trailing Icon Option */}
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: '12px' }}>Trailing icon</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#888', marginBottom: SP[12] }}>Trailing icon</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
               <PlaygroundRadioOption 
                 label="False" 
                 checked={!trailingIcon} 

@@ -1,0 +1,259 @@
+<!--
+    Play button — 영상 스냅샷 위에 올라오는 원형 재생 버튼 (WPF)
+
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 무엇인가 — 관제 영상 스냅샷·썸네일 **위에 중앙 정렬로 얹히는** 재생 진입 버튼입니다.
+      누르면 그 채널의 실시간·녹화 재생으로 들어가고, 재생 중에는 pause 로 바뀝니다.
+      (공용 문서 `play-button-default` 의 Design 규격을 그대로 옮긴 것입니다.)
+
+    ■ 왜 Button 이 아니라 ToggleButton 인가
+      「재생 중」이 컨트롤의 상태이기 때문입니다. Button 으로 만들면 아이콘을 바꾸는 일이
+      전부 화면 코드로 새어 나가고, 화면마다 play/pause 판단이 다시 구현됩니다.
+      IsChecked 로 두면 **아이콘 전환이 스타일 안에서 끝납니다.**
+      ⚠ ToggleButton 은 Controls.Primitives 에 있어 xmlns 를 하나 더 엽니다.
+
+    ■ 축 3개 (지름)
+        Pintel.PlayButton.Sm    40  리스트 썸네일·조밀한 그리드
+        Pintel.PlayButton       56  기본값. 카드/패널 미리보기
+        Pintel.PlayButton.Lg    72  단독 히어로·상세 뷰
+
+      ⚠ **이 값은 ControlHeight 축이 아닙니다.** 우리 클릭 높이 축은 24·32·36·40 이고 40 만 겹칩니다
+        (그래서 Sm 만 `Pintel.Control.Lg` 를 참조합니다). 56·72 는 **버튼 높이가 아니라 오버레이 지름**이라
+        성격이 다릅니다 — 폼 안에 서는 컨트롤이 아니라 그림 위에 얹히는 표적이고, 크기를 정하는 것은
+        글자·패딩이 아니라 썸네일 크기입니다.
+      ⚠ **56·72 를 ControlHeight 축에 넣지 마세요.** 넣는 순간 축이 "누를 수 있는 것의 높이" 를
+        말하지 않게 되고, 28·30·44 를 넣지 않기로 한 판단이 무의미해집니다.
+
+    ■ 아이콘은 지름의 42% (17 · 24 · 30)
+      문서 규격이고, 셋 다 Seed 최소치 12 위입니다.
+
+    ■ 광학 중심 오프셋을 **주지 마세요 — 이미 들어 있습니다**
+      `Pintel.Icon.Play` 의 x 범위를 재 보면 6.8 ~ 15.35(20×20 좌표계)라 중심이 11.08 입니다.
+      상자 중심 10 보다 **약 1.1 오른쪽**으로, 삼각형이 왼쪽으로 쏠려 보이는 것을 이미 보정한 값입니다.
+      여기서 또 밀면 두 번 밀립니다. `Pintel.Icon.Pause` 는 6.3 ~ 13.7 로 중심이 정확히 10 이라
+      보정이 없고, 그래서 두 아이콘은 **같은 자리에 두면 됩니다**(전환할 때 튀지 않습니다).
+
+    ■ 문서 규격에서 **일부러 벗어난 것 3가지**
+      1. 프로스트 blur(4px) — WPF 에는 배경 흐리기가 없습니다. `BlurEffect` 는 배경이 아니라
+         **자기 자신**을 흐리므로 쓰면 버튼이 뭉갭니다. 그래서 흰 원의 불투명도(92%)만 옮겼습니다.
+         ⚠ 웹과 나란히 놓으면 이 버튼만 배경이 또렷합니다. 이식 불가 목록과 같은 성격의 차이입니다.
+      2. 그림자 0 4px 14px α0.28 → `Semantic.Shadow.Raised`(0 2px 6px α0.22).
+         우리 그림자 축은 다크 실측 3단뿐이고 4/14/0.28 은 그 밖입니다. 문서 값은 축이 생기기 전에
+         적힌 것입니다. ⚠ **근사로 새 값을 만들지 마세요** — 밝은 스냅샷에서 버튼이 덜 떠 보이면
+         답은 그림자를 키우는 것이 아니라 **스크림**입니다(아래 Scrim 리소스가 그 몫입니다).
+      3. 호버 0.16s → `Duration.Fast`(0.15s). 우리 모션 축의 호버 기본값이고 10ms 차이는 축을
+         늘릴 이유가 되지 않습니다.
+
+    ■ 스크림은 **버튼이 아니라 썸네일의 것**입니다
+      `Pintel.PlayButton.Scrim` 을 여기 함께 냅니다 — 화면이 저마다 검정 알파를 지어내면
+      같은 버튼이 화면마다 다른 대비로 보입니다. 이미지 위·버튼 아래에 한 겹 깔아 쓰세요.
+      ⚠ `Semantic.Material.Dimmer` 를 쓰지 마세요. 그건 모달 뒤를 덮는 값(알파 0.74)이라
+        스냅샷이 거의 안 보입니다. 여기 필요한 것은 **읽을 수 있을 만큼만** 누르는 0.18 입니다.
+
+    ■ `Tag` 를 쓰지 않습니다
+      포커스 링 색이 하나(`State.FocusColor`)라 Button 처럼 Tag 로 받을 이유가 없습니다.
+      화면이 다른 뜻으로 쓸 수 있게 비워 둡니다.
+
+    ■ 이 컨트롤이 담지 못하는 것 (화면이 해야 합니다)
+        1. **썸네일·스크림·16:9 비율.** 이 파일은 버튼과 스크림 브러시만 냅니다.
+           radius 10 상자와 이미지 배치는 화면이 조립합니다(`Pintel.Radius.10`).
+        2. **재생 상태의 출처.** IsChecked 를 실제 재생 상태에 바인딩하는 것은 ViewModel 몫입니다.
+           버튼이 스스로 토글만 하고 재생이 실패하면 아이콘만 거짓말을 합니다.
+        3. **LIVE 같은 좌상단 라벨.** 공용 Badge 쪽입니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를
+      병합하지 않습니다. 이 파일만 넣는다고 화면이 바뀌지 않습니다.
+
+    ⚠ 병합 순서: PintelTokens.generated.xaml 이 먼저여야 합니다. 다른 컴포넌트 파일에는 의존하지 않습니다.
+
+    사용:
+      <Grid>
+        <Image Source="{Binding Snapshot}" Stretch="UniformToFill"/>
+        <Rectangle Fill="{StaticResource Pintel.PlayButton.Scrim}"/>
+        <ToggleButton Style="{StaticResource Pintel.PlayButton}"
+                      IsChecked="{Binding IsPlaying}" ToolTip="재생"/>
+      </Grid>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:prim="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- 지름 — 위 헤더의 "ControlHeight 축이 아닙니다" 를 읽고 쓰세요.
+         Sm 만 우리 클릭 높이 축과 겹쳐 토큰을 그대로 참조합니다. -->
+    <sys:Double x:Key="Pintel.PlayButton.Size.Md">56</sys:Double>
+    <sys:Double x:Key="Pintel.PlayButton.Size.Lg">72</sys:Double>
+
+    <!-- 아이콘 — 지름의 42%. -->
+    <sys:Double x:Key="Pintel.PlayButton.Glyph.Sm">17</sys:Double>
+    <sys:Double x:Key="Pintel.PlayButton.Glyph.Md">24</sys:Double>
+    <sys:Double x:Key="Pintel.PlayButton.Glyph.Lg">30</sys:Double>
+
+    <!-- 원의 면 — 92% 흰색. 색은 토큰에서 오고 알파만 여기서 얹습니다(hex 를 적지 않습니다).
+         호버에서는 `Semantic.Static.White` 로 갈아 완전 불투명이 됩니다. -->
+    <SolidColorBrush x:Key="Pintel.PlayButton.Face"
+                     Color="{StaticResource Pintel.Semantic.Static.White.Color}"
+                     Opacity="0.92"/>
+
+    <!-- 스크림 — 이미지 위, 버튼 아래 한 겹. 모달 딤(0.74)과 혼동하지 마세요. -->
+    <SolidColorBrush x:Key="Pintel.PlayButton.Scrim"
+                     Color="{StaticResource Pintel.Semantic.Static.Black.Color}"
+                     Opacity="0.18"/>
+
+    <!-- 호버 확대 배율 — 문서 규격. 원이 커지는 것은 "누를 수 있다" 를 말하는 유일한 신호입니다
+         (이 버튼에는 글자도 테두리도 없습니다). -->
+    <sys:Double x:Key="Pintel.PlayButton.HoverScale">1.06</sys:Double>
+
+    <Style x:Key="Pintel.PlayButton.Base" TargetType="{x:Type prim:ToggleButton}">
+        <Setter Property="Width" Value="{StaticResource Pintel.PlayButton.Size.Md}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.PlayButton.Size.Md}"/>
+        <Setter Property="Background" Value="{StaticResource Pintel.PlayButton.Face}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Primary}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        <!-- 기본 글리프 크기. 크기 변형이 이 값만 덮어씁니다. -->
+        <Setter Property="FontSize" Value="{StaticResource Pintel.PlayButton.Glyph.Md}"/>
+        <!-- WPF 기본 포커스 점선은 우리 축이 아닙니다 — 링은 템플릿의 Ring 이 그립니다. -->
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type prim:ToggleButton}">
+                    <!-- 바깥 Ring 이 포커스 링, 안쪽 Face 가 흰 원입니다. Dismiss·Button 과 같은 2겹 구조 —
+                         한 Border 로 합치면 링 두께가 원의 지름을 먹습니다. -->
+                    <Border x:Name="Ring"
+                            BorderBrush="Transparent"
+                            BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                            CornerRadius="{StaticResource Pintel.Radius.Full}"
+                            Background="Transparent"
+                            SnapsToDevicePixels="True">
+                        <Border x:Name="Face"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource Pintel.Radius.Full}"
+                                Effect="{StaticResource Pintel.Semantic.Shadow.Raised}"
+                                SnapsToDevicePixels="True">
+                            <Border.RenderTransform>
+                                <!-- 두 변형을 같이 겁니다: 호버는 Scale, 눌림은 Translate.
+                                     하나만 두면 호버 중에 누를 때 한쪽이 지워집니다. -->
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Grow" ScaleX="1" ScaleY="1"/>
+                                    <TranslateTransform x:Name="Push" Y="0"/>
+                                </TransformGroup>
+                            </Border.RenderTransform>
+                            <!-- Viewbox + Canvas 20×20 + Stretch None —
+                                 아이콘 Geometry 가 20×20 으로 정규화돼 있어 Canvas 가 그 상자를 고정해야
+                                 SVG viewBox 와 같은 여백이 나옵니다. Stretch 를 주면 여백을 삼킵니다. -->
+                            <Viewbox x:Name="Glyph"
+                                     Width="{TemplateBinding FontSize}"
+                                     Height="{TemplateBinding FontSize}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="20" Height="20">
+                                    <!-- 기본은 play. 오른쪽 쏠림 보정은 이 Geometry 안에 이미 있습니다. -->
+                                    <Path x:Name="Mark"
+                                          Data="{StaticResource Pintel.Icon.Play}"
+                                          Fill="{TemplateBinding Foreground}"
+                                          Stretch="None"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 재생 중 — 아이콘만 바꿉니다. 색·크기는 그대로여야 같은 버튼으로 읽힙니다. -->
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Mark" Property="Data"
+                                    Value="{StaticResource Pintel.Icon.Pause}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <!-- 면을 완전 불투명으로. 스냅샷이 비쳐 보이던 12%가 사라집니다. -->
+                            <Setter TargetName="Face" Property="Background"
+                                    Value="{StaticResource Pintel.Semantic.Static.White}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimationUsingKeyFrames
+                                            Storyboard.TargetName="Grow"
+                                            Storyboard.TargetProperty="ScaleX"
+                                            Duration="{StaticResource Pintel.Duration.Fast}">
+                                            <SplineDoubleKeyFrame KeyTime="100%"
+                                                Value="{StaticResource Pintel.PlayButton.HoverScale}"
+                                                KeySpline="{StaticResource Pintel.Easing.Standard}"/>
+                                        </DoubleAnimationUsingKeyFrames>
+                                        <DoubleAnimationUsingKeyFrames
+                                            Storyboard.TargetName="Grow"
+                                            Storyboard.TargetProperty="ScaleY"
+                                            Duration="{StaticResource Pintel.Duration.Fast}">
+                                            <SplineDoubleKeyFrame KeyTime="100%"
+                                                Value="{StaticResource Pintel.PlayButton.HoverScale}"
+                                                KeySpline="{StaticResource Pintel.Easing.Standard}"/>
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimationUsingKeyFrames
+                                            Storyboard.TargetName="Grow"
+                                            Storyboard.TargetProperty="ScaleX"
+                                            Duration="{StaticResource Pintel.Duration.Fast}">
+                                            <SplineDoubleKeyFrame KeyTime="100%" Value="1"
+                                                KeySpline="{StaticResource Pintel.Easing.Standard}"/>
+                                        </DoubleAnimationUsingKeyFrames>
+                                        <DoubleAnimationUsingKeyFrames
+                                            Storyboard.TargetName="Grow"
+                                            Storyboard.TargetProperty="ScaleY"
+                                            Duration="{StaticResource Pintel.Duration.Fast}">
+                                            <SplineDoubleKeyFrame KeyTime="100%" Value="1"
+                                                KeySpline="{StaticResource Pintel.Easing.Standard}"/>
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <!-- 눌림 — 색이 아니라 위치를 축(State.PressedShift)만큼 아래로 밉니다. -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Push" Property="Y"
+                                    Value="{StaticResource Pintel.State.PressedShift}"/>
+                        </Trigger>
+                        <!-- 포커스 링 — 키보드로 왔을 때만 그립니다(마우스 클릭에는 안 뜹니다). -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="BorderBrush"
+                                    Value="{StaticResource Pintel.State.FocusColor}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Ring" Property="Opacity"
+                                    Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 기본(Medium 56). 화면은 이 키를 씁니다. -->
+    <Style x:Key="Pintel.PlayButton" TargetType="{x:Type prim:ToggleButton}"
+           BasedOn="{StaticResource Pintel.PlayButton.Base}"/>
+
+    <!-- Small 40 — 유일하게 우리 클릭 높이 축과 겹치는 크기라 토큰을 그대로 참조합니다. -->
+    <Style x:Key="Pintel.PlayButton.Sm" TargetType="{x:Type prim:ToggleButton}"
+           BasedOn="{StaticResource Pintel.PlayButton.Base}">
+        <Setter Property="Width" Value="{StaticResource Pintel.Control.Lg}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.Control.Lg}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.PlayButton.Glyph.Sm}"/>
+    </Style>
+
+    <!-- Large 72 — 단독 히어로·상세 뷰. -->
+    <Style x:Key="Pintel.PlayButton.Lg" TargetType="{x:Type prim:ToggleButton}"
+           BasedOn="{StaticResource Pintel.PlayButton.Base}">
+        <Setter Property="Width" Value="{StaticResource Pintel.PlayButton.Size.Lg}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.PlayButton.Size.Lg}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.PlayButton.Glyph.Lg}"/>
+    </Style>
+
+</ResourceDictionary>

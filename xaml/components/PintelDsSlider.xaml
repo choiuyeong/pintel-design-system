@@ -1,0 +1,240 @@
+<!--
+    Slider — 값 슬라이더 · 미디어 스크러버 (WPF)
+
+    단일 출처: src/ds/Slider.jsx (SLIDER_SIZE · SLIDER_FILL · SLIDER_BOX).
+    색은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 규격은 **shadcn Base Slider** 입니다(색만 우리 토큰).
+        트랙 6 · 썸 16(default) · 트랙 3 · 썸 8(sm, 미디어 스크러버 — 우리 확장)
+      ⚠ **채움과 테두리가 문서와 반대입니다.** 썸은 **흰 채움 + 색 테두리**입니다
+        (예전 문서는 Primary 채움 + 흰 테두리였고, shadcn 으로 맞추면서 공용과 문서를 함께 갱신했습니다).
+      ⚠ sm 에서 **썸이 트랙보다 커야** 위아래로 넘쳐 눈에 걸립니다 — 3px 트랙에 3px 썸은 안 보입니다.
+
+    ■ status 축은 **LinearLoading 과 같은 어휘**입니다(default · neutral · media · positive · cautionary · negative).
+      공용 주석: 두 컴포넌트가 같은 뜻에 다른 이름을 쓰면 화면이 둘을 섞어 쓰면서 어긋납니다.
+      · media = 뜻 없는 전경 강조(재생 진행은 정상/주의 같은 **상태가 아닙니다**).
+      · neutral(흰색)은 트랙 대비 **6.51** 로 media(3.33)보다 잘 읽힙니다(실측) — 스크러버 기본으로 검토하세요.
+
+    ■ 못 내는 것 세 가지 — 없는 것을 있는 것처럼 두지 않습니다.
+      · **Range(손잡이 2개)** — WPF `Slider` 는 썸이 하나뿐입니다. 두 손잡이·교차 방지는 커스텀 컨트롤(코드)이라
+        이 딕셔너리로 표현할 수 없습니다. 공용에서 `value` 에 배열을 주면 Range 가 되는 그 모드가 통째로 빠집니다.
+      · **markers** — 트랙 위 임의 지점 표시는 위치가 백분율이라 컨테이너 폭 계산이 필요합니다(컨버터 = 코드).
+      · **readOnly 의 role 전환** — 공용은 읽기 전용일 때 role 을 progressbar 로 바꿉니다.
+        WPF Slider 의 자동화 패턴은 바꿀 수 없습니다. 값을 **읽기만** 하는 자리라면 Slider 가 아니라
+        `Pintel.ProgressBar`(PintelDsLoading.xaml)를 쓰는 편이 자동화 트리까지 맞습니다.
+
+    ■ readOnly 와 disabled 를 섞지 마세요 — 공용이 축을 나눈 이유가 있습니다.
+      disabled 는 "지금은 못 쓴다"라 흐려집니다(opacity 0.5). 그런데 **영상 재생 위치처럼 읽기 전용 판독값은
+      흐려지면 안 됩니다** — 계속 읽어야 하는 값입니다. readOnly 는 밝기를 유지하고 대신
+      집어서 끌 수 있다는 **거짓 신호(포인터·링)만** 없앱니다.
+      아래 `Pintel.Slider.ReadOnly` 가 그것입니다(IsEnabled=False 로 대신하지 마세요).
+
+    ■ 썸의 hover/focus 링은 4px 입니다(shadcn ring-4, 단계 무관).
+      ⚠ 우리 포커스 축(State.FocusWidth)은 3px 인데 여기만 4 입니다 — shadcn 규격을 그대로 따른 자리라
+        공용도 SLIDER_BOX.ring = 4 로 따로 들고 있습니다. 3 으로 바꾸면 공용과 어긋납니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를 병합하지 않습니다.
+
+    사용:
+      <Slider Style="{StaticResource Pintel.Slider}" Minimum="0" Maximum="100" Value="40"/>
+      <Slider Style="{StaticResource Pintel.Slider.Media}" Value="72"/>          (스크러버 · 조작 가능)
+      <Slider Style="{StaticResource Pintel.Slider.ReadOnly}" Value="72"/>       (판독 전용 · 밝기 유지)
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- hover/focus 링 4px — shadcn ring-4(SLIDER_BOX.ring). 단계와 무관하게 4 입니다.
+         ⚠ 우리 포커스 축(State.FocusWidth)은 3 인데 여기만 4 입니다 — 공용이 따로 들고 있는 값입니다. -->
+    <Thickness x:Key="Pintel.Slider.RingInset">-4</Thickness>
+
+    <!-- 썸 — 흰 채움 + 색 테두리. 테두리 색은 Slider 의 Foreground(=채움색)를 물려받습니다.
+         그림자는 shadow-sm(공용 `0 1px 2px SEM.material.dimmer`)이라 Raised 축이 아닙니다 —
+         부양 3단(raised/overlay/modal)보다 훨씬 얕은, 컨트롤 자체의 미세한 들림입니다.
+         ⚠ 크기는 **Slider 의 Tag(트랙 두께)를 보고** 정합니다 — default(6) 면 16, sm(3) 이면 8.
+           Thumb 은 자기 Slider 의 크기 축을 알 방법이 그것뿐입니다(부모에 크기 속성이 따로 없습니다). -->
+    <Style x:Key="Pintel.Slider.Thumb" TargetType="Thumb">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid>
+                        <!-- hover·focus 링 4px — 평소에는 투명입니다. -->
+                        <Ellipse x:Name="Ring" Margin="{StaticResource Pintel.Slider.RingInset}" Fill="Transparent"/>
+                        <Ellipse x:Name="Dot"
+                                 Fill="{StaticResource Pintel.Color.Neutral99}"
+                                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"
+                                 StrokeThickness="1">
+                            <Ellipse.Effect>
+                                <!-- 공용 `boxShadow: 0 1px 2px SEM.material.dimmer`.
+                                     알파(0xBD)가 **색 안에** 있으므로 Opacity 는 1 로 둡니다 — 0.35 같은 값을
+                                     더 곱하면 공용보다 옅어집니다. -->
+                                <DropShadowEffect Color="{StaticResource Pintel.Semantic.Material.Dimmer.Color}"
+                                                  Direction="270" ShadowDepth="1" BlurRadius="2" Opacity="1"/>
+                            </Ellipse.Effect>
+                        </Ellipse>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Ring" Property="Fill" Value="{StaticResource Pintel.State.HoverOverlay}"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Ring" Property="Fill" Value="{StaticResource Pintel.State.PressedOverlay}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <!-- sm(트랙 3) — 공용 SLIDER_SIZE.sm 의 썸 8. 이걸 빼면 트랙만 얇아지고 썸은 16 으로 남아
+                 미디어 스크러버가 컨트롤 슬라이더처럼 무거워집니다(공용이 sm 을 만든 이유가 사라집니다). -->
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="3">
+                <Setter Property="Width" Value="8"/>
+                <Setter Property="Height" Value="8"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 채움 — Track 의 DecreaseRepeatButton 이 그 자리입니다(WPF 가 폭을 계산해 줍니다).
+         버튼처럼 보이면 안 되므로 배경만 칠하고 나머지 성질은 전부 끕니다. -->
+    <Style x:Key="Pintel.Slider.Fill" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 남은 구간 — 아무것도 그리지 않습니다(트랙 Border 가 이미 뒤에 있습니다).
+         Background 는 Transparent 여야 그 위를 눌러도 값이 바뀝니다(null 이면 히트테스트가 안 됩니다). -->
+    <Style x:Key="Pintel.Slider.Rest" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Pintel.Slider" TargetType="Slider">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Primary}"/>
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Interaction.Inactive}"/>
+        <Setter Property="Minimum" Value="0"/>
+        <Setter Property="Maximum" Value="100"/>
+        <Setter Property="SmallChange" Value="1"/>
+        <Setter Property="LargeChange" Value="10"/>
+        <Setter Property="Orientation" Value="Horizontal"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <!-- 트랙 두께 — default 6. sm 은 아래 변형이 3 으로 덮습니다. -->
+        <Setter Property="Tag" Value="6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <!-- 바깥 Grid 는 썸이 트랙 위아래로 넘치는 만큼의 높이를 확보합니다. -->
+                    <Grid x:Name="Root" Background="Transparent" MinHeight="16" VerticalAlignment="Center">
+                        <!-- 트랙 — 양 끝을 깎아 채움의 왼쪽만 둥글게 만듭니다(ProgressBar 와 같은 처리). -->
+                        <Border x:Name="TrackBg"
+                                Height="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource Pintel.Radius.Full}"
+                                ClipToBounds="True"
+                                VerticalAlignment="Center">
+                            <Track x:Name="PART_TrackFill">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource Pintel.Slider.Fill}"
+                                                  Command="Slider.DecreaseLarge"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <!-- 채움 계산용 Track 안의 썸은 **보이지 않습니다** — 실제 썸은 아래 Track 이 그립니다.
+                                         Track 은 썸을 요구하므로 폭 0 짜리를 넣어 자리만 채웁니다. -->
+                                    <Thumb Width="0" Opacity="0" Focusable="False" IsTabStop="False"/>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource Pintel.Slider.Rest}"
+                                                  Command="Slider.IncreaseLarge"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Border>
+                        <!-- 조작용 Track — 썸이 트랙 밖으로 넘쳐야 해서 ClipToBounds 밖에 따로 둡니다. -->
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource Pintel.Slider.Rest}" Command="Slider.DecreaseLarge"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb x:Name="Thumb" Style="{StaticResource Pintel.Slider.Thumb}"/>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource Pintel.Slider.Rest}" Command="Slider.IncreaseLarge"/>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- 키보드 포커스 — 링은 썸에 붙습니다(트랙이 아니라). -->
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Thumb" Property="Effect">
+                                <Setter.Value>
+                                    <!-- 공용 포커스 링은 색 링인데 썸이 원형이라 글로우로 옮겼습니다.
+                                         색·투명도는 상태 축 그대로입니다(FocusColor = PrimaryStrong × FocusAlpha 0.5). -->
+                                    <DropShadowEffect Color="{StaticResource Pintel.Color.PrimaryStrong.Color}"
+                                                      ShadowDepth="0" BlurRadius="8"
+                                                      Opacity="{StaticResource Pintel.State.FocusAlpha}"/>
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <!-- disabled — shadcn 대로 흐려집니다. readOnly 와 섞지 마세요(헤더 참고). -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 크기 sm — 미디어 스크러버. 트랙 3 · 썸 8. -->
+    <Style x:Key="Pintel.Slider.Sm" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider}">
+        <Setter Property="Tag" Value="3"/>
+    </Style>
+
+    <!-- status 변형 — 채움·썸 테두리 색. -->
+    <Style x:Key="Pintel.Slider.Neutral" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Neutral99}"/>
+    </Style>
+    <Style x:Key="Pintel.Slider.Media" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider.Sm}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.AccentCyan}"/>
+    </Style>
+    <Style x:Key="Pintel.Slider.Positive" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Positive}"/>
+    </Style>
+    <Style x:Key="Pintel.Slider.Cautionary" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Cautionary}"/>
+    </Style>
+    <Style x:Key="Pintel.Slider.Negative" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider}">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Negative}"/>
+    </Style>
+
+    <!--
+        readOnly — 값만 보여줍니다. **밝기를 유지**하고 조작 신호만 없앱니다.
+        IsEnabled="False" 로 대신하지 마세요 — 그러면 흐려져서 계속 읽어야 하는 값이 안 읽힙니다.
+        ⚠ 자동화 트리에서는 여전히 Slider 입니다(공용의 role=progressbar 전환은 WPF 에 없습니다).
+          읽기 전용이 기본인 자리라면 Pintel.ProgressBar 쪽이 더 맞습니다.
+    -->
+    <Style x:Key="Pintel.Slider.ReadOnly" TargetType="Slider" BasedOn="{StaticResource Pintel.Slider.Media}">
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+    </Style>
+
+</ResourceDictionary>

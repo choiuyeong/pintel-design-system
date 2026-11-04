@@ -1,0 +1,226 @@
+<!--
+    Chip.Closeable — 닫기 가능한 칩 (WPF)
+
+    문서 단일 출처: COMPONENT_DOCS['chip-closeable'] (사이트 Component ▸ Chip)
+    값은 전부 PintelTokens.generated.xaml 의 `Pintel.*` 를 참조합니다 — 이 파일에 hex·px 를 적지 않습니다.
+
+    ⚠ 이 컴포넌트는 **React 공용(src/ds)이 아직 없습니다.** 문서만 있는 상태에서 WPF 를 먼저 냈습니다.
+      그래서 아래 표의 "근거" 열이 중요합니다 — 문서가 말하지 않은 값은 지어내지 않고
+      **이미 그 자리를 칩으로 지목하고 있는 축**에서 받았습니다.
+
+    | 속성       | 값                     | 근거                                                            |
+    |············|························|···································································|
+    | 배경 기본  | Pintel.Color.Neutral15 | 문서 properties.background "기본: #262626"                       |
+    | 배경 Hover | Pintel.Color.Neutral20 | 문서 properties.background "Hover: #333333"                      |
+    | 닫기 아이콘| Pintel.Icon.Cancel · 12| 문서 icon "크기 12px" + 제품 PintelDsIcons.xaml 이 cancel 을      |
+    |            |                        | "취소/지우기·닫기" 로 명시 — 양 플랫폼이 같은 글리프를 씁니다     |
+    | 높이       | Pintel.Control.Xs (24) | CH.xs usage 가 문자 그대로 "조밀 — … 작은 칩 …"                  |
+    | 모서리     | Pintel.Radius.Full     | pill — Seed Chip 전 변형이 $radius.full                          |
+    | 글자       | Size/Line.Caption1     | 공용 Badge default 와 같은 단(12/16) · 조작 라벨 규칙            |
+    | 글자색     | Semantic.Label.Normal  | 공용 Badge outline 과 같은 값                                    |
+    | 좌 패딩    | Pintel.Space.08        | BADGE_SIZE 전 단계 공통 px                                       |
+    | 포커스     | State.FocusWidth/Color | 공용 상태 축(STATE)                                              |
+    | 비활성     | State.DisabledOpacity  | 공용 상태 축(STATE)                                              |
+
+    ⚠ 닫기 버튼은 24×24 입니다 — 글리프는 12 인데 **클릭 영역만** 넓힌 것입니다(접근성 최소 24).
+      글리프를 24 로 키우지 마세요. 웹의 `.pds-hit24` 와 같은 취지이고, 우 패딩을 Space.02 로
+      줄여 시각 여백을 좌우 8 로 맞췄습니다(버튼 안쪽 여백 6 + 패딩 2 = 8).
+
+    ⚠ **경계 대비 — Seed 대조로 처분했습니다(2026-08-28).**
+      문서가 정한 칩 배경 #262626 은 우리 표면 5종 전부와 대비가 1.05~1.27 입니다
+      (elevatedNormal #212227 위에서는 1.05 로 사실상 같은 색). WCAG 1.4.11 경계 식별 기준은 3.0 입니다.
+      Seed 를 보고 나온 결론은 **"고친다" 가 아니라 "변형이 둘이다"** 였습니다:
+        · Seed Chip 의 Solid 는 **테두리가 없고** 배경이 $color.bg.neutral-weak-alpha(알파)입니다 —
+          즉 Seed 의 Solid 도 구분감이 낮은 것이 정상이고, 칩을 식별시키는 것은 라벨과 아이콘입니다
+          (우리 실측: 라벨 12.38 · 닫기 아이콘 5.42 — 둘 다 충분합니다).
+        · 구분이 필요하면 Seed 는 Solid 를 고치지 않고 **Outline Strong** 으로 갑니다
+          (원문 *"명확한 구분이 필요한 경우 사용합니다"*). 그래서 아래에 Outline 변형을 따로 두었습니다.
+        · Seed Elevation 도 같은 방향입니다 — *"Shadow 의 경우 다크 모드에서 잘 보이지 않는다는 한계"* 가 있어
+          *"대신 그림자나 라인(스타일)을 추가하여 '구분감'을 줍니다"*.
+      실측으로 확인한 것 하나 더: **표면색만으로는 다크에서 3.0 을 만들 수 없습니다.**
+      절대색은 1.05~1.27 이고, Seed 식으로 흰색 알파를 써도 α0.12 에서 최대 1.46 입니다.
+      3.0 을 넘기는 수단은 이 시스템에 **테두리 하나뿐**이고 그중에서도 Semantic.Line.Normal.Strong 만 넘깁니다.
+
+    ⚠ **모서리는 pill 로 정했습니다(2026-08-28 · Seed 채택).**
+      Seed 는 Chip 전 변형이 $radius.full 이고, **Badge 는 $radius.r1(4)/r1_5(6)** 으로 따로 둡니다 —
+      즉 Seed 에서 배지와 칩을 가르는 신호가 바로 **모양**입니다. 한쪽만 따르면 그 신호가 사라집니다.
+      우리 공용 Badge 의 기본 shape 도 이미 pill 이라, 칩을 4 로 두면 **누르는 칩이 읽기만 하는 배지보다
+      덜 둥글어져** 위계가 뒤집힙니다.
+      반대 근거였던 R[4] 의 usage 문자열("표 셀·작은 칩·입력")은 **관찰이 아니었습니다** —
+      R[4] 실사용 187곳을 열어 보면 16/18px 아이콘 상자·버튼·표 셀이고 칩은 한 건도 없습니다
+      (이 레포 48개 화면에 닫기 가능한 칩이 애초에 없었습니다). 그래서 문자열 쪽을 고쳤습니다.
+      ⚠ 처음에 "WPF 는 CornerRadius 클램프가 없어 pill 을 상수로 못 낸다" 고 보고 Radius.12(=24÷2)를 썼는데
+        **틀린 판단이었습니다.** WPF `Border` 는 반지름이 변의 절반을 넘으면 네 모서리를 비례 축소해
+        정상적인 알약을 그립니다(CSS 와 같은 처리). 깨지는 것은 Border 가 아니라 RectangleGeometry 쪽입니다.
+        그래서 Radius.Full 을 쓰고, **높이를 바꿔도 따라옵니다**(전에 적었던 "36 으로 만들지 마세요" 는 무효입니다).
+        ⚠ 단 `Shape`(Rectangle.RadiusX/Y)에는 이 보정이 없습니다 — 알약은 반드시 Border 로 그리세요.
+        이 파일의 포커스 링을 Rectangle 에서 Border 로 바꾼 이유가 그것입니다.
+
+    ⚠ **Seed 와 다른 점(의도적 · 유지).** 높이 — Seed 는 32/36/40 인데 우리는 24(Control.Xs)입니다.
+      관제 화면 밀도 때문이고, 아이콘 최빈값 14px 을 Seed 기본 24px 대신 유지한 것과 같은 성격입니다(위반 아님).
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마(PintelDs*.xaml)는 현재 `Pintel.*` 를 0건 참조하고
+      PintelTokens.generated.xaml 을 병합하지도 않습니다(자체 dsXxx 16키를 손으로 들고 있습니다).
+      이 파일을 쓰려면 App/Themes 에서 두 딕셔너리를 함께 병합해야 하며, 그 작업은 **다른 레포** 변경입니다.
+
+    사용:
+      <ContentControl Style="{StaticResource Pintel.Chip.Closeable}"
+                      Content="이벤트 종류"
+                      Tag="{Binding RemoveFilterCommand}"/>
+      Tag 에 ICommand 를 넣으면 닫기 버튼이 그것을 실행합니다(CommandParameter 는 Content).
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 포커스 링 — WPF 는 CSS focus-visible 과 달리 마우스 클릭에도 포커스가 갑니다.
+         우리 규칙은 "키보드로 도달했을 때만" 이라 FocusVisualStyle 로 둡니다(WPF 가 키보드 포커스에만 적용). -->
+    <Style x:Key="Pintel.Chip.FocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <!-- Rectangle(Shape) 이 아니라 Border 입니다 — 과대 반지름 비례 축소는
+                         Border 에만 있습니다. Shape.RadiusX/Y 로 알약을 만들려 하지 마세요. -->
+                    <Border CornerRadius="{StaticResource Pintel.Radius.Full}"
+                            BorderBrush="{StaticResource Pintel.State.FocusColor}"
+                            BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                            SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 닫기 버튼 — 24×24 클릭 영역 안에 12px 글리프. 배경 없음(칩 배경이 뒤에 있습니다). -->
+    <Style x:Key="Pintel.Chip.CloseButton" TargetType="Button">
+        <Setter Property="Width" Value="{StaticResource Pintel.Control.Xs}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.Control.Xs}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Pintel.Chip.FocusVisual}"/>
+        <Setter Property="ToolTip" Value="제거"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <!-- Background 를 Transparent 로 두는 이유: null 이면 히트 테스트가 글리프 12px 에만
+                         걸려 24×24 로 넓힌 의미가 사라집니다(투명은 잡히고 null 은 안 잡힙니다). -->
+                    <Border Background="{TemplateBinding Background}">
+                        <!-- 글리프는 생성물의 Pintel.Icon.* 를 참조합니다(전에는 이 파일이 path 를 복사해 뒀습니다).
+                             Viewbox+Canvas 로 감싸는 이유: 아이콘 Geometry 는 **20×20 좌표계**로 정규화돼 있고,
+                             Canvas 가 그 상자를 고정해야 SVG viewBox 와 같은 크기·여백이 나옵니다.
+                             ⚠ Stretch 를 쓰면 안 됩니다 — geometry 자기 경계로 늘려 여백을 삼킵니다.
+                               (전에 Stretch="Uniform" 이라 cancel 글리프가 공용보다 17% 컸습니다.) -->
+                        <Viewbox Width="12" Height="12"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Canvas Width="20" Height="20">
+                                <Path x:Name="Glyph"
+                                      Data="{StaticResource Pintel.Icon.Cancel}"
+                                      Fill="{StaticResource Pintel.Semantic.Label.Assistive}"
+                                      Stretch="None"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 닫기 아이콘만 밝아집니다 — 칩 배경은 칩 쪽 트리거가 이미 바꿉니다.
+                             둘 다 배경을 바꾸면 한 동작에 두 표면이 깜빡입니다. -->
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Glyph" Property="Fill" Value="{StaticResource Pintel.Semantic.Label.Normal}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 칩 본체 (Solid) — Seed Chip 의 Solid 변형에 해당합니다.
+         Seed 의 Solid 는 **테두리가 없고** 배경만으로 서는 변형입니다($color.bg.neutral-weak-alpha).
+         그래서 구분감이 낮은 것이 이 변형의 정상 상태입니다 — 아래 Outline 이 그 역할을 맡습니다.
+
+         ⚠ 템플릿은 Solid·Outline 이 **함께 씁니다.** 그래서 배경·테두리를 TemplateBinding 으로 받고
+           hover·disabled 는 ControlTemplate.Triggers 가 아니라 **Style.Triggers** 에 둡니다 —
+           템플릿 안에 hover 색을 박으면 Outline 이 BasedOn 으로 덮을 수가 없습니다. -->
+    <Style x:Key="Pintel.Chip.Closeable" TargetType="ContentControl">
+        <Setter Property="Height" Value="{StaticResource Pintel.Control.Xs}"/>
+        <Setter Property="Background" Value="{StaticResource Pintel.Color.Neutral15}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Semantic.Label.Normal}"/>
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Caption1}"/>
+        <Setter Property="FontWeight" Value="{StaticResource Pintel.Weight.Regular}"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border x:Name="Box"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{StaticResource Pintel.Radius.Full}"
+                            SnapsToDevicePixels="True">
+                        <!-- 좌 8 / 우 0 — pill 이라 실제 반지름은 높이의 절반(24÷2=12)이고 오른쪽 끝은 반원입니다.
+                             우 패딩을 0 으로 두면 24 폭 닫기 버튼의 중심이 가장자리에서 12 에 놓여
+                             **반원의 중심과 정확히 일치**합니다(24 - 12 = 12). 2 를 주면 2px 어긋납니다. -->
+                        <Border.Padding>
+                            <Thickness Left="{StaticResource Pintel.Space.08}" Top="0" Right="0" Bottom="0"/>
+                        </Border.Padding>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ContentPresenter VerticalAlignment="Center"
+                                              TextBlock.Foreground="{TemplateBinding Foreground}"
+                                              TextBlock.FontSize="{TemplateBinding FontSize}"
+                                              TextBlock.FontFamily="{TemplateBinding FontFamily}"/>
+                            <Button x:Name="Close"
+                                    Style="{StaticResource Pintel.Chip.CloseButton}"
+                                    Command="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                    CommandParameter="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <!-- 문서 behavior: "마우스 오버 시 배경색이 살짝 밝아지며(Hover)".
+                 hoverOverlay(흰색 6%)를 얹지 않고 **문서가 지정한 색**을 그대로 씁니다 —
+                 #262626 위에 흰색 6% 를 얹으면 #333333 이 되지 않습니다(실제로는 약 #2F2F2F). -->
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.Color.Neutral20}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
+        Outline 변형 — Seed Chip 의 "Outline Strong" 에 해당합니다.
+        Seed 원문: *"명확한 구분이 필요한 경우 사용합니다"* · 배경 $color.bg.transparent + 1px stroke.
+
+        ⚠ 이것은 Solid 의 **수정이 아니라 다른 변형**입니다. Seed 는 Solid 에 테두리를 더하지 않습니다 —
+          구분이 필요하면 변형을 바꿉니다. 축을 섞으면 Solid 와 Outline 이 같은 것이 됩니다.
+
+        왜 테두리가 Semantic.Line.Normal.Strong 인가 — **우리 line 토큰 9종 중 이것만 3.0 을 넘깁니다.**
+        칩 채움 위에 합성한 실제 색과 각 표면의 대비(WCAG 1.4.11 경계 식별 기준 3.0):
+            normalStrong  #c2c4c885 → 합성 #77787a   3.59 ~ 4.34   ← 유일하게 통과
+            normalNormal  #70737c52 → 합성 #3e3f42   1.51 ~ 1.82
+            solidNormal   #3a3a42                     1.41 ~ 1.70
+            border        #2a2a30                     1.11 ~ 1.34   ← 흔히 쓰는 값이지만 **넣어도 안 보입니다**
+            divider       #232329                     1.02 ~ 1.23
+        즉 "테두리를 주면 구분된다" 가 아니라 **어느 테두리인지가 전부**입니다.
+        관례적으로 쓰던 Semantic.Line.Border 를 넣었으면 대비가 1.11 로 아무것도 달라지지 않았을 것입니다.
+    -->
+    <Style x:Key="Pintel.Chip.Closeable.Outline" TargetType="ContentControl"
+           BasedOn="{StaticResource Pintel.Chip.Closeable}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Semantic.Line.Normal.Strong}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Style.Triggers>
+            <!-- Solid 는 hover 에 문서 지정색을 쓰지만 Outline 은 배경이 투명이라 쓸 수 없습니다.
+                 공용 상태 축의 hover 오버레이(흰색 6%)를 씁니다 — 어떤 표면 위에 올려도 한 단 밝아집니다. -->
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Pintel.State.HoverOverlay}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+</ResourceDictionary>

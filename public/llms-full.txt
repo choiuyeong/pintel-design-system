@@ -1,0 +1,1962 @@
+# PINTEL Design System — 공용 전문
+
+> 자동 생성물. 단일 출처는 `src/data/tokens.js` · `src/data/components.js` 입니다.
+> 색인은 [llms.txt](https://pintel-design-system.pages.dev/llms.txt).
+
+## 색 토큰
+
+### Primary
+
+- `primary` = #0066FF · XAML `Pintel.Color.Primary` — 브랜드 대표색, 주요 버튼 및 활성 상태 하이라이트
+- `primaryStrong` = #3385FF · XAML `Pintel.Color.PrimaryStrong` — 호버(Hover) 또는 강조가 필요한 텍스트/아이콘
+- `primaryHeavy` = #0052CC · XAML `Pintel.Color.PrimaryHeavy` — 클릭(Active) 또는 배경과의 높은 대비가 필요한 요소
+
+### Status
+
+- `positive` = #1ED45A · XAML `Pintel.Color.Positive` — 성공, 안전, 연결됨, 정상 작동 상태
+- `cautionary` = #FFA938 · XAML `Pintel.Color.Cautionary` — 주의, 대기, 데이터 지연, 이상 징후
+- `error` = #FF6363 · XAML `Pintel.Color.Negative` — 위험, 장애, 사고 발생, 긴급 조치 필요
+- `info` = #00A9FF · XAML `Pintel.Color.Info` — 정보·안내, 진행 상황 알림(위험도 없음)
+
+### Accent — 데이터 계열 구별용(의미 고정 아님)
+
+- `accentRed` = #FF5C5C · XAML `Pintel.Color.AccentRed` — 전경 강조 — 빨강
+- `accentRedOrange` = #FF7847 · XAML `Pintel.Color.AccentRedOrange` — 전경 강조 — 레드 오렌지
+- `accentOrange` = #FF9F2E · XAML `Pintel.Color.AccentOrange` — 전경 강조 — 주황
+- `accentLime` = #8CD929 · XAML `Pintel.Color.AccentLime` — 전경 강조 — 라임
+- `accentGreen` = #2ED45A · XAML `Pintel.Color.AccentGreen` — 전경 강조 — 초록
+- `accentCyan` = #1FC8E6 · XAML `Pintel.Color.AccentCyan` — 전경 강조 — 시안
+- `accentLightBlue` = #45A6F5 · XAML `Pintel.Color.AccentLightBlue` — 전경 강조 — 라이트 블루
+- `accentBlue` = #5B8DEF · XAML `Pintel.Color.AccentBlue` — 전경 강조 — 파랑
+- `accentViolet` = #9B8CFA · XAML `Pintel.Color.AccentViolet` — 전경 강조 — 바이올렛
+- `accentPurple` = #C77DFF · XAML `Pintel.Color.AccentPurple` — 전경 강조 — 퍼플
+- `accentPink` = #FF7AD4 · XAML `Pintel.Color.AccentPink` — 전경 강조 — 핑크
+
+### Neutral — 순수 회색 스케일
+
+- `neutral99` = #FCFCFC · XAML `Pintel.Color.Neutral99` — 최상위 전경 텍스트 / 라이트 표면
+- `neutral95` = #F2F2F2 · XAML `Pintel.Color.Neutral95` — 강조 텍스트 / 밝은 표면
+- `neutral90` = #E6E6E6 · XAML `Pintel.Color.Neutral90` — 기본 텍스트(다크 위)
+- `neutral80` = #CCCCCC · XAML `Pintel.Color.Neutral80` — 본문 텍스트
+- `neutral70` = #B3B3B3 · XAML `Pintel.Color.Neutral70` — 보조 텍스트
+- `neutral60` = #999999 · XAML `Pintel.Color.Neutral60` — 비활성 텍스트 / 플레이스홀더
+- `neutral50` = #808080 · XAML `Pintel.Color.Neutral50` — 중간 그레이 (아이콘·디바이더 강)
+- `neutral40` = #666666 · XAML `Pintel.Color.Neutral40` — 약한 아이콘 / 테두리 강조
+- `neutral30` = #4D4D4D · XAML `Pintel.Color.Neutral30` — 테두리 / 구분선(밝은 편)
+- `neutral22` = #383838 · XAML `Pintel.Color.Neutral22` — 테두리 / 컨트롤 외곽
+- `neutral20` = #333333 · XAML `Pintel.Color.Neutral20` — 카드·패널 테두리
+- `neutral15` = #262626 · XAML `Pintel.Color.Neutral15` — 카드·표면 배경
+- `neutral10` = #1A1A1A · XAML `Pintel.Color.Neutral10` — 패널 배경 / 베이스 서피스
+- `neutral5` = #0D0D0D · XAML `Pintel.Color.Neutral5` — 최하위 딥 배경
+
+### Semantic — 역할 기반(화면에서 실제로 쓰는 층)
+
+**label**
+
+- `strong` = #ffffff · XAML `Pintel.Semantic.Label.Strong` — 최상위 강조 텍스트(타이틀/핵심 수치)
+- `normal` = #e8e8ec · XAML `Pintel.Semantic.Label.Normal` — 기본 본문 텍스트
+- `neutral` = #d4d4d8 · XAML `Pintel.Semantic.Label.Neutral` — 중간 위계 텍스트 (슬라이더 트랙·스켈레톤 바 채움도 같은 값)
+- `alternative` = #c4c4cc · XAML `Pintel.Semantic.Label.Alternative` — 표 셀·보조 본문
+- `assistive` = #9a9aa2 · XAML `Pintel.Semantic.Label.Assistive` — 필드 라벨·캡션
+- `secondary` = #8a8a92 · XAML `Pintel.Semantic.Label.Secondary` — 보조 설명(화면에서 가장 많이 쓰이는 회색)
+- `faint` = #7f7f87 · XAML `Pintel.Semantic.Label.Faint` — 흐린 보조(비강조 메타)
+- `disable` = #6f6f77 · XAML `Pintel.Semantic.Label.Disable` — 비활성·플레이스홀더
+
+**primary**
+
+- `normal` = #0066FF · XAML `Pintel.Semantic.Primary.Normal` — 주요 액션·활성 하이라이트(브랜드 대표색)
+- `strong` = #3385FF · XAML `Pintel.Semantic.Primary.Strong` — 강조/호버 단계
+- `heavy` = #0052CC · XAML `Pintel.Semantic.Primary.Heavy` — 눌림/고대비 단계
+
+**status**
+
+- `positive` = #1ed45a · XAML `Pintel.Semantic.Status.Positive` — 성공·정상·연결됨
+- `cautionary` = #ffa938 · XAML `Pintel.Semantic.Status.Cautionary` — 주의·대기·이상 징후
+- `negative` = #ff6363 · XAML `Pintel.Semantic.Status.Negative` — 위험·장애·긴급 조치
+- `info` = #00a9ff · XAML `Pintel.Semantic.Status.Info` — 정보·안내(위험도 없음)
+
+**background**
+
+- `normalNormal` = #1a1a1f · XAML `Pintel.Semantic.Background.Normal.Normal` — 기본 화면 배경(창 바탕)
+- `normalAlternative` = #0f0f10 · XAML `Pintel.Semantic.Background.Normal.Alternative` — 기본 배경의 대체(더 깊은) 영역
+- `panel` = #16161a · XAML `Pintel.Semantic.Background.Panel` — 패널·좌측 목록 배경(화면보다 한 단 어둡게)
+- `elevatedNormal` = #212227 · XAML `Pintel.Semantic.Background.Elevated.Normal` — 떠 있는 표면(카드/폼/모달)
+- `elevatedAlternative` = #141417 · XAML `Pintel.Semantic.Background.Elevated.Alternative` — 입력창·최심층 영역
+- `selectedSurface` = #2A3F58 · XAML `Pintel.Semantic.Background.SelectedSurface` — 지금 보고 있는 대상의 표면(선택 카드·상세 패널)
+
+**line**
+
+- `normalNormal` = #70737c52 · XAML `Pintel.Semantic.Line.Normal.Normal` — 기본 보더(투명형)
+- `normalStrong` = #c2c4c885 · XAML `Pintel.Semantic.Line.Normal.Strong` — 강조 보더(투명형)
+- `normalNeutral` = #70737c47 · XAML `Pintel.Semantic.Line.Normal.Neutral` — 중간 보더(투명형)
+- `normalAlternative` = #70737c38 · XAML `Pintel.Semantic.Line.Normal.Alternative` — 약한 보더(투명형)
+- `solidNormal` = #3a3a42 · XAML `Pintel.Semantic.Line.Solid.Normal` — 강한 보더·스크롤바(불투명형)
+- `solidNeutral` = #333438 · XAML `Pintel.Semantic.Line.Solid.Neutral` — 중간 보더(불투명형)
+- `solidAlternative` = #2e2e35 · XAML `Pintel.Semantic.Line.Solid.Alternative` — ghost 버튼·약한 보더
+- `border` = #2a2a30 · XAML `Pintel.Semantic.Line.Border` — 패널·카드 기본 보더 (ghost 버튼·아바타 원의 배경 채움도 같은 값)
+- `divider` = #232329 · XAML `Pintel.Semantic.Line.Divider` — 표 행 구분선·내부 분할선
+
+**fill**
+
+- `normal` = #70737c38 · XAML `Pintel.Semantic.Fill.Normal` — 기본 채움(컨트롤 배경)
+- `strong` = #70737c47 · XAML `Pintel.Semantic.Fill.Strong` — 강조 채움
+- `alternative` = #70737c1f · XAML `Pintel.Semantic.Fill.Alternative` — 약한 채움
+
+**interaction**
+
+- `inactive` = #5a5c63 · XAML `Pintel.Semantic.Interaction.Inactive` — 비활성(미선택) 인터랙션
+- `disable` = #2e2f33 · XAML `Pintel.Semantic.Interaction.Disable` — 사용 불가(disabled)
+
+**inverse**
+
+- `background` = #ffffff · XAML `Pintel.Semantic.Inverse.Background` — 반전 배경(다크 위 밝은 표면)
+- `label` = #171719 · XAML `Pintel.Semantic.Inverse.Label` — 반전 텍스트
+- `primary` = #0066ff · XAML `Pintel.Semantic.Inverse.Primary` — 반전 위 브랜드색
+
+**static**
+
+- `white` = #ffffff · XAML `Pintel.Semantic.Static.White` — 고정 흰색(테마 무관)
+- `black` = #000000 · XAML `Pintel.Semantic.Static.Black` — 고정 검정(테마 무관)
+
+**material**
+
+- `dimmer` = #171719bd · XAML `Pintel.Semantic.Material.Dimmer` — 모달/오버레이 뒤 딤 처리
+
+**shadow**
+
+- `raised` = 0 2px 6px rgba(0,0,0,0.22) · XAML `Pintel.Semantic.Shadow.Raised` — 작은 부양 — 칩·툴팁·표 위에 뜬 작은 카드 (Z.raised 층)
+- `overlay` = 0 16px 40px rgba(0,0,0,0.5) · XAML `Pintel.Semantic.Shadow.Overlay` — 떠 있는 표면 — 드롭다운·팝오버·컨텍스트 메뉴 (Z.dropdown~popover 층)
+- `modal` = 0 24px 64px rgba(0,0,0,0.5) · XAML `Pintel.Semantic.Shadow.Modal` — 화면을 덮는 표면 — 모달·확대(전체화면) 오버레이 (Z.modal 층)
+
+## 타이포그래피
+
+폰트: 'Pretendard JP', sans-serif
+
+줄높이는 눈대중이 아니라 규칙으로 산출합니다 — ① 11~17px: `line = 2 × size − 8` ② 18~24px: `line = size + 8` ③ 28px 이상: 배율 1.25~1.38. 모든 값은 2px 격자에 정렬합니다.
+
+| 이름 | 크기 | 줄높이 | 자간 | 역할 |
+|---|---|---|---|---|
+| Display 1 (`display1`) | 56px | 70px | -0.0319em | 최상위 디스플레이 |
+| Display 2 (`display2`) | 40px | 52px | -0.0282em | 대형 디스플레이 |
+| Display 3 (`display3`) | 36px | 47px | -0.027em | 디스플레이 |
+| Title 1 (`title1`) | 32px | 42px | -0.0253em | 페이지 타이틀 |
+| Title 2 (`title2`) | 28px | 38px | -0.0236em | 섹션 타이틀 |
+| Title 3 (`title3`) | 24px | 32px | -0.023em | 서브 섹션 타이틀 |
+| Heading 1 (`heading1`) | 22px | 30px | -0.0194em | 헤딩 |
+| Heading 2 (`heading2`) | 20px | 27px | -0.012em | 헤딩 |
+| Headline 1 (`headline1`) | 18px | 24px | -0.002em | 헤드라인 |
+| Headline 2 (`headline2`) | 17px | 23px | 0em | 헤드라인 |
+| Body 1/Normal (`body1`) | 16px | 22px | 0.0057em | 본문(기본) |
+| Body 1/Reading (`body1Reading`) | 16px | 24px | 0.0057em | 본문(가독형, 넓은 행간) |
+| Body 2/Normal (`body2`) | 15px | 20px | 0.0096em | 본문(보조) |
+| Body 2/Reading (`body2Reading`) | 15px | 22px | 0.0096em | 본문(보조, 가독형) |
+| Label 1/Normal (`label1`) | 14px | 19px | 0.0145em | 라벨 |
+| Label 1/Reading (`label1Reading`) | 14px | 22px | 0.0145em | 라벨(가독형) |
+| Label 2 (`label2`) | 13px | 18px | 0.0194em | 라벨(작음) |
+| Caption 1 (`caption1`) | 12px | 16px | 0.0252em | 캡션 |
+| Caption 2 (`caption2`) | 11px | 15px | 0.0311em | 캡션(작음) |
+
+## 간격 (4/8pt)
+
+- `SP[2]` = 2px — 헤어라인 인접 미세 여백, 보더 간격
+- `SP[4]` = 4px — 미세한 컴포넌트 내부 여백
+- `SP[6]` = 6px — 텍스트끼리의 간격 — 한 생각 안에서 낱말/값을 띄울 때(Seed between-text)
+- `SP[8]` = 8px — 기본적인 아이템 간격
+- `SP[10]` = 10px — 표 셀·칩 안쪽 여백 — 8 로는 좁고 12 로는 넓을 때(Seed x2_5, 실사용 130건 최다)
+- `SP[12]` = 12px — 아이콘·라벨 간격, 조밀한 내부 여백
+- `SP[14]` = 14px — 카드·패널 안쪽 여백의 중간 단(Seed x3_5, 실사용 49건)
+- `SP[16]` = 16px — 일반적인 섹션 내부 간격
+- `SP[18]` = 18px — 16 과 20 사이 — 좁은 폼의 행 간격(Seed x4_5, 실사용 6건)
+- `SP[20]` = 20px — 제목과 그 아래 내용 사이 — 16 으로는 붙고 24 로는 벌어질 때(Seed nav-to-title)
+- `SP[24]` = 24px — 컴포넌트 그룹 간 간격
+- `SP[28]` = 28px — 24 와 32 사이 — 카드 안쪽 큰 여백(Seed x7, 실사용 13건)
+- `SP[32]` = 32px — 대형 섹션 여백
+- `SP[36]` = 36px — 32 와 40 사이(Seed x9, 실사용 2건)
+- `SP[40]` = 40px — 관제 대시보드 패널 간 여백
+- `SP[48]` = 48px — 페이지 주요 영역 구분 여백
+- `SP[52]` = 52px — 48 과 56 사이(Seed x13). ⚠ 현재 실사용 0 — 축의 빈칸을 남기지 않으려 둔 rung 입니다(규칙이 아니라 발판이라 미사용이 오해를 만들지 않습니다)
+- `SP[56]` = 56px — 화면 하단 여백(Seed spacing-y.screen-bottom = x14, 실사용 1건)
+- `SP[64]` = 64px — 전체 페이지 상하 여백, 최상위 레이아웃
+
+## 굵기
+
+- `W.light` = 300 — 보조 설명 (가장 약한 위계)
+- `W.regular` = 400 — 본문·입력·라벨
+- `W.medium` = 500 — 강조 라벨 (구조 식별)
+- `W.semibold` = 600 — 인터랙티브 강조: 버튼·링크 (DS Button 스펙)
+- `W.bold` = 700 — 카드 타이틀 (히어로)
+- `W.extrabold` = 800 — 페이지 타이틀 (최상위)
+
+## z-index 레이어
+
+- `Z.base` = 0
+- `Z.raised` = 1
+- `Z.sticky` = 100
+- `Z.dropdown` = 1000
+- `Z.overlayBackdrop` = 1100
+- `Z.modal` = 1200
+- `Z.popover` = 1300
+- `Z.toast` = 1400
+- `Z.tooltip` = 1500
+
+## 아이콘
+
+`<Icon name="..." />` 로 사용합니다. 임의 SVG 대신 이 세트만 쓰세요.
+
+`search` · `calendar_today` · `notifications` · `add` · `remove` · `videocam` · `image` · `volume_up` · `mic` · `fullscreen` · `desktop_windows` · `label` · `place` · `dome_cam` · `schedule` · `lock` · `arrow_drop_down` · `arrow_back_ios` · `arrow_forward` · `cancel` · `check_circle` · `check` · `check_on` · `check_off` · `sort_updown` · `cycle` · `trending_up` · `sensors` · `error` · `warning` · `warning_triangle` · `nest_cam_outdoor` · `nest_cam_outdoor_in` · `location_searching` · `brightness_4` · `analyzer` · `sparkle` · `keep` · `edit` · `visibility` · `visibility_off` · `delete_forever` · `folder_open` · `code` · `menu` · `settings` · `settings_video_camera` · `replace_video` · `automation` · `language` · `flip_camera_ios` · `play` · `pause`
+
+## 컴포넌트 상세
+
+### 프롬프트 가이드 `prompting-guide`
+
+MCP(공용 코드·토큰·판단 규칙)를 최대한 활용해 관제 화면·컴포넌트를 설계하도록 프롬프트를 작성하는 방법입니다.
+
+### 기획 용어 사전 `plan-terms-guide`
+
+기획서에 쓰인 자연어가 제품에서 무엇을 가리키고 어느 공용 화면·컴포넌트로 가는지
+
+기획서·회의에서는 "투망", "자리 비움", "대리 진입", "동적 칼럼" 같은 도메인 자연어를 씁니다. 그 말을 그대로 설계에 옮기면 사람마다 다른 화면을 떠올리게 되고, 결국 있는 화면을 놔두고 새로 상상해서 만드는 일이 생깁니다. 이 사전은 그 말의 뜻을 기획서에 적힌 정의 그대로 옮기고, 각 용어가 도달할 공용 화면·컴포넌트를 지정합니다. 같은 데이터가 MCP lookup_term · plan_screen 으로도 나가므로, AI가 기획 문장을 받아 설계할 때도 같은 어휘를 씁니다.
+
+**언제 쓰나** — 기획 문장을 설계로 옮기기 전에 등장 용어를 이 표에서 먼저 찾으세요. 공용이 지정된 용어는 그 화면을 출발점으로 삼고(MCP get_component(id)), 공용이 없다고 적힌 용어는 비슷한 화면으로 대체하지 말고 화면 신설이 필요한 항목으로 남겨 두세요. 사전에 없는 말이 나오면 기획서의 정의를 확인해 src/data/plan-terms.js 에 추가합니다 — 뜻을 추측해 화면을 만드는 것이 이 사전이 막으려는 일입니다.
+
+### Badge 사용 가이드 `badge-guide`
+
+배지 종류(Event Badge·Content Badge·상태 칩·Count·Push)가 많아 혼동되기 쉽습니다. 상황별로 어떤 배지를 어떤 형태·색으로 써야 하는지 실제 배지 예시와 함께 정리한 가이드입니다.
+
+### Overview `foundation-overview-default`
+
+핀텔 디자인 시스템의 Foundation은 브랜드의 가치와 일관된 사용자 경험을 전달하기 위한 시각적 기초 자산(Token)들의 정의입니다.
+
+Foundation에서는 핀텔 디자인의 기본이 되는 Color, Typography, Spacing, Elevation, Animation(Motion) 등의 시각 가이드를 정의하며, 서비스 개발 시 일관성 있는 화면을 신속하게 설계할 수 있는 기반이 됩니다. 상단의 탭을 통해 개별 명세를 확인하거나, 상단 우측 버튼을 통해 Foundation 전체 마크다운 명세서를 통합 다운로드하실 수 있습니다.
+
+**언제 쓰나** — 모든 컴포넌트와 화면 레이아웃 정의는 본 Foundation에 기초하여 설계되어야 하며, 정의되지 않은 규격이나 색상을 임의로 사용하는 것을 금지합니다.
+
+### Color.Primary `color-primary`
+
+화면 내에서 중요한 요소를 표현할 때 사용되는 브랜드 컬러입니다.
+
+핀텔의 브랜드 아이덴티티를 상징하는 프라이머리 컬러는 지능형 영상 분석 시스템의 전문성과 공공 서비스의 신뢰성을 시각적으로 대변합니다. 대시보드의 복잡한 데이터 속에서 사용자가 시각적 질서를 빠르게 파악할 수 있도록 돕는 기준점이 됩니다.
+
+**언제 쓰나** — 공공기관의 신뢰성을 강조하는 주요 지점 마커, 메뉴 활성바, 데이터 강조 등에 사용합니다. 스마트 시티 대시보드의 전문성과 안정감을 전달하는 핵심 시각 요소입니다.
+
+### Color.Status `color-status`
+
+요소의 상태를 표현할 때 사용합니다.
+
+상태 컬러는 도로 위의 안전 상태와 장비의 가동 현황을 즉각적으로 인지할 수 있게 하는 시스템의 언어입니다. 범용적인 교통 신호 체계와 일치하는 색상 설정을 통해 관제 요원이 별도의 학습 없이도 긴급 상황을 한눈에 식별할 수 있도록 최적화되었습니다.
+
+**언제 쓰나** — 도로 교통 신호 상태, 장비 연결 가용성, 도시 안전 이벤트 발생 여부 등 시스템의 상태를 구분하는 모든 영역에 적용합니다.
+
+### Color.Accent `color-accent`
+
+데이터 시각화·범례·태그 등에서 항목을 구분하기 위해 쓰는 전경(Foreground) 강조 색상 팔레트입니다.
+
+Accent는 시각적 대비를 명확히 유지하기 위해 앞쪽 요소(차트 계열, 카테고리 칩, 다중 범례)에 사용하는 11색 팔레트입니다. 빨강~핑크까지 색상환을 따라 배치되어, 여러 항목을 동시에 구분해야 할 때 인접 색과 충분히 구별됩니다. 상태(Status)와 달리 의미가 고정돼 있지 않으며, 데이터 계열 구분 등 "구별"이 목적입니다.
+
+**언제 쓰나** — 차트 계열 색, 다중 범례, 카테고리 태그/칩, 지도 레이어 구분 등 "항목 구별"이 필요한 곳에 사용합니다. 단일 강조나 브랜드 표현에는 Primary를 사용하세요.
+
+### Color.Neutral `color-neutral`
+
+배경·표면·테두리·텍스트의 명도 위계를 만드는 무채색(그레이) 스케일입니다.
+
+Neutral은 밝음(99)에서 어둠(5)까지 14단계로 구성된 그레이 램프입니다. 숫자는 명도(Lightness, %)에 대응하며, 다크 테마 관제 UI의 배경·패널·구분선·보조 텍스트 위계를 일관되게 쌓는 기반입니다. 큰 숫자일수록 밝고(텍스트·전경), 작은 숫자일수록 어둡습니다(배경·딥 서피스).
+
+**언제 쓰나** — 다크 테마의 배경(5~15)·카드/패널(15~22)·테두리/구분선(20~40)·보조~본문 텍스트(60~90)·강조 텍스트(95~99) 위계에 사용합니다. 화면마다 다른 회색을 임의로 쓰지 말고 이 스케일에서 선택하세요.
+
+### Typography.Style `typo-style`
+
+타이포그래피는 텍스트를 읽기 쉽고 아름답게 표현하는 시각적 체계로 폰트 선택, 크기, 행간, 자간 등의 요소들을 조합하여 정보의 위계와 가독성을 만들어냅니다.
+
+스케일은 Display(56·40·36) → Title(32·28·24) → Heading(22·20) → Headline(18·17) → Body(16·15) → Label(14·13) → Caption(12·11) 19단계입니다. 줄높이는 눈대중이 아니라 규칙으로 산출됩니다 — ① 11~17px는 lineHeight = 2 x fontSize - 8 (leading = fontSize - 8, 작을수록 조밀), ② 18~24px는 lineHeight = fontSize + 8 (leading 8 고정), ③ 28px 이상은 배율 1.25~1.38 밴드. ①과 ②의 교차점은 연속입니다(17px → 26px = 18px → 26px)이라 Headline 1과 Headline 2가 줄높이를 공유합니다. 모든 줄높이는 2px 격자에 정렬해 홀수를 두지 않습니다(반쪽 픽셀 정렬로 텍스트가 흐려지는 것을 막음). Reading 변형은 Normal + 2px로, 여러 줄로 흐르는 문단에만 씁니다. 작은 글자일수록 행간을 좁히는 이유는 캡션·표 셀이 한 줄로 끝나 행간이 필요 없고, 관제 화면에서는 세로 밀도가 곧 한 화면에 담는 정보량이기 때문입니다. 반대로 본문은 여러 줄을 눈으로 되짚어야 해 leading이 커야 합니다.
+
+**언제 쓰나** — 정보의 위계에 따라 적절한 텍스트 스타일을 적용합니다. 제목(Title, Display)은 시각적 주목도를 높이고, 본문(Body, Label, Caption)은 가독성을 최우선으로 고려합니다. 관제 화면의 상용 구간은 Caption 2(11) / Caption 1(12) / Label 2(13) / Label 1(14) 네 단계이며 실제 화면 사용의 대부분을 차지합니다 — 표 헤더는 Caption 2 bold, 표 셀·배지·툴팁은 Caption 1~2, 필드 라벨·메뉴는 Label 2, 화면·모달 타이틀은 Label 1 이상을 씁니다. Display·Title 구간은 문서 사이트와 대시보드 지표 같은 큰 숫자 표시용이며 관제 화면 본문에는 쓰지 않습니다. 여러 줄로 흐르는 문단에만 Reading 변형(Normal + 2px)을 쓰고, 한 줄로 끝나는 라벨에는 쓰지 않습니다.
+
+### Word break `typo-wordbreak`
+
+웹(개발) 환경에서는 텍스트가 어절(단어) 단위로 나뉘어 자동으로 줄바꿈됩니다. 따라서 디자인할 때 별도로 줄바꿈을 지정하지 않아도 됩니다.
+
+줄바꿈 공용 토큰 WRAP = { word-break: keep-all; overflow-wrap: break-word; } 을 전역(body) 기본으로 적용합니다. ① keep-all — 한글은 단어(어절)가 중간에서 끊기지 않고 어절 단위로 줄바꿈되며(아래 예시의 분홍색 덩어리가 최소 단위), 영문 단어도 통째로 유지됩니다. ② overflow-wrap: break-word — 컨테이너보다 긴 단일 토큰(URL·식별자 등)만 예외적으로 끊어 오버플로를 막습니다. 이 조합이 한글 포함 웹 텍스트에서 가장 보편적이고 안전한 기본값입니다.
+
+**언제 쓰나** — 제목·본문 등 모든 텍스트에 WRAP 토큰(keep-all + overflow-wrap: break-word)이 전역 기본으로 적용됩니다. 강제 줄바꿈(<br>)이나 고정 너비로 줄을 나누지 말고, 컨테이너 너비에 따라 어절 단위로 자연스럽게 흐르도록 둡니다. 단일 줄 고정이 필요한 곳(라벨·표 셀 등)에서만 white-space: nowrap 으로 개별 예외 처리합니다. 코드에서 개별 강제 적용이 필요하면 인라인에 {...WRAP} 를 스프레드합니다.
+
+### Icon `icon-symbol`
+
+연상되는 유사한 기능이나 콘텐츠를 시각적으로 표현하는 요소로, 사용자가 인터페이스를 빠르게 탐색할 수 있도록 돕습니다.
+
+Figma "디자인 시스템 3" Icon 섹션에서 추출한 핀텔 아이콘 세트입니다. 모든 아이콘은 20×20 그리드에 정렬되며, 활성(#0066FF) · 주의(#FFA938) · 위험(#FF6363) · 비활성(#B1B1B2) 상태 색을 사용합니다. 토큰 단일 출처(tokens.js ICONS)에서 정의되어 화면·MCP가 동일 목록을 공유합니다.
+
+**언제 쓰나** — 버튼 · 입력 · 리스트 · 맵 마커 등에서 기능을 직관적으로 전달할 때 사용합니다. 같은 의미에는 같은 아이콘을 일관되게 적용하세요. 코드에서는 <Icon name="search" size={20} /> 형태로 사용합니다.
+
+### Spacing.Style `spacing-style`
+
+컴포넌트 및 레이아웃 간의 여백을 정의하는 스페이싱 시스템입니다. 축은 당근 Seed Design 의 19단($dimension.x{n})을 채택했습니다 — 20까지 2px씩, 20~40은 4px씩, 그 위는 48·52·56·64입니다.
+
+**언제 쓰나** — 요소 간의 논리적 그룹화를 위해 이 스케일에서 값을 고릅니다. 관련 있는 요소는 좁게, 다른 그룹과는 넓게 배치하여 구조를 명확히 합니다. 관계에 이름이 있으면 SPACE.*(item·betweenText·gutter·block·section·group·tight)를 쓰고, 없으면 SP[n]을 씁니다. 홀수 px(7·3·5 등)는 축에 없으므로 check:spacing이 잡습니다.
+
+### Elevation.Style `elevation-style`
+
+Z-index와 그림자를 통해 사용자에게 컴포넌트의 시각적 위계(깊이)를 직관적으로 전달합니다.
+
+**언제 쓰나** — 층은 Z.* 토큰에서만 고릅니다 — 숫자를 직접 적으면 새 층이 끼어들 때 순서가 조용히 깨집니다(check:refs 가 순서·중복을 봅니다). 그림자는 아래 목록의 SEM.shadow.* 를 쓰세요.
+
+### Animation.Duration `anim-duration`
+
+애니메이션이 완료되는 데 걸리는 지속 시간(Duration) 토큰입니다.
+
+**언제 쓰나** — 인터랙션의 성격에 맞는 시간을 선택합니다. 단순한 호버는 빠르게(Fast), 일반적인 상태 변화는 Base, 모달 등장 같은 큰 변화는 Slow 로 둡니다. Base(200ms)는 화면에서 가장 많이 쓰이는 값이라 공용에 포함했습니다 — 문서에 없던 시절 20곳이 이름 없이 쓰고 있었습니다. 스케일 밖 값은 npm run check:motion 이 잡습니다. 모션 저감(prefers-reduced-motion)을 켠 사용자에게는 전역 CSS에서 전환이 사실상 제거됩니다.
+
+### Animation.Easing `anim-easing`
+
+애니메이션의 가속과 감속을 제어하는 가속도 곡선(Easing) 토큰입니다.
+
+**언제 쓰나** — 움직임의 자연스러움을 위해 베지어 곡선을 활용합니다. Standard는 일반적인 이동에, Snappy는 빠른 반응이 필요한 경우에 적용하여 생동감을 부여합니다.
+
+### Action area `action-area-default`
+
+확정·취소·보조 액션을 한 줄로 묶는 결정 영역입니다. 순서를 컴포넌트가 정합니다 — [보조 액션] [확정] [취소] 이고 확정이 왼쪽입니다. 화면이 순서를 바꿀 수 없는 것이 이 공용의 존재 이유입니다.
+
+패널·모달·팝업 바닥에서 "이제 정하세요" 를 말하는 자리입니다. 공용이 생기기 전에는 화면 14곳이 이 묶음을 저마다 조립했고 그중 3곳이 순서를 반대로 놨습니다(취소 → 적용 · 취소 → 확인). 취소 변형도 outline 과 secondary 로 갈렸습니다. 반면 gap 은 14곳 전부 SP[8] 이었습니다 — 사람이 눈으로 검산할 수 있는 것은 이미 지켜졌고, 지켜지지 않은 것은 순서처럼 한 화면만 보고는 어긋난 줄 모르는 것이었습니다. 그래서 이 공용이 담는 것도 그쪽입니다.
+
+**언제 쓰나** — 패널·모달·팝업 바닥의 확정 영역에 사용합니다. 버튼이 하나뿐이면(확정만) cancel 을 생략하세요. 공용 Button 을 직접 나열해 이 묶음을 흉내 내지 마세요 — 그 자리에서만 순서와 변형이 갈립니다.
+
+별칭: 액션 영역 · 버튼 영역 · 하단 액션 바 · 확인 취소 버튼 · 주요 동작 버튼 묶음 · action area · button bar · action bar
+
+### Button `button-primary`
+
+주요 액션을 실행하고 다양한 상태 변화를 전달하는 기본 버튼입니다. Primary/Secondary 및 Solid/Outline의 조합으로 구성됩니다.
+
+핀텔 디자인 시스템의 핵심 버튼 컴포넌트입니다. 정보 구조와 사용자 조작의 중요도에 맞춰 Primary Solid, Secondary Solid, Primary Outline, Secondary Outline 4가지 종류의 버튼 타입을 제공합니다. 각 타입은 Normal, Hovered, Pressed, Disabled 4가지 시각적 상태(State)가 브랜드 컬러 규격에 따라 정교하게 정의되어 있습니다.
+
+**언제 쓰나** — Primary Solid: 한 화면에서 시각적으로 가장 강력해야 하는 단 하나의 결정적 액션(예: 저장, 등록, 분석 시작)에 활용합니다.
+Secondary Solid: 일반적인 긍정 혹은 주요 동작과 무관한 다수 버튼(예: 새로고침, 목록보기)에 사용합니다.
+Primary Outline: 메인 솔리드 버튼에 대한 서브 동작(예: 장비 편집, 필터 지정)에 사용하여 시각적 위계를 관리합니다.
+Secondary Outline: 취소, 닫기, 이전 화면 이동 등 정보의 중요도가 가장 낮거나 취소 성격의 액션에 매칭합니다.
+
+별칭: 버튼 · 저장 · 등록 · 적용 · 확인 · 실행 · 분석 시작 · 액션 버튼 · button · primary button · submit
+
+### Chip `chip-closeable`
+
+상단 필터 조건 등에 사용되는 닫기 가능한 칩 컴포넌트예요. (예: "이벤트 종류", "전체 초기화")
+
+사용자가 지정한 필터 조건이나 현재 열려있는 뷰를 나타내는 시각적 인디케이터입니다. 닫기(X) 아이콘을 포함하여 사용자가 직접 해당 조건을 제거하거나 창을 닫을 수 있도록 지원합니다.
+
+**언제 쓰나** — 정보 패널 상단에서 다중 관리 창을 띄운 상태를 보여주거나 사용자가 선택한 여러 필터 조건들을 나열할 때 사용합니다.
+
+별칭: 칩 · 필터 칩 · 태그 · 닫기 가능 태그 · 선택 조건 칩 · 제거 가능 태그 · chip · tag · filter chip · removable tag
+
+### Text button `button-text`
+
+테두리·배경 없이 글자만으로 동작을 나타내는 버튼입니다. 별도 컴포넌트가 아니라 공용 Button 의 variant 축입니다 — ghost(중립 글자) 또는 link(파란 글자) 중에서 고릅니다.
+
+강조 수준이 가장 낮은 버튼입니다. ⚠ 이 문서는 컴포넌트가 아니라 **공용 Button 의 축**을 설명합니다 — 구현은 src/ds/Button.jsx 하나이고 TextButton 같은 파일은 없습니다. 화면 11곳이 이미 이 축을 쓰고 있고, 글자만 있는 raw button 이 13곳 남아 있었습니다(회수 대상). ⚠ 한때 이 문서에 화면별 사양(EXCEL 내보내기는 #1ED45A 12px bold, 기간 선택은 #cccccd …)이 적혀 있었는데, 그건 **공용이 아니라 그 화면들이 저마다 정한 값**이었습니다. 문서가 그것을 규격처럼 적으면 다음 화면이 또 새 값을 만듭니다.
+
+**언제 쓰나** — 취소·되돌리기·더보기·내보내기처럼 강조가 필요 없는 동작에 사용합니다. 확정 동작(확인·저장)에는 쓰지 마세요 — 공용 ActionArea 가 확정을 default 로 못 박고 있습니다.
+
+별칭: 텍스트 버튼 · 글자 버튼 · 고스트 버튼 · 링크 버튼 · text button · ghost button · link button
+
+### Icon button `button-icon`
+
+라벨 없이 아이콘만으로 단일 동작을 실행하는 버튼입니다. 좁은 공간이나 도구 모음에서 사용합니다. 별도 컴포넌트가 아니라 공용 Button 의 size 축입니다 — icon(36) / icon-sm(32) / icon-xs(24) 중에서 고릅니다.
+
+아이콘만 남긴 정사각 버튼입니다. ⚠ 이 문서는 컴포넌트가 아니라 **공용 Button 의 축**을 설명합니다 — 구현은 src/ds/Button.jsx 하나이고 IconButton 같은 파일은 없습니다. 얇은 래퍼를 만들면 공용이 갈리고 hover·focus-visible 규칙이 어느 것에 붙는지가 자리마다 달라집니다. 화면 13곳이 이미 이 축을 쓰고 있고, 공용을 안 쓴 raw button 이 8곳 남아 있었습니다(회수 대상).
+
+**언제 쓰나** — 툴바, 표 행 액션, 카드 우상단 동작(편집·삭제·더보기) 등 라벨을 둘 공간이 부족한 곳에 사용합니다. 라벨을 둘 수 있으면 아이콘+글자 Button 이 낫습니다 — 아이콘만은 뜻을 아는 사람에게만 읽힙니다.
+
+별칭: 아이콘 버튼 · 아이콘만 · 툴바 버튼 · icon button · icon only
+
+### Accordion `accordion-default`
+
+트리거 한 줄을 눌러 그 아래를 펼치는 단독 펼침(disclosure) 컨테이너입니다. 트리거는 진짜 button 이고 aria-expanded / aria-controls 를 냅니다 — 공용이 생긴 가장 큰 이유가 이것입니다.
+
+한정된 공간에서 정보를 접었다 펴는 자리에 씁니다. ⚠ 트리(Tree)는 담지 않습니다 — 트리 행의 접기는 계층 탐색이지 disclosure 가 아니고, 무엇보다 docs/tree-component-canonicalization.md 의 U-10(기존 Tree.Item / Tree.Accordion 처분 · Montage 0.35s 애니메이션 채택 여부)이 **오너 결정 대기 중**입니다. 그 문서는 기존 Tree.Accordion 을 「Montage 잔재로 관제 사용과 불일치」로 판정해 뒀습니다. 공용이 트리까지 담으면 대기 중인 결정을 코드가 먼저 정해 버립니다.
+
+**언제 쓰나** — 설정 패널의 묶음, 상세 정보의 「판정 근거」처럼 평소엔 접어 두는 보조 정보에 사용합니다. ⚠ 줄 전체를 트리거로 쓸 자리(default·sm)와 남의 칸 안에 들어앉는 자리(inline)를 구분하세요 — 「라벨 | 값」 표의 값 열 안에서 default 를 쓰면 트리거가 열을 다 채우고 캐럿이 오른쪽 끝으로 날아가, 형제 줄과 정렬이 어긋나고 캐럿이 자기 글에서 떨어집니다. ⚠ 기본으로 접어 둘지는 **내용의 중요도**가 정합니다 — 늘 봐야 하는 것을 접어 두면 한 번 더 누르게 만들 뿐입니다. ⚠ 트리 계층에는 쓰지 마세요(위 overview 의 U-10). ⚠ trailing 에 높이 24 컨트롤(접기 알약 등)을 넣으면 sm(32)은 그 위아래가 4px 뿐이라 답답합니다 — default(40)를 쓰고 호출부에서 패딩을 덮지 마세요(2026-10-23 GIS 눕혀 보기 시안 하단 띠 머리).
+
+별칭: 아코디언 · 접기 · 펼치기 · 접었다 펴기 · 토글 섹션 · accordion · disclosure · collapsible
+
+### Card `card-panel`
+
+데이터와 필터 컨트롤을 논리적인 영역으로 묶고, 상태 변화에 따라 좌측 컬러 바 지시선 등을 활용하여 정보를 계층적으로 전달하는 기본 컨테이너 카드입니다.
+
+통계 대시보드의 전체 배경 위에 여러 개별 카드 영역을 배치해 정보 구조를 형성합니다. 제목과 엑셀 내보내기 유틸리티를 상단에 배치하는 통계 필터 카드(모서리 둥글기 12px)와, 위험/지체 통계의 이상 징후 등 주의를 끌기 위해 좌측에 4px의 상태 지시선(Border Left #FFA938)을 장착한 요약 알림 배너 카드(모서리 둥글기 4px) 형식을 포함합니다.
+
+별칭: 카드 · 패널 · 정보 카드 · 컨테이너 카드 · 박스 · card · panel · container
+
+### Content badge `content-badge-default`
+
+객체나 상태에 메타 데이터 태그나 추가 상태 정보를 부여할 때 사용되는 컴포넌트입니다.
+
+콘텐츠 배지(Content badge)는 지점 정보, 장비 목록 등 대시보드 내 리스트나 카드에서 부가적인 분류 태그나 경고/정상 상태 등을 시각적으로 라벨링하여 가독성을 높여줍니다. 전면 아이콘과 후면 아이콘 슬롯을 활성화하여 닫기 액션이나 다양한 식별 심볼을 병기할 수 있습니다. 영상 스냅샷의 재생 진입 버튼은 Play button(play-button-default)을 참고하세요.
+
+별칭: 배지 · 상태 배지 · 라벨 태그 · 메타 태그 · 상태 표시 · new 배지 · badge · status badge · label
+
+### Play button `play-button-default`
+
+영상 스냅샷(썸네일) 위에 올라오는 원형 재생 버튼 오버레이입니다.
+
+재생 버튼(Play button)은 관제 영상 스냅샷/썸네일 위에 중앙 정렬로 올라오는 원형 재생 진입 버튼입니다. 클릭하면 해당 채널의 실시간/녹화 영상 재생으로 이동합니다. 프로스트 화이트 원 + Primary(#0066FF) 재생 삼각형으로 구성하며, 어떤 스냅샷 위에서도 잘 보이도록 어두운 스크림(rgba(0,0,0,0.18))을 함께 사용합니다. 재생 중에는 pause 아이콘으로 전환됩니다.
+
+별칭: 재생 버튼 · 플레이 버튼 · 영상 재생 · 재생 오버레이 · play button · video play · play overlay
+
+### List card `list-card-default`
+
+리스트 카드(List card)는 리스트 셀에 비해 더 풍부한 정보를 담을 수 있는 카드 형태의 컴포넌트입니다. 썸네일 이미지, 다양한 텍스트 라인(Heading, Caption, Extra caption), 그리고 상단/하단/좌측/우측의 다목적 컨텐츠 영역을 지원합니다.
+
+주로 차량 번호 인식 이벤트, 지능형 선별 관제에서 검지된 객체 정보(차량, 사람)를 이미지 썸네일과 함께 그리드나 리스트 형식으로 표출할 때 핵심적으로 사용됩니다.
+
+별칭: 리스트 카드 · 목록 카드 · 썸네일 카드 · 이미지 목록 항목 · list card · media card · list item card
+
+### List cell `list-cell-default`
+
+리스트 셀(List cell)은 수직 리스트 안에서 반복되는 가장 기초적인 행 단위 컴포넌트입니다. 왼쪽의 아이콘/체크박스 등의 Leading 영역, 제목과 설명의 텍스트 영역, 오른쪽의 부가 정보나 액션의 Trailing 영역으로 구성됩니다.
+
+주로 CCTV 리스트, 이벤트 이력, 설정 목록 등에서 각 개별 정보를 표시할 때 사용하며, 핀텔 디자인 가이드를 준수하여 텍스트의 정렬과 여백을 규격화했습니다.
+
+별칭: 리스트 셀 · 목록 행 · 리스트 항목 · 행 아이템 · 목록 줄 · list cell · list row · list item
+
+### Section header `section-header-default`
+
+섹션·패널·카드의 상단을 구성하는 헤더입니다. 제목 + 제목 옆 보조 정보(상태·개수 Chip) + 우측 트레일링(액션·메타) 슬롯으로 이루어집니다.
+
+관제 대시보드의 위젯·패널마다 반복되는 가장 사용 빈도가 높은 헤더 패턴입니다. 좌측 Heading으로 영역을 식별하고, 그 옆 Heading content 슬롯에 상태·개수 등 보조 정보(주로 Chip)를 두며, 우측 Trailing content 슬롯에는 "더보기" 링크·새로고침 아이콘·갱신 시각 같은 액션/메타를 배치합니다. 세 슬롯 모두 선택적이며, 트레일링은 항상 우측 끝으로 정렬됩니다.
+
+**언제 쓰나** — 카드/패널 타이틀("알림" + 개수 Chip + "모두 보기"), 위젯 헤더("이벤트" + LIVE 상태 + 새로고침), 테이블 섹션 제목("접속 기기" + 정상 + 내보내기) 등에 사용합니다. Trailing은 단순 장식 텍스트보다 더보기·필터·갱신 시각 같은 실사용 액션/메타로 채우는 것을 권장합니다. Heading content의 Chip은 자유 텍스트보다 상태·개수·카테고리로 용도를 한정해 Library 화면 간 일관성을 유지하세요.
+
+별칭: 섹션 헤더 · 패널 제목 · 영역 제목 · 제목 줄 · 카드 헤더 · section header · panel header · title bar
+
+### Table `table-default`
+
+테이블(Table)은 행과 열로 구조화된 데이터를 표시하는 컴포넌트입니다. 헤더, 셀, 선택용 체크박스(Input), 하단 페이지네이션으로 구성되며 장비 목록·이벤트 이력 등 대량 데이터 탐색에 사용됩니다.
+
+Content 옵션으로 행 선택용 체크박스(Input) 노출 여부를, Pagination 옵션으로 하단 페이지네이션 형태(None · Extended · Compact · Minimize)를 전환할 수 있습니다.
+
+**언제 쓰나** — 컬럼 정렬은 데이터 성격으로 정한다 — 텍스트·배지는 왼쪽, 숫자는 오른쪽, 폭이 일정한 기호만 가운데. 정렬은 헤더와 셀에 같이 적용해야 하며, 한 셀에 값과 배지가 섞일 때는 값을 왼쪽에 고정하고 보조 아이콘만 오른쪽 끝으로 보낸다(값 x가 행마다 흔들리면 컬럼 비교가 불가능해진다).
+
+별칭: 테이블 · 표 · 데이터 표 · 목록 표 · 그리드 · 장비 목록 · 이벤트 이력 · table · data grid · datagrid
+
+### Video `media-video`
+
+카메라 실시간 영상을 표출하는 셀 컴포넌트입니다. 영상 프레임 + 연결상태(정상·오류·응답없음·스트림없음) + 오버레이(선택·검지 박스·타임스탬프)와 하단 정보 바(카메라명·번호 + 연결상태 칩)로 구성됩니다. 선별관제 미배치 채널 실시간 확인(F-2)의 영상 표출 레이아웃을 공용화했습니다.
+
+영상 프레임은 연결상태에 따라 다르게 그려집니다 — 정상(ok)은 라이브 화면 + 하단 중앙 타임스탬프(옵션: 검지 박스), 오류/응답없음/스트림없음은 빈 박스를 채우지 않고 상태 얼굴(어두운 배경) + 상태 아이콘·문구로 실제 상태를 드러냅니다. 상태 색은 색만으로 가르지 않고 아이콘·글자를 병기합니다(정상=positive·오류=error·응답없음=cautionary·스트림없음=neutral). 배치 대상은 청색 테두리 + "선택" 칩, 미처리 이벤트가 있으면 좌상단 이벤트 배지를 얹습니다.
+
+**언제 쓰나** — 미배치 채널 점검(F-2), 실시간 영상 그리드 셀, 이벤트 추출 창 등 카메라 영상을 표출하는 모든 곳에 사용합니다. 색만으로 상태를 구분하지 말고 항상 아이콘·문구를 병기하세요. 빈 영상 영역을 가짜 이미지로 채우지 않습니다.
+
+### Check mark `control-checkmark`
+
+Checkbox 하위에서 체크된 콘텐츠임을 나타내는 체크(✓) 표시 컴포넌트입니다. 사각형 박스 없이 체크마크만으로 "선택됨" 상태를 보여줍니다.
+
+체크마크는 Checkbox 컨트롤의 선택(checked) 상태를 표현하는 표시 요소입니다. 박스 테두리를 두지 않고 체크마크의 유무만으로 해당 콘텐츠가 선택·완료되었음을 정돈된 비주얼로 전달합니다. 사용자가 직접 켜고 끄는 단독 토글 컨트롤이 아니라, Checkbox의 상태에 종속되어 "체크된 콘텐츠"를 라벨/항목과 함께 나타낼 때 사용합니다. 단독으로 켜고 끄는 입력이 필요하면 Checkbox를 사용하세요.
+
+**언제 쓰나** — 체크박스로 선택된 리스트 항목·옵션·약관 동의 등 "체크된 콘텐츠"에 선택됨/완료 표시를 노출할 때 사용합니다. 켜고 끄는 입력 컨트롤 자체가 필요하면 Checkbox(control-checkbox)를 사용하세요.
+
+별칭: 체크마크 · 체크 표시 · 선택됨 표시 · 체크 아이콘 · check mark · checkmark · tick · selected mark
+
+### Checkbox `control-checkbox`
+
+여러 항목 중 다수를 동시에 선택하거나, 단일 항목의 동의 여부를 표시하는 다중 선택 컨트롤입니다.
+
+체크박스는 독립적인 다중 선택(Multi-select)에 사용됩니다. Library 화면(이벤트 조회·권한 설정 등)은 디자인 시스템 아이콘 check_on/check_off를 그대로 써서 선택(Checked)·미선택(Unchecked)을 표현합니다. 표·그리드의 일괄 선택 헤더와 셀에도 동일 아이콘을 사용하며, 부모(전체 선택)–자식 토글 구조를 지원합니다.
+
+**언제 쓰나** — 관제 항목 다중 필터(이벤트 종류), 권한 매트릭스, 약관 동의, 옵션 설정 등 두 개 이상을 동시에 선택하는 영역에 사용합니다. 상호 배타적인 단일 택일에는 Radio를 사용하세요.
+
+별칭: 체크박스 · 체크 목록 · 다중 선택 · 여러 개 선택 · 복수 선택 · 옵션 선택 · 약관 동의 · 전체 선택 · checkbox · multi select
+
+### Check group `control-check-group`
+
+여러 항목을 동시에 켜고 끄는 체크박스 묶음입니다. 검색 조건 패널의 이벤트 종류·객체 종류·판정처럼 항목 수가 유동적이고 줄바꿈이 필요한 자리에 씁니다.
+
+같은 "여러 개 고르기"를 화면마다 다르게 그리고 있어 공용으로 승격했습니다 — 이벤트 조회는 13×13 사각 체크박스를 줄바꿈 흐름으로, 통계 보고서는 선택 시 Primary 로 채워지는 버튼 칩으로 그렸습니다. 버튼 칩은 "누르면 실행"으로 읽히고 체크박스는 "선택 상태"로 읽히는데, 이 자리는 후자가 맞습니다. 글리프 판정은 공용 Checkbox 한 곳에만 두고 이 컴포넌트는 배치와 전체 선택만 담당합니다.
+
+**언제 쓰나** — 검색 조건 패널의 다중 선택 필터에 사용합니다. 항목 이름 길이가 제각각이면 columns 를 주지 말고 줄바꿈 흐름에 맡기세요 — 고정 열은 짧은 항목 옆에 빈 칸을 만듭니다. 단일 선택이면 Radio, 값 하나를 목록에서 고르는 것이면 Select(control-select)를 쓰세요.
+
+별칭: 체크 그룹 · 체크박스 묶음 · 다중 선택 · 여러 개 선택 · 필터 체크 · 전체 선택 · check group · checkbox group
+
+### Date picker `control-datepicker`
+
+날짜 또는 기간을 선택하는 캘린더 팝오버 컨트롤이에요. 시간 입력이 필요하면 달력 하단에 시·분 입력 행을 결합해 일시(日時)를 함께 지정합니다.
+
+월 이동(‹ ›)·요일 헤더(월~일)·날짜 그리드·하단 푸터(오늘/적용)로 구성됩니다. 단일 날짜와 기간(시작~종료)을 모두 지원하며, 시작·종료 끝점은 Primary(#0066FF) 원형, 사이 구간은 연한 파랑 밴드로 표시합니다. 시간까지 필요할 때는 날짜 그리드와 푸터 사이에 시간 입력 행(시작·종료 HH:MM)을 끼워 넣어 한 팝오버에서 일시를 함께 확정합니다.
+
+**언제 쓰나** — 통계·이벤트 조회 등에서 사용자 지정 기간(Custom Range)을 지정할 때 사용합니다. 초 단위까지 필요하거나 기존 관제 화면(Statistics·Event Search)과 통일하려면 날짜 필드 + 시·분·초 드롭다운 방식을 쓰고, 단일 팝오버로 끝내려면 이 시간 결합 방식을 씁니다.
+
+별칭: 날짜 선택 · 달력 · 캘린더 · 기간 선택 · 일시 선택 · 날짜 입력 · date picker · calendar · date range
+
+### Filter button `filter-button-default`
+
+목록이나 대시보드 데이터에 적용할 필터 조건을 열고, 적용된 필터 개수를 표시하는 버튼입니다.
+
+필터 버튼은 클릭 시 필터 패널(드롭다운/팝오버)을 열어 조건을 설정하게 합니다. 필터가 적용되면 활성 상태로 강조되고, 적용된 조건 수를 배지로 표시하여 현재 필터링 상태를 명확히 전달합니다.
+
+**언제 쓰나** — 관제 리스트, 이벤트 로그, 통계 테이블 상단에서 표시 데이터를 조건별로 좁힐 때 사용합니다.
+
+별칭: 필터 버튼 · 필터 · 조건 필터 · 필터 열기 · 적용 필터 개수 · filter · filter button
+
+### Framed style `framed-style-default`
+
+입력 요소나 콘텐츠 영역을 테두리(Frame)로 감싸 시각적으로 구획하는 컨테이너 스타일입니다.
+
+프레임드 스타일은 배경을 채우지 않고 테두리만으로 영역을 구분하는 아웃라인 방식의 표현입니다. 어두운 대시보드에서 입력 그룹이나 설정 영역을 과도한 색 없이 정돈된 박스로 묶어, 정보 밀도가 높은 화면에서도 구조를 명확히 유지합니다.
+
+**언제 쓰나** — 설정 폼의 항목 그룹, 입력 필드 묶음, 필터 조건 영역 등 관련 요소를 하나의 단위로 구획할 때 사용합니다.
+
+별칭: 테두리 스타일 · 프레임 · 박스 테두리 · 구획 컨테이너 · frame · framed · bordered container
+
+### Radio `control-radio`
+
+서로 배타적인 여러 선택지 중 하나만 선택하는 단일 선택(Single-select) 컨트롤입니다.
+
+라디오 버튼은 같은 그룹(name) 내에서 단 하나만 선택되도록 보장합니다. 외곽 원(Control)과 라벨(Label)로 구성되며, 선택 시 외곽 원 전체가 브랜드 컬러(#0066FF)로 채워지고 가운데 흰 점이 표시되며, 다른 항목을 선택하면 이전 선택은 자동으로 해제됩니다.
+
+**언제 쓰나** — 단위/지표 택일, 정렬 기준, 설정값 단일 선택 등 상호 배타적인 옵션 중 하나를 고를 때 사용합니다. 다중 선택에는 Checkbox를 사용하세요.
+
+별칭: 라디오 · 라디오 버튼 · 단일 선택 · 택일 · 하나만 선택 · 집계 단위 선택 · 정렬 기준 선택 · radio · single select
+
+### Search field `field-search`
+
+키워드를 입력해 목록이나 데이터를 실시간으로 검색·필터링하는 입력 필드입니다.
+
+검색 필드는 좌측 돋보기 아이콘과 입력 영역, 우측 초기화(×) 버튼으로 구성됩니다. 입력에 따라 결과를 즉시 좁히며, 어두운 대시보드에서 가독성을 위해 옅은 배경(#1e1e1e)과 명확한 포커스 링을 제공합니다.
+
+**언제 쓰나** — 지점/장비 목록, 이벤트 로그, 대용량 테이블 등에서 항목을 빠르게 찾을 때 사용합니다.
+
+별칭: 검색창 · 검색 필드 · 검색 입력 · 키워드 검색 · 찾기 · search · search field · search box
+
+### Segmented control `control-segmented`
+
+여러 옵션 중 하나를 빠르게 선택하는 세그먼트 버튼 컨트롤입니다. (예: 일별/주별/월별)
+
+기간이나 보기 방식 등 2~4개의 옵션 중 하나를 즉시 선택하는 컨트롤입니다. 드롭다운보다 직관적으로 모든 옵션을 한눈에 보여줍니다.
+
+**언제 쓰나** — 차트의 데이터 집계 단위(일별/주별/월별)나 목록의 보기 방식 등을 전환할 때 사용합니다.
+
+별칭: 세그먼트 컨트롤 · 분절 버튼 · 보기 전환 · 일별 주별 월별 · segmented control · toggle group · view switch
+
+### Select `control-select`
+
+정해진 목록에서 값 하나를 고르는 컨트롤입니다. 관제 화면에서는 대부분 "값 + 상태색" 형태로 쓰입니다.
+
+2026-08-13 에 공용으로 승격했습니다(src/ds/Select.jsx). check:pattern 신설 후보 1순위였고 — 화면 5곳이 각자 콤보를 다시 그리고 있었습니다 — 공용 조립 검증 화면 두 곳(전광판 4안 · 이벤트 표시 설정 대리 2)이 이것 때문에 기능을 못 넣었습니다. 읽기 전용 배지로 대체하면 "등급을 정하는 창"에서 등급을 못 바꾸게 되므로 조립 문제가 아니라 기능 누락입니다. 규격은 shadcn/ui Select 를 따르고 색·타이포만 우리 토큰을 씁니다. Radix 를 쓰지 않으므로 포커스·키보드·바깥 클릭을 컴포넌트가 직접 처리합니다.
+
+**언제 쓰나** — 표 셀 안 콤보(알람 등급·화면 구분·연동 상태), 설정 폼의 단일 선택에 사용합니다. 표 셀에는 라벨이 화면에 없으므로 ariaLabel 을 반드시 지정하세요. 상태색이 필요한 값은 options[].dot 으로 색 칩을 함께 렌더하며, 색만으로 구분하지 않도록 라벨을 항상 병기합니다. 여러 값을 동시에 고르는 자리에는 Checkbox(control-checkbox)를 쓰세요.
+
+별칭: 셀렉트 · 드롭다운 · 선택 상자 · 콤보박스 · 목록 선택 · select · dropdown · combobox
+
+### Slider `control-slider`
+
+트랙 위 손잡이를 드래그해 수치나 구간(범위)을 조절하는 컨트롤입니다. 손잡이 2개로 시작~끝 구간을 고르는 범위(Range) 모드를 지원하며, 녹화 영상의 구간 선택 등에 사용합니다.
+
+슬라이더는 트랙(Track), 채워진 구간(Fill), 조절 손잡이(Thumb), 현재 값/구간을 보여주는 Heading과 Value 라벨로 구성됩니다. 손잡이를 드래그하면 채워진 구간이 브랜드 컬러(#0066FF)로 표시되며, 범위 모드에서는 두 손잡이 사이가 선택 구간이 됩니다.
+
+**언제 쓰나** — 녹화 영상의 구간(시작~끝) 선택, 탐지 반경, 임계치, 투명도, 영상 재생 위치 등 범위 내 수치를 직관적으로 조절할 때 사용합니다.
+
+별칭: 슬라이더 · 범위 조절 · 구간 선택 · 값 조절 · 레인지 · slider · range · range slider
+
+### Switch `control-switch`
+
+켜짐/꺼짐(On/Off) 두 상태를 즉시 전환하는 토글 컨트롤입니다.
+
+스위치는 설정의 활성/비활성을 즉각 반영하는 토글입니다. 좌우로 움직이는 손잡이(Thumb)와 이를 담는 트랙(Container)으로 구성되며, On 상태에서는 트랙이 브랜드 컬러(#0066FF)로 채워지고 손잡이가 우측으로 이동합니다. 별도의 저장 동작 없이 즉시 적용되는 설정에 적합합니다.
+
+**언제 쓰나** — 오버레이 표시 여부, 알림 수신, 자동 새로고침 등 즉시 적용되는 On/Off 설정에 사용합니다. 제출이 필요한 폼 항목에는 Checkbox 가 기본입니다 — 다만 기획 요건이 2상태 토글을 못박은 자리(메뉴 설정의 「사용」 열)에는 저장 버튼이 있어도 Switch 를 씁니다.
+
+별칭: 스위치 · 토글 · 켜기 끄기 · on off · 활성 비활성 · switch · toggle
+
+### Text area `field-textarea`
+
+여러 줄의 긴 텍스트를 입력받는 멀티라인 입력 필드입니다.
+
+텍스트 영역은 메모, 설명, 조치 사유 등 여러 줄 입력에 사용합니다. 구성은 ① Heading(라벨) + ⑤ Required badge(*), ⑥ Field(입력 박스) 안의 ② Placeholder · ③ Leading content(글자수 카운터) · ⑦ Trailing content(액션 버튼), 그리고 ④ Description(보조 설명)으로 이루어집니다. 어두운 테마에서 충분한 내부 여백과 행간으로 가독성을 확보하고, maxLength 지정 시 카운터로 한도를 안내합니다.
+
+**언제 쓰나** — 관제 일지, 조치 사유, 메모, 신고 내용 등 한 줄을 넘는 자유 텍스트 입력에 사용합니다. 글자수 제한이 있으면 Leading content 카운터를, 입력과 함께 즉시 동작(등록·첨부 등)이 필요하면 Trailing content를 사용합니다.
+
+별칭: 텍스트 영역 · 여러 줄 입력 · 멀티라인 입력 · 메모 입력 · 긴 텍스트 입력 · textarea · text area · multiline
+
+### Text field `field-text`
+
+한 줄의 짧은 텍스트나 숫자를 입력받는 기본 입력 필드입니다.
+
+텍스트 필드는 폼의 가장 기본이 되는 단일 행 입력 컨트롤입니다. 라벨, 입력 영역, 보조 설명/오류 메시지로 구성되며, 포커스·오류·비활성 상태를 명확한 색상으로 구분해 입력 흐름을 안내합니다.
+
+**언제 쓰나** — 명칭, 수치, 코드 등 한 줄 입력이 필요한 모든 폼 항목에 사용합니다. 여러 줄 입력에는 Text area를 사용하세요.
+
+별칭: 텍스트 필드 · 입력창 · 입력 필드 · 한 줄 입력 · 텍스트 입력 · input · text field · text input
+
+### Number field `field-number`
+
+숫자를 입력하고 우측 ▲▼ 스텝 버튼으로 증감하는 입력 필드입니다. 보관기간·정지시간·임계치 등 단위가 붙는 정수 값 설정에 사용합니다.
+
+넘버 필드는 가운데 정렬된 숫자 입력 영역과, 우측에 위/아래로 분할된 스텝 버튼(▲▼)으로 구성됩니다. 스텝 글리프는 채운 삼각형이 아니라 가벼운 셰브런(Foundation 계열)으로 통일해 시각 부담을 줄이며, min·max로 값을 클램프하고 step 단위로 증감합니다. 단위(초·일·개월 등)와 보조 안내(최소/최대)를 필드 우측 슬롯에 병기할 수 있습니다.
+
+**언제 쓰나** — 데이터 보관기간(일·개월·년), 추출/정지 시간(초), 분할 수, 임계치 등 단위가 붙는 정수 설정에 사용합니다. 연속 값의 감각적 조절에는 Slider, 자유 텍스트/코드에는 Text field를 사용하세요. 스텝 화살표는 반드시 가벼운 셰브런을 쓰고 채운 삼각형(▲▼ 글리프)은 쓰지 않습니다.
+
+### Alert `alert-default`
+
+시스템 상태 변화나 인지해야 하는 주요 이벤트를 사용자에게 즉각 전달하는 피드백 컴포넌트입니다.
+
+알럿(Alert) 컴포넌트는 도시 안전, 신호 상태 변화, 장비 장애 등 관제 화면에서 즉각적이고 정확한 확인이 필요한 상황을 시각적으로 인지시키기 위해 사용됩니다. 상태의 긴급도에 따라 4가지 의미적 색상(Success, Info, Warning, Error)을 부여하여 정보 가독성을 제어합니다.
+
+별칭: 얼럿 · 경고 · 알림 · 경고창 · 상태 알림 · 이벤트 알림 · alert · warning
+
+### Fallback view `feedback-fallback`
+
+데이터 로드 실패, 빈 상태, 권한 없음 등 정상 콘텐츠를 표시할 수 없을 때 안내 일러스트와 문구, 액션 버튼을 제공하는 대체 화면 컴포넌트입니다.
+
+Fallback view는 일러스트(또는 상태 아이콘)와 안내 제목, 보조 설명 문구, 재시도 또는 후속 액션 버튼으로 구성된 대체 화면입니다. variant 속성으로 에러(error), 빈 상태(empty), 권한 없음(forbidden) 등 상황별 변형을 지원하며, 각 변형은 상태색과 문구가 달라집니다. 관제 대시보드의 패널 단위 영역과 전체 페이지 영역 모두에 배치할 수 있도록 컴팩트(compact)와 풀(full) 크기 변형을 제공합니다.
+
+**언제 쓰나** — 교차로 영상 분석 패널의 데이터 로드 실패 시 compact error 변형으로 재시도 버튼을, 권한이 없는 단속 통계 페이지에는 full forbidden 변형을 배치하세요. 검색 결과가 없는 차량 조회 목록처럼 정상이지만 표시할 데이터가 없는 경우에는 empty 변형을 사용합니다.
+
+별칭: 폴백 화면 · 빈 화면 · 데이터 없음 · 오류 화면 · 권한 없음 화면 · fallback · empty state · error state
+
+### Notice `feedback-notice`
+
+아이콘 · 상태 문구 · 조치 버튼으로 이루어진 한 줄 알림 띠입니다. 화면·앱 전역에서 무언가 어긋나 있음을 알리고 곧바로 처리하러 갈 경로를 함께 줍니다.
+
+Notice는 타이틀바 중앙이나 패널 헤더 우측처럼 이미 크롬으로 구분된 줄에 놓여 "지금 무엇이 어긋나 있고, 누르면 그것을 처리할 수 있다"를 한 줄로 말하는 컴포넌트입니다. 공용은 src/ds/Notice.jsx 이며, 조치 버튼은 공용 Button(size='xs', 24px)을 그대로 씁니다. 이전에는 같은 아이디어가 화면마다 세 번 갈라져 있었습니다 — PrevaxTitleBar(37화면, 알약 크롬 + 인라인 span 버튼) · 알람 설정 패널 헤더(맨몸 + Tbtn, semibold) · 이벤트 표시 패널 헤더(맨몸 + Tbtn, bold). 문구 색도 label.alternative 와 cautionary 로 엇갈려 같은 상태가 화면마다 다르게 보였습니다. 이 공용이 그 셋을 하나로 흡수합니다.
+
+**언제 쓰나** — 타이틀바 중앙의 전역 경고(예: "3개 카메라 비활성화" + 관리)에는 variant='pill' 을, 패널 헤더 우측의 화면 범위 경고(예: "4개 카메라 이벤트 비활성화" + 관리)에는 variant='plain' 을 씁니다. 카드·폼 **영역 내부**의 인라인 메시지는 이 컴포넌트가 아니라 Section message 입니다 — 경계는 스코프입니다(전역/화면 = Notice, 영역 내부 = Section message). 잠깐 떴다 사라지는 알림은 Toast 를 쓰세요.
+
+별칭: 전역 알림 · 전역 경고 · 상단 경고 · 타이틀바 경고 · 경고 띠 · 알림 띠 · 조치 버튼 · 비활성화 알림 · notice · global notice · app bar notice · status strip
+
+### Push badge `feedback-pushbadge`
+
+아이콘이나 메뉴 항목 위에 겹쳐 미확인 알림 개수나 새 이벤트 발생을 표시하는 Primary(브랜드색) 기반의 작은 오버레이 배지이다.
+
+Push badge는 관제 대시보드의 사이드 메뉴, 툴바 아이콘, 탭 헤더 위에 절대 위치로 겹쳐 미확인 항목을 강조하는 소형 알림 표식이다. 숫자형(count)과 점형(dot, 단순 발생 표시)의 두 가지 변형을 제공한다. 신규·미확인 알림은 Primary(#0066FF)를 배경으로 사용하고, 위험·긴급(예: 장애·사고)을 알릴 때는 상태색(error #FF6363)으로 매핑한다. 개수가 99를 초과하면 99+ 형태로 축약하고, 미확인 항목이 없으면(0) 비표시(hidden) 상태로 전환된다.
+
+**언제 쓰나** — 미확인 돌발관제 이벤트나 신규 교통 사고 접수처럼 운영자의 즉각 대응이 필요한 메뉴 또는 아이콘에 사용한다(예: 좌측 메뉴 돌발관제 항목 위에 미확인 3건을 숫자형으로 표시). 단순 변경 알림에는 점형을 쓰고 정보성 안내에는 위험색 배지를 남용하지 않는다.
+
+별칭: 푸시 배지 · 알림 배지 · 알림 개수 · 미확인 표시 · 닷 배지 · 숫자 배지 · push badge · notification badge · dot badge
+
+### Section message `feedback-section-message`
+
+특정 영역 내부에 인라인으로 표시되어 정보, 주의, 오류, 성공 상태를 좌측 아이콘과 제목 및 본문으로 전달하는 메시지 박스입니다.
+
+Section message는 관제 대시보드의 패널이나 폼 영역 안에 인라인으로 배치되어 사용자에게 맥락 기반 안내를 전달하는 컴포넌트입니다. 좌측 상태 아이콘과 제목, 본문 텍스트로 구성되며 정보(파랑), 주의(주황), 오류(빨강), 성공(초록)의 네 가지 변형을 제공합니다. 각 변형은 핀텔 다크 테마 토큰을 기반으로 상태별 색상을 적용해 교통 관제 화면에서 위험도를 직관적으로 구분하도록 설계되었습니다.
+
+**언제 쓰나** — 신호 연동 실패나 CCTV 연결 끊김 같은 장애 상황에는 error 변형을, 차량 정체 임계치 접근 등 주의가 필요한 상황에는 caution 변형을 사용하세요. 폼 영역 내 입력 안내에는 info를, 설정 저장 완료 알림에는 success를 활용하면 관제 흐름에서 상태를 일관되게 전달할 수 있습니다.
+
+별칭: 영역 경고 · 인라인 알림 · 상태 메시지 · 주의 배너 · 오류 안내 · 정보 안내 · section message · inline alert · banner
+
+### Toast `toast-default`
+
+화면의 특정 위치에 플로팅 형태로 표시되어, 사용자의 조작에 대한 즉각적인 피드백이나 간단한 시스템 상태 메시지를 알려주는 일시적 알림 컴포넌트입니다.
+
+토스트(Toast)는 화면 상단 중앙이나 우측 하단 등에 일정 시간 동안 나타났다 자동으로 사라지는 경량 알림 컴포넌트입니다. 화면 흐름을 방해하지 않는 비침입성(Non-disruptive) 설계가 특징이며, 좌측의 상태별 의미 아이콘(Leading Icon)과 메시지(Message)를 결합하여 상태 변화를 명확하게 지시합니다.
+
+**언제 쓰나** — 데이터 수동 동기화 완료 알림, 장비 연결 성공/실패 팝업 피드백, 설정값 임시 저장 등 사용자의 실시간 작업에 대한 빠른 안내가 필요할 때 사용합니다.
+
+별칭: 토스트 · 스낵바 · 임시 알림 · 플로팅 알림 · 완료 알림 · toast · snackbar · notification
+
+### Loading `loading-default`
+
+처리 또는 데이터 수신 중임을 시각적으로 알리는 로딩 인디케이터 컴포넌트입니다.
+
+Loading은 관제 대시보드에서 교통 영상 분석, 검지 데이터 조회, 보고서 생성 등 비동기 처리가 진행되는 동안 사용자에게 진행 상태를 전달하는 컴포넌트입니다. 원형 스피너(circular)와 선형 진행 바(linear) 두 가지 변형을 제공하며, 전체화면 오버레이/특정 영역/버튼 인라인 등 적용 범위에 따라 크기와 배치가 달라집니다. 스피너는 핀텔 브랜드 컬러로 회전하여 시스템이 정상 동작 중임을 직관적으로 표현합니다.
+
+**언제 쓰나** — 교차로 CCTV 영상 로딩이나 검지 통계 집계처럼 수 초 이상 걸리는 작업에는 원형 스피너를 영역 또는 전체화면으로 사용하고, 진행률을 알 수 있는 데이터 내보내기에는 선형 바를 권장합니다. 조회 버튼 클릭 후 응답 대기 시에는 버튼 인라인 변형으로 중복 클릭을 방지하세요.
+
+별칭: 로딩 · 로딩 스피너 · 진행중 표시 · 처리중 · 스피너 · loading · spinner · loader
+
+### Category `category-default`
+
+메인 카테고리 탭 아래에서 콘텐츠를 더욱 세분화하여 구분하는 하위 네비게이션 요소입니다. 사용자가 대분류에서 소분류로 자연스럽게 탐색할 수 있도록 돕고, 정보 구조를 명확하게 전달하는 역할을 합니다.
+
+상위 카테고리 탭 하위에서 콘텐츠를 한 단계 더 세분화하는 칩(Chip) 형태의 하위 네비게이션입니다. 선택된 항목은 브랜드 컬러 또는 다크 배경으로 강조(Active)되고 나머지는 비활성(Inactive) 상태로 나열되며, 항목이 가로 영역을 넘어설 경우 우측의 아이콘 버튼을 통해 더보기/펼쳐보기로 확장할 수 있습니다.
+
+**언제 쓰나** — 대시보드 상단의 대분류 탭 아래에서 세부 보기(예: 지점별 / 장비별 / 이벤트별)를 전환하거나, 콘텐츠 페이지에서 하위 분류를 빠르게 이동할 때 사용합니다. 항목 수가 많아 가로 스크롤이 필요한 경우 아이콘 버튼으로 더보기를 제공하세요.
+
+별칭: 카테고리 · 하위 탭 · 소분류 탭 · 분류 내비 · 카테고리 탭 · category · sub navigation · subtab
+
+### Breadcrumb `breadcrumb-default`
+
+지금 보고 있는 것이 어디에 속하는지를 상위 경로와 함께 보여 주는 내비게이션입니다.
+
+관제 설정 창은 대부분 목록 ⊃ 상세 ⊃ 하위 설정 구조라, 화면마다 "↳" 화살표나 들여쓰기로 위계를 각자 그려 왔습니다. 화살표는 한 단계만 말할 수 있어 3단계가 되면 어디서 왔는지가 사라집니다. Breadcrumb 은 경로 전체를 한 줄로 보여 주고 마지막 항목이 현재 위치입니다. 규격은 shadcn/ui Breadcrumb 을 따르고 색·타이포만 우리 토큰을 씁니다.
+
+**언제 쓰나** — 설정 창의 하위 패널 제목(화면 목록 › 기본화면 › 화면 구성 › 스케줄), 상세 화면의 상단 경로에 사용합니다. 창 안 밀집 배치에는 size="sm"(11px), 카드 제목 자리에는 size="lg"(14px, shadcn text-sm)를 씁니다. 경로가 한 화면에 둘 이상이면 ariaLabel 로 서로 구별하세요.
+
+별칭: 브레드크럼 · 경로 · 경로 표시 · 탐색 경로 · 위계 · 계층 경로 · breadcrumb · path
+
+### Page counter `nav-page-counter`
+
+현재 페이지와 전체 페이지 수를 (3 / 12) 형태로 간결히 표시하는 위치 인디케이터 컴포넌트입니다.
+
+Page counter는 현재 페이지 값, 구분자(슬래시), 전체 페이지 값으로 구성되어 캐러셀이나 리스트, 문서 뷰에서의 현재 위치를 한눈에 안내합니다. 현재 값은 기본 텍스트로, 전체 값과 구분자는 보조 텍스트(#888)로 처리하여 위계를 둡니다. 활성(기본), 비활성(단일 페이지), 강조(현재 값 Primary Strong #3385FF) 변형을 지원하며 다크 패널(#1a1a1a) 위에서 사용됩니다.
+
+**언제 쓰나** — 교통 관제 화면에서 다중 CCTV 스냅샷 캐러셀이나 돌발상황 이벤트 리스트의 페이지네이션 위치 안내에 사용합니다. 현재 페이지를 강조해야 하는 경우(예: 우선순위 이벤트 페이지)에는 강조 변형으로 current 값에 Primary Strong(#3385FF)을 적용하세요.
+
+별칭: 페이지 카운터 · 페이지 표시 · 현재 페이지 · 페이지 위치 · page counter · page indicator
+
+### Pagination `nav-pagination`
+
+여러 페이지로 나뉜 목록에서 번호 버튼과 이전/다음 화살표로 페이지를 이동하고 현재 페이지를 강조하는 페이지 컨트롤이다.
+
+Pagination은 페이지 번호 버튼, 이전/다음 화살표, 생략 표시(...)로 구성되며 활성 페이지를 강조해 현재 위치를 알려준다. 다크 테마의 관제 대시보드에서 대량의 이벤트 로그나 장비 목록을 분할 탐색할 때 사용한다. 기본, 활성(선택), 호버, 비활성(첫/끝 페이지의 화살표) 상태를 가진다.
+
+**언제 쓰나** — 교통 돌발 이벤트 로그나 CCTV 장비 목록처럼 수백 건 이상의 행을 다루는 테이블 하단에 배치해 페이지 단위로 탐색하게 한다. 한 화면 행 수(예: 20건)에 맞춰 총 페이지를 산출하고, 모바일 협폭 화면에서는 sibling-count를 줄여 번호 노출을 최소화한다.
+
+별칭: 페이지네이션 · 페이지 이동 · 페이지 번호 · 이전 다음 · 쪽 넘김 · pagination · pager · paging
+
+### Progress indicator `nav-progress-indicator`
+
+작업 진행률(0~100%)을 선형 또는 원형 형태로 시각화하여 처리 상태를 직관적으로 전달하는 인디케이터입니다.
+
+Progress indicator는 트랙(배경 바)과 채움(progress fill)으로 구성되며, 선형(Linear)과 원형(Circular) 두 가지 변형을 제공합니다. 진행률이 확정된 작업에는 determinate 상태를, 종료 시점을 알 수 없는 작업에는 흐름 애니메이션이 반복되는 indeterminate 상태를 사용합니다. 채움색은 핀텔 Primary(#0066FF)를 기본으로 하며, 다크 패널(#1a1a1a) 위에서 진행 상태를 명확히 구분합니다.
+
+**언제 쓰나** — 진행 비율을 알 수 있는 작업(예: 교통 영상 분석 작업 큐 처리율, 누적 데이터 마이그레이션)에는 determinate 선형 변형을, 응답 대기처럼 종료 시점을 알 수 없는 작업(예: 관제 서버 연결 시도)에는 indeterminate 원형 변형을 사용합니다. 진행 지연이나 임계 초과가 감지되면 채움색을 Cautionary(#FFA938)로 바꿔 운영자가 즉시 인지하도록 합니다.
+
+별칭: 진행률 · 프로그레스 바 · 진행 표시줄 · 퍼센트 표시 · 원형 진행 · progress · progress bar · progress indicator
+
+### Tab `nav-tab`
+
+같은 화면 안에서 콘텐츠 섹션을 전환하는 가로형 탭 내비게이션으로, 활성 탭 하단에 브랜드 컬러 언더라인을 표시합니다.
+
+Tab은 가로로 나열된 라벨과 활성 탭 하단의 브랜드 컬러 언더라인으로 구성되며, 페이지 내 섹션 전환에 사용합니다. 기본(비활성), 활성, 호버, 비활성화(disabled) 상태를 가지며 라벨에 카운트 배지를 함께 표기하는 변형을 지원합니다. 필터 목적의 세그먼트 컨트롤과 달리 화면 레이아웃 수준의 콘텐츠 묶음을 전환하는 용도로 구분해 사용합니다.
+
+**언제 쓰나** — 관제 상세 화면에서 실시간 영상, 검지 이력, 장비 상태처럼 한 화면에 묶인 섹션을 전환할 때 사용합니다(예: 교차로 상세 패널 상단의 영상 / 통계 / 이벤트 전환). 동시에 노출하는 탭은 5개 이내로 유지하는 것을 권장합니다.
+
+별칭: 탭 · 탭 메뉴 · 섹션 전환 · 탭 내비게이션 · tab · tabs · tab navigation
+
+### Top navigation `nav-top`
+
+PREVAX 전 화면이 공유하는 상단 크롬(앱바)입니다. 공용은 Library의 PrevaxTitleBar 컴포넌트이며, 브랜드·권한(좌) · 경고 배너(중앙) · 상태·시각·언어·계정·창 컨트롤(우)로 구성됩니다.
+
+Top navigation은 PREVAX의 모든 화면이 공유하는 상단 타이틀바 크롬으로, 공용은 Library.jsx의 PrevaxTitleBar 컴포넌트입니다(타이틀바·탭바 공통 크롬). 구성은 ① 좌측 브랜드 로고·'PREVAX 4'·현재 권한(예: 마스터) ② 중앙 경고 배너(Cautionary, 선택) ③ 우측 상태 표시등·현재 시각·언어 선택·계정 메뉴(자리비움/사용자정보/로그아웃)·창 컨트롤(— ▢ ✕)입니다. 높이 40px, 배경 #141417, 하단 보더로 본문과 구분됩니다. 새 화면을 만들 때는 이 앱바를 새로 그리지 말고 PrevaxTitleBar를 그대로 가져와 시각 일관성을 유지하세요.
+
+**언제 쓰나** — 모든 PREVAX 화면의 최상단에 PrevaxTitleBar를 배치해 통일된 크롬을 유지합니다. 좌측은 브랜드·권한 표시, 중앙은 서버 지연·미조치 등 전역 경고(Cautionary 배너), 우측은 접속 상태·시각·언어·계정 메뉴·창 컨트롤을 담당합니다. 새 화면에서 상단 바를 임의로 다시 만들지 말고 PrevaxTitleBar를 가져와 재사용하세요. 화면 안 콘텐츠 전환은 Top navigation이 아니라 탭(Tab)·Category를 사용합니다.
+
+별칭: 상단바 · 앱바 · 타이틀바 · 헤더바 · 상단 내비게이션 · top navigation · app bar · title bar · header
+
+### Autocomplete `present-autocomplete`
+
+사용자가 입력하는 동안 일치하는 추천 항목을 드롭다운으로 제시해 빠르게 선택하도록 돕는 입력 컴포넌트입니다.
+
+Autocomplete는 텍스트 입력 필드와 그 아래 펼쳐지는 추천 목록 드롭다운, 그리고 각 추천 항목으로 구성됩니다. 입력 디바운스를 통해 불필요한 호출을 줄이고, 입력값과 일치하는 부분을 강조해 표시하며 키보드 위아래 화살표로 항목을 탐색할 수 있습니다. 기본(닫힘), 입력중(드롭다운 열림), 항목 강조(hover/focus), 비활성, 결과 없음 등의 상태와 단일 선택 변형을 지원합니다.
+
+**언제 쓰나** — 교통 관제 대시보드에서 교차로명이나 CCTV 지점명을 빠르게 찾을 때 사용하며(예: 강남대로 입력 시 일치 지점 추천), 항목 수가 많아 일일이 스크롤하기 어려운 검색 입력에 권장합니다.
+
+별칭: 자동완성 · 추천 입력 · 검색 추천 · 자동 완성 드롭다운 · autocomplete · typeahead · suggest
+
+### Menu `present-menu`
+
+요소를 마우스 오른쪽 버튼으로 클릭했을 때 커서 위치에 뜨는 컨텍스트(우클릭) 메뉴입니다. 해당 대상에 실행 가능한 동작을 아이콘 + 라벨 목록으로 제공합니다.
+
+컨텍스트 메뉴는 대상(영상 셀, 카메라 등)에 대한 동작을 커서 근처에 모아 보여주는 팝업 목록입니다. 각 항목은 의미가 맞는 Foundation 아이콘과 한국어 라벨로 구성되며, 성격이 다른 동작 그룹 사이에는 구분선을 두어 위계를 정리합니다. 상태를 토글하는 대표 동작(예: 고정)은 강조색으로 최상단에 배치합니다.
+
+**언제 쓰나** — 실시간 영상 셀의 동작 메뉴(영상 분석 설정·재연결·웹 연결·점검모드 전환 등)처럼, 특정 대상에 종속된 동작을 커서 근처에서 빠르게 실행할 때 사용합니다. 화면 전역 동작이나 폼 제출용 버튼 묶음에는 사용하지 않습니다.
+
+별칭: 메뉴 · 우클릭 메뉴 · 컨텍스트 메뉴 · context menu · menu · right click menu
+
+### Popover `present-popover`
+
+여러 오버레이 컴포넌트(Menu·Select·Autocomplete·Filter 패널)가 공유하는 기반 오버레이 프리미티브입니다. 앵커 요소에 위치를 맞춰 떠오르고 임의 콘텐츠를 담으며 외부 클릭 시 닫힙니다.
+
+Popover는 '앵커에 붙어 뜨는 소형 오버레이'라는 기반 패턴이며, 이 디자인 시스템의 Menu(우클릭 액션 목록)·Select(선택 드롭다운)·Autocomplete(추천 드롭다운)·Filter button(필터 패널)이 모두 이 패턴의 특수형입니다. 구성은 앵커(기준 요소)·본문 콘텐츠·방향 화살표(arrow)이며, 열림/닫힘 상태와 상하좌우 배치(placement)를 지원합니다. 위 특수형에 해당하지 않는 '클릭 시 뜨는 임의 콘텐츠'(빠른 상세 카드·설정 팝 등)가 필요할 때 Popover를 직접 사용하고, 목적이 분명하면 해당 전용 컴포넌트를 우선 사용하세요. 다크 패널(1a1a1a)·보더(2e2e2e)·8px 둥글기로 다른 패널과 시각적 일관성을 맞춥니다.
+
+**언제 쓰나** — 전용 컴포넌트가 없는 범용 오버레이에 직접 사용합니다 — 예: 지도/차트 마커 클릭 시 뜨는 교통 이벤트 상세 카드, 빠른 설정 팝. 목적이 분명한 경우에는 전용 컴포넌트를 쓰세요: 목록 선택=Select, 입력 추천=Autocomplete, 필터 조건 패널=Filter button, 우클릭 액션=Menu. 넓은 정보나 입력 폼이 필요하면 Popover 대신 모달(Popup)을 사용합니다. 본문은 14px Body 텍스트와 8px 둥글기 기준을 유지해 다른 패널과 시각적 일관성을 맞춥니다.
+
+별칭: 팝오버 · 말풍선 패널 · 앵커 오버레이 · 떠있는 패널 · popover · overlay · floating panel
+
+### Popup `present-popup`
+
+화면 중앙에 딤 배경과 함께 떠오르며 타이틀, 본문, 확인/취소 액션을 제공하는 모달 대화상자(Dialog) 컴포넌트입니다.
+
+Popup은 관제 화면 위에 반투명 딤 레이어를 깔고 그 중앙에 패널을 띄워 사용자의 즉각적인 결정을 요구하는 모달입니다. 헤더(타이틀), 본문(메시지 또는 커스텀 콘텐츠), 푸터(확인/취소 액션 버튼)의 3단 구조로 이루어집니다. 변형으로는 일반 안내형과 위험 작업을 강조하는 위험(danger)형이 있으며, 열림/닫힘 상태에 따라 페이드와 스케일 전환 애니메이션을 가집니다.
+
+**언제 쓰나** — 교차로 신호 강제 전환이나 CCTV 채널 일괄 종료처럼 되돌리기 어려운 작업 전 확인을 받을 때 사용하며, 이때는 위험(danger) 변형으로 경각심을 높이는 것을 권장합니다. 단순 안내나 설정 저장 확인 등 일반적인 상황에는 기본(default) 변형을 사용합니다.
+
+별칭: 팝업 · 모달 · 대화상자 · 다이얼로그 · 확인 창 · popup · modal · dialog
+
+### Tooltip `present-tooltip`
+
+요소에 호버 또는 포커스했을 때 짧은 설명을 어두운 말풍선으로 잠깐 보여주는 보조 안내 컴포넌트입니다.
+
+Tooltip은 어두운 배경의 말풍선 본문과 가리키는 대상을 향한 화살표로 구성되며, 관제 대시보드의 아이콘 버튼이나 축약된 지표 위에 추가 설명을 제공합니다. 표시 방향은 top, bottom, left, right 네 가지 변형을 지원하고, 기본은 숨김 상태에서 지연(delay) 후 페이드 인으로 노출되며 호버 또는 키보드 포커스 해제 시 사라집니다.
+
+**언제 쓰나** — 아이콘만 있는 버튼이나 축약된 지표(예: 교차로 혼잡도 아이콘, CCTV 상태 배지)의 의미를 보충 설명할 때 사용하며, 길거나 필수적인 정보는 Tooltip 대신 패널이나 모달에 노출하세요. 위험 상태(Native, #FF6363) 안내처럼 즉시 인지가 필요한 경우 지연을 0에 가깝게 낮춰 빠르게 표시합니다.
+
+별칭: 툴팁 · 말풍선 · 도움말 · 힌트 · 설명 풍선 · tooltip · hint
+
+### Overview `selective-overview-default`
+
+수많은 관제 화면 중 위험 상황이나 특정 감지 규칙을 위반한 이벤트 화면만 자동 선별하여 관제 요원에게 노출하는 스마트 시스템 가이드입니다.
+
+지능형 영상 분석 시스템을 활용하여 이상 행동(쓰러짐, 침입, 배회 등)이나 수색 대상 객체가 포착되었을 때 관제 요원이 가장 빠르게 대응할 수 있는 화면 배치를 구성하는 가이드라인을 제공합니다. 이 페이지는 실제 화면 「선별관제 — AI 판정 표출」에서 시작합니다 — 아래 미리보기를 누르면 그 화면의 실제 크기와 동작 설명으로 들어가고, 그다음 절에서 그 화면을 이루는 공용과 같은 도메인의 다른 화면으로 갈라집니다.
+
+**언제 쓰나** — 선별관제 서비스 화면 설계 및 이벤트 모니터링 센터 구축 기준이 됩니다.
+
+### Event Badge `event-badge-default`
+
+영상 셀 위에 이벤트 발생과 위험 단계를 알리는 오버레이 배지입니다. 위치는 항상 좌상단, 색상으로 위험 단계(위험/경고/주의)를 구분하며 크기는 sm·default·lg 3단계입니다(상자 규격은 공용 Badge 에서 재수출).
+
+선별관제 영상 그리드에서 이벤트가 검지된 셀을 즉시 식별하기 위한 표기 규칙입니다. 표기법은 두 가지로 고정됩니다 — (1) 위치: 항상 좌상단(카메라 식별 정보는 우상단으로 분리), (2) 색상: 위험 단계를 색으로 표현합니다. 위험 단계는 위험(#F0436A)·경고(#C9847A)·주의(#F5EFE0) 3색으로, 선별관제 모니터링 위험도 3밴드와 동일한 팔레트를 사용합니다. 배경은 컬러 채움이며 글씨는 대비 색(밝은 배경엔 어두운 글씨)입니다. 색만으로 구분하지 않도록 한글 라벨(위험/경고/주의)을 항상 함께 표기합니다(색맹 접근성). 기본은 텍스트 전용이며, 필요 시 showIcon으로 아이콘을 켤 수 있습니다.
+
+**언제 쓰나** — 선별관제 실시간 영상 그리드(F-2·F-6·F-9)에서 이벤트가 발생한 카메라 셀 좌상단에 배치합니다. 카메라명·CH 등 식별 정보는 우상단, 타임스탬프는 하단 중앙에 두어 코너 역할을 분리합니다.
+
+### AI Verdict Badge `ai-verdict-badge-default`
+
+VLM(비전 언어 모델)이 이벤트에 내린 판정을 나타내는 배지입니다. AI 검증 · 리뷰 요청 · 미검증 · AI 오탐 4종이며, 12px · 높이 20 · 모서리 R[4] 로 공용 Badge 와 같은 상자를 씁니다. 폭만 다릅니다 — 목록에서는 54px 고정이라 캡션 시작이 세로로 정렬되고, 한 줄에 값 하나인 자리에서는 width="auto" 로 내용 폭을 씁니다.
+
+이 배지가 답하는 질문은 하나입니다 — "AI 가 이 이벤트를 뭐라고 했나". 위험 등급(위험·경고·주의)은 VLM 과 무관하게 자동으로 정해지므로 이벤트 배지(Event Badge)와 다른 축이며, 한 화면에 나란히 뜹니다. 그래서 색이 겹치면 두 축이 하나로 읽히고, 실제로 등급 3색을 피해 대역을 골랐습니다(초안의 Orange 는 등급 「경고」와 R 동일·G+10·B−10 으로 거의 같은 색이라 폐기하고 Violet 으로 바꿨습니다). 4종이지만 한 화면에 동시에 나타나는 것은 보통 3종입니다 — 게이트가 정상이고 사람 판정이 아직 없는 건에서는 AI 검증·리뷰 요청·미검증만 나오고, AI 오탐은 게이트가 꺼졌거나 사람이 정탐으로 뒤집은 건에서 더해집니다(이력조회에서는 상시). 「조건부 3종 ⊂ 전체 4종」입니다.
+
+**언제 쓰나** — 선별관제 이벤트 카드 · 이벤트 상세 패널 · 이력조회 표뷰(AI 판정 컬럼) · AI 검증 설정 네 화면에 씁니다. ⚠ 판정이 없을 때 **빈칸으로 두지 마세요** — 이 컴포넌트가 존재하는 이유가 그것입니다. 게이트가 조용히 죽으면 화면에는 "판정이 하나도 없는 목록"이 뜨는데, 배지 없음이 정상 상태이면 아무도 이상을 눈치채지 못합니다. 전 행이 미검증이면 관제사가 "AI 가 안 도는 것 같다"고 보고할 근거가 생깁니다. ⚠ 예외는 하나입니다 — 같은 카드가 진행을 형태로 말하는 동안(선별관제 분석 중의 훑는 선)은 배지 자리를 크기만 잡고 비워 둡니다. 「미검증」·「대기」는 「AI 가 아직 안 봤다」는 뜻이라 보는 중인 건에 붙이면 거짓입니다(DESIGN.md 「아직 결과가 없는 상태를 결과값으로 대신 채우지 않는다」). 진행 표시가 없는 빈칸은 여전히 금지입니다. 그리고 미검증은 reason 으로 "왜 없는지"까지 말합니다(2026-09-16) — 대기 · 판정 불가 · 대상 아님. 전에는 셋이 한 낱말이어서, 검증 대상이 몇 유형뿐인 정상 현장에서도 전 행이 "미검증"이 돼 고장 신호 자체가 믿을 수 없게 됐습니다. ⚠ 그래서 고장을 세는 자리에서는 "대상 아님"을 분모에서 제외하세요 — 그건 고장이 아니라 설정입니다. ⚠ 사유에 색을 주지 마세요: 셋 다 3단이고, 장식을 주면 과다 노출 위험이 가장 큰 칸이 목록에서 "리뷰 요청"과 경쟁합니다.
+
+별칭: AI Verdict Badge · AI 판정 배지
+
+### Detected Target List `detected-targets-default`
+
+수색 조건(성별, 의상 색상, 가방 소지 여부 등)에 일치하는 대상이 감지되었을 때 해당 스냅샷과 시간 정보를 실시간 갱신하는 피드형 리스트입니다.
+
+검출된 객체의 식별 정보(대상 이름·장비 ID·감지 시각)를 피드 리스트로 보여 줍니다. 최신 건이 리스트 맨 위이고 아래로 갈수록 과거이며, 일정 건수를 넘으면 가장 오래된 건이 밀려납니다. 등급은 항목 왼쪽 세로 띠 색과 대상 이름 글자로 함께 말합니다(색 하나로만 말하지 않습니다). ⚠ 섬네일 자리는 현재 「자리표시 글리프」입니다 — 실제 스냅샷 이미지·확대 보기는 아직 붙어 있지 않습니다.
+
+**언제 쓰나** — 미아/치매노인 수색, 용의 차량 실시간 관제 사이드 패널에 적용합니다.
+
+### Camera Range Controller `camera-radius-default`
+
+GIS 지도 위에 마커로 표시된 CCTV 카메라의 탐지 및 분석 유효 반경(Radius)을 가변 제어하는 대화형 도구입니다.
+
+지도 연동 시 카메라의 분석 경계를 시각적인 서클로 시각화하고, 슬라이더나 직접 핸들을 드래그하여 감지 거리를 미터(m) 단위로 조절할 수 있습니다. 범위 확장 시 지도의 고도 및 투영비에 맞추어 스케일이 정교하게 보간됩니다.
+
+**언제 쓰나** — 관제 구역 설정, GIS 지도기반 카메라 분석 조건 설정 툴에 내장됩니다.
+
+### Event Grid `event-grid-default`
+
+배회, 침입, 투척, 차량 단속 등 긴급 상황 이벤트를 목록화하고, 경보 상태 및 조치 결과를 모니터링하는 실시간 데이터 테이블입니다.
+
+실시간으로 감지되는 보안 이상 이벤트들을 중요도(높음, 보통, 낮음)에 따라 그리드로 배열하고 경보음 및 깜박임 모션으로 긴급성을 환기합니다. 각 로우에는 조치 및 CCTV 영상 보기 퀵 액션이 제공됩니다.
+
+**언제 쓰나** — 통합관제실 실시간 상황 모니터링 및 이벤트 로그 조회 페이지의 중심을 구성합니다.
+
+### Overview `intersection-overview-default`
+
+교차로 내 차량, 보행자 등의 교통 객체를 실시간 감지/분석하여 최적의 신호 효율을 구축하기 위한 가이드라인입니다.
+
+스마트 교차로 서비스는 교차로에 접근하는 방향별 교통량을 수집하고 대기행렬 길이를 산출하여 교통 신호 운영체계를 최적화하는 데 기여합니다. CCTV 영상 분석 엔진에서 검출한 교통 정보를 시각적으로 직관적으로 가시화하는 것이 중요합니다.
+
+**언제 쓰나** — 스마트 교차로 모듈의 전반적인 레이아웃 및 맵 매핑 기준에 적용합니다.
+
+### CCTV Detection Overlay `intersection-overlay-default`
+
+실시간 CCTV 영상 프레임 위에 딥러닝 감지 엔진이 찾아낸 차량, 보행자 등의 바운딩 박스를 중첩 표시하는 오버레이 컴포넌트입니다.
+
+CCTV 화면 내 교통 객체의 탐지 여부를 실시간으로 보여줍니다. 각 객체 유형에 따라 핀텔 고유의 상태 색상 및 테두리 두께 규격을 사용하여 가독성을 보장하고, 화면 전환이나 랙 발생 시에도 떨림 현상이 없도록 모션을 매끄럽게 처리합니다.
+
+**언제 쓰나** — 실시간 영상 분석 페이지 및 스마트 모니터링 화면에서 CCTV 피드 제어에 사용됩니다.
+
+### Signal Queue Indicator `signal-queue-default`
+
+교차로 차선별 신호등 상태와 대기 중인 차량의 대기행렬 길이를 실시간 수치 및 상태 게이지로 보여주는 UI입니다.
+
+현재 신호 상태(적색/녹색)와 연동되어 차선별 대기 차량 수 및 대기 행렬 길이(미터 단위)를 실시간 업데이트하여 표현합니다. 위험 수준의 대기 행렬이 지속될 시에는 경고(Cautionary/Native) 상태 색상이 적용됩니다.
+
+**언제 쓰나** — 스마트 교차로 혼잡도 요약 패널 및 모니터링 대시보드 사이드바에 탑재됩니다.
+
+### Traffic Flow Chart `traffic-flow-default`
+
+시간대별 차량 교통량(직진, 좌회전, 우회전) 및 보행자 통행량을 혼합 막대/선 차트로 시각화하는 위젯입니다.
+
+교차로 분석 데이터의 핵심인 시간별 교통 트렌드를 시각화합니다. 핀텔의 Primary Color를 메인으로 하고 보조 지표는 대비되는 뉴트럴 톤으로 배치하여 핵심 트렌드가 한눈에 파악되도록 정밀 조정합니다.
+
+**언제 쓰나** — 스마트 교차로 지점별 데이터 분석 및 리포트 화면에 고정식 위젯으로 활용됩니다.
+
+### Overview `pedestrian-overview-default`
+
+보행자 통행량이 적은 횡단보도에서 대기 중인 보행자가 있을 때만 감지하여 횡단 신호를 활성화하는 보행자 중심 교통 제어 시스템 가이드입니다.
+
+보행자 감응 시스템은 무분별한 차량 신호 정체를 막는 동시에 보행자 안전을 돕습니다. 보행 대기 구역 검지 상태를 모니터링 시스템에서 직관적으로 파악할 수 있도록 표준 색상 및 알림 상태를 규정합니다.
+
+**언제 쓰나** — 보행자 감응 횡단보도 모니터링 화면 및 신호 제어 인터페이스 설계에 사용됩니다.
+
+### Sensor Status `pedestrian-sensor-default`
+
+횡단보도 진입 전 대기 구역 내에 보행자의 진입 여부를 감지하는 가상 센서 존의 실시간 점유 상태를 시각화합니다.
+
+보행자 대기 구역에 객체 진입 시 활성 상태로 표시되며, 감지 시간 누적 게이지 및 감지 구역(Zone A/B) 채우기 모션을 통해 센서 가동 현황을 나타냅니다.
+
+**언제 쓰나** — 보행자 감응 시스템 개별 지점 상세 모니터링 UI 및 센서 디버깅 패널에 사용됩니다.
+
+### Countdown Timer `actuated-countdown-default`
+
+보행자 감지 완료 후 횡단 보도 보행 신호등이 녹색으로 켜지기까지 남은 대기 시간 및 신호 유지 시간을 큰 디지털 카운트다운 타이머로 표현합니다.
+
+감응 시스템이 보행자를 확인하고 신호 컨트롤러에 전달하는 과정을 "대기 중", "감지됨", "카운트다운 중" 상태로 명확히 분리하여 시각화합니다. 디지털 숫자는 글씨 크기와 높은 명도 대비를 주어 멀리서도 식별이 쉽도록 설계되었습니다.
+
+**언제 쓰나** — 현장 제어기 키오스크 화면 피드백 및 원격 관제 대시보드 상태 모니터링용 카드로 장착됩니다.
+
+### Audio Control Panel `audio-control-default`
+
+무단횡단 방지 및 안전 보행 유도를 위해 현장 스피커에서 송출되는 안내 음성의 소스 선택, 볼륨 크기 조절, 실시간 수동 송출 기능이 결합된 제어 위젯입니다.
+
+횡단보도 대기선 침범 시 자동 경고방송이 나가는 스피커를 제어합니다. 데시벨 수준을 시각 게이지로 제공하며, 경고 메시지 카테고리별로 원클릭 퀵 테스트 방송 전송 기능이 구현되어 있습니다.
+
+**언제 쓰나** — 교통 보행자 안전 관리용 현장 스피커 조절 화면에 삽입되어 가동을 돕습니다.
+
+### Overview `schoolzone-overview-default`
+
+어린이 보호구역 내 보행 안전을 확보하고 교통사고를 방지하기 위해 속도 감지, 불법주정차 단속, 횡단보도 위험 경보 등의 가이드를 정의합니다.
+
+스마트 스쿨존 서비스는 어린이들이 안전하게 등하교할 수 있는 안심 보행환경 조성을 목적으로 합니다. 어린이 보호구역 내 차량 속도를 시각화하여 감속을 유도하고, 불법 주정차 차량을 즉시 검지하여 안전 사각지대를 해소하는 기능을 모니터링 시스템에서 직관적으로 나타냅니다.
+
+**언제 쓰나** — 스마트 스쿨존 모듈의 표준 레이아웃 가이드 및 속도/주차 단속 현황판 설계에 적용합니다.
+
+### Speed Limit Sign `speed-limit-default`
+
+스쿨존 진입 차량의 실시간 주행 속도를 탐지하여 LED 안내 전광판처럼 도로 위 차량 감속을 유도하는 디지털 신호 패널입니다.
+
+어린이 보호구역 제한 속도 규격(30km/h)과 연동됩니다. 규정 속도 이하로 주행 시 녹색 안전 알림을, 30km/h 초과 과속 시 적색 경고 알림을 표시하여 운전자와 관제 요원에게 위험 상황을 실시간 환기합니다.
+
+**언제 쓰나** — 스쿨존 주요 진입로 모니터링 화면 및 차량 감속 피드백 대시보드 카드로 장착합니다.
+
+### Illegal Parking Detection `illegal-parking-default`
+
+스쿨존 내 주정차 금지 구역에 차량이 정차했을 때 시간을 누적 측정하고, 단속 경고 및 과태료 부과 대기 상태를 관리하는 알림 컴포넌트입니다.
+
+주정차 금지 영역에 차량 진입 시 카메라 센서가 이를 즉시 감지하여 옐로우 경고 테두리를 표시하고, 단속 유예 시간(예: 5분) 타이머 카운트다운을 표시합니다. 유예 시간 초과 시 자동으로 단속 확정 상태로 전이됩니다.
+
+**언제 쓰나** — 스쿨존 불법주정차 실시간 단속 뷰 및 단속 차량 내역 데이터 그리드에 적용합니다.
+
+### Crosswalk Warning Sign `crosswalk-warning-default`
+
+스쿨존 내 신호등이 없는 횡단보도나 맹점 구역에서 어린이가 도로변으로 다가올 때 활성화되는 위험 방지 알림 부재판입니다.
+
+인도 측 어린이 감지 센서가 차량 접근 시점과 연동하여 운전자 전방 전광판에 "보행자 감지" 점멸 경보를 보냄과 동시에, 어린이에게는 "차량 접근 중" 음성 경보를 내보내는 횡단 안전 보조 시스템 상태를 시각화합니다.
+
+**언제 쓰나** — 스쿨존 교차로 안전 마커 연동 및 실시간 경보 로그 대시보드에 탑재됩니다.
+
+### 선별관제 `selective-console-default`
+
+선별관제 솔루션을 운영·설정하는 데 필요한 콘솔 작업을 한 곳에 정리한 가이드입니다. 운영(관제)과 설정(관리)을 탭으로 나눠, 지금 무엇을 할 수 있고 그 작업이 어느 화면에서 이뤄지는지 바로 찾아갈 수 있습니다.
+
+선별관제는 수백 개 채널 중 규칙을 위반한 화면만 골라 올려주는 솔루션이라, 콘솔 작업이 두 층으로 갈립니다 — 관리자가 "무엇을 이벤트로 볼지" 정하는 설정 층과, 관제사가 "올라온 이벤트를 처리하는" 운영 층입니다. 설정을 건너뛰고 운영부터 열면 이벤트가 올라오지 않거나 과다하게 올라옵니다. 아래 시작하기 순서대로 한 번 세팅하면 이후에는 운영 탭만 씁니다.
+
+**언제 쓰나** — 처음 구축할 때는 시작하기 5단계를 순서대로 따르고, 그 뒤 일상 운영에서는 운영 탭만 사용합니다. 이벤트가 너무 많이 올라오거나 반대로 안 올라오면 화면을 바꾸지 말고 설정 탭의 이벤트 정의·이벤트 표시 설정을 먼저 확인하세요 — 선별의 양은 관제 화면이 아니라 정의에서 결정됩니다.
+
+### 스마트 교차로 `intersection-console-default`
+
+교차로 감지·신호 연동을 운영·설정하는 콘솔 작업 가이드입니다. 감지 결과를 보는 운영 층과 감지 영역·신호 파라미터를 정하는 설정 층으로 나뉩니다.
+
+스마트 교차로는 교차로별로 감지 영역과 방향을 먼저 그려야 지표가 의미를 갖습니다. 아직 전용 콘솔 화면은 공용화되지 않았고 표시 컴포넌트만 정의된 상태라, 아래 표에서 화면이 없는 항목은 "화면 미정"으로 표시했습니다 — 문서에만 있는 기능을 만들지 않기 위한 표기입니다.
+
+**언제 쓰나** — 교차로 지표가 이상하면 표시 컴포넌트가 아니라 감지 영역 설정을 먼저 의심하세요 — 영역이 접근로를 벗어나면 대기 행렬이 과소·과대 집계됩니다. 감지 영역 편집 화면은 아직 미정이라, 현재는 설계·개발 단계에서 값으로 조정합니다.
+
+### 보행자 감응 `pedestrian-console-default`
+
+보행자 감응 신호를 운영·설정하는 콘솔 작업 가이드입니다. 감응 동작 확인과 음성 안내 제어가 운영 층, 센서 감도·타이머가 설정 층입니다.
+
+보행자 감응은 "대기 중인 보행자가 있을 때만 신호를 준다"는 동작이라, 센서 감도와 타이머가 곧 서비스 품질입니다. 감도가 낮으면 보행자를 놓치고, 높으면 지나가는 사람에게도 신호를 줘 차량 흐름을 끊습니다. 현재는 표시·제어 컴포넌트가 정의된 상태이며 조합 화면은 미정입니다.
+
+**언제 쓰나** — 감응이 안 걸린다는 신고가 오면 타이머가 아니라 대기 구역 범위와 감도를 먼저 확인하세요. 반대로 차량 흐름이 끊긴다면 감도가 과하거나 최소 횡단 시간이 길게 잡힌 경우입니다. 두 설정 화면은 미정 상태라 현재는 설계·개발 단계에서 값을 조정합니다.
+
+### 스마트 스쿨존 `schoolzone-console-default`
+
+어린이 보호구역의 속도·불법주정차·횡단 위험을 운영·설정하는 콘솔 작업 가이드입니다.
+
+스쿨존은 세 가지 감지가 동시에 돌아갑니다 — 제한속도 준수, 불법주정차, 횡단 위험. 세 감지가 같은 카메라를 공유하는 경우가 많아 감지 영역이 겹치면 오탐이 늘어납니다. 또 등·하교 시간대에만 규제가 강화되는 구역이 있어 스케줄 설정이 중요합니다. 현재는 표시 컴포넌트가 정의된 상태이며 조합 화면은 미정입니다.
+
+**언제 쓰나** — 오탐이 늘면 임계값을 낮추기 전에 감지 영역이 서로 겹치는지 확인하세요 — 세 감지가 같은 카메라를 공유하는 구조라 영역 중복이 오탐의 흔한 원인입니다. 규제 시간대와 감지 영역 설정 화면은 미정 상태입니다.
+
+### AI 검증 (VLM) `vlm-console-default`
+
+VLM(비전 언어 모델)이 이벤트에 붙이는 판정·설명을 운영·설정하는 콘솔 작업 가이드입니다. 오탐을 걸러내는 알람 게이트 층과, 걸러진 것을 되짚어 보는 조회 층으로 나뉩니다.
+
+VLM 은 이벤트를 만들지도 지우지도 않고 "관제사에게 올릴지"와 "뭐라고 설명할지"만 정하는 판정·설명 계층입니다. 그레인이 세 층으로 갈립니다 — 판정·캡션·근거는 이벤트당 1, 검증 대상은 이벤트 유형당 1, 게이트는 현장당 1입니다. 그래서 게이트를 끄면 그 현장 모든 관제사가 함께 꺼집니다. 설정 층 화면(AI 검증 설정)은 공용 화면이 있습니다 — 게이트 스위치와 검증 대상 목록이 한 카드 안에 있고, 게이트를 끄면 목록의 「값」만 흐려집니다.
+
+**언제 쓰나** — 켜고 끄는 층이 둘입니다 — 현장 전체를 여닫는 게이트와, 유형별로 검증할지 고르는 대상 설정입니다. 이벤트가 덜 올라온다고 게이트부터 끄지 말고 대상 설정에서 그 유형만 빼세요. 주의할 점 둘 — 대상 설정은 사람이 끈 것만 기록하므로 행이 없으면 검증 대상(기본 켜짐)이고 빈 상태가 정상입니다. 그리고 게이트가 실제로 도는 데는 세 조건이 모두 필요합니다(현장 설정 켜짐 · 판정 컬럼 존재 · 메뉴 사용 중) — 하나라도 빠지면 게이트가 멈추는데 화면에 증상이 나타나지 않습니다. 용어는 Get Started 의 기획 용어 사전에 12항목으로 정리돼 있습니다.
+
+### SDR 전광판 `sdr-board-default`
+
+보도 위에서 서로 다가오는 넷(보행자 · 차량 · PM · 배달카트)에게 무엇이 오는지 알리는 세로 전광판입니다. 12개 표출 케이스와 그에 딸린 노면 지시를 한곳에 모았습니다.
+
+전광판은 화면이 아니라 길에 서 있는 표지입니다. 그래서 이 페이지의 판들은 우리 UI 팔레트를 쓰지 않고 도로 안전 표지의 색을 씁니다 — 노랑 주의 띠, 빨강 경고 삼각, 흰 픽토그램. 읽는 사람은 앉아서 훑는 관제사가 아니라 걷거나 달리면서 0.5초 안에 판단하는 사람이고, 그 조건이 색과 배치를 전부 정합니다. 한 장치가 전광판과 노면 표출을 같이 내지만 둘은 다른 말을 합니다: 전광판은 무엇이 오는지, 노면은 내가 어떻게 해야 하는지.
+
+**언제 쓰나** — 케이스를 늘릴 때 노면 지시를 새로 정하지 마세요 — 무게 순서(보행자 < PM · 배달카트 < 차량)만 정하면 지시는 규칙이 냅니다. 반대로 어떤 케이스에서 규칙과 다른 지시를 내야 한다면 그건 예외가 아니라 무게 순서가 틀렸다는 신호입니다. 전광판 문구는 제품 용어가 아니라 길에서 쓰는 말로 적습니다(PM은 「킥보드」).
+
+별칭: SDR · 전광판 · 표지 · 노면 표출 · 접근주의 · 보도 안전 · display board · signage
+
+### 디자인시스템 현황 `component-overview-default`
+
+디자인 시스템에 무엇이 몇 개 있는지, 그중 실제로 import 해 쓸 수 있는 것은 몇 개인지 한 화면에서 봅니다.
+
+컴포넌트 종류·문서 수·공용 코드 보유 수·화면·토큰·기획 용어를 한눈에 정리한 현황 페이지입니다. 숫자를 문서에 적어 두지 않고 화면을 열 때마다 데이터에서 다시 세므로(COMPONENT_DOCS · COMPONENT_PROPS · LIBRARY_TEMPLATES · PLAN_TERMS · tokens) 항목이 늘면 자동으로 반영됩니다. 이 페이지가 답하는 질문은 하나입니다 — "문서에 있는 것 중 실제로 import 해 쓸 수 있는 건 몇 개인가". 문서와 공용 코드의 간격이 이 시스템의 현재 상태이고, "문서에 있으니 공용도 있겠지"가 실제로 틀리는 지점입니다.
+
+**언제 쓰나** — 새 화면·컴포넌트를 만들기 전에 여기서 공용 코드 보유 목록을 먼저 확인하세요. 목록에 없는 것은 문서만 있는 것이므로 "공용"이라고 부르지 말고, 필요하면 공용 신설 절차부터 밟습니다. 같은 판정을 MCP get_component(id) 와 UserPromptSubmit 훅도 씁니다.
+
+### Progress Board `component-progress-default`
+
+플랫폼별 컴포넌트 구현 상태를 봅니다 — Figma · WPF · React.
+
+같은 컴포넌트가 플랫폼마다 어디까지 되어 있는지 한 표에서 봅니다. React 열은 src/ds 구현에서 화면을 열 때 다시 세고, WPF 열은 제품 테마(PintelDs*.xaml)의 TargetType 실증이며 각 칸에 근거가 붙습니다. Figma 열은 오너 결정으로 전부 Not Planned 입니다 — Figma 파일에 컴포넌트 라이브러리가 없습니다(페이지 1개, 참조 노드는 전광판 레이아웃 타일 26개).
+
+**언제 쓰나** — WPF 이식을 계획할 때 여기서 이미 제품 테마에 있는 것과 없는 것을 먼저 가르세요. "WPF 에만 있는 것" 절은 반대 방향의 갭이라 공용 문서를 신설할 후보입니다.
+
+## 화면 예시 상세
+
+### 대시보드 `library-dashboard`
+
+PREVAX 4.1 신규 대시보드 탭을 디자인 시스템 토큰으로 재현한 예시입니다. A-2(CCTV 접속정보 + 당일 이벤트 현황)와 A-3(지표 위젯)을 반영하며, KPI 위젯 4종·최근 이벤트 피드·카메라별 이벤트 바·이벤트 유형 통계·시스템 현황 바로 구성됩니다. 요약 읽기만 제공하고 상세는 드릴다운으로 연결됩니다.
+
+구성: Top navigation, Tab, Card, Table, List cell, Progress indicator, Content badge
+
+### 회원가입 `library-signup`
+
+관리자(상위 권한)가 사용자 계정을 생성하는 화면입니다. 로그인과 동일한 Text field · Checkbox · Button · Text button 컴포넌트와 Typography 토큰으로 구성하며, 이메일 형식·비밀번호 길이·비밀번호 확인 일치 검증과 필수 약관 동의를 포함합니다. (자가 회원가입 흐름은 없음)
+
+구성: Text field, Checkbox, Button, Text button
+
+### 로그인 `library-login`
+
+디자인 시스템의 Text field · Checkbox · Button · Text button 컴포넌트와 Color/Typography 토큰만으로 구성한 로그인 화면 예시입니다.
+
+구성: Text field, Checkbox, Button, Text button
+
+### 선별관제 모니터링 `library-selective`
+
+PREVAX 4 선별관제 모니터링 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 기존 화면과 동일한 타이틀바·탭 크롬을 공유하며, 좌측 검색 조건 패널(등급·이벤트 드롭다운, 조치 여부 Segmented, 일괄처리 건수 · 초기화/일괄처리, 최근 이벤트 리스트)과 우측 위험도 3밴드(위험·경고·주의)로 구성됩니다. 각 밴드는 상태 색상 사이드바·이벤트 유형 칩 헤더·이벤트 카드 영역을 가집니다.
+
+구성: Top navigation, Tab, Select, Segmented control, Chip, Button, Card, List cell, Content badge
+
+### 선별관제 모니터링 (운영 중) `library-selective-active`
+
+PREVAX 4 선별관제 모니터링의 "운영 중(이벤트 적재)" 상태를 디자인 시스템 토큰으로 재현한 예시입니다. 빈 상태 예시(선별관제 모니터링)와 동일한 타이틀바·탭 크롬, 좌측 검색 조건 패널(320px) 규격, 우측 위험도 3밴드(위험·경고·주의) 구조를 공유하되 실제 관제 부하를 채웁니다. 좌측 "최근 30분 이벤트" 리스트는 썸네일·이벤트명·카메라·시각과 함께 경과 시간·조치 상태(미조치 주황 · 조치완료 회색)를 병기하고, 각 밴드 헤더는 유형별 누적 카운트 칩(발생 0건 유형은 낮은 위계로 dim 처리해 병기)을, 카드 영역은 정탐/오탐 처리 카드(경과 배지·스냅샷·검지 박스·이벤트명·카메라·시각)를 표시합니다. 미처리 이벤트가 없는 밴드는 빈 상태 안내를 노출합니다. 좌측 최근 이벤트나 중앙 카드를 클릭하면 우측 "상세정보" 패널(고정 사이드바)이 채워집니다 — 스냅샷·이벤트/카메라/객체/알람 등급/일시·그룹과 [이벤트 영상·실시간 영상] 버튼, 조치내역·이벤트 판정(정탐/오탐)·조치자 명·저장(공용 PREVAX 3분할 레이아웃). 원본 관제 화면의 원색 대신 선별관제 패밀리 공용 팔레트(위험 #F0436A·경고 #C9847A·주의 #F5EFE0)와 동일 카드/칩/컨트롤을 사용해 Library 선별관제 화면들과 시각 일관성을 유지합니다.
+
+구성: Top navigation, Tab, Select, Segmented control, Chip, Button, Card, List cell, Content badge, Text field
+
+### 선별관제 — 이벤트 상세 · 주변 카메라 보기 (F-9 진입) `library-selective-eventdetail`
+
+PREVAX 4 선별관제 이벤트 상세를 디자인 시스템 토큰으로 재현한 예시로, F-9 "주변 카메라 보기" 기능의 진입 컷(①)입니다. 선별관제 모니터링(운영 중)의 3분할 레이아웃(좌: 검색 조건 + 최근 이벤트 리스트 / 중: 위험도 3밴드 이벤트 카드 / 우: 상세정보 패널)에서, 좌측 최근 이벤트나 중앙 카드를 클릭하면 우측 "상세정보" 패널(팝업이 아닌 고정 패널)이 채워집니다. 상세정보에는 스냅샷·이벤트 명·카메라 명·객체·알람 등급·일시·그룹과 [이벤트 영상 · 실시간 영상] 버튼, 그리고 되살린 "주변 카메라 보기" 버튼, 조치내역·이벤트 판정(정탐/오탐)·조치자 명·저장이 들어갑니다. 선택한 이벤트의 카메라가 그룹(group_camera_info)에 속하면 "주변 카메라 보기"가 활성화되어 클릭 시 F-9 조사 격자창(투망관제 · 주변 카메라 보기)이 부유 창 팝업으로 열리고, 그룹이 없으면 비활성화되며 "이 카메라는 그룹에 속해 있지 않습니다." 안내 툴팁을 노출합니다(CAM 5 = 그룹 미지정 예시). 전 구성은 기존 선별관제 화면들과 동일한 팔레트·토큰·위계를 따르며, 청색 강조는 공용 토큰(#0066FF/#3385FF/#0052CC)만 사용합니다.
+
+구성: Top navigation, Tab, Button, Content badge, Tooltip, Checkbox, List cell, Text field
+
+### 선별관제 — 미배치 채널 실시간 확인 (F-2) `library-unassigned`
+
+PREVAX 4 선별관제의 "미배치 채널 실시간 확인(F-2)" 전용 뷰를 디자인 시스템 토큰으로 재현한 예시입니다. 그룹에 배치되지 않은(group_camera_info 미부여) 카메라를 실시간 영상 + 연결상태로 모아 보는 별도 점검 창으로, 실시간영상 좌측 장비 패널 하단 [미배치 확인] 버튼으로 열립니다(메인 관제 그리드와 별개 창, 읽기 전용). 별도 창 크롬(타이틀바 + 명칭·새로고침·닫기 헤더) + 인지 보장 요약(미배치 N대·미처리 이벤트 M건) + 4열 카메라 그리드 + 하단 페이지 바로 구성됩니다. 각 셀은 영상(정상=실제 스트림 맥락 / 오류·응답없음·스트림없음=실제 상태 화면) + 하단 정보 바(카메라명·번호 + 연결상태 칩) + [배치하기] 버튼을 가집니다. 연결상태 4종은 색+아이콘+글자로 병기해 색만으로 가르지 않으며(정상=positive·오류=error·응답없음=cautionary·스트림없음=neutral), 신규·방치 카메라(스트림 미설정·연결 오류)는 숨기지 않고 테두리·글로우로 강조합니다. 빈 상태(미배치 0건)도 포함합니다.
+
+구성: Icon button, Button, Content badge, Pagination, Fallback view, Video grid
+
+### 선별관제 — 자리비움 수신자 `library-selective-away`
+
+PREVAX 4 선별관제의 "자리비움 대리 수신" 화면 예시입니다. 특정 관제사(김서연)가 자리를 비우면, 그 담당 이벤트를 대리 수신자(박민지)가 대신 처리합니다. 선별관제 크롬(타이틀바·탭)을 공유하며, 상단에 부재 대리 수신 안내 배너(부재 대신 미조치 건수 pill), 좌측 검색 조건 패널(일괄처리 건수 · 일괄처리 창 — 운영 중 화면과 같은 창), 우측 위험/경고/주의 3밴드에 이벤트 카드(시간 배지·썸네일·검지 박스·이벤트명·위치·시각·정탐/오탐 버튼)를 배치합니다. 부재 관제사에게서 넘어온 이벤트에는 "대신 받음 · 김서연 부재" Primary 배지를 표기합니다.
+
+구성: Top navigation, Tab, Section message, Card, Button, Content badge, Tree/List
+
+### 실시간 영상 `library-live`
+
+PREVAX 4 실시간영상 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 기존 화면과 동일한 타이틀바·탭 크롬을 공유하며, 좌측 지역정보/카메라 트리 패널, 상단 영상 옵션 툴바(Switch 토글·드롭다운), 2×2 영상 그리드(카메라 명·PTZ·연결중 상태·타임스탬프), 하단 페이지·화면 분할(4/9/16) 바로 구성됩니다.
+
+구성: Top navigation, Tab, Switch, Select, Segmented control, Pagination, Toolbar, Tree/List, Video grid
+
+### 투망관제 — 주변 카메라 보기 (F-9) `library-dragnet`
+
+PREVAX 4 투망관제(F-9) "주변 카메라 보기" 조사 격자창을 디자인 시스템 토큰으로 재현한 예시입니다. 이벤트/카메라를 기준으로 "주변 카메라 보기"를 누르면 같은 그룹 카메라들을 격자로 함께 띄우는 별도(비저장) 조사 창으로, F-7 그룹 격자 엔진(LiveMonitorWindow)을 재사용합니다. 별도 창 크롬(타이틀바: PREVAX 4 | 그룹명 · "주변 카메라 보기(조사)")과 좌측 채널목록을 제거한 격자 full width(3×3), 하단 분할(1/4/9/16…)·페이지 바로 구성됩니다. 기준 카메라는 재배치로 1페이지 첫 칸에 오며 청색으로 강조(테두리 T.primaryStrong 2px + "기준" 배지 T.primary)해, FocusPin(고정, cautionary amber)과 의미상 분리합니다. 검지 불가역·읽기전용이며, 창은 이동·리사이즈 가능. 원본 HI-FI의 폐기 Primary 계열 색은 공용 토큰(#0066FF/#3385FF/#0052CC)으로 매핑했습니다.
+
+구성: Content badge, Pagination, Segmented control, Video grid, Icon button
+
+### 실시간 영상 — 이벤트 자동 전환 설정 (F-6) `library-auto-switch`
+
+PREVAX 4 F-6 "이벤트 검지 트리거 자동 전환" 설정 UI를 디자인 시스템 토큰으로 재현한 예시입니다. 실시간영상 "영상 옵션" 툴바에 "자동 전환" 토글(+▾)을 추가하고, ▾를 누르면 설정 팝오버가 열립니다 — ① 자동 전환 기준 등급(주의·경고·위험 3등급 select, 긴급 제외, 선별관제 목록 IN(2,3,4)과 동일 범위, 기본 위험) ② 추출 정지 시간(초 숫자 입력, 최소 1초, 기본 10) ③ 안내(i: 검지 시 해당 카메라를 별도 창으로 자동 추출·메인 그리드 무전이 / !: D-3 이벤트 자동 팝업과 공존). 헤더에 "사용자별" 배지. 등급 색은 공용 3-tier(주의=positive·경고=cautionary·위험=error)로 색만이 아닌 등급 텍스트 병기, 스위치 ON은 공용 Primary(원본 HI-FI의 Azure/폐기 Primary 대체). 실제 추출은 기존 별도 창(LiveVideoStream) 재사용이며 설정 팝오버에는 미리보기 창을 넣지 않습니다. 대신 표출 동작을 인터랙션으로 시연합니다 — 자동 전환 ON 상태에서 그리드의 검지 카메라(위험 등급) 셀을 클릭하면, 해당 카메라가 별도 창(LiveVideoStream: 카메라명 타이틀 · 16:9 · LIVE · 검지 박스)으로 그리드 위에 자동 추출되고(메인 그리드는 무전이·그대로), ✕로 닫습니다.
+
+구성: Top navigation, Tab, Switch, Select, Number field, Toolbar, Section message, Video grid, Popup
+
+### 이벤트 자동 창 통합안 (제안) `library-auto-window-unified`
+
+PREVAX 4에서 자동으로 뜨는 두 창 — D-3 이벤트 자동 팝업(발생영상)과 F-6 자동 전환(라이브) — 을 하나의 자동 창으로 통합하는 제안(doc3)을 비교 검토용으로 재현한 화면입니다. 현재는 발생영상 팝업과 라이브 추출 창이 각각 떠서 겹치고 서로 안 닮았는데, 통합안은 같은 창에서 발생 시각 클립(발생영상·1회 재생·발생 시점 마커) → 라이브(LIVE)로 이어지며 BBox·이벤트명(침입·위험) 맥락과 창 크롬을 하나로 유지합니다. 상단 제안 배너, 통합 자동 창(발생영상/라이브 단계 토글), 통합 포인트 칩(발생 시각→라이브·박스/이벤트명 맥락·발생 시점 표시·창 하나로 일관)으로 구성됩니다. 색·타이포·간격은 토큰만 사용하며(위험=error·라이브=positive·강조=Primary), 확정 화면이 아니라 의사결정용 제안입니다.
+
+구성: Top navigation, Tab, Popup, Segmented control, Content badge, Chip, Progress indicator, Video grid
+
+### 실시간 영상 — web (shadcn 규격) `library-live-web`
+
+실시간 영상(기본)과 같은 데이터·같은 정보 구조를 쓰고 상자 규격만 shadcn/ui 로 바꾼 웹 버전입니다. 색·타이포는 우리 토큰 그대로이고, 공용 컴포넌트(Card·Button·DataTable·EventBadge)를 실제로 import 해 씁니다 — 이 화면은 공용만으로 관제 화면이 조립되는지 검증하는 자리입니다. 좌측 카메라 목록은 DataTable(size=compact)로 상태 배지와 함께, 중앙은 aspect-video 셀 2×2 그리드, 하단은 페이지 이동과 분할 선택(4/9/16)입니다. 분할 선택은 Button 의 variant 전환으로 표현해 선택 상태가 색만이 아니라 채움으로도 드러납니다.
+
+구성: Card, Button, Table, 이벤트 배지 (Event Badge)
+
+### 실시간 영상 — Focus(고정) `library-live-focus`
+
+PREVAX 4 실시간영상 화면의 F-8 "고정 집중" 변형을 디자인 시스템 토큰으로 재현한 인터랙티브 예시입니다. 실시간영상 크롬(타이틀바·탭·좌 지역 트리·영상 옵션 툴바·영상 그리드·하단 순환 바)을 공유하며, 관제사가 특정 카메라를 "고정(핀)"하면 자동 순환 중에도 그 칸은 유지됩니다. 고정 표시는 cautionary(#FFA938) 핀 배지 + 2px 테두리로 하고, 비고정 셀은 마우스를 올리면 "고정" 칩이 나타나 클릭으로 토글됩니다(공용 상호작용). 모든 칸을 고정하면 순환이 멈추고 격자 상단에 반투명 안내 띠("모든 칸을 고정하여 자동 순환이 멈춰 있습니다")가 뜨며, 고정 0개면 일반 실시간영상과 동일(무변화)합니다. 고정은 화면 표시/레이아웃만 바꾸고 검지·순환 엔진은 건드리지 않습니다. 각 셀 좌상단 이벤트 배지는 어떤 검지가 걸렸는지 알리는 읽기 전용 상태 표시이며(클릭 컨트롤 아님), 카메라별 분석영역(ROI 원근 경계)·검지 박스(positive) 오버레이 표시 여부는 셀 우클릭 메뉴의 "이벤트 ON/OFF" 항목(눈 아이콘 + 상태 라벨 — ON=positive·OFF=muted)으로 켜고 끕니다. 상시 노출되는 셀 위 토글을 두지 않아 영상이 깔끔하고, 전역 "영상 옵션"(이벤트 필터·분석 영역) 토글과 역할이 겹치지 않으며(표시 토글이라 검지 엔진과 무관) 기존 우클릭 메뉴(고정·주변 카메라 보기)와 상호작용이 일관됩니다.
+
+구성: Top navigation, Tab, Switch, Chip, Content badge, Section message, Segmented control, Pagination, Toolbar, Tree/List, Video grid
+
+### 이벤트 자동 팝업 — 발생영상 자동 추출 (D-3) `library-event-popup`
+
+PREVAX 4 라이브 검지 순간 뜨는 이벤트 자동 팝업(ShowEventPopup)이 발생영상(비디오 클립)을 베스트에포트로 자동 추출하는 흐름을 디자인 시스템 토큰으로 재현한 예시입니다. 4컷 라이프사이클: ① 팝업 등장(스냅샷 즉시 표시 + BBox·이벤트명·카메라명, 푸터에 공용 Spinner로 "발생영상 준비 중") ② 영상 전환(같은 자리에서 스냅샷→발생영상 in-place 전환·1회 재생, 푸터에 조작 불가 진행 표시 + 발생시점 마커) ③ 폴백(video_path NULL/미도착 시 스냅샷만 유지) ④ 정리(지속시간 만료 시 디코더 Stop+Dispose 명시 정리). 팝업 패널은 공용 Popup 토큰(배경 #1a1a1a·보더 SEM.line.solidAlternative·radius 8), 이벤트 등급색은 위험(native) 계열, 재생 표시는 positive(실시간 영상 LIVE와 같은 뜻)를 사용합니다. 조작 컨트롤은 미노출(SetPlaybackOnly)이라 재생/일시정지 버튼도 끌 수 있는 손잡이도 두지 않으며, 비모달 자동 알림이라 딤·모달·확인 버튼도 없습니다. 닫기만 공용 Button(ghost·icon-xs)입니다.
+
+구성: Popup, 이벤트 배지 (Event Badge), Content badge, Loading, Button
+
+### 이벤트 자동 팝업 — 화면 표시 (D-3) `library-event-popup-live`
+
+이벤트 자동 팝업(D-3, ShowEventPopup)이 실시간 영상 기본 화면 위에 실제로 뜬 한 장면입니다. 라이브 검지 순간 발생영상(비디오 클립)을 자동 추출해 같은 자리에서 재생하는 팝업이 비모달(딤·모달 없음)로 등장한 상태를 보여줍니다. 배경은 실시간 영상 기본 화면(타이틀바·탭·좌 지역 트리·영상 그리드), 그 위에 이벤트 자동 팝업(상단 정보 바: 상태·카메라명 / 미디어: BBox·발생시점 / 푸터: 조작 불가 진행 표시 + 발생 마커)이 얹혀 있습니다. 팝업은 카메라 그리드 영역 기준 중앙에 놓이고 pointer-events를 받지 않습니다 — 이 화면은 "그 순간의 배치"를 보여주는 장면이라 조작 대상이 아닙니다. 팝업 자체의 4컷 라이프사이클(등장·전환·폴백·정리)은 별도 페이지 "이벤트 자동 팝업 — 발생영상 자동 추출"을 참고하세요.
+
+구성: Popup, 이벤트 배지 (Event Badge), Loading, Button, Tree/List, Video grid
+
+### GIS 관제 `library-gis-monitor`
+
+PREVAX 4 GIS 관제 콘솔을 디자인 시스템 토큰으로 재현한 예시입니다. 카메라 리스트 트리 · 선택한 카메라 패널(최근 이벤트 장면 · AI 판정 · 이벤트 내역) · 다크 GIS 맵(1차 정보 — 미처리 카메라 핀 · 건수 · 맥박 · 범례 · Google Maps 야간 스타일 색 · 지도 위 「다크 모드」 버튼으로 라이트 지도와 전환) · 하단 실시간 이벤트 띠(가로형 미니 카드)로 구성됩니다. 선별관제(AI 판정 표출)와 같은 AI 판정 배지 · 분석 연출 · 판정 흐름(가운데 패널에서 고른 뒤 저장)을 씁니다(2026-10-02 통일).
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### 장비 관리 `library-settings`
+
+PREVAX 4 설정(장비 관리) 화면을 디자인 시스템 토큰으로 재현한 예시입니다. GIS 화면과 동일한 타이틀바·탭 크롬을 공유하며, 설정 네비·분석기 목록·카메라 목록·외부 장비 등 데이터 밀집 패널과 툴바로 구성됩니다.
+
+구성: Top navigation, Tab, Table, Toolbar, Tree/List
+
+### 데이터 보관기간 설정 `library-data-retention`
+
+PREVAX 4 설정 > 데이터 보관기간 설정 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 설정(장비 관리)과 동일한 타이틀바·탭·설정 네비 크롬을 공유하며(데이터 보관기간 설정 선택 상태), 상단 [적용] 버튼과 분석 유형별 보관기간 카드 그리드(이벤트·교통량·대기행렬·속도·점유율·통행량·진출입)로 구성됩니다. 각 카드는 라벨 + 값 입력 박스 + 단위(분·일·개월·년) 행으로 이루어지며, 이벤트 카드는 실시간 이벤트(드롭다운) 등 추가 항목을 포함합니다. 값은 예시값이며, 색·타이포·간격은 토큰(T/TYPE/W/SP)만 사용해 Library 설정 화면들과 시각 일관성을 유지합니다.
+
+구성: Top navigation, Tab, Tree/List, Text field, Select, Button
+
+### 이벤트 관리 `library-events`
+
+PREVAX 4 설정 > 이벤트 관리 화면을 디자인 시스템 토큰으로 재현한 예시입니다. Settings(CS)와 동일한 타이틀바·탭·설정 네비 크롬을 공유하며(이벤트 관리 선택 상태), 좌측 분석 서버 목록과 우측 이벤트 관리 표로 구성됩니다. 표는 **카메라(부모) ⊃ 이벤트(자식) 2단 트리**입니다 — 제품 구조를 그대로 따릅니다. 부모 행은 카메라 하나를 한 번만 적고(캐럿·체크박스·카메라 번호·카메라 명·미리보기), 자식 행이 그 카메라에 걸린 이벤트를 답니다(상태·카메라 명·ROI 번호·이벤트 타입·활성화·스케줄). 부모가 비워 두는 칸은 이벤트의 속성이라 자식에만 있고, 부모에는 카메라의 속성과 카메라 단위 동작만 둡니다. 한 카메라에 이벤트가 여러 개 걸리는 것이 기본이라(침입 + 불법 주정차) 평면 목록으로 두면 카메라 번호·명이 행마다 반복되고 "몇 대에 몇 건인지"가 안 읽힙니다. 선택·집계는 이벤트 단위이며(선택된 행 수 : 0 / 11), 부모 체크는 그 카메라의 이벤트 전체를 토글하고 일부만 선택되면 부모에 대시(–)를 그립니다. 점검중 카메라는 그룹 전체를 흐리게 해 운영 중이 아님을 그룹 단위로 말합니다. 툴바는 접기/펼치기·비활성화 검색·스케줄 추가·스케줄 변경·활성화·비활성화이고, ON/OFF 단일 토글 대신 활성화·비활성화 두 버튼으로 나눴습니다(여러 행을 골랐을 때 무엇으로 맞춰지는지가 눌러 보기 전에 보여야 합니다). 버튼 위계는 화면을 확정하는 저장 하나만 Primary Solid이고, 미리보기(카메라 수만큼 반복)와 툴바 보조 동작은 outline입니다 — 반복되는 행 액션을 솔리드로 두면 표에서 이벤트 정보보다 버튼이 먼저 읽힙니다. ON/OFF 칼럼 클릭 정렬은 제거했습니다: 자식을 정렬하면 부모 카메라 밑에서 빠져나오므로, 걸러 보기는 그룹을 유지하는 필터(비활성화 검색)로 갑니다.
+
+구성: Top navigation, Tab, Table, Button, Search field, Toolbar, Number field
+
+### 알림 설정 `library-alarm-settings`
+
+PREVAX 4 설정 > 환경 설정 > 알림 설정 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 특히 "실시간 이벤트 알림"을 체크했을 때 우하단에 실시간 이벤트 알림 창이 뜬 상태를 담습니다. 기존 Settings 크롬(타이틀바·경고 배너·탭·설정 네비)을 공유하며, 알람 설정 카드(이벤트 발생시 알람 소리 · 알람 팝업[시작/종료 시간·팝업 유지 시간] · 실시간 이벤트 알림[유지 시간·최대 이벤트 개수·이벤트 알림 열기] 체크박스와 시간/개수 입력)와 하단 적용 버튼으로 구성됩니다. 실시간 이벤트 알림 팝업은 창 타이틀바·경고 배너(비활성 카메라)·위험/경고/주의 필터 칩(Status Color)·이벤트 피드(유형·카메라·미열람·경과 시간)로 이루어집니다.
+
+구성: Top navigation, Tab, Alert, Notice, Card, Checkbox, Select, Text field, Button, Popup, Chip, List cell, Content badge
+
+### 이력 조회 `library-history`
+
+PREVAX 4 이력조회(시스템 변경 이력) 화면을 디자인 시스템 토큰으로 재현한 예시입니다. Settings 화면과 동일한 타이틀바·탭 크롬을 공유하며, 서브 네비·필터 바·변경 이력 테이블과 상세 작업 내용(속성/이전/현재) 속성 그리드의 마스터-디테일 구성으로 이루어집니다. 변경 구분(추가/수정/삭제)은 Color.Status 토큰 배지+기호로 표시됩니다.
+
+구성: Top navigation, Tab, Table, Filter button, Content badge, Toolbar, Filter bar, Property grid
+
+### 통계 보고서 `library-stats`
+
+PREVAX 4 통계보고서 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 좌측 검색 조건 패널(이벤트/교통량/통행량 탭, 집계 단위 라디오, 빠른 기간·일시 선택, 이벤트 유형 체크박스, 장비 트리)과 우측 리포트 뷰어(아이콘 툴바·빈 캔버스·페이지/줌 바)로 구성되며, 기존 화면과 동일한 크롬·토큰·트리·버튼 위계를 공유합니다.
+
+구성: Top navigation, Tab, Radio, Checkbox, Check group, Select, Date picker, Button, Icon button, Page counter, Toolbar, Tree/List
+
+### 업데이트 노트 `library-changelog`
+
+이 디자인 시스템에서 무엇이 언제 달라졌는지, 그리고 그 변경이 어디서 보이는지를 남기는 기록 페이지입니다. 날짜 단위로 묶고 항목마다 성격(공용 신설 · 화면 추가 · 화면 변경 · 검사 개선 · 문서)을 배지로 붙이며, 「무엇을」 다음에 「왜」를 함께 적습니다 — 이유가 없으면 다음 사람이 되돌립니다. 각 항목에는 그 변경이 실제로 보이는 화면·컴포넌트로 가는 링크가 붙습니다. git 로그가 못 하는 것이 그 연결이고, git 이 이미 하는 것(커밋 메시지)은 여기 옮기지 않습니다. 날짜 카드마다 「확인한 것」(무엇을 어떻게 쟀는지)과 「남긴 것·확인하지 못한 것」을 나란히 두어, 통과했다는 말 대신 측정과 미결을 같이 보이게 합니다. 기록의 시작은 2026-08-31이며 그 이전은 커밋 날짜가 확인되는 것만 「이전」 절에 남깁니다 — 작업 시점을 확인할 수 없는 것에 날짜를 소급해 붙이지 않았습니다. 본문 단일 출처는 src/data/changelog.js 이고 이 화면은 그 배열을 읽어 그리기만 합니다.
+
+구성: Content badge
+
+### 에이전트 스킬 (내려받기) `library-agent-skills`
+
+AI 에이전트가 이 디자인 시스템을 쓸 때 먼저 로드하는 가이드(SKILL.md) 2종을 내려받는 창구입니다. Skill_1 pintel-design 은 당근 Seed 의 seed-design 스킬 구조를 우리 시스템에 맞게 고친 것으로, MCP 도구 선택·축 10종과 검사·자주 어기는 조립 규칙·진단 명령을 담습니다. Skill_2 pintel-shadcn 은 shadcn/ui 스킬을 고친 것으로, Tailwind 클래스를 우리 토큰으로 옮기는 매핑표와 1:1 이 아닌 것(그림자 3단·모서리 축·상태색 -weak 부재), 옮기지 않는 것(data-state·cn()·CSS 변수 이름)을 구분합니다. 두 스킬 모두 토큰 값이나 컴포넌트 목록을 옮겨 적지 않습니다 — 복사본은 원본보다 먼저 낡으므로 "어디서 찾을지"와 "무엇을 지킬지"만 담습니다. 본문 단일 출처는 .claude/skills/<이름>/SKILL.md 이고 이 화면은 ?raw 로 같은 파일을 그대로 내려줍니다. 모션 축은 shadcn 값이 아니라 Seed(enter/exit 비대칭)를 씁니다.
+
+구성: Button, Badge, Notice
+
+### UX Agent 활용성 리뷰 `library-ux-agent`
+
+헤르메스 에이전트 기반 UX 자동화 실증 분석 보고서 (3장). 추진 배경·시장 현황·아키텍처 분석·PREVAX 4 실증 사례·핵심 인사이트·제언으로 구성됩니다.
+
+구성: Table, Section message, Grid layout
+
+### 이벤트 조회 `library-event-search`
+
+PREVAX 4 이벤트조회 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 기존 화면과 동일한 타이틀바·탭 크롬을 공유하며, 좌측 검색 조건 패널(시간 프리셋·일시 범위·이벤트 체크박스·장비 트리·객체 종류 버튼·이벤트 판정), 가운데 썸네일 결과 그리드(객체 검출 박스·시각 오버레이·격자/목록 토글·페이지네이션), 우측 상세정보 패널(캡처 이미지·메타 정보·조치내역·정탐/오탐 판정·저장)로 구성됩니다.
+
+구성: Top navigation, Tab, Date picker, Checkbox, Check group, Select, Button, Segmented control, Pagination, Content badge, Text field, Tree/List, Thumbnail grid
+
+### 카메라 정보 관리 `library-camera-form`
+
+PREVAX 4 설정 > 장비 관리 > 카메라 목록 > 추가/수정 모달(카메라 정보 관리 폼)을 디자인 시스템 토큰으로 재현한 예시입니다. 기존 Settings 크롬(타이틀바·탭·설정 네비·카메라 목록 그리드)을 흐리게 깐 배경 위에 중앙 모달을 띄우며, 좌측 입력열(분석기/프로토콜 비활성 · 식별/위치 군집[카메라번호·카메라명·제조사·주소] · 연결/인증 블록[IP·포트·아이디·비밀번호·인증방식] · 고유ID/사용여부/PTZ/패키지/디코더/RTSP/기능옵션)과 우측 스트림 1·2(하나는 필수 검증문구)·분석기스트림·HLS 1·2·VMS 블록, 하단 적용/닫기 액션으로 구성됩니다.
+
+구성: Popup, Text field, Select, Button
+
+### 카메라 정보 관리 (탭형) `library-camera-form2`
+
+카메라 정보 관리 폼의 대안 구성안(탭 분리)입니다. PrevaxCameraFormScreen(권고 A 단일 스크롤)과 동일한 필드·토큰·다크 룩을 쓰되, 긴 좌측 단일 스크롤을 기본정보 · 연결·인증 · 스트림 3개 탭으로 분리해 한 탭이 한 화면에 들어오도록 모달 폭을 720px로 좁혔습니다. 모달 타이틀 아래 탭바(활성 탭 Primary 밑줄, PrevaxTabBar 룩 차용)로 내용만 전환하며, 하단 적용/닫기는 공통 고정입니다. 권한 설정의 2번 변형과 같은 "기존 화면의 대안 구성" 패턴입니다.
+
+구성: Popup, Tab, Text field, Select, Button
+
+### 이벤트 정의 추가 `library-event-def-add`
+
+PREVAX 4 설정 > 이벤트 정의 > 추가 모달(이벤트정의 추가 다이얼로그)을 디자인 시스템 토큰으로 재현한 예시입니다. 설정(이벤트 정의 목록 그리드)을 흐리게 깐 배경 위에 중앙 모달을 띄우며, 카메라 정보 관리 모달과 동일한 다크 팔레트·컨트롤 규격을 공유합니다. 라벨(좌 우정렬, 필수 항목 빨강 *) / 컨트롤(우) 2열 폼으로 이벤트 종류 · 이벤트 설명 소제목 · 이벤트 명 · 객체 종류 · 알람 방식(드롭다운 열린 상태로 표시) · 알람 등급 · 알람 종류 · 스냅샷/비디오 저장 여부 · 패키지 목록 · 이벤트 ROI 색을 구성하고, 하단 우측에 확인(Primary)/취소(Secondary) 버튼을 둡니다. 닫기 X와 드롭다운 화살표는 Foundation 아이콘(cancel · arrow_drop_down)을 사용합니다.
+
+구성: Popup, Select, Text field, Action area, Checkbox, Icon button
+
+### 카메라 그룹 관리 `library-camera-group`
+
+PREVAX 4 설정 > 카메라 그룹 관리(H-1) 화면을 디자인 시스템 토큰으로 재현한 단일 인터랙티브 예시입니다. 시안의 여러 정적 컷(기본·빈 상태·다수·F-2 직진입) 대신, 실제로 동작하는 한 페이지로 구현했습니다. 기존 Settings 크롬(타이틀바·탭·설정 네비, "카메라 그룹 관리"는 신규 1급)을 공유하며, 좌측(그룹 목록 + 인라인 추가/이름수정/삭제 + 선택 그룹에 담긴 카메라), 가운데(← 그룹에 담기 · 그룹에서 빼기 →, 화살표=실제 데이터 이동 방향), 우측(전체 카메라 목록 + 소속 그룹 1급 컬럼 + 담김/소속/미배치 배치 상태)로 구성됩니다. 그룹·카메라 검색 즉시필터, 다중 선택 셔틀, 그룹명 빈값/중복/128자 검증, dirty(저장 안 됨/저장됨), "외 n" 소속 그룹 호버 툴팁이 실제로 작동합니다.
+
+구성: Top navigation, Tab, Text field, Button, Checkbox, Search field, Tooltip, Content badge, List cell, Tree/List
+
+### 이벤트 활성화 관리 `library-event-activation`
+
+PREVAX 4 영상 화면 설정 > "이벤트 활성화" 진입 시 열리는 이벤트 활성화 관리(VideoEventsManagement) 독립 창을 디자인 시스템 토큰으로 재현한 단일 인터랙티브 예시입니다. 시안의 여러 정적 컷(기본·툴팁·가로 스크롤·빈/검색0건) 대신 동작하는 한 페이지로 구현했습니다. 헤더는 제목줄(선택방법 ? 툴팁) / 동작줄([검색 그룹: 카메라명·번호 검색 + 비활성만 보기 토글 + 상태 칩] · [선택: 전체 해제] · [적용: 활성화=Primary · 비활성화=danger]를 세로 구분선으로 분리, 적용 그룹은 우측 연한 Primary 박스로 부각) / 상태·안내줄(전 ROI 일괄 상시 안내 + 셀 4상태 범례 상시)로 재편됩니다. 좌측은 지역 4계층 트리(들여쓰기 12/28/44/60px, 말단 섹션만 카메라 체크 단위 → 상위노드 체크박스 opacity .45, 섹션 카운트 [n]), 우측은 카메라×이벤트 매트릭스로 체크·카메라번호·카메라명 3칼럼을 position:sticky로 frozen 고정(카메라명 우측 경계 그림자)하고 동적 이벤트 칼럼(MinWidth 138)이 가로 스크롤됩니다. 셀은 색점(8px)+전경색만으로 전체 활성화(positive)/일부 비활성화 (n/m)(cautionary)/전체 비활성화(native)/−(설정없음, 회색 점선)의 4상태를 한 줄(nowrap)+말줄임+툴팁으로 표시하며, 선택 셀은 배경 파랑과 전경 상태색이 공존합니다. 검색·비활성만 필터로 행 0건이 되면 그리드 위 검색 0건 오버레이(pointer-events:none)가 뜹니다.
+
+구성: Top navigation, Table, Tree/List, Checkbox, Text field, Button, Search field, Chip, Tooltip, Content badge, Fallback view
+
+### 이벤트 정의 `library-event-def`
+
+PREVAX 4 설정 > 이벤트 정의(EventSettings) 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 실제 XAML 구조를 그대로 따라 헤더 1행(타이틀 + 사용자별 등급 버튼) · 헤더 2행(그리드 검색 + [추가][수정][삭제]) · 15컬럼 그리드(번호·이벤트 명·이벤트 종류·객체 종류·임계값 항목/값/단위·알람 종류·알람 등급·사용자 등급·스냅샷·영상 저장·사전/사후 녹화·녹화 스트림)로 구성되며, 좌우로 긴 그리드라 앞 3컬럼(번호·이벤트 명·이벤트 종류)을 sticky frozen으로 고정하고 나머지를 가로 스크롤합니다. 이벤트 표시 설정(I-4)과 이어지는 두 지점을 1급으로 노출합니다 — ① 타이틀 행의 진입 버튼(코드에서는 Visibility=Hidden으로 잠들어 있던 btnUserSeverity이며 라벨을 "등급 설정"에서 "이벤트 표시 설정"으로 갱신), ② 그리드의 사용자 등급 컬럼(그 창에서 본인이 조정한 값이 여기 나타나고, 개별 지정된 행에는 "사용자 지정" 태그를 병기). 하단 안내 줄은 사용자 등급 컬럼이 로그인 본인 기준임을 밝혀 대리 편집과의 혼동을 막습니다.
+
+구성: Top navigation, Tab, Table, Search field, Button, Content badge, Tree/List
+
+### 이벤트 표시 설정 (내 설정) `library-event-display`
+
+PREVAX 4 사용자별 이벤트 표시 설정(I-4) — 본인이 직접 자기 이벤트의 표시(보임/숨김)와 알람 등급을 조정하는 창입니다. 설정 > 이벤트 정의 목록에서 [이벤트 표시 설정] 버튼으로 진입하며(기존 "등급 설정" 라벨을 표시 축이 추가된 현재 기능에 맞춰 갱신), 창 폭 485px은 기존 UserSeverityWindow 실측을 따릅니다. 그리드는 이벤트 유형(유형명 보조줄) · 표시(공용 체크박스 + 보임/숨김 라벨) · 알람 등급(6단계 색점 + 등급명) · 출처 4컬럼이며, 표시=숨김 행은 등급 콤보가 비활성(값 —)됩니다. 핵심 장치는 출처 표시 3단(본인 조정 > 관리자 기본 > 전역 기본)으로, 적용값이 본인 조정이 아닐 때만 "관리자 기본"·"기본값" 태그가 뜨고, 층 대비(관리자 기본 X ↔ 내 조정 Y)는 좁은 컬럼에 늘어놓지 않고 ⓘ 툴팁으로 이연합니다. 본인 조정이 있는 행에는 [내 조정 지우기](관리자 기본 또는 전역 기본으로 되돌림)만 남겨 인지 부하를 낮췄습니다. 출처 축 색은 알람 등급 축이 이미 점유한 상태색과 겹치지 않게 accent·중립 계열을 씁니다.
+
+구성: Popup, Table, Checkbox, Select, Button, Content badge, Tooltip, Top navigation, Tab
+
+### 이벤트 표시 설정 (대리) `library-event-display-proxy`
+
+PREVAX 4 사용자별 이벤트 표시 설정(I-4) — 관리자가 다른 사용자의 설정을 대리 편집하는 창입니다. 설정 > 계정 관리에서 사용자 행을 우클릭해 컨텍스트 메뉴의 "이벤트 표시 설정"으로 진입하며(기존 툴바 4버튼에 5번째 버튼을 더하지 않는 방식), 대상 오인을 막기 위해 창 제목 · 상단 대상 배너 · 저장 버튼("홍길동 설정 저장") 세 곳에 대상명을 반복합니다. 4번째 컬럼은 "비고"로, 그 사용자가 직접 설정해 관리자 값보다 우선하는 행에는 "본인 설정(우선)" 표식을 반드시 노출해 관리자가 "내가 바꿨는데 왜 안 먹지?"를 화면에서 알 수 있게 합니다(관리자가 저장한 값은 관리자 기본 층에만 반영). 자가 창과 같은 창 골격·컬럼 규격을 쓰되 되돌리기는 노출하지 않습니다.
+
+구성: Popup, Table, Checkbox, Select, Button, Content badge, Tooltip, Context menu, Top navigation, Tab
+
+### 이벤트 표시 설정 (대리) 2 — shadcn 원본 조립 `library-event-display-proxy2`
+
+대리 설정(관리자)과 같은 진입 동선·같은 데이터·같은 기획 판단을 쓰고, 화면을 공용 컴포넌트만으로 다시 조립한 안입니다. 원안과 마찬가지로 설정 > 계정 관리 위에 뜨는 팝업이며(독립 창이 아닙니다) 뒤 화면은 흐리게 + 스크림으로 남깁니다. Card·DataTable·Badge·Button·Checkbox·Select·Breadcrumb 을 전부 src/ds 에서 import 하며 이 화면 안에서 새로 그리는 표·버튼·배지·체크박스·콤보·경로가 없습니다 — 팝업 골격도 Card 로 조립했고, 뒤 계정 관리 목록까지 공용 DataTable 로 그립니다(원안은 인라인 그리드). 표시(Checkbox)와 알람 등급(Select)은 실제로 바뀌며, 표시를 끄면 등급 콤보가 비활성됩니다. 이 화면이 공용 Select(control-select)를 만들게 했습니다 — 처음에는 공용이 없다는 이유로 등급을 읽기 전용 배지로 뒀는데, 그러면 등급을 정하는 창에서 등급을 못 바꿉니다(조립 문제가 아니라 기능 누락). Select 는 화면 5곳이 각자 다시 그리던 check:pattern 신설 후보 1순위였고, 목록은 portal + fixed 로 그려 표 스크롤 컨테이너에 잘리지 않습니다. 원안과 다른 곳은 하나 — 행별 ⓘ 호버 툴팁(층 비교)을 행 선택 + 팝업 안 비교 띠로 바꿨습니다. 공용에 Tooltip 이 없어 원안은 툴팁을 직접 그렸고, 그 툴팁이 아래로 열리는 바람에 그리드에 세로 스크롤을 걸지 못해 시연 행 수에 묶여 있었습니다(원안 주석에 기록된 결함). 층 우선순위(이 사용자가 직접 설정 > 관리자 기본 > 전역 기본), 저장 대상(관리자 기본 층), 등급 없음 ≠ 숨김 같은 기획 판단은 그대로 유지했습니다. 남은 공용 갭 — Popup 과 Tooltip 이 없어 팝업 골격을 Card 로 조립했고, 그 사실을 창 밖 해설에 적어 두었습니다.
+
+구성: Card, Table, Checkbox, Select, Button, Content badge, Breadcrumb
+
+### 계정 관리 — 대리 진입 (진입②) `library-account-mgmt`
+
+이벤트 표시 설정(I-4)의 대리 진입 동선입니다. ManageUsers.xaml 실측 그대로 좌측 검색(GridSearchControl Width=220)과 우상단 툴바 4버튼(관제 카메라 할당 · 추가 · 수정 · 삭제), 체크박스 셀렉터 컬럼(30px)과 9컬럼(사용자 명 · 아이디 · 비밀번호 · 계정 등급 · 부서 · 직급 · 전화번호 · 이메일 · 사용유무)을 그립니다. 이 화면의 목적은 평가 처분 M1의 근거를 눈으로 확인하는 것입니다 — 우상단 4버튼이 이미 꽉 차 있어 "이벤트 표시 설정"을 5번째 버튼으로 더하면 과밀해지므로, 대리 진입을 선택 행 우클릭 컨텍스트 메뉴에 둡니다(수정 · 삭제 / 구분선 / 이벤트 표시 설정(강조) · 관제 카메라 할당). 툴바와 열린 메뉴를 한 화면에 같이 두면 왜 툴바가 아니라 행 액션인지가 설명 없이 읽힙니다. 코드에는 RowDoubleClick도 이미 있어(ManageUsers.xaml:114) 더블클릭/우클릭 중 최종 형태는 R-4로 미확정입니다.
+
+구성: Table, Button, Checkbox, Content badge, Top navigation, Tab
+
+### 계정 관리 — 권한 없음 (대리 진입 차단) `library-account-mgmt-noperm`
+
+운영자 계정으로 로그인한 상태입니다. 대리 진입은 관리자만 가능하므로(V-I4-4, AC-9 And절) 우클릭 메뉴의 "이벤트 표시 설정" 항목이 비활성되고 오른쪽에 "관리자만" 사유가 병기됩니다. 항목을 아예 숨기지 않는 이유는 기능이 없는 것이 아니라 권한이 없다는 점이 읽혀야 하기 때문입니다 — 숨기면 사용자는 이 기능의 존재 자체를 모르고 관리자에게 문의할 단서도 얻지 못합니다. 상단 로그인 칩도 관리자(초록 체크)와 운영자(주의 삼각형)로 구분해, 지금 어떤 권한으로 보고 있는지가 화면 상태로 드러나게 했습니다. 계정 편집(추가·수정·삭제) 권한과 대리 설정 권한은 별개라 툴바는 잠기지 않습니다.
+
+구성: Table, Button, Checkbox, Content badge, Top navigation, Tab
+
+### 이벤트 표시 설정 — 간소안 (비교용) `library-event-display-simple`
+
+이벤트 표시 설정(I-4) 현행안과 나란히 놓고 판단하기 위한 변형입니다. 현행안이 출처를 3단(본인 조정 / 관리자 기본 / 전역 기본)으로 노출하는 데 반해, 이 안은 사용자 과업("이 이벤트 안 보이게")에 맞춰 정보를 줄입니다 — ① 출처를 2단으로 축약해 관리자 기본과 전역 기본을 "기본값" 하나로 합치고(사용자 입장에서는 둘 다 "내가 안 바꾼 값"이라 행동이 갈리지 않는다는 판단), ② 층 비교 ⓘ를 없애고 규칙을 그리드 위 안내 한 줄로 대체하며, ③ 행마다 반복되던 [내 조정 지우기]를 상단 "내 조정 전체 지우기" 하나로 통합하고 행별 지우기는 hover 시에만 노출합니다. 대신 내가 바꾼 행은 상태 컬럼에 "내가 바꿈"으로 표시해 어느 행이 개별 설정인지는 유지합니다. ⚠ 3단 노출은 평가 처분 M2(확대)로 채택되고 AC-12가 근거인 사항이라, 2단 축약은 디자인 조정이 아니라 기획 변경입니다 — 이 화면은 그 결정을 화면으로 비교하기 위한 자료이며 채택 여부는 기획 오너가 정합니다.
+
+구성: Popup, Table, Checkbox, Select, Action area, Content badge, Top navigation, Tab
+
+### 권한 설정 (개발 경계 표기) `library-permission2`
+
+권한 설정 화면에 DevExpress 적용 경계를 영역별로 표기한 개발 인계용 변형입니다. 토큰 직접 적용(적용/녹색)·DevExpress 컨트롤 근사(근사/황색)·테마 DLL·크롬 제외(제외/적색)를 점선 테두리 + 코너 태그 + 범례로 시각화합니다. 좌측 설정 네비·헤더·범례는 적용, 매트릭스(GridControl)·체크박스(CheckEdit)·버튼(SimpleButton)은 근사, 타이틀바·탭 크롬은 제외로 구분됩니다.
+
+구성: Table, Checkbox, Button, Content badge, Tree/List
+
+### 권한 설정 `library-permission`
+
+PREVAX 4 설정 > 권한 설정 화면을 디자인 시스템 토큰으로 재현한 예시입니다. 기존 Settings 크롬(타이틀바·탭·설정 네비)을 공유하며, 권한 설정이 기존 모달 방식에서 설정 탭 1층 인라인 페이지로 전환된 설계(permission-settings-inline.md)를 반영합니다. 등급별(사용자·관리자·상위관리자) 메뉴 접근 권한을 체크박스 매트릭스로 구성하며, 계층 트리 구조(깊이 0~2)와 변경 감지·저장/취소 인터랙션을 포함합니다.
+
+구성: Top navigation, Tab, Checkbox, Table, Button, Tree/List
+
+### 전광판 화면구성 (VMS) `library-vms-display`
+
+설정 > 장비 관리 > 외부장비 > VMS 수정에서 '전광판 화면구성' 버튼으로 진입하는 창입니다. 위계가 화면 목록 ⊃ 화면 구성 ⊃ 스케줄 이라는 것이 눈에 보이게 잡았습니다 — 화면 구성 열은 왼쪽에 상위 연결선이 붙고 제목에 어느 화면의 구성인지 이름 칩이 달리며, 스케줄은 화면 구성 카드 안쪽에 한 단계 더 들어가 있습니다(형제 패널 셋으로 두면 어느 화면의 구성인지·어느 구성의 스케줄인지가 사라집니다). 열 구성은 제품 원본(VMSDisplayConfig.xaml)을 따릅니다 — 1열 화면 목록(화면 명·화면 구분·레이아웃), 2열 화면 구성 표(영역·X/Y 좌표·Width·Height·표출 정보·표출 설정) + 레이아웃 만들기 + 요일·시간 스케줄 + 확인/취소, 3열은 '레이아웃 만들기'로 펼쳐지는 배치 캔버스(이미지·텍스트·스냅샷·CCTV·동영상 + 뒤로/앞으로/지우기 + 레이아웃 저장)입니다. 캔버스의 영역 사각형은 화면 구성 표의 좌표를 그대로 축소해 그리며 양쪽 선택이 연동됩니다. 레이아웃 칼럼은 글자가 아니라 배치 그림(슬롯 A·B·C·D + 표출 종류)으로 보여 어느 화면이 어떤 배치인지 목록에서 바로 판별됩니다 — 원본 layoutCB 의 이미지 ItemTemplate 자리이며, 그림 표기는 Figma 원본(카드 132×90 · 모서리 8 · 배경 흰색 10% · 1px 구분선 · 슬롯 문자 ACCENT.accentLightBlue)을 세 안이 공유합니다.
+
+구성: Top navigation, Popup, Card, Button, Icon button, Select, Checkbox, Tab
+
+### 전광판 화면구성 (VMS) — 전체 화면 `library-vms-display2`
+
+전광판 화면구성의 두 번째 안입니다. 창 크롬과 배경 딤을 걷고 3열(화면 목록 ⊃ 화면 구성 ⊃ 스케줄 · 레이아웃 관리)을 프레임 가득 균등하게 펼쳐, 표·좌표·캔버스를 한 화면에서 크게 봅니다. 배치·문구는 '외부장비'안과 같은 본체(VmsDisplayConfig)를 공유하므로 두 안이 어긋나지 않습니다. 좌표(X/Y/Width/Height)는 별도 창으로 들어가지 않고 표 셀에서 바로 입력하며, 입력 즉시 캔버스 영역이 따라 움직입니다.
+
+구성: Top navigation, Card, Button, Icon button, Select, Checkbox, Tab
+
+### 전광판 화면구성 (VMS) — shadcn 원본 조립 `library-vms-display4`
+
+외부장비 3(제품 창 그대로)과 같은 창·같은 정보 구조를 쓰고, 화면을 공용 컴포넌트만으로 다시 조립한 네 번째 안입니다. Card·Button·DataTable·Badge·Checkbox 를 전부 src/ds 에서 import 하며 이 화면 안에서 새로 그리는 표·버튼·배지·체크박스가 없습니다 — 공용만으로 제품 설정 창이 조립되는지 검증하는 자리입니다. 위계(화면 목록 ⊃ 화면 구성 ⊃ 스케줄)를 유지하고, 화면 목록에서 행을 고르면 화면 구성 표가 그 화면의 영역으로 실제로 바뀝니다 — 1분할이면 영역 1개, 3단+우측이면 4개입니다. 좌표는 셀에서 바로 입력하고, 표출 정보에는 실제 표출될 이미지가 들어갑니다. 레이아웃 만들기를 누르면 3안과 같은 캔버스가 열려 좌표를 그림으로 확인합니다(상자를 누르면 표의 행이 선택되고, 그때 화면 목록은 좁은 열로 접힙니다 — 제품은 이 순간 창을 1112→1668px 로 넓히지만 여기는 16:9 고정 프레임이라 넓힐 수 없어서입니다). 드러난 공용 갭 — 공용에 Select 가 없어(check:pattern 신설 후보 1순위) 화면 구분·레이아웃 선택은 읽기 전용으로 뒀고, 여기서 콤보를 인라인으로 만들면 공용만으로 조립이라는 이 화면의 주장 자체가 깨지므로 갭을 창 밖 해설에 그대로 적어 두었습니다.
+
+구성: Card, Button, Table, Content badge, Select, Checkbox, Breadcrumb
+
+### 전광판 화면구성 (VMS) — 제품 창 그대로 `library-vms-display3`
+
+제품에서 실제로 뜨는 창을 그대로 옮긴 세 번째 안입니다. PREVAX 셸을 얹지 않은 독립 다이얼로그(제목 + 최소화·최대화·닫기)이고, 레이아웃 캔버스는 원본 기본값대로 접혀 있어 화면 목록 · 화면 구성 두 열로 시작합니다. 원본 표 세부까지 따릅니다 — 포커스 행 ▶ 인디케이터, 칼럼 구분선, 영역 이름이 슬롯 문자(A·B·C), 표출 정보 칼럼에 실제 표출될 이미지 썸네일, 표출 설정 버튼 문구 "O", 확인/취소는 창 하단 우측. 스케줄은 WPF GroupBox처럼 제목이 테두리 위에 얹히고 요일 전체 선택 · 00시 00분 기본값입니다. 좌표는 셀에서 바로 입력합니다. 위계(화면 목록 ⊃ 화면 구성 ⊃ 스케줄)는 세 안 모두에 넣었습니다 — 화면 구성 열에 상위 연결선과 어느 화면의 구성인지 이름 칩이 붙고, 스케줄은 화면 구성 카드 안쪽으로 한 단계 들어갑니다. 원본은 세 블록이 나란해 소속이 보이지 않던 부분이라 여기서만 손댔고, 창 크롬·행 인디케이터·영역 문자·표출 이미지·"O" 버튼 같은 표 세부는 원본 그대로입니다. 레이아웃 칼럼의 배치 그림은 Figma 원본(MCP 파일 · node 894:1808~914:1884 · 920:1929)을 그대로 옮겼습니다 — 카드 132×90 · 모서리 8 · 배경 흰색 10% · 1px 구분선이고, 원본 타일 11개에서 좌표·라벨이 완전히 같은 중복 1개(node 914:1883 = 914:1882)를 뺀 10종을 담았습니다. 슬롯 문자는 타일마다 원본에 정해져 있어 위치로 유추하지 않습니다 — 좌 2단 + 우 1칸에서도 오른쪽은 CCTV 배치면 D, 스냅샷·이미지 배치면 C, 텍스트 배치면 B 입니다. 마지막 타일(2단 + 우측 텍스트)은 한 카드에 B 가 두 번 나오는데 오타가 아니라 원본이 그렇습니다. 툴바의 "레이아웃 PNG (264×180)"에서 10종을 배치 그림으로 고르거나 한 번에 모두 내려받을 수 있고, 화면 썸네일과 PNG 는 같은 정의를 그려 서로 어긋나지 않습니다. 문자 색은 Figma의 #00AEFF 가 팔레트에 없어 가장 가까운 공용 ACCENT.accentLightBlue(#45A6F5, 카드 위 대비 5.99:1 AA)로 맞췄고, 구분선은 Figma #414141 대신 SEM.line.solidNormal, 글자는 스케일에 없는 10px 대신 TYPE.caption2(11px)를 씁니다. 오른쪽 열(화면 구성 ⊃ 스케줄)의 배치는 4안을 따릅니다 — 표에 flex:1 을 주지 않아(원본 Height=310 고정과 같은 취지) 스케줄이 표 바로 아래에 붙고 남는 세로는 스케줄 아래 빈 칸이 먹습니다(표를 늘렸을 때는 스케줄이 카드 맨 밑으로 밀려 사이가 약 480px 텅 비었습니다). 스케줄은 경로 아래에 4안과 같은 여백(가로는 표 왼쪽 변에 맞춤)을 두고 요일·시간 두 줄을 왼쪽 정렬로 세웁니다 — 가운데 정렬은 두 줄의 시작 x 가 달라 세로로 훑을 수 없었습니다. 영역 칼럼은 공용 Badge(dot)로 그려 캔버스 사각형과 같은 색으로 이어집니다. 확정 액션은 스케줄 띠 바로 아래 카드 안 우측에 두고 문구는 4안과 같은 "저장/취소"를 씁니다 — 원본은 "확인"이지만 확인은 무엇이 일어나는지 말하지 않고, 같은 창을 두 안이 다르게 부르면 어느 쪽이 공용 문구인지 알 수 없습니다. 포커스 행 ▶ · 칼럼 구분선 · "O" 버튼 · 버튼 크기(60×30) 같은 제품 표기는 그대로 둡니다(이 화면의 목적이 원본 대조라서입니다).
+
+구성: Card, Button, Icon button, Select, Checkbox, Content badge, Breadcrumb
+
+### 관제 타일 분할 레이아웃 `library-tile-split`
+
+관제 타일(셀)을 이미지·텍스트·CCTV 영역으로 분할하는 레이아웃 스펙을 디자인 시스템 토큰으로 재현한 참조 화면입니다. Figma MCP 공용(132×90 카드·radius 8)을 기준으로, 단일 이미지 → 이미지+텍스트+CCTV 2·3분할까지 4가지 변형과 실제 적용 예시를 보여줍니다.
+
+구성: Top navigation, Tab, Card
+
+### 관제 대시보드 2 — shadcn 규격 `library-dashboard2`
+
+대시보드(A-2·A-3)를 shadcn/ui 규격으로 다시 조립한 비교안입니다. 색·타이포는 우리 토큰을 그대로 쓰고, 상자 규격(Card·Table·Button·Badge·Separator)과 상태 규칙만 shadcn 원본을 따릅니다.
+
+구성: Top navigation, Tab, Card, Table, Button, Chart, Content badge, 이벤트 배지 (Event Badge)
+
+### 관제 대시보드 3 — shadcn 원본 테마 `library-dashboard3`
+
+대시보드 2와 같은 구조에 shadcn 기본 테마(색·폰트)를 그대로 얹은 대조군입니다.
+
+구성: Card, Button, Table, Content badge
+
+### 미배치 채널 확인 (F-2) — 2안 공용 조립 `library-unassigned2`
+
+F-2 미배치 채널 실시간 확인의 개선안(2안)입니다. 1안과 같은 정보 구조를 쓰고 규격만 공용으로 맞춥니다.
+
+구성: Button, Content badge, Icon button
+
+### AI 검증 설정 `library-ai-verify`
+
+PREVAX 4 설정 > 시스템 설정 > AI 검증 설정(신규) 화면을 디자인 시스템 토큰으로 재현한 예시입니다. VLM 알람 게이트를 켜고 끄는 체크박스와 이벤트 유형별 검증 대상 목록을 한 카드 안에 둡니다 — 그레인이 다른 두 값(게이트는 현장당 1 · 대상은 유형당 1)이지만 대상은 게이트가 꺼지면 의미가 없어서 떼어 놓으면 관계가 안 읽힙니다. 설정 크롬(타이틀바·탭·설정 네비)을 공유하며 「AI 검증 설정」이 시스템 설정 그룹의 신규 1급 항목으로 선택된 상태입니다. 카드는 헤더 / 게이트 구역(체크박스 + 영향 범위 설명 1줄) / 툴바(유형 이름 검색 · 전체·검증 대상 건수 · 접기 버튼 1개) / 목록 / 하단 액션 바로 구성됩니다. 목록은 6그룹 49행(방범,보안 6+1 · 교통 32+7 · 보행자 2 · 기타 1)이고 유형 이름은 전부 array.xml 실제 값이며, 컬럼은 AI 검증(88px 고정, 헤더에 「i」 툴팁) · 이벤트 유형(*) · 최근 AI 판정(160px 고정) 3개입니다. 그룹 행은 3상태 체크박스(전부/일부/없음)와 접기를 가지고, 표 영역은 520px 자리를 지키되 표는 내용만큼만 그립니다(7개짜리 현장에서도 배경이 사라지지 않게). 게이트를 끄면 「값」만 흐리고(데이터 행 셀·체크박스 32% + 무채색) 헤더·그룹 이름·건수·툴바·하단은 그대로 둡니다 — 흐림이 뜻하는 것은 "당신이 못 만진다"가 아니라 "지금 이 값이 의미가 없다"이고, 읽어야 하는 것은 애초에 흐림 대상이 아니어야 합니다. 「최근 AI 판정」 열은 관측 수단입니다: 대상으로 켜 두었는데 시각이 갱신되지 않으면 그 유형은 실제로 검증을 받고 있지 않다는 뜻이라 화면이 자기 설정을 스스로 반증할 수 있습니다.
+
+구성: Top navigation, Tab, Checkbox, Search field, Button, Tree/List, Tooltip
+
+### 선별관제 — AI판정_실제 `library-selective-ai-real`
+
+AI 판정 표출 화면(선별관제 운영 중 + VLM 판정)과 같은 코드의 real 축입니다. 실제 관제 캡처 5장(침입 · 화재 · 배회 · 싸움 · 쓰러짐)이 한 묶음으로 위험 밴드 머리에 들어오며 분석 중 → 판정(AI 검증 · 리뷰 요청 · AI 오탐)이 붙고, 주의 밴드는 비어 있습니다. 경고 밴드는 기존 침입 카드 넉 장만 둡니다. 사진은 제품 이벤트 팝업 캡처에서 제목줄을 걷어 낸 것이라 제품의 빨간 검지 박스가 함께 보이고, 카드의 박스가 그 위에 겹칩니다.
+
+구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+
+### 공군NPU 슬라이드 `library-selective-ai-npu`
+
+AI판정_실제(선별관제 운영 중 + VLM 판정 · 실제 관제 캡처)와 같은 코드의 slide 축입니다. 왼쪽 열 전체(검색 조건 · 초기화 · 일괄처리 · 최근 30분 이벤트)와 판정 조작 전부(카드의 정탐 · 오탐 · 닫기, 상세 판정 창)를 빼고, 들어오는 이벤트에 AI 판정 배지 · AI 설명이 붙는 흐름만 보여 주는 화면입니다. 위험 · 경고 · 주의 밴드가 화면 폭을 다 쓰고, 오른쪽 사이드바(폭 360 · 처음엔 닫힘 · 오른쪽 끝 빨간 세로 탭(건수 「7」 · 「미확인」 · 알림 종)으로 열면 탭이 줄어들며 바 버튼으로 바뀜) 위쪽에 NPU 이벤트 알림 — 고른 이벤트의 영상(전 10초 + 후 10초) 재생 줄 · 정보 · 정탐 · 조치 / 오탐 · 알림음 · Q-light 스위치가 있습니다(값은 참고 그림의 목업). 알림은 유리 판 안의 카드 둘(머리 · 상태 / 지금 이벤트 · 조치)이고, 그 아래 카메라별 이벤트 목록이 따로 된 블록으로 있습니다. 「공군 NPU」의 뜻 · 시연 맥락은 기획 정의가 없습니다(명세 docs/specs/library-selective-ai-npu.md 6절).
+
+구성: Top navigation, Tab, Switch, Button, Slider, AI Verdict Badge, Content badge, Event Badge, Checkbox
+
+### 공군NPU 슬라이드2 `library-selective-ai-npu2`
+
+공군NPU 슬라이드와 같은 화면에서 위험 · 경고 · 주의 밴드 자리만 카메라 3 × 3 그리드로 바꾼 장입니다(slideGrid 축). 칸 하나가 카메라 한 대이고, 칸 모양은 실시간영상 Focus 그대로입니다 — 오른쪽 위 PTZ · 카메라 이름, 왼쪽 위 이벤트 배지와 고정 표식, 검지 박스와 분석 영역, 아래 가운데 시각, 연결중 칸. 이벤트가 난 카메라(오른쪽 사이드바 목록과 같은 CAM-07 침입 · CAM-05 배회) 칸에 이벤트 배지가 붙고, 사진 없는 세 칸(CAM-12 · 09 · 11)은 연결중이며, 쌓이는 이벤트 목록은 오른쪽 사이드바가 맡습니다. 사이드바 · 알림 · 영상 창은 공군NPU 슬라이드와 같습니다. 그리드는 확장형입니다 — 카메라 16대를 분할 1 · 4 · 9 · 16 과 페이지로 넘기고, 칸을 누르면 파란 테두리로 고르며(분할 1 은 고른 카메라), 고정 칸은 페이지를 넘겨도 그 자리에 남습니다. 아래 도구 막대(카메라 · 고정 · 연결중 수, 분할, 페이지)는 NVR UI 와 같은 공용 막대입니다. 처음 모습(9분할 첫 페이지)은 확장 전 그림과 같습니다. 고정 표식 · 칸 배치 · 이벤트 없는 카메라는 목업입니다.
+
+구성: Top navigation, Tab, Button, Slider, AI Verdict Badge, Content badge, Event Badge, Checkbox, Loading
+
+### 선별관제 — AI 판정 표출 `library-selective-ai`
+
+PREVAX 4 선별관제 모니터링(운영 중) 화면에 VLM 판정을 얹은 예시입니다. 원본 화면(선별관제 모니터링 · 운영 중)과 같은 컴포넌트의 ai 축이라 크롬·레이아웃·팔레트가 완전히 같고, 더해진 것만 다릅니다 — ① 이벤트 카드: 상단바로 올라간 경과 칩 자리에 AI 판정 배지(리뷰 요청 · AI 검증 · 미검증 · AI 오탐)를 두고, 시각 줄 아래에 AI 설명 1줄을 말줄임 + 툴팁 전문으로 답니다. ② 좌측 총계 줄: 게이트가 걸러낸 건수를 한 줄로 얹고 누르면 이력조회로 이동합니다(색 + 밑줄 + 꼬리표 › 세 신호를 겹쳐 평문 라벨 안의 일부만 누를 수 있음을 정지 상태에서 알립니다). ③ 우측 상세 패널: 메타 블록의 마지막(그룹 행 뒤 · 영상 버튼 위)에 AI 판정 배지 · AI 설명 전문 · 판정 근거 접기를 둡니다 — 그 블록까지가 읽기 전용 영역이고 그 아래는 조치 입력 영역이라 읽기용 정보가 입력 영역으로 내려가면 안 됩니다. 근거는 「리뷰 요청」일 때만 기본 펼침입니다(행동을 요구하는 유일한 배지인데 근거를 접으면 그 행동에 필요한 재료를 감춥니다). 목록(카드·좌측 로그)에는 근거를 넣지 않고, 좌측 이벤트 로그에는 AI 배지·캡션을 아예 넣지 않습니다 — 캡션 자리가 90px뿐이라 주어만 보이고, 그러면 관제사가 캡션을 안 읽고 배지만 보게 되어 목적에 역행하기 때문입니다.
+
+구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+
+### 이력조회 — AI 판정 컬럼·필터 `library-event-search-ai`
+
+PREVAX 4 이벤트조회 화면의 표뷰에 AI 판정·AI 설명 2컬럼을 더하고 좌측에 AI 판정 필터 축을 신설한 예시입니다. 원본(이벤트 조회)과 같은 컴포넌트의 ai 축이며 표뷰로 열립니다(2컬럼이 표에만 있고 썸네일 격자에는 얹을 자리가 없습니다). 표는 10컬럼 — 고정 145px(번호 55 · 스냅샷 90) + 비례 71*(이벤트 11 · 카메라 13 · 객체 7 · 등급 8 · 발생시각 12 · 조치 7 · AI 판정 6 · AI 설명 7)입니다. 컬럼을 더하면서 기존 폭을 유지하면 비율 합이 늘어 1*가 작아지고 여유가 가장 적은 발생시각(133px 필요)부터 전 행이 잘리므로 8컬럼 비율을 전부 다시 배분했습니다 — 실제 값이 짧은 축(이벤트·객체·등급)이 양보합니다. AI 설명은 배정 폭이 전문의 3분의 1이라 한 줄 말줄임 + 툴팁 전문이고, 컬럼 순서가 「AI 판정 → AI 설명」인 것은 완화 장치입니다(좌→우로 읽을 때 배지를 먼저 보면 캡션의 단정 어투를 무력화합니다). 등급은 배지가 아니라 평문 텍스트라 이 칸에는 형태로 구분되는 방어가 없고 색만 남습니다 — AI 판정 배지가 등급 3색을 피해 Violet·Cyan 대역을 고른 이유가 이 자리입니다. 좌측 패널은 기존 「이벤트 판정」을 「사람 판정」으로 바꿔 주체를 명시하고 바로 아래에 별개 섹션으로 「AI 판정」(AI 검증 · 리뷰 요청 · 미검증 · AI 오탐)을 둡니다 — 붙여야 찾을 수 있고 떼야 「오탐」이 두 개인 혼동이 안 생기므로, 별개 섹션 머리 + 제목의 주체 명시 + 항목 문구(오탐 vs AI 오탐)로 갈랐습니다. 사람 축 항목 문구는 바꾸지 않습니다(기존 리소스·사용자 학습 보존). 차단 건수 줄을 눌러 들어온 상태를 기본으로 잡아 「AI 오탐」만 걸려 있고 섹션 머리에 걸린 조건이 요약 배지로 보입니다. 근거 컬럼은 만들지 않습니다 — 근거는 상세 패널에만 있습니다.
+
+구성: Top navigation, Tab, Checkbox, Check group, Button, AI Verdict Badge, Content badge, Date picker, Tree/List
+
+### 메뉴 설정 `library-menu-setting`
+
+현장 단위로 어떤 메뉴를 쓸지 정하는 화면입니다. 최상위 7 + 하위 13 = 20행을 2단 들여쓰기 평면 목록으로 두고, 사용 열은 2상태 Switch, 상태 열은 바꿀 수 없는 항목의 사유를 세 낱말로 말합니다. 부모를 끄면 하위가 함께 꺼지고(하향만), 주의 항목은 끌 때 확인 대화상자가 뜹니다. 저장 전에는 취소로 되돌릴 수 있고 적용은 다음 로그인부터입니다.
+
+구성: Top navigation, Tab, Switch, Button, Popup, Toast
+
+### 권한 설정 — 신규 게이트 `library-permission-gates`
+
+설계가 확정한 신규 권한 게이트를 반영한 권한 매트릭스입니다. 카탈로그를 제품 원본(PREVAXEnum.cs + array.xml t_permissions)에서 그대로 읽어 47행으로 채우고, 표시 순서는 permission-additions 설계 §8 SortNumber 목표표를 따릅니다. 아직 제품에 없는 게이트 6종에 신규 표식을 달아 무엇이 더해지는지 한눈에 보이게 했습니다 — 부재 중 이벤트 전달·미배치채널 관리·이벤트 표시 설정 자가/대리 4종은 permission-additions 트랙이고, AI 검증 설정 보기/변경 2종은 VLM 알람 게이트 트랙이 권한 2단으로 확정한 것입니다. 부모 귀속은 설계 §1-2 의 4단 체인을 그대로 계산한 결과입니다.
+
+구성: Top navigation, Tab, Checkbox, Button, Content badge
+
+### 시작 화면 설정 `library-landing-setting`
+
+로그인 직후 어느 탭부터 시작할지 사용자별로 고르는 흐름입니다. 진입점은 헤더 계정 팝업의 한 행이고, 라벨 왼쪽 값 오른쪽 한 줄로 지금 값을 그 자리에서 보여 줍니다. 그 행을 누르면 팝업이 닫히고 440px 작은 창이 열립니다 — 자리 비움이 대신 받을 사람을 고르는 방식과 같은 제품 선례입니다. 창에서 고르고 적용을 누르면 저장 결과와 적용 시점을 토스트 한 문장으로 말합니다. 해제는 목록 맨 위의 기본값 항목이고 별도 해제 버튼을 두지 않았습니다.
+
+구성: Top navigation, Tab, Button, Popup, Toast
+
+### 시작 화면 없음 안내 `library-landing-noscreen`
+
+권한이나 현장 구성 때문에 표출할 탭이 하나도 없을 때 뜨는 안내 화면입니다. 탭바는 빈 띠로 남기고 가짜 탭을 그리지 않습니다. 오버레이 전면 가운데에 주의 아이콘과 제목 한 줄, 안내 한 줄만 두고 버튼은 두지 않았습니다 — 할 수 있는 조작이 로그아웃뿐이고 그것은 헤더에 이미 있습니다. 제목은 표시 라벨이라 마침표가 없고 안내문은 요청 메시지라 마침표가 있습니다(제품 마침표 관례).
+
+구성: Top navigation, Tab, Fallback view
+
+### SDR 오버레이 편집기 `library-sdr-overlay`
+
+설정 ▸ 장비 관리 ▸ 외부장비 ▸ VMS 레이아웃에서 [SDR 오버레이]로 진입하는 편집 창입니다. 카메라 스냅샷 위에 노면 표출이 앉을 자리를 네 점으로 찍습니다.
+
+구성: Top navigation, Button, Select, Content badge, Notice, Breadcrumb, Checkbox, SDR 전광판
+
+### 카메라별 표출 스타일 `library-sdr-style`
+
+설정 ▸ 장비 관리 ▸ 외부장비 ▸ VMS 레이아웃에서 [SDR 오버레이] ▸ 표출 스타일로 진입하는 창입니다. 문서가 고정한 색·투명도·두께가 기본값으로 들어 있고, 현장 노면 밝기와 전광판 휘도에 맞춰 카메라마다 투명도·두께만 조절합니다. 네 어휘(초록 면 · 셰브론 · 구역 안 화살표 · 문구 「서행」)의 스타일 한 벌이 그 카메라의 모든 케이스에 적용됩니다.
+
+구성: Top navigation, Button, Slider, Content badge, Select, Breadcrumb
+
+### MCP 현황 `library-mcp`
+
+이 디자인 시스템의 MCP 서버가 3요소(Tools · Resources · Prompts) 중 무엇을 내고 있는지, 그리고 그걸 정석대로 내고 있는지 보여 주는 현황판입니다. 연결 링크·도구 목록·아직 내지 않은 요소의 후보에 더해, CCA-F 교재 구성(4부 툴과 MCP 등) 기준 12개 항목으로 대조한 판정을 함께 둡니다. 개수·구현 여부는 물론 응답 크기까지 생성기가 도구를 실제로 호출해 재므로 손으로 적은 숫자가 아닙니다.
+
+구성: Content badge, Button
+
+### 일괄처리 건수 파랑 (자동 제안 시안) `library-auto-batch-count-blue`
+
+자동 제안 복사본 — 승인 전 시안입니다. 선별관제 모니터링(운영 중)과 같은 화면에서 일괄처리 앞 「N건」 글자만 파랑(T.primaryStrong · 대비 5.1:1)으로 칠했습니다(결정 대기 36 「파랑색으로 할까?」를 눈으로 보고 정하기 위한 재료). 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Segmented control, Button, Content badge, List cell, Text field
+
+### AI판정_실제 빠른 도착 (자동 제안 시안) `library-auto-ai-real-fast`
+
+자동 제안 복사본 — 승인 전 시안입니다. AI판정_실제와 같은 화면에서 도착과 도착 사이의 쉼(설명 타이핑이 끝난 뒤)만 2초에서 0.5초로 줄여 실제 캡처 5장이 더 빨리 들어오게 했습니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+
+### AI판정_실제 빠른 도착 · F11 꽉 찬 화면 (자동 제안 시안) `library-auto-ai-real-fast-full`
+
+자동 제안 복사본 — 승인 전 시안입니다. AI판정_실제 빠른 도착과 같은 화면인데, 브라우저를 전체화면(F11)으로 두면 사이트 머리 · 설명 · 여백 없이 관제 화면만 창 전체를 채웁니다(16:9 모니터면 꽉 참). F11 을 다시 누르면 원래 자리로 돌아옵니다. 채우는 일은 화면이 아니라 Library.jsx 의 F11Fill 감싸개가 합니다(다른 화면도 RENDERERS 에서 감싸기만 하면 됩니다). AI 판정 배지와 목록의 미조치 배지는 바탕만 무채색이고 글자에만 색이 있습니다(시험 중). 카드에서 정탐 · 오탐을 눌러도 상세 패널이 열리지 않습니다 — 정정은 좌측 목록 행을 눌러 엽니다. 카메라 이름은 장소_지점 형식(양재역_1번출구 · AT센터_정문 · 양재천_영동1교 등)으로 보입니다 — 시연용 이름이며 실제 설치 위치가 아닙니다. 등급 칸의 카드 행은 끌기에 더해 마우스 휠(위아래)로도 옆으로 넘어갑니다 — 행 끝에 닿으면 휠은 원래대로 동작합니다. 주의 칸에는 배회 실제 캡처 3장(AI 검증 · 리뷰 요청 · AI 오탐)이 있고, 들어오는 건은 유형에 따라 제 등급 칸으로 갑니다(배회 주의 · 싸움 · 화재 · 쓰러짐 위험 · 침입 경고). 같은 사진 파일이 바로 옆에 오지 않습니다 — 같은 파일이 이어 들어오면 앞의 것이 접혀 나가고, 다른 사진 사이에서는 다시 나올 수 있어 카드가 쌓이고 스크롤됩니다. 경고 칸의 담장 · 철조망 무대 사진 카드 4장은 뺐고, 실제 캡처가 여러 장인 유형은 바퀴마다 번갈아 들어옵니다(침입 2장 · 화재 2장 · 싸움 3장). 원본 AI판정_실제는 다섯 장이 모두 위험으로 들어오고 주의가 비어 있습니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+
+### 선별관제 목록 키보드 (자동 제안 시안) `library-auto-selective-row-keys`
+
+자동 제안 복사본 — 승인 전 시안입니다. 선별관제 모니터링(운영 중) 좌측 「최근 30분 이벤트」 행이 클릭으로만 열려 키보드로는 상세에 닿을 수 없었습니다. 행에 키보드 포커스(Tab)와 Enter · Space 열기, 포커스 링을 더했습니다(GIS 이벤트 내역 행과 같은 방식). 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Segmented control, Button, Content badge, List cell, Text field
+
+### GIS 핀 등급 모양 (자동 제안 시안) `library-auto-gis-pin-shape`
+
+자동 제안 복사본 — 승인 전 시안입니다. GIS 관제와 같은 화면에서 지도 핀의 등급을 색뿐 아니라 모양으로도 나눕니다(위험 = 사각 · 경고 = 원 · 범례도 같은 모양). 2차 리뷰의 「등급에 모양 채널」 지적을 화면으로 옮긴 것입니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### GIS 가벼운 범례 (자동 제안 시안) `library-auto-gis-legend-lite`
+
+자동 제안 복사본 — 승인 전 시안입니다. 핀 모양 시안 위에 범례를 가볍게 했습니다 — 설명 문장(숫자 = 미처리 건수 · 맥박 = 방금 들어옴)을 마우스를 올리면 보이는 안내로 내리고 점 · 이름만 남겨 지도 위 글자를 줄입니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### GIS 어두운 지도 (자동 제안 시안 A · 채택) `library-auto-gis-dark-map`
+
+자동 제안 복사본 — 2026-10-19 오너가 채택해 원본 GIS 관제에 반영했습니다(지금은 원본과 같은 화면 · 색은 Google Maps 야간 스타일로 바뀜). 어두운 관제 화면에서 지도만 밝은 베이지라 화면의 대부분을 차지하는 면이 핀 · 선택보다 먼저 눈에 들어왔습니다. 지도(바탕 · 도로 · 건물 · 녹지 · 강)를 화면과 같은 어두운 톤으로 눌러 등급 핀과 선택 표시가 1차 정보로 서게 했습니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### GIS 눕혀 보기 · 3D (자동 제안 시안) `library-auto-gis-tilt`
+
+자동 제안 복사본 — 승인 전 시안입니다. GIS 관제와 같은 화면에서 지도를 비스듬히 눕혀(원근 · 기울기) 보고, 카메라 핀과 이름표는 그 위에 똑바로 세웁니다. 범례 · 지도 컨트롤 · 축척은 기울지 않습니다. 지도 위 「3D 보기」 버튼으로 평면 지도와 전환합니다 — 핀 머리는 칩 줄 오른쪽 「핀 모양」에서 카메라(기본 · 클레이 CCTV · 위험은 몸통까지 붉게) · 3D 지도 핀 · 3D 기둥 · 평면 유리 · 육각기둥 중, 카메라 화각은 「화각」에서 채움 · 테두리만 중 고릅니다. 카메라 색은 고른 것 파랑 · 위험이 들어온 뒤 5초 빨강(지나면 꺼짐) · 미처리 10건 이상 주황 · 그 밖 회색입니다(미처리 수는 목업). 평면에서도 신호기 핀 · 홀로그램 이름표 · 화각 · 카드 모양은 같고, 눕힘 · 끌어 옮기기 · 다가가기만 꺼집니다. 지도는 왼쪽 패널 · 아래 띠보다 한 층 아래에 있는 것처럼 그늘이 지고, 아래 띠는 떠 있습니다. 아래 띠의 카드는 위 사진 · 아래 정보줄의 세로 타일이고 마우스로 끌어 넘기며, 넘치면 페이지 점이 나옵니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### GIS 정보 정리 (자동 제안 시안 B) `library-auto-gis-tidy`
+
+자동 제안 복사본 — 승인 전 시안입니다. 같은 이벤트 수가 왼쪽 총 이벤트 현황 · 지도 핀 숫자 · 가운데 칩 · 하단 띠 네 곳에 나왔고, 지도 위 장비 ID 이름표가 지도를 덮었습니다. 왼쪽 총 이벤트 현황을 빼고, 이름표는 고른 핀에만 남겼습니다(나머지 핀은 마우스를 올리면 이름이 보임). 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### GIS 회색 핀 클릭 영역 (자동 제안 시안) `library-auto-gis-pin-hit`
+
+자동 제안 복사본 — 승인 전 시안입니다. GIS 관제 지도에서 이벤트가 없는 회색 핀은 보이는 크기가 10px 이라 누르기 어려웠습니다(GIS 2차 리뷰). 보이는 크기는 그대로 두고 누르는 자리만 24×24 로 넓혔습니다(.pds-hit24). 눈으로 보이는 차이는 없고 마우스로 눌러 봐야 확인됩니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### GIS 미니 카드 판정 표시 (자동 제안 시안) `library-auto-gis-mini-stamp`
+
+자동 제안 복사본 — 승인 전 시안입니다. 가운데 패널에서 판정을 저장하면 하단 미니 카드 섬네일 위에 선별관제와 같은 판정 아이콘(정탐 청록 체크 원 · 오탐 주황 엑스 원)이 찍히고 0.3초 머문 뒤 빠집니다. DESIGN.md 의 「GIS 미니 카드에는 아직 퇴장 표시가 없습니다」를 채우는 시안입니다. 원본은 그대로입니다.
+
+구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+
+### 자동 제안 기록 `library-auto-proposals`
+
+오너가 20분 넘게 말이 없으면 에이전트(idle-proposer)가 할 일을 찾아 제안하고, 제안 뒤 10분 동안 답이 없으면 복사본으로 실행 가능한 1건을 원본 화면은 그대로 둔 채 이 탭에 새 항목으로 만듭니다. 이 페이지는 그 기록(무엇을 · 왜 · 원본 · 복사본)과 동작 규칙을 보여 줍니다. 세션이 열려 있는 동안만 돌며, 배포 · 커밋 · 공용 · 토큰 · 규칙 결정은 자동으로 하지 않습니다.
+
+구성: Badge
+
+### 지식 검색(RAG) 파이프라인 `library-rag-pipeline`
+
+MCP 가 에이전트에게 문서(DESIGN.md·docs)·공용·화면·기획 용어·토큰을 모델 없이 한 순위로 찾아 주고, 화면은 요청하면 캡처 그림으로도 주는 파이프라인의 기록입니다. 흐름(재료 → 색인 → 순위 → 가져오기 → 그림)과, 잘 돌고 있는지 보는 세 신호 — 신선도(낡은 그림) · 품질(실제 지시가 맞게 닿나, 없는 말에 없다고 하나) · 직접 쳐 보기 — 를 화면이 열릴 때 같은 엔진으로 다시 계산해 보여 줍니다. 배포된 /mcp 가 같은지는 이 페이지가 아니라 verify:deploy 가 봅니다.
+
+구성: Badge, Notice, Search field, Loading
+
+### GIS 관제 2 (웹) `library-gis-web`
+
+웹용 GIS 현황 화면 — 전체 화면 블랙 지도 위에 이벤트 히트맵과 지역별 값을 띄우고(지역마다 3D 카메라가 서 있고 그 위에 이름 · 값 알약 — 카메라 색은 그 지역 단계 · 칩 줄 오른쪽 「지도」에서 평면 · 3D(눕힌 지도) 중 고름 · 「지역 표시 모양」은 승인 전 시안 옵션), 왼쪽 세로 메뉴 · 지표 목록으로 볼 지표를 고르며, 오른쪽 현황 패널에서 지역의 월별 이벤트 · AI 오탐률 · 평균 조치 시간 추이를 차트로 봅니다. 데스크톱 GIS 관제(판정)와 달리 현황 보기용입니다.
+
+구성: Button, Icon button, Tooltip, Card, Search field
+
+### NVR UI `library-nvr`
+
+NVR 에 물린 채널(카메라 · 영상 파일)을 16분할로 띄워 보는 화면입니다. PREVAX 타이틀바 · 탭(실시간영상)을 공유하고, 왼쪽에 장치 트리(NVR 아래 카메라 · 영상 파일 채널)와 장치 검색, 접는 이벤트 리스트 · PTZ 조이스틱을 두고, 가운데에 4 × 4 영상 그리드(칸마다 녹화 점 · 채널명 · 코덱 해상도 fps 비트레이트)를 둡니다. 칸을 누르면 파란 테두리로 고르고 PTZ 대상이 되며, 트리에서 채널을 누르면 그 칸이 골라집니다. 분할은 1 · 4 · 9 · 16. 채널 목록 · 스트림 수치는 목업입니다.
+
+구성: Top navigation, Tab, Search field, Segmented control, Button, Tree/List, Video grid
+
+## 기획 용어 사전
+
+### 선별관제
+
+이벤트를 검토·판정하는 화면. 코드상 MonitoringPage, 권한 MonitoringShow.
+
+같은 말: 이벤트 검토 · 이벤트 판정 화면 · 판정 화면 · MonitoringPage · MonitoringShow
+공용: `library-selective`, `library-selective-active`, `selective-console-default`
+근거: plan/features/dragnet-monitoring.md
+
+### 셀 (cell)
+
+실시간영상 화면 분할 한 칸. 카메라 1대를 표시한다. 코드상 VideoScreen.
+
+같은 말: 셀 · 분할 한 칸 · 영상 한 칸 · VideoScreen · 라이브 셀
+공용: `library-live`
+근거: plan/features/dragnet-monitoring.md
+
+### 격자 (grid)
+
+여러 셀을 분할(1/4/9/16…)로 배열한 영상 배치. 코드상 VideoLayout. 해외 대응 개념은 Salvo view · Multicamera view.
+
+같은 말: 격자 · 분할 화면 · 분할 배치 · 1분할 4분할 9분할 · VideoLayout · salvo view · multicamera view
+공용: `library-live`, `event-grid-default`
+근거: plan/features/dragnet-monitoring.md · analysis/dragnet-monitoring-overseas-research.md
+
+### 투망 관제
+
+기준 카메라가 속한 그룹의 카메라를 한 번에 펼쳐 보는 동작. 여는 창은 비영속 임시 창(투명창·조사창)이다. 오너 재정의로 "투망 = 같은 그룹 카메라를 함께 봄"이며, 해외 개념으로는 그룹 동시 호출(Salvo)·주변 카메라 확인(Spot/adjacent monitoring)에 대응한다.
+
+같은 말: 투망 · 투명창 · 조사창 · 주변 카메라 보기 · 그룹 동시 호출 · salvo · camera group call-up · dragnet
+공용: `library-dragnet`, `library-selective-eventdetail`
+근거: plan/features/dragnet-monitoring.md · analysis/dragnet-monitoring-overseas-research.md
+
+### NVR
+
+카메라·영상 파일 채널을 받아 녹화하는 장비. 이 시스템에서는 NVR 에 물린 채널을 장치 트리에서 골라 분할 화면(16분할)에 띄우고, 칸마다 스트림 정보(코덱·해상도·fps·비트레이트)를 보며 PTZ 로 돌리는 화면을 가리킨다. 기획 문서 없음 — 오너 지시와 NVR 클라이언트 캡처가 근거.
+
+같은 말: NVR · NVR UI · NVR 영상 · 녹화기 · 네트워크 영상 녹화기 · network video recorder
+공용: `library-nvr`
+근거: 오너 지시 2026-11-04 「nvr 영상들을 관리하는 페이지 · 라이브러리에 NVR UI」 + 참고 캡처 · docs/specs/library-nvr.md
+
+### 기준 카메라
+
+투망을 발동시킨 그 카메라(이벤트·셀·지도 마커의 대상).
+
+같은 말: 기준 카메라 · 발동 카메라 · 대상 카메라 · 사건 카메라
+공용: `library-dragnet`, `camera-radius-default`
+근거: plan/features/dragnet-monitoring.md
+
+### 페이지 순환
+
+일정 시간마다 화면(페이지/지역)을 자동으로 돌려 가며 보는 현행 기능. 단일 지역 순환 / 전체 지역 순환 2종.
+
+같은 말: 순환 · 자동 전환 · 순차 순회 · 자동 순회 · page rotation · carousel · guard tour · sequence
+공용: `library-auto-switch`
+근거: plan/features/focus-monitoring.md · analysis/dragnet-monitoring-overseas-research.md
+
+### 페이지 전환
+
+사용자가 다음/이전 페이지로 수동으로 넘기는 동작(자동 순환과 구분).
+
+같은 말: 페이지 넘김 · 다음 페이지 · 이전 페이지 · GoToNextPage
+공용: `library-live`, `nav-pagination`
+근거: plan/features/focus-monitoring.md
+
+### 고정 (핀)
+
+특정 셀을 순환·전환에서 제외해 그 자리에 붙박이로 유지하는 동작(기획 신설).
+
+같은 말: 고정 · 핀 · pin · 집중 보기 · Focus · 붙박이
+공용: `library-live-focus`
+근거: plan/features/focus-monitoring.md
+
+### 지역 (area)
+
+카메라 묶음 계층. 화면은 area_section 단위로 채워진다.
+
+같은 말: 지역 · area · area_section · 구역
+공용: `library-live`, `library-camera-group`
+근거: plan/features/focus-monitoring.md
+
+### 메뉴 설정
+
+이 현장에서 어떤 메뉴를 쓸지 정하는 축. 계정 권한과 **다른 축**이고 둘은 AND 로 걸린다 — 권한은 「누가 쓸 수 있나」, 메뉴 설정은 「이 현장이 그 메뉴를 쓰나」다. 끈 메뉴는 권한 설정 화면에서 행 자체가 사라진다(납품처에 제품 전체 메뉴를 노출하지 않기 위해). 2상태 토글만 있고 「미설정」은 없다 — DB 컬럼이 3상태를 담지 못한다.
+
+같은 말: 현장 단위 메뉴 · 메뉴 사용 여부 · 현장 구성 · 메뉴별 사용 여부 · menu setting
+공용: `library-menu-setting`
+근거: design/menu-setting-architecture.md (rev8) · design/menu-setting/design-note.md (rev7)
+
+### 시작 화면
+
+로그인 직후 처음 열리는 탭. 사용자별 값이고 적용은 다음 로그인부터다(고른 즉시 화면이 바뀌지 않는다). 미설정이면 등급별 기본값으로 떨어진다. ⚠ **신설 라벨이다** — 제품 config 전수 0건이고 기획 승인 대기 중이다. 「시작 페이지」로 바꿔 쓰지 말 것: 제품에서 「페이지」는 목록 쪽수를 뜻한다.
+
+같은 말: 랜딩 · 랜딩 화면 · 시작화면 · 로그인 후 화면 · landing · 기본값(선별관제)
+공용: `library-landing-setting`, `library-landing-noscreen`
+근거: design/landing-screen-rule-architecture.md · design/landing-screen-rule/design-note.md (rev3)
+
+### 게이트 (권한)
+
+한 기능을 쓸 수 있는지 가르는 Permission 항목. 카탈로그 공용은 제품의 PREVAXEnum.cs(값)와 array.xml t_permissions(한국어 라벨)이고, 매트릭스 표시 순서는 SortNumber 다. ⚠ **부모 귀속을 눈으로 정하지 말 것** — 0x0F00 대역은 끝자리와 무관하게 전부 공통 기능의 평면 자식이고, 0x0A00 초과 + 끝자리 0 은 부모가 고정 상수다. 설계 §1-2 의 4단 체인이 공용이다.
+
+같은 말: 권한 게이트 · permission gate · 신규 게이트 · SortNumber
+공용: `library-permission`, `library-permission-gates`
+근거: design/permission-additions-5features-architecture.md
+
+### 자리 비움
+
+관제사가 자리를 비워 감지 이벤트를 볼 수 없는 상태. 판정은 관제사가 직접 켜는 수동 토글이며(오너 확정 C-1) 로그아웃 기반이 아니다. "지금 근무 중인지/부재인지"를 시스템이 보유하는 개념이 presence이고 현행 구현은 0건(신설).
+
+같은 말: 자리비움 · 부재 · 부재중 · presence · 근무 부재 상태 · 자리 비움 토글
+공용: `library-selective-away`
+근거: plan/features/operator-handover.md
+
+### 백업자
+
+부재 관제사를 대신해 그 담당 이벤트를 받는 관제사. 부재자가 "자리 비움"을 누르는 그 자리에서 현재 근무 중인 다른 관제사 목록에서 1명을 선택한다(오너 확정 C-2, 사전 지정 아님).
+
+같은 말: 백업자 · backup · 대리 수신자 · 수신자 지정 · 대신 받는 사람
+공용: `library-selective-away`
+근거: plan/features/operator-handover.md
+
+### 전달 (라우팅)
+
+부재자에게 표출됐어야 할 이벤트를 선택된 백업자 1명의 이벤트 목록·알림에 수신시키는 것. 이벤트만 넘어가며 라이브 영상 그리드 편입은 아니다(C-3). 라우팅은 어떤 이벤트를 누구 화면에 보낼지 정하는 배분 규칙을 뜻한다.
+
+같은 말: 전달 · 라우팅 · routing · delivery · 이벤트 배분 · 부재 중 이벤트 자동 전달
+공용: `library-selective-away`, `library-alarm-settings`
+근거: plan/features/operator-handover.md
+
+### 온디맨드 단건 보기
+
+백업자가 대신 받은 이벤트를 클릭할 때만 그 부재자 담당 카메라를 단건으로 확인하는 방식. 상시 그리드 편입이 아니라 필요 순간에만 연다(C-3 — 부하·혼잡 최소).
+
+같은 말: 온디맨드 · on-demand · 단건 보기 · 클릭할 때만 열기
+공용: `library-selective-eventdetail`
+근거: plan/features/operator-handover.md
+
+### 미배치 채널
+
+분할 화면에 배치되지 않아 관제사 시야에 없는 채널. 이를 별도로 실시간 확인하는 경로가 F-2.
+
+같은 말: 미배치 · 미배정 채널 · 배치 안 된 카메라 · 화면에 없는 채널 · unassigned
+공용: `library-unassigned`
+근거: plan/features/unassigned-channels.md
+
+### 이벤트 자동 팝업
+
+이벤트 발생 시 해당 채널·발생영상을 별도 창으로 자동 띄우는 기능(D-3).
+
+같은 말: 자동 팝업 · 발생영상 자동 추출 · 발생영상 자동 표출 · 이벤트 창 · 영상 창 · D-3
+공용: `library-event-popup`, `library-event-popup-live`, `library-auto-window-unified`
+근거: plan/features/event-popup-video.md · plan/features/event-video-window.md
+
+### 이벤트 표시 설정
+
+사용자별로 어떤 이벤트 유형을 관제에서 볼지(표출 on/off)와 알람 등급을 정하는 설정. 명칭은 "이벤트 표시 설정"으로 통일(평가 환류 m6). 기존 "등급 설정" 창(UserSeverityWindow)을 표출 on/off 차원까지 확장한 것.
+
+같은 말: 사용자별 필터 · 이벤트 유형 필터 · 표출 on off · 등급 설정 · UserSeverityWindow · I-4
+공용: `library-event-display`, `library-event-display-proxy`, `library-event-display-simple`
+근거: plan/features/user-filter.md
+
+### 대리 편집 (대리 진입)
+
+관리자가 타 사용자의 이벤트 표시 설정을 대신 편집하는 것. 편집 UI는 자가와 공유하고 진입점만 2개다(자가 = 이벤트 정의의 등급 설정 / 대리 = 계정 관리에서 사용자 선택). 진입 위치는 툴바 버튼이 아니라 사용자 **행 액션**으로 확정(평가 환류 M1). 권한은 관리자만(V-I4-4).
+
+같은 말: 대리 · 대리 설정 · 대리 진입 · 관리자 대리 편집 · 남의 설정 바꾸기 · 행 액션
+공용: `library-account-mgmt`, `library-event-display-proxy`, `library-account-mgmt-noperm`
+근거: plan/features/user-filter.md · plan/decisions/user-filter-eval-disposition.md
+
+### 3단 우선
+
+값 충돌 시 본인 조정값 > 관리자 기본값 > 전역 기본값 순으로 적용하는 규칙(오너 확정 (c)). 현행은 2단 병합이라 관리자 층을 하나 끼운 형태이며, 성립시키려면 관리자 기본과 본인 조정을 출처 구분해 저장해야 한다.
+
+같은 말: 3단 · 본인 관리자 전역 · 층 · 우선 병합 · 기본값으로 되돌리기
+공용: `library-event-display`, `library-event-display-simple`
+근거: plan/features/user-filter.md
+
+### 검지
+
+카메라 영상에서 침입·배회 등 이벤트를 실제로 잡아내는 감지 로직. DB analysis_config_info.active_status 컬럼으로 켜고/끈다. 표출(화면에 보이기)과 구분되며, 여러 기획이 "검지 불간섭"을 하드 제약으로 둔다.
+
+같은 말: 검지 · 감지 · active_status · 검지 on off · 이벤트 활성화
+공용: `library-event-activation`
+근거: plan/features/event-activation-mgmt.md · plan/features/operator-handover.md
+
+### 그레인 (grain)
+
+동작이 적용되는 단위. 이벤트 활성화에서는 검지 on/off가 실제로 어느 단위(카메라·ROI·이벤트 종류)로 바뀌는지를 가리킨다.
+
+같은 말: 그레인 · grain · 적용 단위 · 어느 단위로 바뀌는가
+공용: `library-event-activation`
+근거: design/event-activation-mgmt-architecture.md
+
+### 카메라 그룹
+
+사용자가 임의로 묶은 논리 카메라 묶음(우범지역·어린이보호구역 등). 코드상 group_camera_info / group_info.
+
+같은 말: 그룹 · 논리 그룹 · 소속 그룹 · 우범지역 · 어린이보호구역 · group_camera_info · group_info
+공용: `library-camera-group`
+근거: plan/features/dragnet-monitoring.md
+
+### 역조회
+
+카메라 id로 그 카메라가 속한 그룹(들)을 찾는 질의. 현행 부재이며 투망을 위해 신설이 필요하다.
+
+같은 말: 역조회 · 카메라가 속한 그룹 · 그룹 역방향 조회
+공용: `library-camera-group`
+근거: plan/features/dragnet-monitoring.md
+
+### 정탐 · 오탐 (verdict)
+
+이벤트가 맞았는지 틀렸는지의 판정. event_verdict 값 Normal = 정탐, Wrong = 오탐.
+
+같은 말: verdict · 판정 · 정탐 · 오탐 · event_verdict · Normal Wrong
+공용: `library-event-search`, `library-history`
+근거: plan/decisions/eventsearch-eval-disposition.md
+
+### 조치 여부 (is_action_exist)
+
+이벤트에 조치가 기록됐는지. 필터는 선별관제가 전체 · 미조치 · 조치완료(Segmented), 제품 이벤트 조회가 조치 · 미조치(체크박스 둘)이고, 목록 값은 조치완료 · 미조치(회색 · 주황).
+
+같은 말: 조치 · 미조치 · 조치완료 · 조치 상태 · cbConfiged · cbNotConfiged · is_action_exist
+공용: `library-event-search`, `library-selective-active`
+근거: plan/decisions/eventsearch-eval-disposition.md
+
+### 담당 카메라 배정
+
+사용자별 담당 카메라 배정(assigned_camera_info). 권한 AccoutGroupSettingEdit가 명시적으로 false인 비-슈퍼관리자만 이 배정에 든 카메라의 영상·이벤트로 필터되어 본다 — 그런 사용자를 "필터 적용자", 전부 보는 사용자를 "전 카메라 열람자"라 부른다.
+
+같은 말: 배정 · 관제 카메라 할당 · 담당 카메라 · assigned_camera_info · 필터 적용자 · 전 카메라 열람자
+공용: `library-permission`, `library-permission2`, `library-camera-group`
+근거: plan/features/operator-handover.md
+
+### 심각도 (등급)
+
+이벤트의 위험 수준. 사용자별로 개별 저장되며(user_event_severity_info) None이면 하이라이트가 꺼진다. 디자인에서는 severity 팔레트와 Event Badge로 표현한다.
+
+같은 말: 심각도 · 등급 · severity · 알람 등급 · EventSeverity · 위험도
+공용: `event-badge-default`, `badge-guide`, `color-status`
+근거: plan/features/user-filter.md
+
+### 동적 칼럼
+
+선택한 카메라 집합에 실존하는 이벤트 종류만큼 자동으로 늘고 줄는 그리드 세로줄(evt_{event_id}).
+
+같은 말: 동적 칼럼 · 자동 증감 칼럼 · evt_ 칼럼 · 이벤트 종류만큼 늘어나는 열
+공용: `table-default`, `library-event-activation`
+근거: plan/features/event-activation-mgmt.md
+
+### 고정 칼럼
+
+가로 스크롤해도 자리에 고정되는 칼럼(DevExpress GridColumn.Fixed).
+
+같은 말: 고정 칼럼 · frozen column · fixed column · 스크롤해도 남는 열
+공용: `table-default`
+근거: design/event-activation-mgmt-architecture.md
+
+### unbound 칼럼
+
+DB 컬럼에 직접 바인딩되지 않고 코드가 값을 계산해 채우는 칼럼(UnboundType=String).
+
+같은 말: unbound 칼럼 · 계산 칼럼 · 코드가 채우는 열
+공용: `table-default`
+근거: design/event-activation-mgmt-architecture.md
+
+### SDR (Software Defined Road)
+
+길 위에 빛으로 지시를 투사하는 장치. 전광판이 「무엇이 온다」를, 노면이 「너는 어떻게」를 말한다.
+
+같은 말: SDR · Software Defined Road · 노면 표출 · 노면 투사 · 오버레이
+공용: `sdr-board-default`, `library-sdr-overlay`
+근거: design/sdr-overlay-designer.md · 02_SDR_노면_어휘_규칙.html
+
+### 어휘 (노면)
+
+노면에 투사되는 표출의 종류. 초록 구역 · 셰브론 · 문구 「서행」 · 구역 안 화살표 넷뿐이고 모양·색은 문서 02 가 고정한다(디자인 대상 아님).
+
+같은 말: 어휘 · 노면 어휘 · vocab · 구역 · 셰브론 · 서행
+공용: `library-sdr-overlay`
+근거: design/sdr-overlay-designer.md §4
+
+### PM (개인형 이동장치)
+
+전동킥보드 등. ⚠ 전광판 문구에는 「킥보드」로 적고 「PM」은 콘솔 안에서만 씁니다 — 길에서 쓰는 말이 아닙니다.
+
+같은 말: PM · 개인형 이동장치 · 킥보드 · 전동킥보드
+공용: `sdr-board-default`
+근거: design/sdr-overlay-designer.md 약어
+
+### 모달
+
+ShowDialog()로 띄워 부모 창을 블록하는 별도 창.
+
+같은 말: 모달 · modal · 별도 창 · ShowDialog · 부모를 막는 창
+공용: `present-popup`, `library-event-display`
+근거: design/permission-settings-inline.md
+
+### 인라인 (UC)
+
+별도 창을 열지 않고 콘텐츠 영역에 끼워 넣는 UserControl 형태. 모달과 대비되는 배치 방식.
+
+같은 말: 인라인 · inline · UC · UserControl · 임베드 · 창 아님
+공용: `library-permission2`, `card-panel`
+근거: design/permission-settings-inline.md
+
+### 우클릭 메뉴
+
+셀·행에서 마우스 오른쪽 버튼으로 여는 명령 목록. 라이브 셀 우클릭이 여러 기능의 주 진입점으로 쓰인다.
+
+같은 말: 우클릭 · 컨텍스트 메뉴 · 라이브 셀 우클릭 · context menu · 마우스 오른쪽
+공용: `present-menu`, `library-live`
+근거: plan/features/dragnet-monitoring.md · plan/features/live-toolbar-revamp.md
+
+### 빈 상태
+
+표시할 데이터가 없거나 권한이 없어 내용을 못 보여줄 때의 화면 상태. 기획서가 화면마다 별도로 요구한다.
+
+같은 말: 빈 상태 · 빈 화면 · 데이터 없음 · empty state · 권한 없음 화면
+공용: `feedback-fallback`, `library-account-mgmt-noperm`
+근거: handoff/README.md
+
+### BBox
+
+탐지 객체를 둘러싼 사각 표시. 객체 유형 필터는 이 라이브 오버레이 표현 계층만 바꾸고 알람 채널에는 영향을 주지 않는다.
+
+같은 말: BBox · bounding box · 경계상자 · 객체 박스 · 라이브 오버레이
+공용: `intersection-overlay-default`, `library-live`
+근거: plan/features/user-filter.md
+
+### HI-FI
+
+실제 색·타이포·컴포넌트·간격이 입혀진 고충실 시안. 회색조 저충실 프로토타입과 구분된다.
+
+같은 말: HI-FI · hifi · 고충실 시안 · 실제 색이 입혀진 시안
+공용: `prompting-guide`
+근거: design/camera-form/design-note.md
+
+### 리스킨
+
+동작·구조는 그대로 두고 겉모습(색·간격·폰트·테두리)만 새 디자인으로 교체하는 작업.
+
+같은 말: 리스킨 · reskin · 겉모습만 교체 · 동작 불변
+공용: `prompting-guide`, `foundation-overview-default`
+근거: design/event-activation-mgmt-architecture.md
+
+### pintel-ds
+
+사내 디자인 방향. 공통 테마 PintelDsForm.xaml 및 머지 사전(PintelDsButtonsDx · PintelDsCheckBox · PintelDsGrid · PintelDsScrollBar).
+
+같은 말: pintel-ds · 핀텔 디자인 시스템 · 공통 테마 · PintelDsForm
+공용: `foundation-overview-default`
+근거: design/event-activation-mgmt-architecture.md
+
+### 다중 모니터 관제
+
+창을 다른 모니터로 띄워 여러 화면에서 동시에 관제하는 것. DXWindow 기반 멀티윈도우 패턴.
+
+같은 말: 다중 모니터 · 멀티 모니터 · 다른 모니터에 창 생성 · DXWindow · 멀티윈도우
+**공용 화면 없음** — 공용 화면 없음 — 기획만 존재(plan/features/multi-monitor.md). 필요하면 화면 신설이 선행돼야 하며, 있는 화면으로 대체하지 마세요.
+근거: plan/features/multi-monitor.md · plan/features/multi-monitor-pc-adaptive.md
+
+### 라이브 이어받기
+
+교대하는 관제사가 앞 사람의 관제 상태를 이어받는 동작.
+
+같은 말: 이어받기 · 인수인계 · 근무 교대 · handover
+**공용 화면 없음** — 공용 화면 없음 — 기획만 존재(plan/features/operator-handover.md). 자리 비움·백업자와 다른 항목이므로 library-selective-away 로 대체하지 마세요.
+근거: plan/features/operator-handover.md
+
+### 전광판 (VMS)
+
+도로변 가변정보표시판(Variable Message Sign). 설정 > 장비 관리 > 외부장비에 등록하고, 수정 창의 "전광판 화면구성" 버튼에서 화면 목록·영역 좌표·스케줄·레이아웃 캔버스를 설정한다. 코드상 VMSDisplayConfig.
+
+같은 말: 전광판 · 가변정보표시판 · VMS · VMS 화면구성 · 전광판 화면구성 · VMSDisplayConfig · 표출 정보 · 표출 설정
+공용: `library-vms-display`, `library-vms-display2`, `library-vms-display3`
+근거: PINTEL/Lib/Page/Setting/manage_equipment/VMSDisplayConfig.xaml · PINTEL/config/resources.xml
+
+### 멀티모달 RAG
+
+영상·이미지·텍스트를 검색 대상으로 색인해 두고(캡션 텍스트 또는 임베딩), 질의에 맞는 근거(클립·시간 구간)를 찾아 답·요약을 만드는 방식. 업계 사례는 NVIDIA VSS(청크별 조밀 캡션 + CA-RAG) · Verkada(CLIP 임베딩) · Hanwha(특징 벡터)이며, 제품 쪽 정의는 아직 없다.
+
+같은 말: 멀티모달 RAG · RAG · 검색 증강 생성 · Retrieval-Augmented Generation · CA-RAG · 복합 데이터 처리 파이프라인 · VSS · 자연어 영상 검색 · 캡션 자연어 검색 · AI 설명 텍스트 검색
+**공용 화면 없음** — ⚠ 공용 화면 없음 — **기획도 없습니다.** 캡션 자연어 검색은 오너가 다음 범위로 미뤘고(N-19, 2026-08-11 "지금 하기 어려울 것 같음"), 고속·속성 검색(J-3·J-4)은 4.2 범위 밖입니다. ⚠ 현행 이벤트 조회(썸네일 + 필터)로 대체하지 마세요 — 성격이 "찾기"로 다르고 텍스트 검색창 자체가 신규 컨트롤입니다(N-19 ⓐ·ⓒ). ⚠ "자연어 검색이 된다"가 "캡션을 저장한다"를 뜻하지 않습니다 — 텍스트냐 임베딩이냐는 업계에서도 갈리는 지점이고 우리는 정하지 않았습니다(리서치 쟁점 4). ⚠ AI 판정(verdict)·게이트와 다른 축입니다 — 그쪽은 이벤트를 걸러내고, 이쪽은 쌓인 것을 찾습니다. ⚠ 시안을 만들어도 **Library 등록과 maps 채우기는 기획이 확정된 뒤**입니다 — 순서는 기획 프로토타입(prevax_gui/docs/plan/prototypes, 회색조) → Library 이고, 먼저 등록하면 plan_screen 이 추측으로 만든 화면을 출발점으로 내줍니다. 계획안: docs/multimodal-rag-plan.md.
+근거: analysis/vlm-captioning-display-research.md §1·§3-1·§8-6·쟁점 4 · design/vlm-alarm-gate.md N-19 · plan/dev-scope.md J-3
+
+### 디지털 트윈
+
+기획 정의 없음 — 오너 질문(2026-10-22 「관제에서 디지털 트윈이 될 만한 요소가 뭔가 있을까?」)에서 나온 말입니다. prevax_gui/docs 에 「트윈」 0건.
+
+같은 말: 디지털 트윈 · 디지털트윈 · digital twin · 트윈
+**공용 화면 없음** — ⚠ 공용 화면 없음 — **기획도 없습니다.** GIS 관제 · GIS 관제 2(웹) · 눕혀 보기 시안으로 대체하지 마세요. 제품 DB 에 있는 현장 데이터(master-schema.sql): 카메라 위치 · 바라보는 방향(map_camera_info.viewing_direction) · PTZ 여부(camera_info.ptz_status) · 고장(camera_status_info) · 장비 위치 · 상태(map_equipment_info · equipment_status_info) · 전광판 운영 상태와 이벤트 연동 문구(led_vms_operation_state · led_vms_screen_text_info) · 분석기 위치 · 구역 / 교차로(area_subsection_info) · 교통 흐름 단계(map_traffic_flow_display_criteria) · 히트맵 단계(heatmap_config_type). 없는 것: 화각의 각도 · 거리(시안의 화각은 목업) · 건물 3D · 실내 평면도(area_camera_coordinate_info 의 x · y · angle 은 뜻 미확인). ⚠ 시안을 만들어도 Library 등록과 maps 채우기는 기획이 확정된 뒤입니다(멀티모달 RAG 와 같은 순서). 후보 정리(업계 사례 · 요소 ①~⑩ · 선별관제 적용 순위 · 제외 확정 L-2 비상벨 / M-4 방송): docs/digital-twin-plan.md.
+근거: 오너 질문 2026-10-22 · prevax_gui/docs/analysis/db-schema/master-schema.sql
+
+### 동일개소
+
+발주처 요구서 문구 — 「전체화면에서 동일개소 내 다른 위치 CCTV 전환」(도봉 SFR-022 · 영등포 SFR-008). 한 설치 지점(기둥 · 함체)에 달린 여러 카메라를 가리키는 말로 읽힙니다.
+
+같은 말: 동일개소 · 동일 개소 · 개소 · 같은 개소 · 한 기둥 · 같은 폴 · 폴 카메라
+**공용 화면 없음** — ⚠ 제품에 개소 · 폴 키가 없습니다 — map_camera_info 는 카메라당 좌표 1행입니다. 가장 가까운 것은 area_section(「구간 = 개소 단위」 · event-autoswitch.md · 자기 좌표 map_area_section_info)과 카메라 그룹이고, 무엇으로 볼지는 F-9 「주변」 정의 V-AS-3 과 함께 오너 결정입니다. ⚠ GIS 눕혀 보기 시안의 폴 묶음(폴 카메라 · 면 카메라 기둥)은 목업 가정이라 이 말의 공용 화면으로 쓰지 마세요.
+근거: prevax_gui/docs/analysis/requirements-도봉구청.md · requirements-영등포구청.md · plan/features/event-autoswitch.md · analysis/db-schema/master-schema.sql
+
+### 미확인
+
+기획 정의 없음 — 오너 참고 그림(2026-10-23 공군NPU 슬라이드 오른쪽 끝 「7 미확인」 세로 탭)의 말입니다. 안 본 알림(공용 PushBadge 의 뜻)인지 미조치(조치 전)인지 정해지지 않았습니다.
+
+같은 말: 미확인 · 미확인 건수 · 미확인 알림 · 미확인 이벤트
+**공용 화면 없음** — ⚠ 공군NPU 탭의 숫자는 알림 패널 등급 칸의 합(npuAlertCounts · 시연 값)입니다 — 오너 결정 전에 미조치 수나 읽지 않은 수로 바꾸지 마세요. 「미조치」(조치 전 · 이벤트 상태)와 같은 말로 합치지 마세요 — 그것이 바로 정해지지 않은 질문입니다(compliance 46 · 48 ㉢). 목업 이벤트 상태값으로도 정의 없이 쓰이고 있습니다(Library.jsx).
+근거: 오너 참고 그림 2026-10-23 · docs/design-guide-compliance.md 46 · 48
+
+### VLM
+
+영상 이벤트를 보고 설명문(캡션)과 판정을 내는 비전 언어 모델. 제품에서는 이벤트 오탐을 걸러내는 "알람 게이트"와 이벤트 설명 표출 두 가지로 쓰인다.
+
+같은 말: 비전 언어 모델 · Vision Language Model · AI 검증 · AI 판정 · 캡션 생성
+**공용 화면 없음** — ⚠ 공용 화면 없음. 기획은 확정(P1~P32)이고 인계 차단 조건도 해소됐으나 우리 Library 에 화면이 없습니다.
+근거: plan/features/vlm-caption-display.md
+
+### verdict
+
+VLM 이 이벤트에 매기는 판정값 4종 — 1 참 · 2 불확실 · 3/NULL 무응답 · 0 거짓(오탐). 그레인은 이벤트당 1 이며 vlm_verdict 컬럼에 담긴다. 화면에서는 이 값이 그대로 배지 4종으로 표시된다.
+
+같은 말: 판정값 · vlm_verdict · AI 판정값
+**공용 화면 없음** — ⚠ 사람 판정(정탐/오탐 버튼)과 **다른 축**입니다 — 사람 쪽은 2 가 오탐, VLM 쪽은 2 가 불확실이라 숫자가 정반대입니다. 문구에 AI 접두를 붙이는 이유가 이것입니다. ⚠ confidence(확신도)는 **어느 화면에도 노출하지 않습니다**.
+근거: design/vlm-alarm-gate/vlm-alarm-gate-hifi.html §0-2
+
+### 알람 게이트
+
+VLM 이 오탐(verdict 0)으로 판정한 이벤트를 관제사에게 올리지 않고 걸러내는 관문. 기본 켜짐(T-2). 그레인은 현장당 1 이며 master.vlm_gate_config 에 담긴다 — 끄면 그 현장 모든 관제사가 함께 꺼진다.
+
+같은 말: VLM 알람 게이트 · 게이트 · 오탐 차단 · AI 게이트 · vlm_gate_config
+**공용 화면 없음** — ⚠ 공용 화면 없음. 스위치가 놓일 신규 화면 `AI 검증 설정` 이 아직 우리 쪽에 없습니다. ⚠ **실행 조건은 3개 AND**(P32·T-7): ① 현장 설정 켜짐 ② vlm_verdict 컬럼 존재 ③ menu_info.use_or_not 이 "n" 이 아님. ③ 을 "메뉴 표출 결과"로 바꿔 쓰면 최고관리자에게 현장 축이 적용되지 않아 **사용자별 게이트**가 됩니다(기각된 것). ⚠ 게이트는 **표출만 막고 데이터를 지우지 않습니다** — 이력조회에서 전건 조회 가능(가역성)한 것이 게이트를 신뢰할 수 있게 하는 조건입니다.
+근거: plan/features/vlm-caption-display.md · design/vlm-alarm-gate.md
+
+### 사람 판정 우선
+
+관제사가 이미 정탐/오탐을 누른 이벤트는 VLM 이 오탐이라 해도 게이트를 통과시킨다는 규칙. 기계 판정보다 사람 판정이 위라는 도메인 불변식이다.
+
+같은 말: VG-9 · 사람이 판정한 건 · 판정 후 통과
+**공용 화면 없음** — ⚠ 이 규칙 때문에 **선별관제에도 `AI 오탐` 배지가 나타납니다** — 게이트가 켜져 있어도 그렇습니다. 그때가 **AI 와 사람이 반대를 가리키는 유일한 화면 상태**라 두 표시가 모순으로 읽히지 않는지 확인이 필요합니다.
+근거: design/vlm-alarm-gate.md VG-9
+
+### AI 검증 배지
+
+VLM 판정 상태를 나타내는 배지. **사전 전체는 4종** — `AI 검증`(참) · `리뷰 요청`(불확실, 사람 확인 필요) · `미검증`(VLM 이 값을 채우지 않음) · `AI 오탐`(거짓). 시각 위계 3단은 앞의 세 종에 걸리고 `AI 오탐` 은 조건부로 덧붙는다.
+
+같은 말: AI 검증 · 리뷰 요청 · 미검증 · AI 오탐 · 판정 배지 · VLM 배지
+공용: `content-badge-default`
+근거: plan/features/vlm-caption-display.md §3-4-1 · design/vlm-alarm-gate/vlm-alarm-gate-hifi.html §0-2
+
+### AI 오탐
+
+VLM 이 거짓(오탐)으로 판정한 이벤트. 게이트가 켜져 있으면 걸러지므로 화면에 잘 나타나지 않는다.
+
+같은 말: verdict 0 · AI 거짓 · AI가 오탐이라 한 건
+공용: `content-badge-default`
+근거: design/vlm-alarm-gate/vlm-alarm-gate-hifi.html §0-2-a
+
+### 캡션
+
+VLM 이 생성한 이벤트 설명문. 표출은 **1줄 고정**(오너 확정). 문장 패턴에 기대는 가공(어미 자르기 등)을 하지 않는다(P10).
+
+같은 말: AI 설명 · AI 캡션 · 이벤트 설명문 · caption · vlm_caption
+**공용 화면 없음** — ⚠ 공용 컴포넌트 없음 — 1줄 말줄임 + 그 아래 근거 펼침 구조가 우리 쪽에 없습니다. ⚠ **근거(AI 근거)와 다른 정보**입니다 — 두 값이 완전히 같은 경우는 5% 뿐입니다. 캡션만 보여주고 근거를 접으면 판단 재료가 사라집니다. ⚠ 1줄은 **표시 방식**이지 생성 요청이 아닙니다 — 저장된 문장을 그대로 쓰고 화면이 정한 줄 수만 보여줍니다(작성 측 변경 0).
+근거: plan/features/vlm-caption-display.md
+
+### AI 근거
+
+VLM 이 그 판정을 내린 이유. 캡션과 다른 정보이며 이벤트 상세 패널에서만 볼 수 있다.
+
+같은 말: 판정 근거 · vlm_reason · 근거 펼침
+**공용 화면 없음** — ⚠ **`리뷰 요청` 인 건만 기본 펼침**이고 나머지는 접힘입니다(P30) — 사용자가 누른 결과가 아니라 화면이 열릴 때의 초기 상태입니다. 기준은 **근거 길이가 아니라 배지 종류**입니다. ⚠ 목록(카드·이벤트 로그·이력조회 표)에는 근거를 넣지 않습니다.
+근거: plan/features/vlm-caption-display.md P30 · design/vlm-alarm-gate/vlm-alarm-gate-hifi.html §7-1
+
+### 차단 건수
+
+게이트가 걸러낸 이벤트 수를 알리는 줄. 문구 공용은 "AI가 걸러낸 이벤트 {0}건"(키 t_AI_BLOCKED_COUNT). 누르면 이력조회로 이동하며 조건이 자동 전달된다.
+
+같은 말: AI가 걸러낸 이벤트 · 걸러낸 건수 · t_AI_BLOCKED_COUNT
+공용: `library-history`
+근거: plan/features/vlm-caption-display.md §3-1-2 · §3-1-3
+
+### VLM 대상 설정
+
+어떤 이벤트 유형을 VLM 에 태울지 고르는 설정. 그레인은 event_type 단독, 저장은 테이블 master.vlm_target_info(행 지향). 기본값 전체 ON(P27).
+
+같은 말: 대상 설정 · 검증 대상 · vlm_target_info
+**공용 화면 없음** — ⚠ **행이 없으면 = 미설정 = 기본값 = ON(검증 대상)** 입니다(P26 3차 최종). 우리 테이블은 **사람이 끈 것만** 기억합니다 — 시딩하지 않으며, 빈 테이블이 정상 초기 상태입니다. ⚠ 제품 선례(EventDB.cs 의 FirstOrDefault(...).Value 패턴)는 **폴백이 반대**라 그대로 베끼면 전건 OFF 가 되고, 게이트가 조용히 무력화되는데 증상이 없습니다. ⚠ 목록은 시딩이 아니라 **매번 조회**로 만듭니다(array.xml 후보 × DB 사용 여부). ⚠ 공용 화면 없음 — 기존 화면 3곳은 모두 배제됐고 **신규 화면**으로 확정됐습니다(U-1).
+근거: plan/decisions/vlm-target-setting-placement-disposition.md
+
+### AI 검증 설정
+
+게이트 스위치와 대상 유형 목록을 함께 두는 신규 설정 화면(P31). 설정 > 시스템 설정 아래에 놓인다.
+
+같은 말: AI 검증 설정 화면 · VLM 설정 화면 · AiVerifySetting
+**공용 화면 없음** — ⚠ 공용 화면 없음 — **아직 만들지 않았습니다.** 비슷한 설정 화면으로 대체하지 마세요. ⚠ 권한은 **2단**입니다 — 보기(AiVerifySettingShow)가 없으면 다비 항목 자체가 안 보이고, 변경(AiVerifySettingEdit)만 없으면 보이되 못 바꿉니다. ⚠ 목록 규모가 **현장마다 7~49개**로 갈립니다 — 검색·접기 같은 도구는 스크롤이 생길 때만 나타나야 합니다.
+근거: plan/decisions/vlm-target-setting-placement-disposition.md P31 · design/vlm-alarm-gate/vlm-alarm-gate-hifi.html §9
+
+### 최근 AI 판정
+
+유형별로 VLM 판정이 마지막으로 들어온 시각(MAX(vlm_updated_at)). 대상 설정 화면의 관측 수단이며, 값이 없으면 대시(—)로 적는다.
+
+같은 말: O-1 · 최근 판정 시각 · vlm_updated_at
+**공용 화면 없음** — ⚠ 이 열이 잡아내는 것은 **"체크를 껐는데 시각이 계속 갱신되는" 조합** 입니다 — 작성 측이 설정을 읽지 않고 있다는 뜻입니다. ⚠ 반대로 시각이 멈춘 것은 **증거가 아닙니다** — 그 유형의 이벤트가 안 났을 수도, VLM 이 멈췄을 수도 있고 화면은 둘을 구별하지 못합니다(P13 범위 밖).
+근거: plan/features/vlm-caption-display.md §4-3-1
+

@@ -1,8 +1,33 @@
 /**
  * 핀텔공방 - 디자인 시스템 컴포넌트 데이터
  */
-import { ICONS } from './tokens.js';
+import { ICONS, COLOR_PRIMARY, COLOR_STATUS, COLOR_ACCENT, COLOR_NEUTRAL,
+  MOTION_DURATION, MOTION_EASING, SPACING, Z_LAYERS, SEMANTIC_SHADOW } from './tokens.js';
 import { COMPONENT_CODE } from './components-code.js';
+
+/**
+ * 색 문서 페이지용 팔레트 파생 — tokens.js 단일 출처에서 만든다.
+ *  이전에는 같은 팔레트를 이 파일에 손으로 복사해 뒀고, 그래서 상태색이 3종에서 멈추고
+ *  'Native' 오타가 문서에만 남는 일이 생겼다. 표시명은 key 를 사람이 읽는 형태로 바꿔 만든다.
+ */
+const titleCase = (k) => k
+  .replace(/^(primary|accent|neutral)/, '')
+  .replace(/([A-Z])/g, ' $1')
+  .replace(/^\s+/, '')
+  .replace(/^\w/, (c) => c.toUpperCase()) || 'Normal';
+// 모션 표도 토큰에서 파생한다(값이 두 곳에 있으면 갈라진다 — 색 팔레트와 같은 이유).
+const durationRows = () => MOTION_DURATION.map((d) => [
+  `Duration.${d.key.charAt(0).toUpperCase()}${d.key.slice(1)}`, `${d.ms}ms`, d.role, d.xamlKey,
+]);
+const easingRows = () => MOTION_EASING.map((e) => [
+  `Easing.${e.key.charAt(0).toUpperCase()}${e.key.slice(1)}`, e.value, e.role, e.xamlKey,
+]);
+const paletteDoc = (group, arr) => arr.map((t) => ({
+  name: `${group} / ${titleCase(t.key) || 'Normal'}`,
+  hex: t.value,
+  role: t.role,
+  variable: t.variable,
+}));
 
 /** 계층 정의 */
 export const TIERS = {
@@ -15,6 +40,7 @@ export const TIERS = {
         id: 'guide', name: '가이드',
         children: [
           { id: 'prompting-guide', name: '프롬프트 가이드' },
+          { id: 'plan-terms-guide', name: '기획 용어 사전' },
           { id: 'badge-guide', name: 'Badge 사용 가이드' },
         ],
       },
@@ -27,7 +53,7 @@ export const TIERS = {
     groups: [
       {
         id: 'foundation-overview-group',
-        label: '개요 (Overview)',
+        label: '개요',
         categories: [
           {
             id: 'foundation-overview', name: 'Overview',
@@ -37,7 +63,7 @@ export const TIERS = {
       },
       {
         id: 'design-tokens',
-        label: '디자인 토큰 (Design Tokens)',
+        label: '디자인 토큰',
         categories: [
           {
             id: 'color', name: 'Color',
@@ -65,7 +91,7 @@ export const TIERS = {
       },
       {
         id: 'layout-depth',
-        label: '레이아웃 및 깊이 (Layout \u0026 Depth)',
+        label: '레이아웃 및 깊이',
         categories: [
           { 
             id: 'layout-spacing', name: 'Spacing',
@@ -79,7 +105,7 @@ export const TIERS = {
       },
       {
         id: 'motion',
-        label: '모션 (Motion)',
+        label: '모션',
         categories: [
           {
             id: 'animation', name: 'Animation',
@@ -99,7 +125,7 @@ export const TIERS = {
     groups: [
       {
         id: 'actions',
-        label: '액션 (Actions)',
+        label: '액션',
         categories: [
           {
             id: 'action-area', name: 'Action area',
@@ -125,7 +151,7 @@ export const TIERS = {
       },
       {
         id: 'contents',
-        label: '콘텐츠 (Content)',
+        label: '콘텐츠',
         categories: [
           {
             id: 'accordion', name: 'Accordion',
@@ -169,10 +195,11 @@ export const TIERS = {
       },
       {
         id: 'selection-input',
-        label: '선택 및 입력 (Selection & Input)',
+        label: '선택 및 입력',
         categories: [
           { id: 'checkmark', name: 'Check mark', children: [{ id: 'control-checkmark', name: 'Check mark' }] },
           { id: 'checkbox', name: 'Checkbox', children: [{ id: 'control-checkbox', name: 'Checkbox' }] },
+          { id: 'check-group', name: 'Check group', children: [{ id: 'control-check-group', name: 'Check group' }] },
           { id: 'date-picker', name: 'Date picker', children: [{ id: 'control-datepicker', name: 'Date picker' }] },
           { id: 'filter-button', name: 'Filter button', children: [{ id: 'filter-button-default', name: 'Filter button' }] },
           { id: 'framed-style', name: 'Framed style', children: [{ id: 'framed-style-default', name: 'Framed style' }] },
@@ -189,10 +216,11 @@ export const TIERS = {
       },
       {
         id: 'feedback',
-        label: '피드백 (Feedback)',
+        label: '피드백',
         categories: [
           { id: 'alert', name: 'Alert', children: [{ id: 'alert-default', name: 'Alert' }] },
           { id: 'fallback-view', name: 'Fallback view', children: [{ id: 'feedback-fallback', name: 'Fallback view' }] },
+          { id: 'notice', name: 'Notice', children: [{ id: 'feedback-notice', name: 'Notice' }] },
           { id: 'push-badge', name: 'Push badge', children: [{ id: 'feedback-pushbadge', name: 'Push badge' }] },
           { id: 'section-message', name: 'Section message', children: [{ id: 'feedback-section-message', name: 'Section message' }] },
           { id: 'toast', name: 'Toast', children: [{ id: 'toast-default', name: 'Toast' }] },
@@ -200,7 +228,7 @@ export const TIERS = {
       },
       {
         id: 'loading',
-        label: '로딩 (Loading)',
+        label: '로딩',
         categories: [
           { id: 'loading', name: 'Loading', children: [{ id: 'loading-default', name: 'Loading' }] },
           // Skeleton: 실시간 스트리밍 관제엔 스피너(Loading)가 자연스러워 제외(사용 화면 0). COMPONENT_DOCS 보존.
@@ -208,9 +236,10 @@ export const TIERS = {
       },
       {
         id: 'navigations',
-        label: '내비게이션 (Navigation)',
+        label: '내비게이션',
         categories: [
           { id: 'category', name: 'Category', children: [{ id: 'category-default', name: 'Category' }] },
+          { id: 'breadcrumb', name: 'Breadcrumb', children: [{ id: 'breadcrumb-default', name: 'Breadcrumb' }] },
           { id: 'page-counter', name: 'Page counter', children: [{ id: 'nav-page-counter', name: 'Page counter' }] },
           { id: 'pagination', name: 'Pagination', children: [{ id: 'nav-pagination', name: 'Pagination' }] },
           // Pagination dots: 캐러셀·온보딩용이라 관제 부적합(사용 화면 0)으로 제외. COMPONENT_DOCS 보존.
@@ -222,7 +251,7 @@ export const TIERS = {
       },
       {
         id: 'presentation',
-        label: '오버레이 (Overlays)',
+        label: '오버레이',
         categories: [
           { id: 'autocomplete', name: 'Autocomplete', children: [{ id: 'present-autocomplete', name: 'Autocomplete' }] },
           { id: 'menu', name: 'Menu', children: [{ id: 'present-menu', name: 'Menu' }] },
@@ -240,7 +269,7 @@ export const TIERS = {
     groups: [
       {
         id: 'selective-control',
-        label: '선별관제 (Selective Control)',
+        label: '선별관제',
         categories: [
           {
             id: 'selective-overview', name: 'Overview',
@@ -249,6 +278,12 @@ export const TIERS = {
           {
             id: 'event-badge', name: 'Event Badge',
             children: [{ id: 'event-badge-default', name: 'Event Badge' }]
+          },
+          {
+            // AI 판정 배지 — Event Badge 바로 옆에 둡니다. 한 화면에 동시에 뜨는 **다른 축**이라
+            //   문서에서 떨어뜨려 놓으면 "둘 중 뭘 쓰나"를 화면이 매번 다시 판단하게 됩니다.
+            id: 'ai-verdict-badge', name: 'AI Verdict Badge',
+            children: [{ id: 'ai-verdict-badge-default', name: 'AI Verdict Badge' }]
           },
           {
             id: 'detected-targets', name: 'Detected Target List',
@@ -266,7 +301,7 @@ export const TIERS = {
       },
       {
         id: 'smart-intersection',
-        label: '스마트 교차로 (Smart Intersection)',
+        label: '스마트 교차로',
         categories: [
           {
             id: 'intersection-overview', name: 'Overview',
@@ -288,7 +323,7 @@ export const TIERS = {
       },
       {
         id: 'pedestrian-actuated',
-        label: '보행자 감응 (Pedestrian Actuated)',
+        label: '보행자 감응',
         categories: [
           {
             id: 'pedestrian-overview', name: 'Overview',
@@ -310,7 +345,7 @@ export const TIERS = {
       },
       {
         id: 'smart-schoolzone',
-        label: '스마트 스쿨존 (Smart School Zone)',
+        label: '스마트 스쿨존',
         categories: [
           {
             id: 'schoolzone-overview', name: 'Overview',
@@ -332,14 +367,117 @@ export const TIERS = {
       }
     ]
   },
+  console: {
+    id: 'console',
+    label: 'Console',
+    description: '솔루션 도메인별 콘솔 — 무엇을 어디서 하는지 순서대로',
+    groups: [
+      {
+        id: 'domain-console',
+        label: '도메인별 콘솔',
+        categories: [
+          {
+            id: 'selective-console', name: '선별관제',
+            children: [{ id: 'selective-console-default', name: '선별관제' }]
+          },
+          {
+            id: 'intersection-console', name: '스마트 교차로',
+            children: [{ id: 'intersection-console-default', name: '스마트 교차로' }]
+          },
+          {
+            id: 'pedestrian-console', name: '보행자 감응',
+            children: [{ id: 'pedestrian-console-default', name: '보행자 감응' }]
+          },
+          {
+            id: 'schoolzone-console', name: '스마트 스쿨존',
+            children: [{ id: 'schoolzone-console-default', name: '스마트 스쿨존' }]
+          },
+          {
+            id: 'vlm-console', name: 'AI 검증 (VLM)',
+            children: [{ id: 'vlm-console-default', name: 'AI 검증 (VLM)' }]
+          }
+        ]
+      },
+      {
+        // ⚠ 위 그룹과 **종류가 다릅니다** — 저 다섯은 관제사가 앉는 콘솔이고,
+        //   이건 길에 서 있는 장비가 내는 표출입니다. 같은 탭에 둔 것은 한 솔루션의
+        //   양쪽 끝(콘솔에서 정하고 현장이 낸다)이 떨어져 있으면 둘 다 반쪽이기 때문입니다.
+        id: 'field-output',
+        label: '현장 표출',
+        categories: [
+          {
+            id: 'sdr-board', name: 'SDR 전광판',
+            children: [{ id: 'sdr-board-default', name: 'SDR 전광판' }]
+          }
+        ]
+      }
+    ]
+  },
+  updates: {
+    id: 'updates',
+    label: 'Updates',
+    // 사이트 전체의 변경 기록 — AI Agent 탭 안에 있던 것을 꺼냈습니다(내용이 AI Agent 소속이 아니라
+    //   사이트 전체에 대한 것). 화면 공용은 library-changelog(src/data/changelog.js) 그대로입니다.
+    description: '이 디자인 시스템에서 무엇이 언제 달라졌는지 — 업데이트 노트',
+    groups: [
+      {
+        id: 'updates-log',
+        label: '기록',
+        categories: [
+          { id: 'tpl-mcp', name: 'MCP 현황', children: [{ id: 'library-mcp', name: 'MCP 현황' }] },
+          {
+            id: 'tpl-changelog', name: '업데이트 노트',
+            children: [{ id: 'library-changelog', name: '업데이트 노트' }]
+          }
+        ]
+      },
+      {
+        // 공용 커버리지 — Component 탭 '현황'에서 옮겨 왔습니다. id 는 그대로 둡니다
+        //   (COMPONENT_DOCS 키·기존 링크가 이 id 를 봅니다 — 바꾸면 링크가 끊어집니다).
+        id: 'updates-coverage',
+        label: '현황',
+        categories: [
+          {
+            id: 'component-overview', name: '디자인시스템 현황',
+            children: [{ id: 'component-overview-default', name: '디자인시스템 현황' }]
+          },
+          {
+            // Progress Board — Component 탭 '현황' 에서 옮겨 왔습니다(그 그룹은 이것 하나뿐이라 비웠습니다).
+            //   ⚠ id 는 그대로 둡니다: COMPONENT_DOCS 키와 기존 링크가 이 id 를 봅니다.
+            //   여기 두는 이유는 「디자인시스템 현황」과 **묻는 질문이 이어지기 때문**입니다 —
+            //   앞은 "무엇이 몇 개 있나", 뒤는 "그게 WPF 까지 얼마나 갔나". 둘 다 시간축 질문이고,
+            //   업데이트 노트("무엇이 언제 달라졌나")와 같은 탭에 있어야 셋이 한 줄기로 읽힙니다.
+            id: 'component-progress', name: 'Progress Board',
+            children: [{ id: 'component-progress-default', name: 'Progress Board' }]
+          }
+        ]
+      }
+    ]
+  },
   library: {
     id: 'library',
     label: 'Library',
     description: '컴포넌트 구성 라이브러리',
     groups: [
+      // 신규 업데이트 화면 — 오너 2026-11-04 「맨 위에 신규 화면 목록을 만들어서 GIS 화면, NPU 화면, NVR 화면 이렇게 맨 위로」
+      //   → 「신규 업데이트 화면 [ GIS관제 화면, NPU 공군 발표 화면, NVR 관제 화면 ] 이렇게 하위로 넣고 제목을 수정」.
+      //   → 「GIS 관제 화면엔 3D화면 만들던걸 적용해줘놔」: GIS관제 화면 = 3D 시안(library-auto-gis-tilt)을 AI Agent › 자동 제안에서 옮김.
+      //     원본 GIS 관제 두 화면은 관제 화면 › GIS 관제 로 되돌렸습니다. 한 화면은 사이드바에 한 번만 둡니다(NPU · NVR 도 원래 자리에서 옮김).
+      //   ⚠ 3D 시안은 여전히 **승인 전 시안**입니다 — 원본(library-gis-monitor)에 합치지 않았고, Library 탭에 있어도
+      //     plan_screen 출발 화면 후보에서는 빠집니다(mcp/tools.mjs PRODUCT_SCREENS 가 library-auto-* 를 제외).
+      {
+        id: 'library-new', label: '신규 업데이트 화면',
+        categories: [
+          { id: 'tpl-gis-3d', name: 'GIS관제 화면', children: [{ id: 'library-auto-gis-tilt', name: 'GIS관제 화면 (3D)' }] },
+          { id: 'tpl-npu', name: 'NPU 공군 발표 화면', children: [{ id: 'library-selective-ai-npu', name: '공군NPU 슬라이드' }, { id: 'library-selective-ai-npu2', name: '공군NPU 슬라이드2' }] },
+          { id: 'tpl-nvr', name: 'NVR 관제 화면', children: [{ id: 'library-nvr', name: 'NVR UI' }] },
+        ]
+      },
       {
         id: 'library-account', label: '계정',
         categories: [
+          { id: 'tpl-landing', name: '시작 화면 설정', children: [
+            { id: 'library-landing-noscreen', name: '시작 화면 없음 안내' },{ id: 'library-landing-setting', name: '시작 화면 설정' }] },
           { id: 'tpl-login', name: '로그인', children: [{ id: 'library-login', name: '로그인' }] },
           { id: 'tpl-signup', name: '회원가입', children: [{ id: 'library-signup', name: '회원가입' }] },
         ]
@@ -347,11 +485,19 @@ export const TIERS = {
       {
         id: 'library-monitoring', label: '관제 화면',
         categories: [
+          { id: 'tpl-selective-ai', name: 'AI 판정', children: [{ id: 'library-selective-ai', name: 'AI 판정' }, { id: 'library-selective-ai-real', name: 'AI판정_실제' }] },
+          { id: 'tpl-gis', name: 'GIS 관제', children: [
+            { id: 'library-gis-web', name: 'GIS 관제 2 (웹)' },{ id: 'library-gis-monitor', name: 'GIS 관제' }] },
+          { id: 'tpl-dashboard3', name: '대시보드 3 (shadcn 원본)', children: [{ id: 'library-dashboard3', name: '관제 대시보드 3 — shadcn 원본 테마' }] },
+          { id: 'tpl-dashboard2', name: '대시보드 2 (shadcn)', children: [{ id: 'library-dashboard2', name: '관제 대시보드 2 — shadcn 규격' }] },
+          { id: 'tpl-tile-split', name: '타일 분할 레이아웃', children: [{ id: 'library-tile-split', name: '타일 분할 레이아웃' }] },
           { id: 'tpl-dashboard', name: '대시보드', children: [{ id: 'library-dashboard', name: '대시보드' }] },
           {
             id: 'tpl-live', name: '실시간 영상',
             children: [
+            { id: 'library-unassigned2', name: '미배치 채널 확인 (F-2) — 2안 공용 조립' },
               { id: 'library-live', name: '기본' },
+              { id: 'library-live-web', name: '기본 — web (shadcn)' },
               { id: 'library-live-focus', name: 'Focus (고정)' },
               { id: 'library-auto-switch', name: '이벤트 자동 전환 설정 (F-6)' },
               { id: 'library-unassigned', name: '미배치 채널 확인 (F-2)' },
@@ -367,21 +513,37 @@ export const TIERS = {
             { id: 'library-selective-eventdetail', name: '이벤트 상세 · 주변 카메라 보기 (F-9 진입)' },
             { id: 'library-selective-away', name: '자리비움 수신자' },
           ] },
-          { id: 'tpl-gis', name: 'GIS 관제', children: [{ id: 'library-gis-monitor', name: 'GIS 관제' }] },
         ]
       },
       {
         id: 'library-event', label: '이벤트',
         categories: [
+          { id: 'tpl-event-search-ai', name: '이력조회 — AI 판정 컬럼·필터', children: [{ id: 'library-event-search-ai', name: '이력조회 — AI 판정 컬럼·필터' }] },
           { id: 'tpl-event-search', name: '이벤트 조회', children: [{ id: 'library-event-search', name: '이벤트 조회' }] },
           { id: 'tpl-event-activation', name: '이벤트 활성화 관리', children: [{ id: 'library-event-activation', name: '이벤트 활성화 관리' }] },
+          { id: 'tpl-event-def', name: '이벤트 정의', children: [{ id: 'library-event-def', name: '이벤트 정의' }] },
           { id: 'tpl-event-def-add', name: '이벤트 정의 추가', children: [{ id: 'library-event-def-add', name: '이벤트 정의 추가' }] },
+          { id: 'tpl-event-display', name: '이벤트 표시 설정', children: [
+            { id: 'library-event-display', name: '내 설정 (자가)' },
+            { id: 'library-event-display-proxy', name: '대리 설정 (관리자)' },
+            { id: 'library-event-display-proxy2', name: '대리 설정 2 (shadcn 원본 조립)' },
+            { id: 'library-event-display-simple', name: '간소안 (2단, 비교용)' },
+          ] },
         ]
       },
       {
         id: 'library-settings', label: '설정',
         categories: [
-          { id: 'tpl-settings', name: '장비 관리', children: [{ id: 'library-settings', name: '장비 관리' }] },
+          { id: 'tpl-sdr-overlay', name: 'SDR 오버레이', children: [
+            { id: 'library-sdr-style', name: '카메라별 표출 스타일' },{ id: 'library-sdr-overlay', name: 'SDR 오버레이 편집기' }] },
+          { id: 'tpl-ai-verify', name: 'AI 검증 설정', children: [{ id: 'library-ai-verify', name: 'AI 검증 설정' }] },
+          { id: 'tpl-equipment', name: '외부장비', children: [{ id: 'library-vms-display', name: '전광판 화면구성 (VMS)' }] },
+          { id: 'tpl-equipment2', name: '외부장비 2', children: [{ id: 'library-vms-display2', name: '전광판 화면구성 — 전체 화면' }] },
+          { id: 'tpl-equipment3', name: '외부장비 3', children: [{ id: 'library-vms-display3', name: '전광판 화면구성 — 제품 창 그대로' }] },
+          { id: 'tpl-equipment4', name: '외부장비 4', children: [{ id: 'library-vms-display4', name: '전광판 화면구성 — shadcn 원본 조립' }] },
+          { id: 'tpl-settings', name: '장비 관리', children: [
+            { id: 'library-permission-gates', name: '권한 설정 — 신규 게이트' },
+            { id: 'library-menu-setting', name: '메뉴 설정' },{ id: 'library-settings', name: '장비 관리' }] },
           {
             id: 'tpl-camera-form', name: '카메라 정보 관리',
             children: [
@@ -394,6 +556,10 @@ export const TIERS = {
           { id: 'tpl-data-retention', name: '데이터 보관기간 설정', children: [{ id: 'library-data-retention', name: '데이터 보관기간 설정' }] },
           { id: 'tpl-alarm', name: '알림 설정', children: [{ id: 'library-alarm-settings', name: '알림 설정' }] },
           { id: 'tpl-permission', name: '권한 설정', children: [{ id: 'library-permission', name: '권한 설정' }] },
+          { id: 'tpl-account-mgmt', name: '계정 관리', children: [
+            { id: 'library-account-mgmt', name: '관리자 (대리 진입 가능)' },
+            { id: 'library-account-mgmt-noperm', name: '운영자 (권한 없음)' },
+          ] },
         ]
       },
       {
@@ -419,6 +585,33 @@ export const TIERS = {
             children: [{ id: 'library-ux-agent', name: 'UX Agent 활용성 리뷰' }]
           }
         ]
+      },
+      {
+        id: 'ai-agent-skills',
+        label: 'Skills',
+        categories: [
+          {
+            id: 'tpl-agent-skills', name: '에이전트 스킬',
+            children: [{ id: 'library-agent-skills', name: '에이전트 스킬 (내려받기)' }]
+          }
+        ]
+      },
+      {
+        // MCP 가 에이전트에게 무엇을 어떻게 찾아 주는가 — 제품 화면이 아니라 이 디자인 시스템의 도구 기록입니다.
+        id: 'ai-agent-knowledge',
+        label: 'Knowledge',
+        categories: [
+          { id: 'tpl-agent-rag', name: '지식 검색(RAG)', children: [{ id: 'library-rag-pipeline', name: '지식 검색 파이프라인' }] },
+        ]
+      },
+      {
+        // 유휴 감시가 오너 부재 중에 만든 복사본 — 원본 Library 화면은 그대로 두고 여기에만 새 항목을 답니다(2026-10-08 오너 · .claude/skills/idle-watch).
+        //   ⚠ Library 탭이 아니라 여기인 이유: Library 에 두면 plan_screen 이 「출발점 화면」으로 추천합니다(eval plan-product-only).
+        id: 'ai-agent-auto',
+        label: 'Auto',
+        categories: [
+          { id: 'tpl-agent-auto', name: '자동 제안 (복사본)', children: [{ id: 'library-auto-proposals', name: '자동 제안 기록' }, { id: 'library-auto-batch-count-blue', name: '일괄처리 건수 파랑 (시안)' }, { id: 'library-auto-ai-real-fast', name: 'AI판정_실제 빠른 도착 (시안)' }, { id: 'library-auto-ai-real-fast-full', name: 'AI판정_실제 빠른 도착 · F11 꽉 찬 화면 (시안)' }, { id: 'library-auto-selective-row-keys', name: '선별관제 목록 키보드 (시안)' }, { id: 'library-auto-gis-pin-shape', name: 'GIS 핀 등급 모양 (시안)' }, { id: 'library-auto-gis-legend-lite', name: 'GIS 가벼운 범례 (시안)' }, { id: 'library-auto-gis-mini-stamp', name: 'GIS 미니 카드 판정 표시 (시안)' }, { id: 'library-auto-gis-pin-hit', name: 'GIS 회색 핀 클릭 영역 (시안)' }, { id: 'library-auto-gis-dark-map', name: 'GIS 어두운 지도 (시안 A)' }, { id: 'library-auto-gis-tidy', name: 'GIS 정보 정리 (시안 B)' }] },
+        ]
       }
     ]
   }
@@ -434,8 +627,8 @@ export const SPACING_MAP = ['none', 'px', '25', '50', '100', '200', '250', '300'
 export const COMPONENT_DOCS = {
   'prompting-guide': {
     name: '프롬프트 가이드',
-    description: 'MCP(정본 코드·토큰·판단 규칙)를 최대한 활용해 관제 화면·컴포넌트를 설계하도록 프롬프트를 작성하는 방법입니다.',
-    // 본문 정본은 docs/prompting-guide.md — ComponentDoc.jsx가 ?raw 로 읽어 렌더(단일 출처).
+    description: 'MCP(공용 코드·토큰·판단 규칙)를 최대한 활용해 관제 화면·컴포넌트를 설계하도록 프롬프트를 작성하는 방법입니다.',
+    // 본문 단일 출처는 docs/prompting-guide.md — ComponentDoc.jsx가 ?raw 로 읽어 렌더(단일 출처).
     customLayout: 'markdown',
   },
   'badge-guide': {
@@ -571,6 +764,76 @@ export const COMPONENT_DOCS = {
     "behavior": "새 이벤트 수신 시 배지가 페이드인으로 나타나고 개수가 실시간 갱신되며, 사용자가 항목을 확인해 카운트가 0이 되면 자동으로 비표시 상태로 전환된다.",
     "usage": "미확인 돌발관제 이벤트나 신규 교통 사고 접수처럼 운영자의 즉각 대응이 필요한 메뉴 또는 아이콘에 사용한다(예: 좌측 메뉴 돌발관제 항목 위에 미확인 3건을 숫자형으로 표시). 단순 변경 알림에는 점형을 쓰고 정보성 안내에는 위험색 배지를 남용하지 않는다.",
     "code": "import { PushBadge } from '@pintel/ui';\n\nfunction MenuIcon() {\n  return (\n    <div style={{ position: 'relative', display: 'inline-block' }}>\n      <AlertIcon />\n      <PushBadge variant='count' count={3} />\n    </div>\n  );\n}\n\nfunction StatusDot() {\n  return (\n    <div style={{ position: 'relative', display: 'inline-block' }}>\n      <CctvIcon />\n      <PushBadge variant='dot' />\n    </div>\n  );\n}"
+  },
+  "feedback-notice": {
+    "name": "Notice",
+    "description": "아이콘 · 상태 문구 · 조치 버튼으로 이루어진 한 줄 알림 띠입니다. 화면·앱 전역에서 무언가 어긋나 있음을 알리고 곧바로 처리하러 갈 경로를 함께 줍니다.",
+    "overview": "Notice는 타이틀바 중앙이나 패널 헤더 우측처럼 이미 크롬으로 구분된 줄에 놓여 \"지금 무엇이 어긋나 있고, 누르면 그것을 처리할 수 있다\"를 한 줄로 말하는 컴포넌트입니다. 공용은 src/ds/Notice.jsx 이며, 조치 버튼은 공용 Button(size='xs', 24px)을 그대로 씁니다. 이전에는 같은 아이디어가 화면마다 세 번 갈라져 있었습니다 — PrevaxTitleBar(37화면, 알약 크롬 + 인라인 span 버튼) · 알람 설정 패널 헤더(맨몸 + Tbtn, semibold) · 이벤트 표시 패널 헤더(맨몸 + Tbtn, bold). 문구 색도 label.alternative 와 cautionary 로 엇갈려 같은 상태가 화면마다 다르게 보였습니다. 이 공용이 그 셋을 하나로 흡수합니다.",
+    "properties": [
+      {
+        "name": "variant",
+        "title": "변형(Variant)",
+        "type": "enum",
+        "conditions": [
+          { "condition": "pill(기본) — 배경 흰색 5% · 보더 Line Solid Alternative · radius 6px 의 알약 크롬. 타이틀바처럼 배경과 구분이 필요한 자리" },
+          { "condition": "plain — 크롬 없음. 패널 헤더처럼 이미 보더로 구분된 줄 안에 놓일 때" },
+          { "condition": "문구 색이 variant 에 따라 달라지는 것은 의도입니다 — pill 은 칩 크롬이 \"구분된 덩어리\"라는 신호를 지므로 문구를 중립색(Label Alternative)으로 두고, plain 은 크롬이 없어 문구 색이 유일한 신호이므로 상태색을 씁니다" }
+        ]
+      },
+      {
+        "name": "severity",
+        "title": "상태(Severity)",
+        "type": "enum",
+        "conditions": [
+          { "condition": "caution(기본) — Cautionary #FFA938 · warning 아이콘. 조치가 필요하지만 즉시는 아닌 상태(비활성 장비 · 지연)" },
+          { "condition": "error — Negative #FF6363 · error 아이콘. 장애 · 연결 끊김 등 즉시 조치" },
+          { "condition": "positive — Positive #1ED45A · check_circle 아이콘. 정상 복구 · 완료 확인" },
+          { "condition": "info 는 제공하지 않습니다 — Foundation 아이콘 세트에 info 글리프가 없어(warning 과 error 가 같은 글리프를 공유) 잘못된 아이콘이 붙습니다. 아이콘이 생기면 축을 넓히세요" },
+          { "condition": "선별관제 3밴드(EVENT_BADGE_SEV, 위험/경고/주의)는 이벤트 위험도 전용이므로 여기로 끌어오지 않습니다 — 이쪽은 시스템 상태 팔레트(SEM.status)입니다" }
+        ]
+      },
+      {
+        "name": "action / onAction",
+        "title": "조치 버튼",
+        "type": "string / function",
+        "conditions": [
+          { "condition": "action 에 라벨(예: '관리')을 주면 공용 Button(variant='default', size='xs', 24px)이 문구 오른쪽에 붙습니다" },
+          { "condition": "action 이 없으면 버튼을 그리지 않고 알약 좌우 여백을 대칭(3px 8px)으로 바꿉니다" },
+          { "condition": "인라인 span·화면 전용 Tbtn 으로 버튼을 다시 만들지 마세요 — hover·focus-visible 이 그 자리에서만 사라집니다" }
+        ]
+      },
+      {
+        "name": "children",
+        "title": "상태 문구",
+        "type": "ReactNode",
+        "conditions": [
+          { "condition": "Caption 1(12px) 한 줄. pill 은 W.medium, plain 은 W.semibold" },
+          { "condition": "색만으로 구분하지 않도록 상태를 항상 글로 적습니다(색맹 접근성) — 예: \"3개 카메라 비활성화\"" },
+          { "condition": "줄바꿈하지 않습니다(whiteSpace: nowrap) — 여러 줄이 필요하면 Section message 를 쓰세요" }
+        ]
+      }
+    ],
+    "behavior": "role=\"status\" 로 노출되어 보조기술이 상태 변화를 읽습니다. severity 를 바꾸면 아이콘과 색이 함께 전환되고, variant 를 바꾸면 알약 크롬과 문구 색이 같이 바뀝니다. 폭은 내용에 맞춰 줄어들며(inline-flex · flexShrink 0) 좁은 자리에서도 줄바꿈 없이 유지됩니다.",
+    "usage": "타이틀바 중앙의 전역 경고(예: \"3개 카메라 비활성화\" + 관리)에는 variant='pill' 을, 패널 헤더 우측의 화면 범위 경고(예: \"4개 카메라 이벤트 비활성화\" + 관리)에는 variant='plain' 을 씁니다. 카드·폼 **영역 내부**의 인라인 메시지는 이 컴포넌트가 아니라 Section message 입니다 — 경계는 스코프입니다(전역/화면 = Notice, 영역 내부 = Section message). 잠깐 떴다 사라지는 알림은 Toast 를 쓰세요.",
+    "tokensUsed": [
+      "상태색: caution #FFA938(T.cautionary) · error #FF6363(T.error) · positive #1ED45A(T.positive)",
+      "알약 배경 흰색 5%(N.neutral99 5%) · 보더 SEM.line.solidAlternative · radius 6px",
+      "문구 TYPE.caption1 · pill W.medium / plain W.semibold · pill 문구색 SEM.label.alternative",
+      "간격 SP[8] · 아이콘 14px · 조치 버튼 공용 Button size='xs'(24px)"
+    ],
+    "aliases": ["전역 알림", "전역 경고", "상단 경고", "타이틀바 경고", "경고 띠", "알림 띠", "조치 버튼", "비활성화 알림", "notice", "global notice", "app bar notice", "status strip"],
+    "antiPatterns": [
+      "카드·폼 영역 내부 메시지로 사용 금지 → Section message 를 쓰세요(스코프가 다릅니다)",
+      "일시적으로 떴다 사라지는 알림으로 사용 금지 → Toast",
+      "조치 버튼을 인라인 span·Tbtn 으로 다시 만들지 말 것 → action prop(공용 Button)",
+      "여러 줄 본문을 넣지 말 것(한 줄 띠 전용)",
+      "색만으로 상태를 말하지 말 것 — 문구를 항상 함께 적습니다"
+    ],
+    "examples": [
+      "<Notice action=\"관리\" onAction={openCameras}>3개 카메라 비활성화</Notice>",
+      "<Notice variant=\"plain\" action=\"관리\" onAction={openCameras}>4개 카메라 이벤트 비활성화</Notice>",
+      "<Notice severity=\"error\" action=\"확인\">분석서버 1대 연결 끊김</Notice>"
+    ]
   },
   "feedback-section-message": {
     "name": "Section message",
@@ -1159,8 +1422,8 @@ export const COMPONENT_DOCS = {
   },
   "nav-top": {
     "name": "Top navigation",
-    "description": "PREVAX 전 화면이 공유하는 상단 크롬(앱바)입니다. 정본은 Library의 PrevaxTitleBar 컴포넌트이며, 브랜드·권한(좌) · 경고 배너(중앙) · 상태·시각·언어·계정·창 컨트롤(우)로 구성됩니다.",
-    "overview": "Top navigation은 PREVAX의 모든 화면이 공유하는 상단 타이틀바 크롬으로, 정본은 Library.jsx의 PrevaxTitleBar 컴포넌트입니다(타이틀바·탭바 공통 크롬). 구성은 ① 좌측 브랜드 로고·'PREVAX 4'·현재 권한(예: 마스터) ② 중앙 경고 배너(Cautionary, 선택) ③ 우측 상태 표시등·현재 시각·언어 선택·계정 메뉴(자리비움/사용자정보/로그아웃)·창 컨트롤(— ▢ ✕)입니다. 높이 40px, 배경 #141417, 하단 보더로 본문과 구분됩니다. 새 화면을 만들 때는 이 앱바를 새로 그리지 말고 PrevaxTitleBar를 그대로 가져와 시각 일관성을 유지하세요.",
+    "description": "PREVAX 전 화면이 공유하는 상단 크롬(앱바)입니다. 공용은 Library의 PrevaxTitleBar 컴포넌트이며, 브랜드·권한(좌) · 경고 배너(중앙) · 상태·시각·언어·계정·창 컨트롤(우)로 구성됩니다.",
+    "overview": "Top navigation은 PREVAX의 모든 화면이 공유하는 상단 타이틀바 크롬으로, 공용은 Library.jsx의 PrevaxTitleBar 컴포넌트입니다(타이틀바·탭바 공통 크롬). 구성은 ① 좌측 브랜드 로고·'PREVAX 4'·현재 권한(예: 마스터) ② 중앙 경고 배너(Cautionary, 선택) ③ 우측 상태 표시등·현재 시각·언어 선택·계정 메뉴(자리비움/사용자정보/로그아웃)·창 컨트롤(— ▢ ✕)입니다. 높이 40px, 배경 #141417, 하단 보더로 본문과 구분됩니다. 새 화면을 만들 때는 이 앱바를 새로 그리지 말고 PrevaxTitleBar를 그대로 가져와 시각 일관성을 유지하세요.",
     "properties": [
       {
         "name": "title",
@@ -1485,11 +1748,7 @@ export const COMPONENT_DOCS = {
     description: '화면 내에서 중요한 요소를 표현할 때 사용되는 브랜드 컬러입니다.',
     overview: '핀텔의 브랜드 아이덴티티를 상징하는 프라이머리 컬러는 지능형 영상 분석 시스템의 전문성과 공공 서비스의 신뢰성을 시각적으로 대변합니다. 대시보드의 복잡한 데이터 속에서 사용자가 시각적 질서를 빠르게 파악할 수 있도록 돕는 기준점이 됩니다.',
     customLayout: 'color-palette',
-    colors: [
-      { name: 'Primary / Normal', hex: '#0066FF', role: '브랜드 대표색, 주요 버튼 및 활성 상태 하이라이트', variable: '--pintel-color-primary' },
-      { name: 'Primary / Strong', hex: '#3385FF', role: '호버(Hover) 또는 강조가 필요한 텍스트/아이콘', variable: '--pintel-color-primary-strong' },
-      { name: 'Primary / Heavy', hex: '#0052CC', role: '클릭(Active) 또는 배경과의 높은 대비가 필요한 요소', variable: '--pintel-color-primary-heavy' },
-    ],
+    colors: paletteDoc('Primary', COLOR_PRIMARY),
     behavior: '브랜드 컬러는 인터랙티브 요소(버튼, 선택 탭)의 활성 상태를 나타내며, 대시보드의 주요 지표나 강조해야 할 장비의 하이라이트에 적용됩니다. 관제 서비스 특성상 배경색과의 명도 대비를 4.5:1 이상으로 유지하여 시각적 피로도를 최소화하고 집중도를 높입니다.',
     usage: '공공기관의 신뢰성을 강조하는 주요 지점 마커, 메뉴 활성바, 데이터 강조 등에 사용합니다. 스마트 시티 대시보드의 전문성과 안정감을 전달하는 핵심 시각 요소입니다.',
     code: `/* CSS Variables */\n:root {\n  --pintel-color-primary: #0066FF;\n  --pintel-color-primary-strong: #3385FF;\n  --pintel-color-primary-heavy: #0052CC;\n}\n\n/* Usage Example */\n.ds-button-primary {\n  background-color: var(--pintel-color-primary);\n  color: #ffffff;\n  border: none;\n  padding: 8px 16px;\n  border-radius: 4px;\n  cursor: pointer;\n}`
@@ -1499,33 +1758,17 @@ export const COMPONENT_DOCS = {
     description: '요소의 상태를 표현할 때 사용합니다.',
     overview: '상태 컬러는 도로 위의 안전 상태와 장비의 가동 현황을 즉각적으로 인지할 수 있게 하는 시스템의 언어입니다. 범용적인 교통 신호 체계와 일치하는 색상 설정을 통해 관제 요원이 별도의 학습 없이도 긴급 상황을 한눈에 식별할 수 있도록 최적화되었습니다.',
     customLayout: 'color-palette',
-    colors: [
-      { name: 'Status / Positive', hex: '#1ED45A', role: '성공, 안전, 연결됨, 정상 작동 상태', variable: '--pintel-color-positive' },
-      { name: 'Status / Cautionary', hex: '#FFA938', role: '주의, 대기, 데이터 지연, 이상 징후', variable: '--pintel-color-cautionary' },
-      { name: 'Status / Native', hex: '#FF6363', role: '위험, 장애, 사고 발생, 긴급 조치 필요', variable: '--pintel-color-native' },
-    ],
-    behavior: '실시간 관제 피드백을 직관적으로 전달합니다. 정상(Positive)은 연결됨/안전/정상 작동을, 경고(Cautionary)는 주의/지체/이상 징후를, 위험(Native)은 사고/신호 위반/장비 장애 등 즉각적 조치가 필요한 상황을 의미합니다. 색상 외에도 심볼(아이콘)을 병기하여 정보 전달의 오류를 방지합니다.',
+    colors: paletteDoc('Status', COLOR_STATUS),
+    behavior: '실시간 관제 피드백을 직관적으로 전달합니다. 정상(Positive)은 연결됨/안전/정상 작동을, 경고(Cautionary)는 주의/지체/이상 징후를, 위험(Negative)은 사고/신호 위반/장비 장애 등 즉각적 조치가 필요한 상황을 의미합니다. 색상 외에도 심볼(아이콘)을 병기하여 정보 전달의 오류를 방지합니다.',
     usage: '도로 교통 신호 상태, 장비 연결 가용성, 도시 안전 이벤트 발생 여부 등 시스템의 상태를 구분하는 모든 영역에 적용합니다.',
-    code: `/* Status Colors Usage */\n.status-positive { color: #1ED45A; }   /* 정상 / 안전 */\n.status-cautionary { color: #FFA938; } /* 주의 / 지체 */\n.status-native { color: #FF6363; }     /* 위험 / 장애 */\n\n/* Indicator Example */\n.status-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  display: inline-block;\n}\n.status-dot.positive { background-color: #1ED45A; }`
+    code: `/* Status Colors Usage */\n.status-positive { color: #1ED45A; }   /* 정상 / 안전 */\n.status-cautionary { color: #FFA938; } /* 주의 / 지체 */\n.status-negative { color: #FF6363; }   /* 위험 / 장애 */\n.status-info { color: #00A9FF; }       /* 정보 / 안내 */\n\n/* Indicator Example */\n.status-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  display: inline-block;\n}\n.status-dot.positive { background-color: #1ED45A; }`
   },
   'color-accent': {
     name: 'Color.Accent',
     description: '데이터 시각화·범례·태그 등에서 항목을 구분하기 위해 쓰는 전경(Foreground) 강조 색상 팔레트입니다.',
     overview: 'Accent는 시각적 대비를 명확히 유지하기 위해 앞쪽 요소(차트 계열, 카테고리 칩, 다중 범례)에 사용하는 11색 팔레트입니다. 빨강~핑크까지 색상환을 따라 배치되어, 여러 항목을 동시에 구분해야 할 때 인접 색과 충분히 구별됩니다. 상태(Status)와 달리 의미가 고정돼 있지 않으며, 데이터 계열 구분 등 "구별"이 목적입니다.',
     customLayout: 'color-palette',
-    colors: [
-      { name: 'Accent / Red', hex: '#FF5C5C', role: '전경 강조 — 빨강', variable: '--pintel-color-accent-red' },
-      { name: 'Accent / Red Orange', hex: '#FF7847', role: '전경 강조 — 레드 오렌지', variable: '--pintel-color-accent-red-orange' },
-      { name: 'Accent / Orange', hex: '#FF9F2E', role: '전경 강조 — 주황', variable: '--pintel-color-accent-orange' },
-      { name: 'Accent / Lime', hex: '#8CD929', role: '전경 강조 — 라임', variable: '--pintel-color-accent-lime' },
-      { name: 'Accent / Green', hex: '#2ED45A', role: '전경 강조 — 초록', variable: '--pintel-color-accent-green' },
-      { name: 'Accent / Cyan', hex: '#1FC8E6', role: '전경 강조 — 시안', variable: '--pintel-color-accent-cyan' },
-      { name: 'Accent / Light Blue', hex: '#45A6F5', role: '전경 강조 — 라이트 블루', variable: '--pintel-color-accent-light-blue' },
-      { name: 'Accent / Blue', hex: '#5B8DEF', role: '전경 강조 — 파랑', variable: '--pintel-color-accent-blue' },
-      { name: 'Accent / Violet', hex: '#9B8CFA', role: '전경 강조 — 바이올렛', variable: '--pintel-color-accent-violet' },
-      { name: 'Accent / Purple', hex: '#C77DFF', role: '전경 강조 — 퍼플', variable: '--pintel-color-accent-purple' },
-      { name: 'Accent / Pink', hex: '#FF7AD4', role: '전경 강조 — 핑크', variable: '--pintel-color-accent-pink' },
-    ],
+    colors: paletteDoc('Accent', COLOR_ACCENT),
     behavior: '여러 데이터 계열·카테고리를 동시에 표시할 때 팔레트 순서대로 배정해 인접 항목이 구별되게 합니다. 상태 의미(정상/주의/위험)는 Status 색을 쓰고, Accent는 "의미 없는 구분"에만 사용합니다. 다크 배경 위 대비를 고려해 채도·명도를 조정한 값입니다.',
     usage: '차트 계열 색, 다중 범례, 카테고리 태그/칩, 지도 레이어 구분 등 "항목 구별"이 필요한 곳에 사용합니다. 단일 강조나 브랜드 표현에는 Primary를 사용하세요.',
     code: `/* CSS Variables — Accent palette */\n:root {\n  --pintel-color-accent-red: #FF5C5C;\n  --pintel-color-accent-orange: #FF9F2E;\n  --pintel-color-accent-green: #2ED45A;\n  --pintel-color-accent-blue: #5B8DEF;\n  --pintel-color-accent-purple: #C77DFF;\n  /* …red-orange · lime · cyan · light-blue · violet · pink */\n}\n\n/* Chart series example */\nconst SERIES = [\n  'var(--pintel-color-accent-blue)',\n  'var(--pintel-color-accent-green)',\n  'var(--pintel-color-accent-orange)',\n];`
@@ -1535,22 +1778,7 @@ export const COMPONENT_DOCS = {
     description: '배경·표면·테두리·텍스트의 명도 위계를 만드는 무채색(그레이) 스케일입니다.',
     overview: 'Neutral은 밝음(99)에서 어둠(5)까지 14단계로 구성된 그레이 램프입니다. 숫자는 명도(Lightness, %)에 대응하며, 다크 테마 관제 UI의 배경·패널·구분선·보조 텍스트 위계를 일관되게 쌓는 기반입니다. 큰 숫자일수록 밝고(텍스트·전경), 작은 숫자일수록 어둡습니다(배경·딥 서피스).',
     customLayout: 'color-palette',
-    colors: [
-      { name: 'Neutral / 99', hex: '#FCFCFC', role: '최상위 전경 텍스트 / 라이트 표면', variable: '--pintel-color-neutral-99' },
-      { name: 'Neutral / 95', hex: '#F2F2F2', role: '강조 텍스트 / 밝은 표면', variable: '--pintel-color-neutral-95' },
-      { name: 'Neutral / 90', hex: '#E6E6E6', role: '기본 텍스트(다크 위)', variable: '--pintel-color-neutral-90' },
-      { name: 'Neutral / 80', hex: '#CCCCCC', role: '본문 텍스트', variable: '--pintel-color-neutral-80' },
-      { name: 'Neutral / 70', hex: '#B3B3B3', role: '보조 텍스트', variable: '--pintel-color-neutral-70' },
-      { name: 'Neutral / 60', hex: '#999999', role: '비활성 텍스트 / 플레이스홀더', variable: '--pintel-color-neutral-60' },
-      { name: 'Neutral / 50', hex: '#808080', role: '중간 그레이 (아이콘·디바이더 강)', variable: '--pintel-color-neutral-50' },
-      { name: 'Neutral / 40', hex: '#666666', role: '약한 아이콘 / 테두리 강조', variable: '--pintel-color-neutral-40' },
-      { name: 'Neutral / 30', hex: '#4D4D4D', role: '테두리 / 구분선(밝은 편)', variable: '--pintel-color-neutral-30' },
-      { name: 'Neutral / 22', hex: '#383838', role: '테두리 / 컨트롤 외곽', variable: '--pintel-color-neutral-22' },
-      { name: 'Neutral / 20', hex: '#333333', role: '카드·패널 테두리', variable: '--pintel-color-neutral-20' },
-      { name: 'Neutral / 15', hex: '#262626', role: '카드·표면 배경', variable: '--pintel-color-neutral-15' },
-      { name: 'Neutral / 10', hex: '#1A1A1A', role: '패널 배경 / 베이스 서피스', variable: '--pintel-color-neutral-10' },
-      { name: 'Neutral / 5',  hex: '#0D0D0D', role: '최하위 딥 배경', variable: '--pintel-color-neutral-5' },
-    ],
+    colors: paletteDoc('Neutral', COLOR_NEUTRAL),
     behavior: '숫자(명도)가 클수록 전경(텍스트·아이콘), 작을수록 배경(서피스)에 사용합니다. 인접 단계 간 대비가 작으므로 텍스트/배경 조합은 충분한 명도 차(권장 4.5:1 이상)를 두고 선택합니다. 단일 의미(예: "패널 배경")에는 같은 단계를 일관되게 재사용합니다.',
     usage: '다크 테마의 배경(5~15)·카드/패널(15~22)·테두리/구분선(20~40)·보조~본문 텍스트(60~90)·강조 텍스트(95~99) 위계에 사용합니다. 화면마다 다른 회색을 임의로 쓰지 말고 이 스케일에서 선택하세요.',
     code: `/* CSS Variables — Neutral scale */\n:root {\n  --pintel-color-neutral-99: #FCFCFC;\n  --pintel-color-neutral-90: #E6E6E6;\n  --pintel-color-neutral-60: #999999;\n  --pintel-color-neutral-20: #333333;\n  --pintel-color-neutral-10: #1A1A1A;\n  --pintel-color-neutral-5:  #0D0D0D;\n}\n\n/* Usage */\n.panel { background: var(--pintel-color-neutral-10); border: 1px solid var(--pintel-color-neutral-20); }\n.text-secondary { color: var(--pintel-color-neutral-70); }`
@@ -1565,10 +1793,311 @@ export const COMPONENT_DOCS = {
     icons: ICONS,
     usage: '버튼 · 입력 · 리스트 · 맵 마커 등에서 기능을 직관적으로 전달할 때 사용합니다. 같은 의미에는 같은 아이콘을 일관되게 적용하세요. 코드에서는 <Icon name="search" size={20} /> 형태로 사용합니다.',
   },
+  // ─── 기획 용어 사전 — 데이터는 src/data/plan-terms.js(PLAN_TERMS)가 공용 ───────
+  'plan-terms-guide': {
+    name: '기획 용어 사전',
+    customLayout: 'plan-terms',
+    description: '기획서에 쓰인 자연어가 제품에서 무엇을 가리키고 어느 공용 화면·컴포넌트로 가는지',
+    overview: '기획서·회의에서는 "투망", "자리 비움", "대리 진입", "동적 칼럼" 같은 도메인 자연어를 씁니다. 그 말을 그대로 설계에 옮기면 사람마다 다른 화면을 떠올리게 되고, 결국 있는 화면을 놔두고 새로 상상해서 만드는 일이 생깁니다. 이 사전은 그 말의 뜻을 기획서에 적힌 정의 그대로 옮기고, 각 용어가 도달할 공용 화면·컴포넌트를 지정합니다. 같은 데이터가 MCP lookup_term · plan_screen 으로도 나가므로, AI가 기획 문장을 받아 설계할 때도 같은 어휘를 씁니다.',
+    usage: '기획 문장을 설계로 옮기기 전에 등장 용어를 이 표에서 먼저 찾으세요. 공용이 지정된 용어는 그 화면을 출발점으로 삼고(MCP get_component(id)), 공용이 없다고 적힌 용어는 비슷한 화면으로 대체하지 말고 화면 신설이 필요한 항목으로 남겨 두세요. 사전에 없는 말이 나오면 기획서의 정의를 확인해 src/data/plan-terms.js 에 추가합니다 — 뜻을 추측해 화면을 만드는 것이 이 사전이 막으려는 일입니다.'
+  },
+  // ─── Console 탭: 도메인별 콘솔 가이드 ─────────────────────────
+  //  Toss 개발자 가이드 형식(시작 단계 + 카테고리별 작업 표)을 따르되, 각 행이 실제 화면·컴포넌트를
+  //  가리키게 해서 "문서에만 있는 기능"이 생기지 않게 한다. 화면이 없으면 ref를 비우고 note로 밝힌다.
+  // ─── SDR 전광판 — 현장 표출 케이스 ──────────────────
+  'sdr-board-default': {
+    name: 'SDR 전광판 (SDR Display Board)',
+    description: '보도 위에서 서로 다가오는 넷(보행자 · 차량 · PM · 배달카트)에게 무엇이 오는지 알리는 세로 전광판입니다. 12개 표출 케이스와 그에 딸린 노면 지시를 한곳에 모았습니다.',
+    customLayout: 'sdr-board',
+    overview: '전광판은 화면이 아니라 길에 서 있는 표지입니다. 그래서 이 페이지의 판들은 우리 UI 팔레트를 쓰지 않고 도로 안전 표지의 색을 씁니다 — 노랑 주의 띠, 빨강 경고 삼각, 흰 픽토그램. 읽는 사람은 앉아서 훑는 관제사가 아니라 걷거나 달리면서 0.5초 안에 판단하는 사람이고, 그 조건이 색과 배치를 전부 정합니다. 한 장치가 전광판과 노면 표출을 같이 내지만 둘은 다른 말을 합니다: 전광판은 무엇이 오는지, 노면은 내가 어떻게 해야 하는지.',
+    usage: '케이스를 늘릴 때 노면 지시를 새로 정하지 마세요 — 무게 순서(보행자 < PM · 배달카트 < 차량)만 정하면 지시는 규칙이 냅니다. 반대로 어떤 케이스에서 규칙과 다른 지시를 내야 한다면 그건 예외가 아니라 무게 순서가 틀렸다는 신호입니다. 전광판 문구는 제품 용어가 아니라 길에서 쓰는 말로 적습니다(PM은 「킥보드」).',
+    aliases: ['SDR', '전광판', '표지', '노면 표출', '접근주의', '보도 안전', 'display board', 'signage'],
+  },
+
+  'selective-console-default': {
+    name: '선별관제 콘솔 (Selective Control Console)',
+    description: '선별관제 솔루션을 운영·설정하는 데 필요한 콘솔 작업을 한 곳에 정리한 가이드입니다. 운영(관제)과 설정(관리)을 탭으로 나눠, 지금 무엇을 할 수 있고 그 작업이 어느 화면에서 이뤄지는지 바로 찾아갈 수 있습니다.',
+    customLayout: 'console-guide',
+    overview: '선별관제는 수백 개 채널 중 규칙을 위반한 화면만 골라 올려주는 솔루션이라, 콘솔 작업이 두 층으로 갈립니다 — 관리자가 "무엇을 이벤트로 볼지" 정하는 설정 층과, 관제사가 "올라온 이벤트를 처리하는" 운영 층입니다. 설정을 건너뛰고 운영부터 열면 이벤트가 올라오지 않거나 과다하게 올라옵니다. 아래 시작하기 순서대로 한 번 세팅하면 이후에는 운영 탭만 씁니다.',
+    consoleStart: [
+      { step: '1', title: '계정·권한 발급', desc: '관제사·운영자·관리자 등급을 정하고 계정을 만듭니다. 등급에 따라 대리 설정·장비 편집 권한이 갈립니다.', ref: 'library-account-mgmt' },
+      { step: '2', title: '카메라 등록·그룹 구성', desc: '장비를 등록하고 관제 단위로 그룹을 묶습니다. 그룹이 곧 관제사에게 배정되는 단위입니다.', ref: 'library-camera-group' },
+      { step: '3', title: '이벤트 정의', desc: '무엇을 이벤트로 볼지(감지 종류·임계값·알람 등급·녹화)를 정합니다. 이 정의가 선별의 기준입니다.', ref: 'library-event-def' },
+      { step: '4', title: '표시·알림 개인화', desc: '관제사별로 볼 이벤트와 알람 등급을 조정하고 알림 방식을 정합니다. 여기까지가 설정 층입니다.', ref: 'library-event-display' },
+      { step: '5', title: '관제 시작', desc: '선별관제 모니터링을 열면 정의된 이벤트만 화면에 올라옵니다.', ref: 'library-selective' },
+    ],
+    consoleTabs: [
+      {
+        id: 'ops', label: '운영 (관제)',
+        note: '관제사가 근무 중 쓰는 작업입니다. 대부분 설정 없이 바로 열립니다.',
+        groups: [
+          { name: '선별관제', items: [
+            { name: '선별관제 모니터링', desc: '규칙을 위반한 채널만 자동 선별해 그리드에 올립니다. 대기 상태와 운영 중 상태가 다릅니다.', ref: 'library-selective' },
+            { name: '운영 중 화면', desc: '이벤트가 올라온 상태의 선별관제. 배지·목록·타임라인이 함께 갱신됩니다.', ref: 'library-selective-active' },
+            { name: '이벤트 상세 · 주변 카메라', desc: '선별된 이벤트를 눌러 상세를 열고 같은 지점 주변 카메라를 함께 봅니다(F-9).', ref: 'library-selective-eventdetail' },
+            { name: '자리비움 수신자 지정', desc: '자리를 비울 때 내 알람을 받을 사람을 지정합니다.', ref: 'library-selective-away' },
+          ] },
+          { name: '실시간 영상', items: [
+            { name: '실시간 영상', desc: '배정된 채널을 분할 화면으로 봅니다. 레이아웃·채널 배치가 사람별로 저장됩니다.', ref: 'library-live' },
+            { name: '집중 보기', desc: '한 채널을 크게 보며 주변 채널을 곁에 둡니다.', ref: 'library-live-focus' },
+            { name: '자동 전환', desc: '채널을 정해진 주기로 순환 표시합니다(F-6).', ref: 'library-auto-switch' },
+            { name: '투망 관제', desc: '특정 지점을 중심으로 주변 카메라를 한 번에 펼쳐 봅니다.', ref: 'library-dragnet' },
+            { name: '이벤트 자동 팝업', desc: '이벤트 발생 시 해당 채널을 별도 창으로 띄웁니다(D-3).', ref: 'library-event-popup' },
+            { name: '미배치 채널 확인', desc: '어느 관제사에게도 배정되지 않은 채널을 찾습니다(F-2).', ref: 'library-unassigned' },
+          ] },
+          { name: '지도 · 대시보드', items: [
+            { name: 'GIS 관제', desc: '지도 위에서 카메라 위치·감지 반경·이벤트를 함께 봅니다.', ref: 'library-gis-monitor' },
+            { name: '대시보드', desc: '실시간 현황과 지표를 한 화면에 모아 봅니다.', ref: 'library-dashboard' },
+          ] },
+          { name: '이벤트 조회 · 처리', items: [
+            { name: '이벤트 조회', desc: '기간·종류·채널로 지난 이벤트를 찾고 영상을 확인합니다.', ref: 'library-event-search' },
+            { name: '이벤트 활성화 관리', desc: '어떤 이벤트를 지금 켜둘지 일괄로 켜고 끕니다.', ref: 'library-event-activation' },
+          ] },
+          { name: '이력 · 통계', items: [
+            { name: '이력 조회', desc: '누가 언제 무엇을 조작했는지 감사 이력을 봅니다.', ref: 'library-history' },
+            { name: '통계 보고서', desc: '기간별 이벤트·처리 실적을 집계해 보고서로 만듭니다.', ref: 'library-stats' },
+          ] },
+        ],
+      },
+      {
+        id: 'admin', label: '설정 (관리)',
+        note: '관리자 등급에서만 열립니다. 한 번 세팅하면 자주 바뀌지 않는 작업입니다.',
+        groups: [
+          { name: '장비 · 카메라', items: [
+            { name: '장비 관리', desc: '서버·인코더·카메라를 등록하고 연결 상태를 확인합니다.', ref: 'library-settings' },
+            { name: '카메라 정보 관리', desc: '카메라별 이름·주소·스트림·인증 정보를 편집합니다.', ref: 'library-camera-form' },
+            { name: '카메라 그룹 관리', desc: '카메라를 관제 단위 그룹으로 묶고 사용자에게 배정합니다(H-1).', ref: 'library-camera-group' },
+          ] },
+          { name: '이벤트', items: [
+            { name: '이벤트 정의', desc: '감지 종류·임계값·알람 등급·녹화 옵션을 정의합니다. 선별 기준의 원본입니다.', ref: 'library-event-def' },
+            { name: '이벤트 정의 추가', desc: '새 이벤트 종류를 추가하며 임계값과 알람 방식을 지정합니다.', ref: 'library-event-def-add' },
+            { name: '이벤트 관리', desc: '정의된 이벤트의 사용 여부와 묶음을 관리합니다.', ref: 'library-events' },
+            { name: '이벤트 표시 설정', desc: '사용자별로 볼 이벤트와 알람 등급을 조정합니다. 관리자는 대리 설정도 가능합니다(I-4).', ref: 'library-event-display' },
+          ] },
+          { name: '계정 · 권한', items: [
+            { name: '계정 관리', desc: '사용자를 등록하고 등급·부서를 지정합니다. 행 우클릭으로 대리 설정에 진입합니다.', ref: 'library-account-mgmt' },
+            { name: '권한 설정', desc: '등급별로 어느 기능을 쓸 수 있는지 매트릭스로 정합니다.', ref: 'library-permission' },
+          ] },
+          { name: '알림 · 보관', items: [
+            { name: '알림 설정', desc: '소리·팝업·모바일 등 알림 방식과 등급별 동작을 정합니다.', ref: 'library-alarm-settings' },
+            { name: '데이터 보관기간 설정', desc: '영상·이벤트·이력을 얼마나 보관할지 정합니다.', ref: 'library-data-retention' },
+          ] },
+        ],
+      },
+    ],
+    usage: '처음 구축할 때는 시작하기 5단계를 순서대로 따르고, 그 뒤 일상 운영에서는 운영 탭만 사용합니다. 이벤트가 너무 많이 올라오거나 반대로 안 올라오면 화면을 바꾸지 말고 설정 탭의 이벤트 정의·이벤트 표시 설정을 먼저 확인하세요 — 선별의 양은 관제 화면이 아니라 정의에서 결정됩니다.',
+  },
+
+  'vlm-console-default': {
+    name: 'AI 검증 콘솔 (VLM)',
+    description: 'VLM(비전 언어 모델)이 이벤트에 붙이는 판정·설명을 운영·설정하는 콘솔 작업 가이드입니다. 오탐을 걸러내는 알람 게이트 층과, 걸러진 것을 되짚어 보는 조회 층으로 나뉩니다.',
+    customLayout: 'console-guide',
+    // 문서 머리 장식(ComponentDoc 의 AiJudgedHero). ⚠ 제품 화면용 패턴이 아닙니다 — 그 컴포넌트 주석 참고.
+    hero: 'ai-judged',
+    overview: 'VLM 은 이벤트를 만들지도 지우지도 않고 "관제사에게 올릴지"와 "뭐라고 설명할지"만 정하는 판정·설명 계층입니다. 그레인이 세 층으로 갈립니다 — 판정·캡션·근거는 이벤트당 1, 검증 대상은 이벤트 유형당 1, 게이트는 현장당 1입니다. 그래서 게이트를 끄면 그 현장 모든 관제사가 함께 꺼집니다. 설정 층 화면(AI 검증 설정)은 공용 화면이 있습니다 — 게이트 스위치와 검증 대상 목록이 한 카드 안에 있고, 게이트를 끄면 목록의 「값」만 흐려집니다.',
+    consoleStart: [
+      { step: '1', title: '이벤트 정의 확인', desc: '검증 대상 목록에 오를 유형은 이벤트 정의의 사용 여부에서 나옵니다. 안 쓰는 유형은 애초에 목록에 나오지 않습니다.', ref: 'library-event-def' },
+      { step: '2', title: 'AI 검증 설정', desc: '게이트를 켜고 어떤 이벤트 유형을 검증할지 고릅니다. 기본값은 전체 켜짐입니다.', ref: 'library-ai-verify' },
+      { step: '3', title: '관제 시작', desc: '선별관제에 판정 배지가 붙고, AI 가 오탐이라 한 이벤트는 목록에서 빠집니다.', ref: 'library-selective' },
+      { step: '4', title: '걸러진 것 되짚기', desc: '이력조회는 게이트와 무관하게 전건을 조회합니다. 걸러진 것을 여기서 확인할 수 있어야 게이트를 믿고 쓸 수 있습니다.', ref: 'library-history' },
+    ],
+    consoleTabs: [
+      {
+        id: 'ops', label: '운영 (관제)',
+        note: '관제사가 근무 중 보는 것입니다. VLM 은 별도 화면 없이 기존 관제 화면에 판정과 설명을 얹는 방식으로 나타납니다.',
+        groups: [
+          { name: '판정 확인', items: [
+            { name: '선별관제 모니터링', desc: '이벤트 카드에 판정 배지가 붙습니다. 게이트가 켜져 있으면 AI 오탐은 여기 올라오지 않습니다.', ref: 'library-selective' },
+            { name: '운영 중 화면', desc: '이벤트가 올라온 상태. 배지와 한 줄 설명(캡션)이 카드에서 함께 읽힙니다. 좌측 이벤트 로그에는 배지·캡션을 넣지 않습니다 — 캡션 자리가 90px뿐이라 주어만 보이고, 그러면 캡션 대신 배지만 보게 됩니다.', ref: 'library-selective-ai' },
+            { name: '이벤트 상세 · AI 근거', desc: 'AI 판정·설명을 메타에서 보고, 그 판정을 내린 근거를 펼쳐 봅니다. 근거는 캡션과 다른 정보이며(실측 94~95%가 다른 문장), 「리뷰 요청」일 때만 기본 펼침입니다.', ref: 'library-selective-ai' },
+          ] },
+          { name: '걸러진 것 조회', items: [
+            { name: '차단 건수', desc: '좌측 총계 줄에서 게이트가 걸러낸 수를 보고, 눌러 이력조회로 넘어갑니다. 문구가 「걸러낸 이벤트」인 것은 의도입니다 — 「오탐」이라 단정하면 확인할 동기를 없앱니다.', ref: 'library-selective-ai' },
+            { name: 'AI 판정 필터', desc: 'AI 오탐만 골라 봅니다. 사람 판정 필터 바로 아래에 별개 축으로 놓이고, 기존 「이벤트 판정」은 「사람 판정」으로 주체를 명시합니다.', ref: 'library-event-search-ai' },
+            { name: '이력 조회', desc: '게이트와 무관하게 전건을 조회합니다. 게이트는 표출만 막고 데이터를 지우지 않습니다. 표뷰에 AI 판정·AI 설명 2컬럼이 붙습니다(근거 컬럼은 만들지 않습니다).', ref: 'library-event-search-ai' },
+          ] },
+          { name: '표시 공용', items: [
+            { name: 'AI 판정 배지', desc: '판정 4종(AI 검증 · 리뷰 요청 · 미검증 · AI 오탐)을 나타내는 배지. 공용 AiVerdictBadge 를 import 해 쓰세요 — 화면에서 다시 그리지 마세요(폭 54px 고정이 목록 정렬의 근거입니다).', ref: 'ai-verdict-badge-default' },
+            { name: '이벤트 위험 배지', desc: '자동 등급(위험·경고·주의)은 VLM 과 무관하게 결정됩니다. 판정 배지와 다른 축입니다.', ref: 'event-badge-default' },
+          ] },
+        ],
+      },
+      {
+        id: 'admin', label: '설정 (관리)',
+        note: '관리자 등급에서만 열립니다. 게이트는 현장 단위라 한 사람이 끄면 그 현장 전체가 함께 꺼집니다.',
+        groups: [
+          { name: 'AI 검증', items: [
+            { name: 'AI 검증 설정', desc: '게이트 스위치와 검증 대상 유형 목록을 함께 둡니다. 설정 > 시스템 설정 아래 신규 화면이며, 비슷한 설정 화면으로 대체하지 마세요.', ref: 'library-ai-verify' },
+            { name: '검증 대상 선택', desc: '이벤트 유형별로 VLM 에 태울지 고릅니다. 사람이 끈 것만 기록하므로 빈 상태가 곧 전체 켜짐이며, 위 AI 검증 설정 화면 안에 들어갑니다.', ref: 'library-ai-verify' },
+          ] },
+          { name: '권한 · 정의', items: [
+            { name: '권한 설정', desc: '보기와 변경 두 단으로 나뉩니다. 보기 권한이 없으면 메뉴 항목 자체가 보이지 않습니다.', ref: 'library-permission' },
+            { name: '이벤트 정의', desc: '검증 대상 목록의 원본입니다. 여기서 안 쓰는 유형은 AI 검증 설정에도 나오지 않습니다.', ref: 'library-event-def' },
+          ] },
+        ],
+      },
+    ],
+    usage: '켜고 끄는 층이 둘입니다 — 현장 전체를 여닫는 게이트와, 유형별로 검증할지 고르는 대상 설정입니다. 이벤트가 덜 올라온다고 게이트부터 끄지 말고 대상 설정에서 그 유형만 빼세요. 주의할 점 둘 — 대상 설정은 사람이 끈 것만 기록하므로 행이 없으면 검증 대상(기본 켜짐)이고 빈 상태가 정상입니다. 그리고 게이트가 실제로 도는 데는 세 조건이 모두 필요합니다(현장 설정 켜짐 · 판정 컬럼 존재 · 메뉴 사용 중) — 하나라도 빠지면 게이트가 멈추는데 화면에 증상이 나타나지 않습니다. 용어는 Get Started 의 기획 용어 사전에 12항목으로 정리돼 있습니다.',
+  },
+
+  'intersection-console-default': {
+    name: '스마트 교차로 콘솔 (Smart Intersection Console)',
+    description: '교차로 감지·신호 연동을 운영·설정하는 콘솔 작업 가이드입니다. 감지 결과를 보는 운영 층과 감지 영역·신호 파라미터를 정하는 설정 층으로 나뉩니다.',
+    customLayout: 'console-guide',
+    overview: '스마트 교차로는 교차로별로 감지 영역과 방향을 먼저 그려야 지표가 의미를 갖습니다. 아직 전용 콘솔 화면은 공용화되지 않았고 표시 컴포넌트만 정의된 상태라, 아래 표에서 화면이 없는 항목은 "화면 미정"으로 표시했습니다 — 문서에만 있는 기능을 만들지 않기 위한 표기입니다.',
+    consoleStart: [
+      { step: '1', title: '교차로 등록', desc: '교차로 단위로 카메라를 묶습니다. 선별관제의 카메라 그룹 관리를 그대로 씁니다.', ref: 'library-camera-group' },
+      { step: '2', title: '감지 영역·방향 설정', desc: '접근로별 감지 영역과 진행 방향을 그립니다.', note: '화면 미정 — 감지 영역 편집 화면이 아직 공용화되지 않았습니다.' },
+      { step: '3', title: '지표 확인', desc: '대기 행렬·교통량 지표가 정상 수집되는지 확인합니다.', ref: 'signal-queue-default' },
+    ],
+    consoleTabs: [
+      {
+        id: 'ops', label: '운영 (관제)',
+        note: '현재는 표시 컴포넌트 단위로 정의돼 있습니다. 조합 화면은 미정입니다.',
+        groups: [
+          { name: '감지 현황', items: [
+            { name: 'CCTV 감지 영역 오버레이', desc: '영상 위에 감지 영역과 검출된 객체를 겹쳐 보여줍니다.', ref: 'intersection-overlay-default' },
+            { name: '신호 대기 행렬 인디케이터', desc: '접근로별 대기 차량 수를 막대로 보여줍니다.', ref: 'signal-queue-default' },
+          ] },
+          { name: '교통 분석', items: [
+            { name: '교통량 흐름 차트', desc: '시간대별 통행량 추이를 보여줍니다.', ref: 'traffic-flow-default' },
+            { name: '이벤트 조회', desc: '교차로에서 발생한 이벤트를 기간·종류로 찾습니다. 선별관제 화면을 공용합니다.', ref: 'library-event-search' },
+          ] },
+        ],
+      },
+      {
+        id: 'admin', label: '설정 (관리)',
+        note: '교차로 특화 설정 화면은 아직 공용화되지 않았습니다. 공용 설정은 선별관제 콘솔과 같은 화면을 씁니다.',
+        groups: [
+          { name: '공용 설정', items: [
+            { name: '장비 관리', desc: '교차로 카메라·인코더를 등록합니다.', ref: 'library-settings' },
+            { name: '카메라 그룹 관리', desc: '교차로 단위로 카메라를 묶습니다.', ref: 'library-camera-group' },
+            { name: '이벤트 정의', desc: '역주행·정체 등 교차로 이벤트의 임계값을 정의합니다.', ref: 'library-event-def' },
+          ] },
+          { name: '교차로 특화 설정', items: [
+            { name: '감지 영역·방향 편집', desc: '접근로별 감지 영역 폴리곤과 진행 방향을 지정합니다.', note: '화면 미정' },
+            { name: '신호 연동 파라미터', desc: '대기 행렬 임계값과 신호 제어기 연동 조건을 정합니다.', note: '화면 미정' },
+          ] },
+        ],
+      },
+    ],
+    usage: '교차로 지표가 이상하면 표시 컴포넌트가 아니라 감지 영역 설정을 먼저 의심하세요 — 영역이 접근로를 벗어나면 대기 행렬이 과소·과대 집계됩니다. 감지 영역 편집 화면은 아직 미정이라, 현재는 설계·개발 단계에서 값으로 조정합니다.',
+  },
+
+  'pedestrian-console-default': {
+    name: '보행자 감응 콘솔 (Pedestrian Actuated Console)',
+    description: '보행자 감응 신호를 운영·설정하는 콘솔 작업 가이드입니다. 감응 동작 확인과 음성 안내 제어가 운영 층, 센서 감도·타이머가 설정 층입니다.',
+    customLayout: 'console-guide',
+    overview: '보행자 감응은 "대기 중인 보행자가 있을 때만 신호를 준다"는 동작이라, 센서 감도와 타이머가 곧 서비스 품질입니다. 감도가 낮으면 보행자를 놓치고, 높으면 지나가는 사람에게도 신호를 줘 차량 흐름을 끊습니다. 현재는 표시·제어 컴포넌트가 정의된 상태이며 조합 화면은 미정입니다.',
+    consoleStart: [
+      { step: '1', title: '횡단보도 등록', desc: '감응을 적용할 횡단보도와 카메라·센서를 묶습니다.', ref: 'library-camera-group' },
+      { step: '2', title: '센서 감도 확인', desc: '대기 구역 센서가 보행자를 잡는지 상태로 확인합니다.', ref: 'pedestrian-sensor-default' },
+      { step: '3', title: '타이머·음성 설정', desc: '감응 활성화 시간과 음성 안내를 정합니다.', ref: 'actuated-countdown-default' },
+    ],
+    consoleTabs: [
+      {
+        id: 'ops', label: '운영 (관제)',
+        groups: [
+          { name: '감응 동작', items: [
+            { name: '보행 대기 구역 센서 상태', desc: '대기 구역에 보행자가 감지되고 있는지 실시간으로 보여줍니다.', ref: 'pedestrian-sensor-default' },
+            { name: '감응 신호 활성화 타이머', desc: '감응이 걸린 뒤 남은 횡단 시간을 카운트다운으로 보여줍니다.', ref: 'actuated-countdown-default' },
+          ] },
+          { name: '안내', items: [
+            { name: '음성 안내 제어 패널', desc: '횡단 안내 음성을 켜고 끄거나 음량을 조정합니다.', ref: 'audio-control-default' },
+          ] },
+        ],
+      },
+      {
+        id: 'admin', label: '설정 (관리)',
+        note: '감응 특화 설정 화면은 아직 공용화되지 않았습니다.',
+        groups: [
+          { name: '공용 설정', items: [
+            { name: '장비 관리', desc: '횡단보도 카메라·센서를 등록합니다.', ref: 'library-settings' },
+            { name: '데이터 보관기간 설정', desc: '감응 기록을 얼마나 보관할지 정합니다.', ref: 'library-data-retention' },
+          ] },
+          { name: '감응 특화 설정', items: [
+            { name: '대기 구역·감도 설정', desc: '대기 구역 범위와 감지 감도를 조정합니다.', note: '화면 미정' },
+            { name: '감응 타이머 설정', desc: '최소·최대 횡단 시간과 연장 조건을 정합니다.', note: '화면 미정' },
+            { name: '음성 안내 스케줄', desc: '시간대별 음성 안내 사용 여부와 음량을 정합니다.', note: '화면 미정' },
+          ] },
+        ],
+      },
+    ],
+    usage: '감응이 안 걸린다는 신고가 오면 타이머가 아니라 대기 구역 범위와 감도를 먼저 확인하세요. 반대로 차량 흐름이 끊긴다면 감도가 과하거나 최소 횡단 시간이 길게 잡힌 경우입니다. 두 설정 화면은 미정 상태라 현재는 설계·개발 단계에서 값을 조정합니다.',
+  },
+
+  'schoolzone-console-default': {
+    name: '스마트 스쿨존 콘솔 (Smart School Zone Console)',
+    description: '어린이 보호구역의 속도·불법주정차·횡단 위험을 운영·설정하는 콘솔 작업 가이드입니다.',
+    customLayout: 'console-guide',
+    overview: '스쿨존은 세 가지 감지가 동시에 돌아갑니다 — 제한속도 준수, 불법주정차, 횡단 위험. 세 감지가 같은 카메라를 공유하는 경우가 많아 감지 영역이 겹치면 오탐이 늘어납니다. 또 등·하교 시간대에만 규제가 강화되는 구역이 있어 스케줄 설정이 중요합니다. 현재는 표시 컴포넌트가 정의된 상태이며 조합 화면은 미정입니다.',
+    consoleStart: [
+      { step: '1', title: '보호구역 등록', desc: '스쿨존 범위와 카메라를 묶습니다.', ref: 'library-camera-group' },
+      { step: '2', title: '이벤트 정의', desc: '과속·불법주정차·횡단 위험의 임계값과 알람 등급을 정합니다.', ref: 'library-event-def' },
+      { step: '3', title: '규제 시간대 설정', desc: '등·하교 시간대에만 적용할 규제를 스케줄로 정합니다.', note: '화면 미정 — 스쿨존 스케줄 설정 화면이 아직 공용화되지 않았습니다.' },
+    ],
+    consoleTabs: [
+      {
+        id: 'ops', label: '운영 (관제)',
+        groups: [
+          { name: '속도 · 주정차', items: [
+            { name: '제한속도 준수 모니터링', desc: '구간 통과 차량의 속도와 위반 여부를 보여줍니다.', ref: 'speed-limit-default' },
+            { name: '불법주정차 단속 상태', desc: '주정차 금지 구역의 위반 차량과 경과 시간을 보여줍니다.', ref: 'illegal-parking-default' },
+          ] },
+          { name: '횡단 안전', items: [
+            { name: '보행자 횡단 위험 경보', desc: '횡단 중 위험 상황을 감지해 경보를 표시합니다.', ref: 'crosswalk-warning-default' },
+          ] },
+          { name: '조회', items: [
+            { name: '이벤트 조회', desc: '스쿨존 위반 이벤트를 기간·종류로 찾고 증거 영상을 확인합니다.', ref: 'library-event-search' },
+            { name: '통계 보고서', desc: '기간별 위반 건수를 집계해 보고서로 만듭니다.', ref: 'library-stats' },
+          ] },
+        ],
+      },
+      {
+        id: 'admin', label: '설정 (관리)',
+        note: '스쿨존 특화 설정 화면은 아직 공용화되지 않았습니다.',
+        groups: [
+          { name: '공용 설정', items: [
+            { name: '장비 관리', desc: '스쿨존 카메라·표지판 장비를 등록합니다.', ref: 'library-settings' },
+            { name: '이벤트 정의', desc: '과속·주정차·횡단 위험의 임계값을 정의합니다.', ref: 'library-event-def' },
+            { name: '데이터 보관기간 설정', desc: '단속 증거 영상의 보관기간을 정합니다.', ref: 'library-data-retention' },
+          ] },
+          { name: '스쿨존 특화 설정', items: [
+            { name: '규제 시간대 스케줄', desc: '등·하교 시간대별 제한속도와 단속 강도를 정합니다.', note: '화면 미정' },
+            { name: '감지 영역 분리', desc: '과속·주정차·횡단 감지 영역이 겹치지 않게 분리합니다.', note: '화면 미정' },
+            { name: '표지판 연동', desc: '제한속도 표지판 표시값과 감지 결과를 연동합니다.', note: '화면 미정' },
+          ] },
+        ],
+      },
+    ],
+    usage: '오탐이 늘면 임계값을 낮추기 전에 감지 영역이 서로 겹치는지 확인하세요 — 세 감지가 같은 카메라를 공유하는 구조라 영역 중복이 오탐의 흔한 원인입니다. 규제 시간대와 감지 영역 설정 화면은 미정 상태입니다.',
+  },
+
   'typo-style': {
     name: 'Typography.Style',
     description: '타이포그래피는 텍스트를 읽기 쉽고 아름답게 표현하는 시각적 체계로 폰트 선택, 크기, 행간, 자간 등의 요소들을 조합하여 정보의 위계와 가독성을 만들어냅니다.',
     customLayout: 'typography',
+    // 스케일 구간 — 어느 크기를 어디에 쓰는지(실사용 분포 기준: Label·Caption 4단계가 화면 사용의 대부분)
+    scaleBands: [
+      { band: 'Display · Title', sizes: '56 · 40 · 36  /  32 · 28 · 24', where: '문서 사이트 제목, 대시보드 지표 숫자. 관제 화면 본문에는 쓰지 않습니다' },
+      { band: 'Heading · Headline', sizes: '22 · 20  /  18 · 17', where: '섹션 제목, 패널 헤더' },
+      { band: 'Body', sizes: '16 · 15', where: '여러 줄로 흐르는 설명 문단' },
+      { band: 'Label · Caption', sizes: '14 · 13  /  12 · 11', where: '표 헤더=Caption 2 bold · 표 셀·배지·툴팁=Caption 1~2 · 필드 라벨·메뉴=Label 2 · 화면·모달 타이틀=Label 1 이상', core: true },
+    ],
+    // 줄높이 산출 규칙 — 19개 스타일 전부가 이 규칙으로 재현된다(불일치 0건, npm run check:typo)
+    lineHeightRules: [
+      { range: '11 ~ 17px', formula: 'line = 2 × size − 8', leading: 'leading = size − 8 (작을수록 조밀)', example: '11→14 · 12→16 · 13→18 · 14→20 · 15→22 · 16→24 · 17→26' },
+      { range: '18 ~ 24px', formula: 'line = size + 8', leading: 'leading 8 고정', example: '18→26 · 20→28 · 22→30 · 24→32' },
+      { range: '28px 이상', formula: '배율 1.25 ~ 1.38', leading: 'leading 10~16 (절대 여백만 늘림)', example: '28→38 · 32→44 · 36→48 · 40→52 · 56→72' },
+    ],
+    typoNotes: [
+      '두 공식의 교차점은 연속입니다 — 17px → 2×17−8 = 26, 18px → 18+8 = 26. 그래서 Headline 1(18px)과 Headline 2(17px)가 줄높이 26px을 공유합니다.',
+      '모든 줄높이는 2px 격자에 정렬합니다(홀수 금지). 반쪽 픽셀 정렬로 텍스트가 흐려지는 것을 막습니다.',
+      'Reading 변형 = Normal + 2px (Body 1 · Body 2 · Label 1 3건 동일). 여러 줄로 흐르는 문단에만 쓰고, 한 줄로 끝나는 라벨에는 쓰지 않습니다.',
+      '단위는 px 고정입니다. 관제 시스템은 고정 해상도 대형 디스플레이에서 전체화면으로 돌아가고 WPF 이식 시 FontSize도 절대값이라, 사용자 폰트 배율에 반응하는 rem 스케일을 쓰지 않습니다.',
+      '작은 글자일수록 행간을 좁히는 이유 — 캡션·표 셀은 한 줄로 끝나 행간이 필요 없고, 관제 화면에서는 세로 밀도가 곧 한 화면에 담는 정보량입니다. 반대로 본문은 여러 줄을 눈으로 되짚어야 해 leading이 커야 합니다.',
+    ],
+    overview: '스케일은 Display(56·40·36) → Title(32·28·24) → Heading(22·20) → Headline(18·17) → Body(16·15) → Label(14·13) → Caption(12·11) 19단계입니다. 줄높이는 눈대중이 아니라 규칙으로 산출됩니다 — ① 11~17px는 lineHeight = 2 x fontSize - 8 (leading = fontSize - 8, 작을수록 조밀), ② 18~24px는 lineHeight = fontSize + 8 (leading 8 고정), ③ 28px 이상은 배율 1.25~1.38 밴드. ①과 ②의 교차점은 연속입니다(17px → 26px = 18px → 26px)이라 Headline 1과 Headline 2가 줄높이를 공유합니다. 모든 줄높이는 2px 격자에 정렬해 홀수를 두지 않습니다(반쪽 픽셀 정렬로 텍스트가 흐려지는 것을 막음). Reading 변형은 Normal + 2px로, 여러 줄로 흐르는 문단에만 씁니다. 작은 글자일수록 행간을 좁히는 이유는 캡션·표 셀이 한 줄로 끝나 행간이 필요 없고, 관제 화면에서는 세로 밀도가 곧 한 화면에 담는 정보량이기 때문입니다. 반대로 본문은 여러 줄을 눈으로 되짚어야 해 leading이 커야 합니다.',
     fonts: [
       { name: 'Display 1', size: '56px', lineHeight: '72px (1.286)', letterSpacing: '-0.0319em' },
       { name: 'Display 2', size: '40px', lineHeight: '52px (1.3)', letterSpacing: '-0.0282em' },
@@ -1579,7 +2108,7 @@ export const COMPONENT_DOCS = {
       { name: 'Heading 1', size: '22px', lineHeight: '30px (1.364)', letterSpacing: '-0.0194em' },
       { name: 'Heading 2', size: '20px', lineHeight: '28px (1.4)', letterSpacing: '-0.012em' },
       { name: 'Headline 1', size: '18px', lineHeight: '26px (1.444)', letterSpacing: '-0.002em' },
-      { name: 'Headline 2', size: '17px', lineHeight: '26px (1.412)', letterSpacing: '0em' },
+      { name: 'Headline 2', size: '17px', lineHeight: '26px (1.529)', letterSpacing: '0em' },
       { name: 'Body 1/Normal', size: '16px', lineHeight: '24px (1.5)', letterSpacing: '0.0057em' },
       { name: 'Body 1/Reading', size: '16px', lineHeight: '26px (1.625)', letterSpacing: '0.0057em' },
       { name: 'Body 2/Normal', size: '15px', lineHeight: '22px (1.467)', letterSpacing: '0.0096em' },
@@ -1590,13 +2119,13 @@ export const COMPONENT_DOCS = {
       { name: 'Caption 1', size: '12px', lineHeight: '16px (1.334)', letterSpacing: '0.0252em' },
       { name: 'Caption 2', size: '11px', lineHeight: '14px (1.273)', letterSpacing: '0.0311em' }
     ],
-    usage: '정보의 위계에 따라 적절한 텍스트 스타일을 적용합니다. 제목(Title, Display)은 시각적 주목도를 높이고, 본문(Body, Label, Caption)은 가독성을 최우선으로 고려합니다.'
+    usage: '정보의 위계에 따라 적절한 텍스트 스타일을 적용합니다. 제목(Title, Display)은 시각적 주목도를 높이고, 본문(Body, Label, Caption)은 가독성을 최우선으로 고려합니다. 관제 화면의 상용 구간은 Caption 2(11) / Caption 1(12) / Label 2(13) / Label 1(14) 네 단계이며 실제 화면 사용의 대부분을 차지합니다 — 표 헤더는 Caption 2 bold, 표 셀·배지·툴팁은 Caption 1~2, 필드 라벨·메뉴는 Label 2, 화면·모달 타이틀은 Label 1 이상을 씁니다. Display·Title 구간은 문서 사이트와 대시보드 지표 같은 큰 숫자 표시용이며 관제 화면 본문에는 쓰지 않습니다. 여러 줄로 흐르는 문단에만 Reading 변형(Normal + 2px)을 쓰고, 한 줄로 끝나는 라벨에는 쓰지 않습니다.'
   },
   'typo-wordbreak': {
     name: 'Word break',
     description: '웹(개발) 환경에서는 텍스트가 어절(단어) 단위로 나뉘어 자동으로 줄바꿈됩니다. 따라서 디자인할 때 별도로 줄바꿈을 지정하지 않아도 됩니다.',
     customLayout: 'word-break',
-    overview: '줄바꿈 정본 토큰 WRAP = { word-break: keep-all; overflow-wrap: break-word; } 을 전역(body) 기본으로 적용합니다. ① keep-all — 한글은 단어(어절)가 중간에서 끊기지 않고 어절 단위로 줄바꿈되며(아래 예시의 분홍색 덩어리가 최소 단위), 영문 단어도 통째로 유지됩니다. ② overflow-wrap: break-word — 컨테이너보다 긴 단일 토큰(URL·식별자 등)만 예외적으로 끊어 오버플로를 막습니다. 이 조합이 한글 포함 웹 텍스트에서 가장 보편적이고 안전한 기본값입니다.',
+    overview: '줄바꿈 공용 토큰 WRAP = { word-break: keep-all; overflow-wrap: break-word; } 을 전역(body) 기본으로 적용합니다. ① keep-all — 한글은 단어(어절)가 중간에서 끊기지 않고 어절 단위로 줄바꿈되며(아래 예시의 분홍색 덩어리가 최소 단위), 영문 단어도 통째로 유지됩니다. ② overflow-wrap: break-word — 컨테이너보다 긴 단일 토큰(URL·식별자 등)만 예외적으로 끊어 오버플로를 막습니다. 이 조합이 한글 포함 웹 텍스트에서 가장 보편적이고 안전한 기본값입니다.',
     words: ['분석을', '넘어', '실행으로,', '도시의', '내일을', '운영합니다'],
     usage: '제목·본문 등 모든 텍스트에 WRAP 토큰(keep-all + overflow-wrap: break-word)이 전역 기본으로 적용됩니다. 강제 줄바꿈(<br>)이나 고정 너비로 줄을 나누지 말고, 컨테이너 너비에 따라 어절 단위로 자연스럽게 흐르도록 둡니다. 단일 줄 고정이 필요한 곳(라벨·표 셀 등)에서만 white-space: nowrap 으로 개별 예외 처리합니다. 코드에서 개별 강제 적용이 필요하면 인라인에 {...WRAP} 를 스프레드합니다.'
   },
@@ -1604,38 +2133,40 @@ export const COMPONENT_DOCS = {
   // ─── Core: Layout & Depth ──────────────────────────
   'spacing-style': {
     name: 'Spacing',
-    description: '컴포넌트 및 레이아웃 간의 여백을 정의하는 4pt/8pt 기반 스페이싱 시스템입니다.',
+    description: '컴포넌트 및 레이아웃 간의 여백을 정의하는 스페이싱 시스템입니다. 축은 당근 Seed Design 의 19단($dimension.x{n})을 채택했습니다 — 20까지 2px씩, 20~40은 4px씩, 그 위는 48·52·56·64입니다.',
     customLayout: 'custom-table',
     gridTemplate: '1fr 1fr 1fr 2fr',
     tableHeaders: ['명칭 (Name)', '크기 (px)', 'REM 환산', '사용처 (Usage)'],
-    tableRows: [
-      ['Spacing 02', '2px', '0.125rem', '헤어라인 인접 미세 여백, 보더 간격'],
-      ['Spacing 04', '4px', '0.25rem', '미세한 컴포넌트 내부 여백'],
-      ['Spacing 08', '8px', '0.5rem', '기본적인 아이템 간격'],
-      ['Spacing 12', '12px', '0.75rem', '아이콘·라벨 간격, 조밀한 내부 여백'],
-      ['Spacing 16', '16px', '1rem', '일반적인 섹션 내부 간격'],
-      ['Spacing 24', '24px', '1.5rem', '컴포넌트 그룹 간 간격'],
-      ['Spacing 32', '32px', '2rem', '대형 섹션 여백'],
-      ['Spacing 40', '40px', '2.5rem', '관제 대시보드 패널 간 여백'],
-      ['Spacing 48', '48px', '3rem', '페이지 주요 영역 구분 여백'],
-      ['Spacing 64', '64px', '4rem', '전체 페이지 상하 여백, 최상위 레이아웃']
-    ],
-    usage: '요소 간의 논리적 그룹화를 위해 4px/8px 단위의 여백을 사용합니다. 관련 있는 요소는 좁게, 다른 그룹과는 넓게 배치하여 구조를 명확히 합니다.',
-    note: '※ 스페이싱 레이어 구분\n· 레이아웃·문서 기준 여백: 위 Foundation 스케일(4/8pt, px·rem)을 사용합니다.\n· 컴포넌트 prop 입력 여백: 별도의 SpacingMap 토큰(\'none\' · \'px\' · \'25\' … \'1500\')을 사용하며, WPF에서는 Thickness로 바인딩됩니다.\n· SpacingMap은 px와 선형 비례하지 않는 독립 스케일이므로(예: \'300\' → 24px, \'250\' → 10px) Foundation 표(4/8pt)와 수치를 혼용하지 마세요.'
+    // 표는 공용 SPACING 에서 만듭니다 — 손으로 적어 두었더니 6·20 이 스케일에 들어온 뒤에도
+    //   문서는 10단만 보여 주고 있었습니다(공용 19단 vs 문서 10단). 값이 두 곳에 있으면 반드시 어긋납니다.
+    tableRows: SPACING.map((sp) => [
+      `Spacing ${String(sp.px).padStart(2, '0')}`,
+      `${sp.px}px`,
+      sp.rem,
+      sp.usage,
+    ]),
+    usage: '요소 간의 논리적 그룹화를 위해 이 스케일에서 값을 고릅니다. 관련 있는 요소는 좁게, 다른 그룹과는 넓게 배치하여 구조를 명확히 합니다. 관계에 이름이 있으면 SPACE.*(item·betweenText·gutter·block·section·group·tight)를 쓰고, 없으면 SP[n]을 씁니다. 홀수 px(7·3·5 등)는 축에 없으므로 check:spacing이 잡습니다.',
+    note: '※ 스페이싱 레이어 구분\n· 레이아웃·문서 기준 여백: 위 Foundation 스케일(19단, px·rem)을 사용합니다.\n· 컴포넌트 prop 입력 여백: 별도의 SpacingMap 토큰(\'none\' · \'px\' · \'25\' … \'1500\')을 사용하며, WPF에서는 Thickness로 바인딩됩니다.\n· SpacingMap은 px와 선형 비례하지 않는 독립 스케일이므로(예: \'300\' → 24px, \'250\' → 10px) Foundation 표(4/8pt)와 수치를 혼용하지 마세요.'
   },
   'elevation-style': {
     name: 'Elevation',
     description: 'Z-index와 그림자를 통해 사용자에게 컴포넌트의 시각적 위계(깊이)를 직관적으로 전달합니다.',
     customLayout: 'custom-table',
     gridTemplate: '1fr 1fr 2fr 2fr',
-    tableHeaders: ['명칭 (Name)', 'Z-Index', '그림자 (Box Shadow)', '사용처 (Usage)'],
-    tableRows: [
-      ['Level 1', '100', '0 2px 4px rgba(0,0,0,0.08)', '기본 카드, 리스트 아이템'],
-      ['Level 2', '200', '0 4px 8px rgba(0,0,0,0.12)', '드롭다운 메뉴, 툴팁'],
-      ['Level 3', '300', '0 8px 16px rgba(0,0,0,0.16)', '모달(Modal), 팝업 창'],
-      ['Level 4', '400', '0 12px 24px rgba(0,0,0,0.2)', '시스템 경고, 최상단 플로팅']
-    ],
-    usage: '그림자를 사용하여 요소의 시각적 층위를 조절합니다. 사용자 상호작용이 필요한 팝업이나 모달 등은 높은 Elevation 레벨을 부여하여 주목도를 높입니다.'
+    tableHeaders: ['레이어 (Layer)', 'Z-Index', '코드', '용도 (Usage)'],
+    // 표는 공용 Z_LAYERS 에서 만듭니다. 전에는 손으로 적은 4행이었고 **숫자가 실재하지 않았습니다**
+    //   — 문서는 Z-index 100/200/300/400 과 그림자 4종을 말했는데 공용은 9층(0·1·100·1000·1100·
+    //   1200·1300·1400·1500)이고 그림자 값도 다릅니다. 개발자가 이 표를 보고 200 을 쓰면 어긋납니다.
+    tableRows: Z_LAYERS.map((l) => [l.key, String(l.value), `Z.${l.key}`, l.usage]),
+    usage: '층은 Z.* 토큰에서만 고릅니다 — 숫자를 직접 적으면 새 층이 끼어들 때 순서가 조용히 깨집니다(check:refs 가 순서·중복을 봅니다). 그림자는 아래 목록의 SEM.shadow.* 를 쓰세요.',
+    // 그림자는 층(Z)과 다른 축입니다 — 층은 순서를, 그림자는 부양감을 말합니다.
+    //   개행은 String.fromCharCode(10) 으로 만듭니다(이 파일의 note 는 문자열이라 이스케이프가 섞이면 깨집니다).
+    note: [
+      '※ 그림자 공용(SEM.shadow.*) — 층(Z)과 그림자는 별개 축입니다. 층은 순서를, 그림자는 부양감을 말합니다.',
+      ...SEMANTIC_SHADOW.map((sh) => `· SEM.shadow.${sh.key} — ${sh.role}`),
+      '⚠ 현재 화면들은 box-shadow 를 대부분 직접 적고 있습니다(raw 185건 대 SEM.shadow 참조 0건).',
+      '   그림자는 아직 검사가 없는 축입니다.',
+    ].join(String.fromCharCode(10))
   },
 
   // ─── Core: Animation ──────────────────────────────
@@ -1644,134 +2175,77 @@ export const COMPONENT_DOCS = {
     description: '애니메이션이 완료되는 데 걸리는 지속 시간(Duration) 토큰입니다.',
     customLayout: 'custom-table',
     previewType: 'animation-duration',
-    gridTemplate: '1.5fr 1fr 2fr 2fr',
-    tableHeaders: ['명칭 (Name)', '시간 (ms)', '설명 (Description)', '사용처 (Usage)'],
-    tableRows: [
-      ['Duration.Fast', '150ms', '아주 빠른 속도', '호버(Hover), 토글, 버튼 눌림'],
-      ['Duration.Normal', '250ms', '자연스러운 속도', '툴팁 등장, 드롭다운 메뉴'],
-      ['Duration.Slow', '350ms', '부드럽고 여유있는 속도', '모달(Modal) 등장, 페이지 전환']
-    ],
-    usage: '인터랙션의 성격에 맞는 시간을 선택합니다. 단순한 호버는 빠르게, 모달 등장과 같은 중요한 변화는 조금 더 부드럽게 표현하여 사용자에게 적절한 피드백을 제공합니다.'
+    gridTemplate: '1.3fr 0.8fr 2.4fr 1.6fr',
+    tableHeaders: ['명칭 (Name)', '시간', '사용처 (Usage)', 'XAML 키'],
+    tableRows: durationRows(),
+    usage: '인터랙션의 성격에 맞는 시간을 선택합니다. 단순한 호버는 빠르게(Fast), 일반적인 상태 변화는 Base, 모달 등장 같은 큰 변화는 Slow 로 둡니다. Base(200ms)는 화면에서 가장 많이 쓰이는 값이라 공용에 포함했습니다 — 문서에 없던 시절 20곳이 이름 없이 쓰고 있었습니다. 스케일 밖 값은 npm run check:motion 이 잡습니다. 모션 저감(prefers-reduced-motion)을 켠 사용자에게는 전역 CSS에서 전환이 사실상 제거됩니다.'
   },
   'anim-easing': {
     name: 'Animation.Easing',
     description: '애니메이션의 가속과 감속을 제어하는 가속도 곡선(Easing) 토큰입니다.',
     customLayout: 'custom-table',
     previewType: 'animation-easing',
-    gridTemplate: '1fr 1.5fr 1.5fr 1.5fr',
-    tableHeaders: ['명칭 (Name)', '곡선 (Cubic-bezier)', '시각적 느낌', '사용처 (Usage)'],
-    tableRows: [
-      ['Easing.Standard', 'cubic-bezier(0.4, 0, 0.2, 1)', '부드러운 가속과 감속', '대부분의 일반적인 상태 변화'],
-      ['Easing.Snappy', 'cubic-bezier(0.17, 0.89, 0.32, 1.28)', '통통 튀는 경쾌한 느낌', '팝업 등장, 좋아요 등 강조 액션'],
-      ['Easing.Decel', 'cubic-bezier(0, 0, 0.2, 1)', '빠르게 시작해 부드럽게 멈춤', '화면 밖에서 안으로 들어오는 요소']
-    ],
+    gridTemplate: '1fr 1.7fr 2fr 1.3fr',
+    tableHeaders: ['명칭 (Name)', '곡선 (Cubic-bezier)', '사용처 (Usage)', 'XAML 키'],
+    tableRows: easingRows(),
     usage: '움직임의 자연스러움을 위해 베지어 곡선을 활용합니다. Standard는 일반적인 이동에, Snappy는 빠른 반응이 필요한 경우에 적용하여 생동감을 부여합니다.'
   },
 
   // ─── Clay: Accordion ──────────────────────────────
   'accordion-default': {
     name: 'Accordion',
-    description: '아코디언(Accordion)은 한정된 공간 안에서 여러 정보를 접고 펼치며 효율적으로 탐색 및 조작할 수 있는 컨테이너 컴포넌트군입니다. 이 컴포넌트는 개별 항목을 감싸는 Accordion.Item, 클릭 시 상태를 토글하는 Accordion.Trigger, 그리고 펼쳐지는 세부 내용을 품는 Accordion.Content로 이루어집니다.',
+    description: '트리거 한 줄을 눌러 그 아래를 펼치는 단독 펼침(disclosure) 컨테이너입니다. 트리거는 진짜 button 이고 aria-expanded / aria-controls 를 냅니다 — 공용이 생긴 가장 큰 이유가 이것입니다.',
     tabs: [
       { id: 'design', label: 'Design' },
       { id: 'web', label: 'Web' },
       { id: 'cs', label: 'Cs' }
     ],
-    overview: '스마트 시티 및 교통 관제 모듈 대시보드의 사이드바 등에서 장비 목록(CCTV), 지점 상세 정보 및 계층적 지표 등을 깔끔하게 배치해 조작 편의성과 정보의 밀도를 극대화할 때 활용됩니다.',
+    overview: '한정된 공간에서 정보를 접었다 펴는 자리에 씁니다. ⚠ 트리(Tree)는 담지 않습니다 — 트리 행의 접기는 계층 탐색이지 disclosure 가 아니고, 무엇보다 docs/tree-component-canonicalization.md 의 U-10(기존 Tree.Item / Tree.Accordion 처분 · Montage 0.35s 애니메이션 채택 여부)이 **오너 결정 대기 중**입니다. 그 문서는 기존 Tree.Accordion 을 「Montage 잔재로 관제 사용과 불일치」로 판정해 뒀습니다. 공용이 트리까지 담으면 대기 중인 결정을 코드가 먼저 정해 버립니다.',
     designTokens: [
-      { name: 'Height (Trigger)', value: '40px', role: '트리거 클릭 영역의 세로 규격' },
-      { name: 'Padding (Trigger)', value: '10px 16px', role: '트리거 내부 여백' },
-      { name: 'Padding (Content)', value: '16px', role: '세부 내용 콘텐츠 안쪽 여백' },
-      { name: 'Background (Item)', value: '#1e1e1e', role: '기본 어두운 테마 배경 색상' },
-      { name: 'Background (Content)', value: '#161618', role: '세부 내용 구분을 위해 더 짙게 처리한 배경색' },
-      { name: 'Border (Item)', value: '1px solid #2e2e2e', role: '아코디언 아이템 간의 하단 경계선' },
-      { name: 'Chevron Transition', value: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)', role: '화살표 회전 애니메이션' }
+      { name: 'Height (Trigger)', value: 'CH.lg 40px / CH.sm 32px / inline 없음', role: "크기 축. Seed 최소 24 위이고 옛 문서가 적어 둔 40 과도 같습니다. inline 은 높이를 정하지 않고 글자가 정합니다" },
+      { name: 'Padding (Trigger)', value: 'SP[16] / sm SP[12] / inline 0', role: '좌우 여백. 높이가 세로를 정하므로 상하는 0 입니다' },
+      { name: 'Padding (Content)', value: 'SP[8] SP[16] SP[16] / sm SP[8] SP[12] SP[12] / inline SP[4] 0 0', role: '펼친 내용 안쪽 여백. 크기 축이 함께 정합니다' },
+      { name: 'Hit area (inline)', value: '.pds-hit24', role: 'inline 은 글자가 caption2(12)라 누르는 자리가 24 를 밑돕니다 — ::after 로 클릭 영역만 넓히고 보이는 크기는 그대로입니다' },
+      { name: 'Divider', value: 'SEM.line.divider', role: '아이템 아래 구분선(목록으로 쌓을 때)' },
+      { name: 'Surface', value: 'SEM.background.elevatedAlternative', role: 'surface 를 켰을 때 콘텐츠 배경' },
+      { name: 'Motion', value: 'MO.normal + MO.enter / MO.exit', role: '열림·닫힘 곡선이 다릅니다 — Seed 매크로 모션 원칙' }
     ],
     webProps: [
-      { name: 'Accordion.Item - isExpanded', type: 'boolean', defaultValue: 'false', desc: '해당 아코디언 항목의 펼침 상태 관리' },
-      { name: 'Accordion.Trigger - onClick', type: '(e) => void', defaultValue: 'required', desc: '트리거 클릭 시 동작하는 토글 이벤트 핸들러' },
-      { name: 'Accordion.Content - isExpanded', type: 'boolean', defaultValue: 'false', desc: '세부 내용 영역의 높이를 조절하기 위한 상태값' }
+      { name: 'open', type: 'boolean', defaultValue: 'false', desc: '펼침 여부. 제어 컴포넌트라 상태는 화면이 가집니다' },
+      { name: 'onToggle', type: '() => void', defaultValue: '—', desc: '트리거를 눌렀을 때' },
+      { name: 'label', type: 'ReactNode', defaultValue: '—', desc: '트리거 글' },
+      { name: 'leading', type: 'ReactNode', defaultValue: 'undefined', desc: '트리거 글 앞에 붙는 표식(아이콘 등). label 안에 넣으면 말줄임에 먼저 잘립니다' },
+      { name: 'trailing', type: 'ReactNode', defaultValue: 'undefined', desc: '캐럿 앞에 붙는 것(개수 배지 등)' },
+      { name: 'size', type: "'default' | 'sm' | 'inline'", defaultValue: "'default'", desc: '트리거 높이 40 / 32 / 없음(글자 폭만 차지하는 인라인 펼침)' },
+      { name: 'divider', type: 'boolean', defaultValue: "size !== 'inline'", desc: '아이템 아래 구분선. inline 은 기본이 꺼짐입니다' },
+      { name: 'surface', type: 'boolean', defaultValue: 'false', desc: '콘텐츠에 한 단 짙은 배경' }
     ],
     csProperties: [
-      { name: 'AccordionItem.IsExpanded', type: 'bool', desc: 'WPF Custom Control 열림 여부 종속성 속성' },
-      { name: 'AccordionTrigger.Command', type: 'ICommand', desc: '버튼 클릭 시 실행할 뷰모델 명령' },
-      { name: 'AccordionContent.Height', type: 'Double', desc: '트리거 체크 여부에 따라 0에서 200 등으로 가변되는 높이 속성' }
+      { name: 'Expander', type: 'WPF', desc: 'WPF 는 Expander 가 대응합니다 — IsExpanded / Header / Content. 아직 산출물이 없습니다' }
     ],
-    webCode: `// React Accordion 통합 사용 예제
-import React, { useState } from 'react';
-import './Accordion.css';
+    behavior: '트리거는 줄 전체가 눌리는 button 이고 aria-expanded / aria-controls 를 냅니다. ⚠ 화면 전체에서 aria-expanded 가 **0건**이었습니다 — 접힌 자리가 접혀 있다는 것을 보조기술이 알 수 없었고, 공용 Button 에 ariaExpanded prop 을 만들어 뒀는데도 아무도 쓰지 않았습니다. ⚠ 닫혔을 때 콘텐츠에 inert 를 겁니다 — 접힌 내용 안의 링크·버튼이 Tab 순서에 남는 것을 막습니다(overflow:hidden 만으로는 포커스가 들어갑니다). 여닫기는 grid 행 크기를 1fr ↔ 0fr 로 바꿉니다: **높이를 계산하지 않습니다.** 옛 화면 하나는 children.length × 42 + 8 로 콘텐츠 높이를 재고 있었는데, 항목 높이가 바뀌면 조용히 잘립니다. 캐럿은 문자 글리프가 아니라 공용 Icon 하나를 돌립니다 — 삼각형 글리프는 방향마다 폭이 달라 접었다 펼 때 라벨이 좌우로 흔들립니다.',
+    usage: "설정 패널의 묶음, 상세 정보의 「판정 근거」처럼 평소엔 접어 두는 보조 정보에 사용합니다. ⚠ 줄 전체를 트리거로 쓸 자리(default·sm)와 남의 칸 안에 들어앉는 자리(inline)를 구분하세요 — 「라벨 | 값」 표의 값 열 안에서 default 를 쓰면 트리거가 열을 다 채우고 캐럿이 오른쪽 끝으로 날아가, 형제 줄과 정렬이 어긋나고 캐럿이 자기 글에서 떨어집니다. ⚠ 기본으로 접어 둘지는 **내용의 중요도**가 정합니다 — 늘 봐야 하는 것을 접어 두면 한 번 더 누르게 만들 뿐입니다. ⚠ 트리 계층에는 쓰지 마세요(위 overview 의 U-10). ⚠ trailing 에 높이 24 컨트롤(접기 알약 등)을 넣으면 sm(32)은 그 위아래가 4px 뿐이라 답답합니다 — default(40)를 쓰고 호출부에서 패딩을 덮지 마세요(2026-10-23 GIS 눕혀 보기 시안 하단 띠 머리).",
+    webCode: `import { Accordion } from '../ds';
 
-export function AccordionItem({ isExpanded, children }) {
-  return (
-    <div className={\`ds-accordion-item \${isExpanded ? 'expanded' : ''}\`}>
-      {children}
-    </div>
-  );
-}
+const [open, setOpen] = useState(false);
 
-export function AccordionTrigger({ isExpanded, onClick, children }) {
-  return (
-    <button 
-      type="button" 
-      className="ds-accordion-trigger"
-      onClick={onClick}
-    >
-      <span className="ds-accordion-trigger-title">{children}</span>
-      <svg 
-        className={\`ds-accordion-chevron \${isExpanded ? 'expanded' : ''}\`}
-        width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-      >
-        <polyline points="9 18 15 12 9 6"></polyline>
-      </svg>
-    </button>
-  );
-}
-
-export function AccordionContent({ isExpanded, children }) {
-  return (
-    <div className={\`ds-accordion-content-wrapper \${isExpanded ? 'open' : ''}\`}>
-      <div className="ds-accordion-content">
-        {children}
-      </div>
-    </div>
-  );
-}`,
-    csCode: `<!-- C# WPF / XAML Collapsible Accordion & Trigger Style -->
-<Style TargetType="{x:Type ToggleButton}" x:Key="AccordionTriggerStyle">
-    <Setter Property="Height" Value="40"/>
-    <Setter Property="Padding" Value="16,10"/>
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="Template">
-        <Setter.Value>
-            <ControlTemplate TargetType="{x:Type ToggleButton}">
-                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                    <Grid>
-                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <Path x:Name="Arrow" Data="M9 18 L15 12 L9 6" Stroke="#888888" StrokeThickness="2"
-                              Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Center"
-                              RenderTransformOrigin="0.5,0.5">
-                            <Path.RenderTransform>
-                                <RotateTransform Angle="0"/>
-                            </Path.RenderTransform>
-                        </Path>
-                    </Grid>
-                </Border>
-                <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="Arrow" Property="RenderTransform">
-                            <Setter.Value>
-                                <RotateTransform Angle="90"/>
-                            </Setter.Value>
-                        </Setter>
-                    </Trigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate>
-        </Setter.Value>
-    </Setter>
-</Style>`
+<Accordion
+  open={open}
+  onToggle={() => setOpen((v) => !v)}
+  label="판정 근거"
+  trailing={<Badge tone={T.primary}>3</Badge>}
+  surface
+>
+  <span style={{ ...TYPE.caption2, color: SEM.label.assistive }}>
+    사람 형체가 경계선을 넘어 이동했습니다.
+  </span>
+</Accordion>`,
+    csCode: `<!-- WPF 는 Expander 가 대응합니다. Pintel.* 산출물은 아직 없습니다. -->
+<Expander Header="판정 근거" IsExpanded="{Binding IsOpen}">
+    <TextBlock Text="{Binding Reason}"/>
+</Expander>`,
+    aliases: ['아코디언', '접기', '펼치기', '접었다 펴기', '토글 섹션', 'accordion', 'disclosure', 'collapsible'],
   },
-
-  // ─── Clay: Avatar ──────────────────────────────
   'avatar-default': {
     name: 'Avatar',
     description: '사용자 또는 엔티티를 시각적으로 표현하는 원형/라운드 사각형 컴포넌트입니다. 프로필 이미지, 이니셜 Fallback, 접속 상태(Status Indicator)를 포함합니다.',
@@ -1809,7 +2283,7 @@ export function AccordionContent({ isExpanded, children }) {
         conditions: [
           { condition: 'Online: #1ED45A (Status / Positive)' },
           { condition: 'Idle: #FFA938 (Status / Cautionary)' },
-          { condition: 'Busy: #FF6363 (Status / Native)' },
+          { condition: 'Busy: #FF6363 (Status / Negative)' },
           { condition: 'Offline: #aaaaaa (비활성)' },
           { condition: '인디케이터 크기: avatarPx × 0.22 (최소 9px)' },
         ],
@@ -2072,6 +2546,28 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         ],
       },
       {
+        name: 'size',
+        title: '크기 축 (Size) — 공용 구현 기준',
+        type: 'enum',
+        conditions: [
+          { condition: "xs: 높이 24 · 패딩 0 SP[8] · TYPE.caption1 — 관제 패널의 프리셋·필터 칩" },
+          { condition: "sm: 높이 32 · 패딩 0 SP[12] · TYPE.label1 — 관제 화면 기본(패널 하단 액션·툴바 액션)" },
+          { condition: "default: 높이 36 · 패딩 0 SP[16] — 폼·모달" },
+          { condition: "lg: 높이 40 · 패딩 0 SP[24] — 강조 액션" },
+          { condition: "icon / icon-sm / icon-xs: 정사각 36 / 32 / 24 — 각각 default·sm·xs 와 같은 높이라 같은 줄에 섞어도 기준선이 맞습니다" },
+          { condition: "⚠ 이 축 밖의 높이(28·30 등)를 호출부에서 적지 마세요 — 그건 치수 조정이 아니라 공용을 비켜 간 것입니다. 필요한 밀도가 없으면 축을 넓히세요" },
+        ],
+      },
+      {
+        name: 'variant-quiet',
+        title: 'quiet 변형 — 고르는 쌍의 안 고른 쪽',
+        type: 'enum',
+        conditions: [
+          { condition: 'variant="quiet": ghost 에 연한 테두리(SEM.line.solidAlternative)만 더한 것. 둘 중 하나를 고르는 버튼 쌍에서 안 고른 쪽에 씁니다(고른 쪽은 secondary · 상태는 aria-pressed 로도 말함).' },
+          { condition: '⚠ 쌍에서 ghost 를 쓰지 마세요 — 테두리가 없어 안 고른 쪽이 사라진 것처럼 보입니다. 호출부에서 borderColor 를 덮지 말고 이 변형을 씁니다(2026-10-08 오너 「선택 안 된 것은 스트로크 연하게」).' },
+        ],
+      },
+      {
         name: 'padding',
         title: '내부 여백',
         type: 'SpacingMap',
@@ -2086,7 +2582,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: '글꼴 사양',
         type: 'string',
         conditions: [
-          { condition: "글꼴: Pretendard GOV" },
+          { condition: "글꼴: Pretendard JP" },
           { condition: "크기: 14px (Body 1)" },
           { condition: "굵기: 600 (SemiBold)" },
         ],
@@ -2147,8 +2643,16 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
     behavior: '마우스가 버튼 영역에 들어가면 호버(Hovered) 피드백을 통해 컴포넌트가 활성화되었음을 시각적으로 알려주며, 마우스 포인터가 포인팅 형태가 됩니다. 클릭 및 탭 동작 시점(Pressed)에는 명도를 낮춰 즉각적인 상태 반응을 전달합니다. 비활성(Disabled) 상태의 경우 시스템 동작을 보증할 수 없는 조건에서 상호작용 및 포커스가 차단됩니다.',
     usage: 'Primary Solid: 한 화면에서 시각적으로 가장 강력해야 하는 단 하나의 결정적 액션(예: 저장, 등록, 분석 시작)에 활용합니다.\nSecondary Solid: 일반적인 긍정 혹은 주요 동작과 무관한 다수 버튼(예: 새로고침, 목록보기)에 사용합니다.\nPrimary Outline: 메인 솔리드 버튼에 대한 서브 동작(예: 장비 편집, 필터 지정)에 사용하여 시각적 위계를 관리합니다.\nSecondary Outline: 취소, 닫기, 이전 화면 이동 등 정보의 중요도가 가장 낮거나 취소 성격의 액션에 매칭합니다.',
     tokensUsed: ['Primary Solid: #0066FF / hover #3385FF / press #0052CC', '텍스트 #fff', 'TYPE.label1/caption1', 'W.semibold(Primary)/medium', 'SP 패딩 · radius 4~8'],
+    whenToUse: '누르면 무언가가 일어나는 모든 자리에 씁니다 — 패널 하단 액션·툴바 아이콘·보기 토글·결과 헤더 액션 전부 포함입니다. "작아서" 또는 "아이콘뿐이라" raw <button> 이나 화면 전용 CSS 클래스로 만들지 마세요. 그 순간 hover·focus-visible·disabled 가 그 자리에서만 사라집니다.',
+    combineRule: '선택 상태를 색으로 나타낼 땐 variant 로 표현합니다 — 선택 = default(채움), 비선택 = outline 또는 secondary. 같은 줄에서 선택됨이 두 단계로 겹치면 하위 단계를 heavy 로 눌러 구분합니다(객체 종류의 상위/세부 축). 정사각 아이콘 버튼은 옆에 선 텍스트 버튼과 같은 높이 등급을 고르세요(sm ↔ icon-sm, xs ↔ icon-xs).',
     aliases: ['버튼', '저장', '등록', '적용', '확인', '실행', '분석 시작', '액션 버튼', 'button', 'primary button', 'submit'],
-    antiPatterns: ['한 화면에 Primary Solid 여러 개 금지 → 결정적 액션 하나만', '폐기된 구 파랑 Primary 값 사용 금지 → 확정 #0066FF 세트만', '수동 상태 표시(경과 시간·미열람 등)를 버튼처럼 보이게 만들지 말 것(보조 텍스트로)'],
+    antiPatterns: [
+      '한 화면에 Primary Solid 여러 개 금지 → 결정적 액션 하나만',
+      '폐기된 구 파랑 Primary 값 사용 금지 → 확정 #0066FF 세트만',
+      '수동 상태 표시(경과 시간·미열람 등)를 버튼처럼 보이게 만들지 말 것(보조 텍스트로)',
+      'size 축 밖 높이(28·30) 금지 → 실제로 이벤트 조회 한 패널 안에서 28·30·32 가 섞여 기준선이 흔들렸습니다',
+      '화면 전용 CSS 클래스로 버튼 만들지 말 것(.prevax-toolbtn 사례) → 클래스를 남기면 그 자리에서 계속 되살아납니다',
+    ],
     examples: [
       "<button className='ds-btn ds-btn-primary'>저장</button>",
       "// 서브 동작은 Outline, 취소/닫기는 Secondary Outline로 위계 관리",
@@ -2242,70 +2746,35 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
   },
   'button-icon': {
     name: 'Icon button',
-    description: '라벨 없이 아이콘만으로 단일 동작을 실행하는 버튼입니다. 좁은 공간이나 도구 모음에서 사용합니다.',
-    overview: '아이콘 버튼은 동작을 나타내는 단일 아이콘과 이를 감싸는 컨테이너(원형 또는 둥근 사각)로 구성됩니다. 의미가 명확한 아이콘(검색·편집·삭제·재생 등)에 한해 라벨을 생략하며, 접근성을 위해 aria-label을 반드시 제공합니다.',
+    description: '라벨 없이 아이콘만으로 단일 동작을 실행하는 버튼입니다. 좁은 공간이나 도구 모음에서 사용합니다. 별도 컴포넌트가 아니라 공용 Button 의 size 축입니다 — icon(36) / icon-sm(32) / icon-xs(24) 중에서 고릅니다.',
+    overview: '아이콘만 남긴 정사각 버튼입니다. ⚠ 이 문서는 컴포넌트가 아니라 **공용 Button 의 축**을 설명합니다 — 구현은 src/ds/Button.jsx 하나이고 IconButton 같은 파일은 없습니다. 얇은 래퍼를 만들면 공용이 갈리고 hover·focus-visible 규칙이 어느 것에 붙는지가 자리마다 달라집니다. 화면 13곳이 이미 이 축을 쓰고 있고, 공용을 안 쓴 raw button 이 8곳 남아 있었습니다(회수 대상).',
     properties: [
       {
-        name: 'anatomy',
-        title: '구성 (Anatomy)',
-        type: 'string',
+        name: 'anatomy', title: '구성 (Anatomy)', type: 'string',
         conditions: [
-          { condition: "1. Icon: 동작을 나타내는 단일 아이콘 — Foundation 아이콘 세트, 18~20px" },
-          { condition: "2. Container: 아이콘을 감싸는 클릭 영역 — 원형 또는 둥근 사각, 권장 크기 32~40px" },
+          { condition: '1. Icon: 동작을 나타내는 단일 아이콘 — Foundation 아이콘 세트(Icon name="...")' },
+          { condition: '2. Container: 정사각 클릭 영역 — 공용 Button 의 size 축이 정합니다(36 / 32 / 24)' },
         ],
       },
       {
-        name: 'variants',
-        title: '변형 (Variants)',
-        type: 'string',
+        name: 'axis', title: '축 (공용 Button 의 prop)', type: 'string',
         conditions: [
-          { condition: "Normal: 컨테이너 없는 평면 아이콘 — 호버 시에만 연한 배경" },
-          { condition: "Outlined: 1px 테두리 + 투명 배경" },
-          { condition: "Solid: 채움 — 핀텔 Primary(Normal #0066FF / Hovered #3385FF / Pressed #0052CC)" },
-          { condition: "Background/Normal: 연한 중립 채움 + 중립 아이콘" },
-          { condition: "Background/Alternative: 진한 중립 채움 + 흰색 아이콘" },
-        ],
-      },
-      {
-        name: 'states',
-        title: '상태 (States)',
-        type: 'enum',
-        conditions: [
-          { condition: "Normal: 기본" },
-          { condition: "Hovered: 배경을 한 단계 진하게 (Solid는 #3385FF)" },
-          { condition: "Pressed: 더 진하게 (Solid는 #0052CC)" },
-          { condition: "Disabled: 투명도 낮춤, 클릭 차단" },
+          { condition: 'size="icon" — 36px. 툴바·헤더의 주된 아이콘 동작' },
+          { condition: 'size="icon-sm" — 32px. 보조 액션·필터 옆' },
+          { condition: 'size="icon-xs" — 24px. 표 셀 안·조밀한 자리. 우리 클릭 영역 최소치이기도 합니다' },
+          { condition: 'variant — 아이콘 버튼에서는 보통 ghost 또는 outline 입니다(채운 default 는 주된 동작 하나에만)' },
         ],
       },
     ],
-    behavior: '클릭 시 연결된 단일 동작을 즉시 실행합니다. 아이콘 의미가 모호할 수 있는 경우 Tooltip을 함께 제공합니다.',
-    usage: '툴바, 테이블 행 액션, 카드 우상단 동작(편집/삭제/더보기) 등 라벨을 둘 공간이 부족한 곳에 사용합니다.',
-    tokensUsed: ['컨테이너 32~40px(조밀 시 축소)', '아이콘 18~20px', 'Solid: #0066FF / #3385FF / #0052CC', 'Normal: 투명 + 호버 시 연한 배경', 'aria-label 필수'],
-    aliases: ['아이콘 버튼', '삭제 버튼', '편집 버튼', '더보기', '아이콘만', '툴바 버튼', 'icon button', 'delete button', 'edit button'],
-    antiPatterns: ['aria-label 없이 사용 금지(접근성)', '의미가 모호한 아이콘 단독 사용 금지 → Tooltip 동반', '라벨이 필요하면 아이콘+텍스트 버튼(Button/Tbtn) 사용'],
-    examples: [
-      "<button className='ds-icon-button' aria-label='삭제'><svg>{/* trash */}</svg></button>",
-      "// 컨테이너 원형(50%) 또는 둥근 사각(8) · 조밀한 팝업에선 26~28px로 축소",
+    behavior: '클릭 시 연결된 단일 동작을 즉시 실행합니다. 아이콘 의미가 모호할 수 있으면 title 로 툴팁을 함께 줍니다. ⚠ **ariaLabel 이 필수입니다** — 글자가 없어 보조기술이 읽을 것이 아이콘 이름밖에 없습니다. ⚠ 24px 밑으로 내리지 마세요(Seed Inclusive Design 최소). 보이는 글리프가 작아야 하면 글리프만 줄이고 **클릭 영역은 24 를 유지**하세요 — 웹은 .pds-hit24 클래스가 그 일을 합니다(보이는 크기와 레이아웃을 1px 도 바꾸지 않습니다).',
+    usage: '툴바, 표 행 액션, 카드 우상단 동작(편집·삭제·더보기) 등 라벨을 둘 공간이 부족한 곳에 사용합니다. 라벨을 둘 수 있으면 아이콘+글자 Button 이 낫습니다 — 아이콘만은 뜻을 아는 사람에게만 읽힙니다.',
+    antiPatterns: [
+      'ariaLabel 없이 사용 금지(글자가 없어 보조기술이 읽을 것이 없습니다)',
+      '의미가 모호한 아이콘 단독 사용 금지 → title 로 툴팁 동반',
+      'raw <button> 이나 <span onClick> 으로 그리지 마세요 — hover·focus-visible 이 그 자리에서만 사라지고, span 은 Tab 으로 도달조차 안 됩니다',
+      'IconButton.jsx 같은 래퍼를 만들지 마세요 — 공용은 Button 하나입니다',
     ],
-    code: `<button className="ds-icon-button" aria-label="재생">
-  <svg>{/* play icon */}</svg>
-</button>
-
-/* CSS */
-.ds-icon-button {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #3a3a42;
-  border-radius: 8px;            /* 원형은 50% */
-  background: #2a2a30;
-  color: #d4d4d8;
-  cursor: pointer;
-}
-.ds-icon-button:hover { background: #34343c; }
-.ds-icon-button:disabled { opacity: 0.4; cursor: not-allowed; }`,
+    aliases: ['아이콘 버튼', '아이콘만', '툴바 버튼', 'icon button', 'icon only'],
   },
   'category-default': {
     name: 'Category',
@@ -2386,35 +2855,27 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
   },
   'button-text': {
     name: 'Text button',
-    description: '어두운 대시보드 테두리 없이 텍스트 자체에 마우스 호버 및 클릭 인터랙션을 부여하여 가볍고 깔끔한 유틸리티 액션을 수행하는 버튼입니다.',
-    overview: '대시보드 내에서 강조 수준이 낮은 부가 유틸리티 동작(예: 내보내기, 정렬 기준 변경 등)이나 보조 텍스트 링크에 주로 사용됩니다. 불필요한 테두리나 배경 없이 순수한 텍스트와 폰트 가중치, 그리고 호버 효과를 통해 시각적 복잡도를 최소화하면서도 명확한 피드백을 선사합니다.',
+    description: '테두리·배경 없이 글자만으로 동작을 나타내는 버튼입니다. 별도 컴포넌트가 아니라 공용 Button 의 variant 축입니다 — ghost(중립 글자) 또는 link(파란 글자) 중에서 고릅니다.',
+    overview: '강조 수준이 가장 낮은 버튼입니다. ⚠ 이 문서는 컴포넌트가 아니라 **공용 Button 의 축**을 설명합니다 — 구현은 src/ds/Button.jsx 하나이고 TextButton 같은 파일은 없습니다. 화면 11곳이 이미 이 축을 쓰고 있고, 글자만 있는 raw button 이 13곳 남아 있었습니다(회수 대상). ⚠ 한때 이 문서에 화면별 사양(EXCEL 내보내기는 #1ED45A 12px bold, 기간 선택은 #cccccd …)이 적혀 있었는데, 그건 **공용이 아니라 그 화면들이 저마다 정한 값**이었습니다. 문서가 그것을 규격처럼 적으면 다음 화면이 또 새 값을 만듭니다.',
     properties: [
       {
-        name: 'excel-download',
-        title: 'EXCEL 내보내기 텍스트 버튼 사양',
-        type: 'string',
+        name: 'axis', title: '축 (공용 Button 의 prop)', type: 'string',
         conditions: [
-          { condition: "배경 및 테두리 없음 (투명)" },
-          { condition: "글자 색상: #1ED45A (Positive), 호버 시 밝기 증가" },
-          { condition: "크기: 12px 글자 (Bold)" },
-          { condition: "폰트 가중치: 600" },
-        ],
-      },
-      {
-        name: 'datepicker-trigger',
-        title: '사용자 지정 기간 선택 텍스트 버튼 사양',
-        type: 'string',
-        conditions: [
-          { condition: "배경 및 테두리 없음 (투명)" },
-          { condition: "글자 색상: #cccccd, 호버 시 밝은 화이트(#ffffff)" },
-          { condition: "크기: 12px 글자" },
-          { condition: "폰트 가중치: 500" },
+          { condition: 'variant="ghost" — 중립 글자. 되돌리기·더보기처럼 **화면 흐름을 바꾸지 않는** 보조 동작' },
+          { condition: 'variant="link" — 파란 글자. 다른 곳으로 **이동**하거나 자세히 보는 동작' },
+          { condition: 'size — 다른 버튼과 같은 축(xs 24 · sm 32 · default 36 · lg 40). 글자 크기는 size 가 정합니다(xs·sm 13px · default·lg 14px)' },
         ],
       },
     ],
+    behavior: 'hover 에서 배경이 한 단 밝아지고(공용 상태 축의 hover 오버레이) focus-visible 에서 링이 그려집니다 — 둘 다 공용 Button 이 CSS 로 처리하므로 화면이 신경 쓸 것이 없습니다. ⚠ 색으로만 동작을 말하지 마세요: 글자 자체가 무엇을 하는지 말해야 합니다. ⚠ ghost 와 link 를 기분으로 고르지 마세요 — **머무르면 ghost, 떠나면 link** 입니다.',
+    usage: '취소·되돌리기·더보기·내보내기처럼 강조가 필요 없는 동작에 사용합니다. 확정 동작(확인·저장)에는 쓰지 마세요 — 공용 ActionArea 가 확정을 default 로 못 박고 있습니다.',
+    antiPatterns: [
+      'raw <button> 이나 <span onClick> 으로 그리지 마세요 — hover·focus-visible 이 그 자리에서만 사라집니다',
+      '화면마다 글자색을 새로 정하지 마세요(전에 이 문서가 그렇게 적혀 있었습니다) — variant 가 색을 정합니다',
+      'TextButton.jsx 같은 래퍼를 만들지 마세요 — 공용은 Button 하나입니다',
+    ],
+    aliases: ['텍스트 버튼', '글자 버튼', '고스트 버튼', '링크 버튼', 'text button', 'ghost button', 'link button'],
   },
-
-  // ─── Tree ──────────────────────────────────
   'tree-item': {
     name: 'Tree.Item',
     description: '트리 구조에서 개별 항목을 나타내는 아이템이에요. 좌측 사이드바 지점/카메라 목록에 사용됩니다.',
@@ -2597,7 +3058,30 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
           { condition: "Minimize: 현재/전체 페이지만 표시" },
         ],
       },
+      {
+        name: 'align',
+        title: '컬럼 정렬',
+        type: "'left'(기본) | 'right' | 'center'",
+        conditions: [
+          { condition: "기본은 왼쪽 정렬 — 헤더와 셀을 같은 정렬로 맞춘다(헤더만 가운데 두지 않는다)" },
+          { condition: "right: 숫자·수량·금액 등 자릿수를 비교하는 값(임계값·개수·용량). tabular-nums와 함께 쓴다" },
+          { condition: "center: 폭이 일정한 단일 기호·컨트롤만(체크박스·상태 점·아이콘 버튼)" },
+          { condition: "금지 — 폭이 들쭉날쭉한 텍스트·배지 조합을 center로 두면 행마다 시작 x가 달라져 컬럼을 세로로 훑을 수 없다" },
+        ],
+      },
+      {
+        name: 'cellLayout',
+        title: '셀 내부 배치',
+        type: "'값 우선' 규칙",
+        conditions: [
+          { condition: "한 셀에 값 + 배지/보조 액션이 함께 오면 값을 왼쪽에 고정하고 나머지를 그 뒤에 붙인다" },
+          { condition: "값 슬롯은 고정폭으로 잡아 배지의 왼쪽 변까지 정렬한다(값 길이가 달라도 배지 x가 흔들리지 않게)" },
+          { condition: "행마다 있고 없고가 갈리는 보조 아이콘(ⓘ·더보기)은 margin-left:auto로 셀 오른쪽 끝에 고정한다" },
+        ],
+      },
     ],
+    usage: '컬럼 정렬은 데이터 성격으로 정한다 — 텍스트·배지는 왼쪽, 숫자는 오른쪽, 폭이 일정한 기호만 가운데. 정렬은 헤더와 셀에 같이 적용해야 하며, 한 셀에 값과 배지가 섞일 때는 값을 왼쪽에 고정하고 보조 아이콘만 오른쪽 끝으로 보낸다(값 x가 행마다 흔들리면 컬럼 비교가 불가능해진다).',
+    whenToUse: '행과 열로 구조화된 데이터를 훑고 비교해야 할 때(장비 목록·이벤트 이력·사용자별 설정). 항목별 상태를 카드로 보여주는 용도라면 List card를 쓴다.',
   },
   'table-row': {
     name: 'Table.Row',
@@ -2818,7 +3302,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         type: 'SpacingMap',
         spacingMap: true,
         conditions: [
-          { condition: "6px" },
+          { condition: "pill (완전 둥근 형태) — shadcn rounded-full" },
         ],
       },
       {
@@ -2997,6 +3481,47 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
     ]
   },
 
+  'breadcrumb-default': {
+    name: 'Breadcrumb',
+    description: '지금 보고 있는 것이 어디에 속하는지를 상위 경로와 함께 보여 주는 내비게이션입니다.',
+    overview: '관제 설정 창은 대부분 목록 ⊃ 상세 ⊃ 하위 설정 구조라, 화면마다 "↳" 화살표나 들여쓰기로 위계를 각자 그려 왔습니다. 화살표는 한 단계만 말할 수 있어 3단계가 되면 어디서 왔는지가 사라집니다. Breadcrumb 은 경로 전체를 한 줄로 보여 주고 마지막 항목이 현재 위치입니다. 규격은 shadcn/ui Breadcrumb 을 따르고 색·타이포만 우리 토큰을 씁니다.',
+    behavior: '마지막 항목이 현재 위치이며 aria-current="page" 가 붙고 본문 색·Semibold 로 강조됩니다. 중간 항목은 보조 색이고, onClick 을 준 항목만 누를 수 있으며 그때만 hover·focus 링이 붙습니다(정적 경로에 포인터를 달면 눌러도 아무 일이 없는 거짓 신호가 됩니다). 구분자는 chevron-right SVG 에 aria-hidden 을 달아 스크린리더가 읽지 않게 합니다 — ">" 나 "/" 문자로 찍으면 읽어 버립니다.',
+    usage: '설정 창의 하위 패널 제목(화면 목록 › 기본화면 › 화면 구성 › 스케줄), 상세 화면의 상단 경로에 사용합니다. 창 안 밀집 배치에는 size="sm"(11px), 카드 제목 자리에는 size="lg"(14px, shadcn text-sm)를 씁니다. 경로가 한 화면에 둘 이상이면 ariaLabel 로 서로 구별하세요.',
+    antiPatterns: ['정적 경로에 hover·pointer 를 달지 말 것 → onClick 을 준 항목에만 붙습니다', '구분자를 ">" · "/" 문자로 찍지 말 것 → 스크린리더가 읽습니다', '한 단계짜리 위계에 쓰지 말 것 → 그 자리는 제목만으로 충분합니다'],
+    properties: [
+      {
+        name: 'items',
+        title: '경로 항목',
+        type: 'Array<{ label, onClick?, current? }>',
+        conditions: [
+          { condition: '마지막 항목이 기본으로 현재 위치(aria-current="page")' },
+          { condition: '현재 위치: Label.Normal · Semibold(600)' },
+          { condition: '중간 항목: Label.Assistive · Regular(400)' },
+          { condition: 'onClick 을 준 항목만 누를 수 있고 그때만 hover·focus 링' }
+        ]
+      },
+      {
+        name: 'size',
+        title: '크기',
+        type: "'sm' | 'default' | 'lg'",
+        conditions: [
+          { condition: 'sm: Caption 2 (11px) — 창 안 밀집 배치' },
+          { condition: 'default: Caption 1 (12px)' },
+          { condition: 'lg: Label 1 (14px) — shadcn text-sm, 카드 제목 자리' }
+        ]
+      },
+      {
+        name: 'ariaLabel',
+        title: '경로 이름',
+        type: 'string',
+        conditions: [
+          { condition: 'nav 요소의 aria-label (기본 "경로")' },
+          { condition: '한 화면에 경로가 둘 이상이면 서로 구별되게 지정' }
+        ]
+      }
+    ]
+  },
+
   'section-header-default': {
     name: 'Section header',
     description: '섹션·패널·카드의 상단을 구성하는 헤더입니다. 제목 + 제목 옆 보조 정보(상태·개수 Chip) + 우측 트레일링(액션·메타) 슬롯으로 이루어집니다.',
@@ -3009,7 +3534,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: '제목 (Heading)',
         type: 'ReactNode',
         conditions: [
-          { condition: '타이포: Typography.Style Heading 2 (20px / 28px)' },
+          { condition: '타이포: Typography.Style Heading 2 (20px / 27px)' },
           { condition: '굵기: Bold(700)' },
           { condition: '색상: Label.Strong (#ffffff, 다크 표면 위 최상위 텍스트)' }
         ]
@@ -3031,7 +3556,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         conditions: [
           { condition: '우측 끝 정렬(marginLeft: auto)되는 액션·메타 슬롯 (선택)' },
           { condition: '주 사용처: 더보기·필터(Text button) · 새로고침(Icon button) · 갱신 시각(메타 텍스트)' },
-          { condition: '메타 텍스트 타이포: Body 2 (15px / 22px), Medium, 보조 텍스트 색' }
+          { condition: '메타 텍스트 타이포: Body 2 (15px / 20px), Medium, 보조 텍스트 색' }
         ]
       }
     ]
@@ -3077,7 +3602,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
     usage: '관제 항목 다중 필터(이벤트 종류), 권한 매트릭스, 약관 동의, 옵션 설정 등 두 개 이상을 동시에 선택하는 영역에 사용합니다. 상호 배타적인 단일 택일에는 Radio를 사용하세요.',
     tokensUsed: ['T.primary #0066FF (선택 채움)', '색 선택 #e8e8ec · 미선택 #9a9aa2', 'SP[8] (아이콘-라벨 간격)', 'TYPE.label1/caption1 (라벨)', 'Icon check_on / check_off'],
     aliases: ['체크박스', '체크 목록', '다중 선택', '여러 개 선택', '복수 선택', '옵션 선택', '약관 동의', '전체 선택', 'checkbox', 'multi select'],
-    antiPatterns: ['상호 배타적 단일 선택에 사용 금지 → Radio 사용', '즉시 적용되는 On/Off 설정에 사용 금지 → Switch 사용', '사각형·색을 하드코딩해 새 체크박스를 임의 제작하지 말 것 → 정본 아이콘 또는 매트릭스 사각 변형(16px/1.5px #4a4a52 → 선택 시 #0066FF) 사용'],
+    antiPatterns: ['상호 배타적 단일 선택에 사용 금지 → Radio 사용', '즉시 적용되는 On/Off 설정에 사용 금지 → Switch 사용', '사각형·색을 하드코딩해 새 체크박스를 임의 제작하지 말 것 → 공용 아이콘 또는 매트릭스 사각 변형(16px/1.5px #4a4a52 → 선택 시 #0066FF) 사용'],
     examples: [
       "<Checkbox checked={on} onChange={setOn}>이벤트 알림</Checkbox>",
       "// 매트릭스 셀(권한 설정): 16px 사각 + 1.5px 테두리, 선택 시 #0066FF 채움 + 흰 체크",
@@ -3102,11 +3627,12 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: '상태 (States)',
         type: 'enum',
         conditions: [
-          { condition: "Unchecked: 외곽 원 2px #71717A 테두리, 내부 비움(투명)" },
+          { condition: "Unchecked: 외곽 원 2px SEM.line.normalNormal(#70737c52) 테두리, 내부 비움(투명) — Checkbox check_off 와 같은 선색" },
           { condition: "Checked: 외곽 원 전체 #0066FF 채움 + 가운데 흰색 점" },
-          { condition: "Hovered: 컨트롤 뒤 연한 원형 상태 레이어" },
-          { condition: "Pressed: 컨트롤 뒤 진한 원형 상태 레이어" },
-          { condition: "Disabled: 투명도 40%, 클릭 차단" },
+          { condition: "Hovered: 컨트롤 뒤 연한 원형 상태 레이어 (.pds-radio:hover — 원을 키우지 않고 바깥 그림자로)" },
+          { condition: "Pressed: 컨트롤 뒤 진한 원형 상태 레이어 (.pds-radio:active)" },
+          { condition: "Focus-visible: 3px 포커스 링 — 키보드로 도달했을 때만(.pds-radio:focus-visible)" },
+          { condition: "Disabled: 투명도 40%, 클릭 차단(pointer-events:none)" },
         ],
       },
       {
@@ -3114,24 +3640,27 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: '크기 (Size)',
         type: 'enum',
         conditions: [
-          { condition: "Small: 외곽 원 16x16px, 내부 점 6x6px, 라벨 13px, 간격 6px" },
-          { condition: "Medium: 외곽 원 20x20px, 내부 점 8x8px, 라벨 14px, 간격 8px (Spacing 08)" },
+          { condition: "sm: 외곽 원 16x16px, 내부 점 6x6px, 라벨 13px(TYPE.label2), 간격 6px — 관제 패널 기본" },
+          { condition: "default: 외곽 원 20x20px, 내부 점 8x8px, 라벨 14px(TYPE.label1), 간격 SP[8] — 폼·모달" },
         ],
       },
     ],
+    whenToUse: '한 축에서 **하나만** 고르는 자리에 씁니다(집계 단위, 정렬 기준, 대리 수신자 지정). 고른 값이 즉시 반영되고 되돌릴 수 있어야 합니다. 되돌릴 수 없는 확정 동작은 라디오가 아니라 Button 입니다.',
+    combineRule: '같은 폼에서 Checkbox 와 나란히 설 때 **미선택 선색을 맞춥니다**(둘 다 SEM.line.normalNormal). 옵션이 6개를 넘거나 라벨이 길어 줄바꿈되면 Select 로 바꾸세요 — 라디오는 모든 선택지를 동시에 보여 주는 것이 값어치라, 접히거나 스크롤되면 그 값어치가 사라집니다.',
     behavior: '한 그룹에서 하나만 선택되며, 새 항목 선택 시 기존 선택이 해제됩니다. 라벨 클릭으로도 선택할 수 있습니다.',
     usage: '단위/지표 택일, 정렬 기준, 설정값 단일 선택 등 상호 배타적인 옵션 중 하나를 고를 때 사용합니다. 다중 선택에는 Checkbox를 사용하세요.',
-    tokensUsed: ['T.primary #0066FF (선택 외곽 원 전체 채움)', '내부 점 #fff', '미선택 테두리 2px #71717A', '라벨 TYPE.label2 13px', '간격 6px (Small) / SP[8] (Medium)'],
+    tokensUsed: ['T.primary #0066FF (선택 외곽 원 전체 채움)', '내부 점 N.neutral99', '미선택 테두리 2px SEM.line.normalNormal', '라벨 TYPE.label2(sm) / TYPE.label1(default)', '간격 6px(sm) / SP[8](default)'],
     aliases: ['라디오', '라디오 버튼', '단일 선택', '택일', '하나만 선택', '집계 단위 선택', '정렬 기준 선택', 'radio', 'single select'],
-    antiPatterns: ['다중 선택에 사용 금지 → Checkbox 사용', '선택 시 테두리만 두고 작은 점을 넣지 말 것 → 외곽 원 전체 #0066FF 채움 + 흰 점(정본)', '옵션이 많아 좁으면 Select 사용 고려'],
-    examples: [
-      "<label className='ds-radio'><input type='radio' name='unit' /> <span className='ds-radio-dot' /> 일별</label>",
-      "// Small: 외곽 16px · 내부 점 6px · 라벨 13px · 간격 6px",
+    antiPatterns: [
+      '다중 선택에 사용 금지 → Checkbox 사용',
+      '선택 시 테두리만 두고 작은 점을 넣지 말 것 → 외곽 원 전체 #0066FF 채움 + 흰 점(공용)',
+      '원과 점을 화면에서 직접 그리지 말 것 → 실제로 자리 비움 모달 1.5px vs 통계 보고서 2px 로 갈렸습니다. src/ds/Radio.jsx 를 import 하세요',
+      '옵션이 6개를 넘거나 접혀야 하면 Select 사용 고려',
     ],
-    code: `<label className="ds-radio">
-  <input type="radio" name="unit" value="day" />
-  <span className="ds-radio-dot" /> 일별
-</label>`,
+    examples: [
+      "<Radio name='unit' size='sm' checked={unit === '일별'} onChange={() => setUnit('일별')}>일별</Radio>",
+      "// 라벨을 호출부에서 배치할 땐 children 을 생략하고 ariaLabel 을 주세요",
+    ],
   },
   'control-switch': {
     name: 'Switch',
@@ -3163,18 +3692,22 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: '크기 (Size)',
         type: 'enum',
         conditions: [
-          { condition: "Small: 트랙 36x20px, 손잡이 16px 원형" },
-          { condition: "Medium(기본): 트랙 40x22px, 손잡이 18px 원형" },
+          { condition: "default(기본): 트랙 40x22px, 손잡이 18px 원형 — 설정 화면" },
+          { condition: "sm: 트랙 30x18px, 손잡이 14px 원형 — 관제 툴바(밀도가 높은 띠)" },
+          { condition: "클릭 영역: 라벨이 있든 없든 높이 24px 이상(.pds-hit24 — 보이는 크기와 배치는 그대로, 2026-10-01)" },
           { condition: "전환 애니메이션 150ms ease" },
+          { condition: "⚠ 36x20 은 축이 아닙니다 — shadcn 규격 비교 화면(library-live-web)이 대조군으로 쓰는 값입니다" },
         ],
       },
     ],
-    behavior: '클릭하면 상태가 즉시 토글되고 변경이 곧바로 시스템에 반영됩니다. 손잡이는 부드러운 슬라이드 애니메이션으로 이동합니다.',
-    usage: '오버레이 표시 여부, 알림 수신, 자동 새로고침 등 즉시 적용되는 On/Off 설정에 사용합니다. 제출이 필요한 폼 항목에는 Checkbox를 사용하세요.',
-    code: `<button role="switch" aria-checked={on} onClick={() => setOn(!on)}
-  className={'ds-switch' + (on ? ' is-on' : '')}>
-  <span className="ds-switch-thumb" />
-</button>`,
+    behavior: '클릭하면 상태가 즉시 토글되고 변경이 곧바로 시스템에 반영됩니다. 손잡이는 부드러운 슬라이드 애니메이션으로 이동합니다. 키보드는 Tab 으로 도달하고 Space·Enter 로 전환합니다.',
+    usage: '오버레이 표시 여부, 알림 수신, 자동 새로고침 등 즉시 적용되는 On/Off 설정에 사용합니다. 제출이 필요한 폼 항목에는 Checkbox 가 기본입니다 — 다만 기획 요건이 2상태 토글을 못박은 자리(메뉴 설정의 「사용」 열)에는 저장 버튼이 있어도 Switch 를 씁니다.',
+    antiPatterns: [
+      '이름(라벨·ariaLabel)에 꺼진 쪽 말(「멈춤」·「숨김」·「끄기」)을 쓰지 말 것 → 켜짐이 그 동작이 되는 뒤집힌 스위치가 됩니다. 이름은 켜진 상태(「실시간 갱신」·「자동 전환」·「사용」)이고, 내부 상태가 반대면 호출부에서 checked={!paused} 처럼 뒤집으세요(선별관제 2026-10-01 · 메뉴 설정).',
+      '눌러서 할 일을 이름으로 말해야 하면(「멈춤」↔「재개」) 스위치가 아니라 이름이 바뀌는 버튼을 쓸 것 → 공용 PlayButton 의 「일시정지/재생」 관례.',
+    ],
+    code: `<Switch checked={on} onChange={setOn}>알림 수신</Switch>
+<Switch checked={on} size="sm" onChange={setOn} ariaLabel="자동 전환" />`,
   },
   'control-slider': {
     name: 'Slider',
@@ -3217,51 +3750,143 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
     code: `<input type="range" min={0} max={100} step={1}
   value={v} onChange={e => setV(Number(e.target.value))} className="ds-slider" />`,
   },
-  'control-select': {
-    name: 'Select',
-    description: '드롭다운 목록을 펼쳐 여러 옵션 중 하나를 선택하는 컨트롤입니다.',
-    overview: '셀렉트는 라벨(Heading)·필수 표시·보조 설명을 갖춘 필드와, 현재 선택값/플레이스홀더와 펼침 아이콘(▾)을 표시하는 트리거, 클릭 시 열리는 옵션 목록으로 구성됩니다. 좁은 공간에서 많은 옵션을 깔끔하게 제공하며, 선택값은 트리거에 반영됩니다.',
+  'component-progress-default': {
+    name: 'Progress Board',
+    description: '플랫폼별 컴포넌트 구현 상태를 봅니다 — Figma · WPF · React.',
+    overview: '같은 컴포넌트가 플랫폼마다 어디까지 되어 있는지 한 표에서 봅니다. React 열은 src/ds 구현에서 화면을 열 때 다시 세고, WPF 열은 제품 테마(PintelDs*.xaml)의 TargetType 실증이며 각 칸에 근거가 붙습니다. Figma 열은 오너 결정으로 전부 Not Planned 입니다 — Figma 파일에 컴포넌트 라이브러리가 없습니다(페이지 1개, 참조 노드는 전광판 레이아웃 타일 26개).',
+    usage: 'WPF 이식을 계획할 때 여기서 이미 제품 테마에 있는 것과 없는 것을 먼저 가르세요. "WPF 에만 있는 것" 절은 반대 방향의 갭이라 공용 문서를 신설할 후보입니다.',
+    antiPatterns: [
+      'Not Ready 와 Not Planned 를 섞지 말 것 → 앞은 "할 자리는 있는데 아직", 뒤는 "할 계획 없음"으로 처방이 갈립니다',
+      '이 표에 상태를 손으로 적지 말 것 → React 는 계산, WPF 는 근거 문자열이 함께 있어야 검증됩니다',
+    ],
+    customLayout: 'progress-board',
+  },
+
+  'component-overview-default': {
+    name: '디자인시스템 현황',
+    description: '디자인 시스템에 무엇이 몇 개 있는지, 그중 실제로 import 해 쓸 수 있는 것은 몇 개인지 한 화면에서 봅니다.',
+    overview: '컴포넌트 종류·문서 수·공용 코드 보유 수·화면·토큰·기획 용어를 한눈에 정리한 현황 페이지입니다. 숫자를 문서에 적어 두지 않고 화면을 열 때마다 데이터에서 다시 세므로(COMPONENT_DOCS · COMPONENT_PROPS · LIBRARY_TEMPLATES · PLAN_TERMS · tokens) 항목이 늘면 자동으로 반영됩니다. 이 페이지가 답하는 질문은 하나입니다 — "문서에 있는 것 중 실제로 import 해 쓸 수 있는 건 몇 개인가". 문서와 공용 코드의 간격이 이 시스템의 현재 상태이고, "문서에 있으니 공용도 있겠지"가 실제로 틀리는 지점입니다.',
+    usage: '새 화면·컴포넌트를 만들기 전에 여기서 공용 코드 보유 목록을 먼저 확인하세요. 목록에 없는 것은 문서만 있는 것이므로 "공용"이라고 부르지 말고, 필요하면 공용 신설 절차부터 밟습니다. 같은 판정을 MCP get_component(id) 와 UserPromptSubmit 훅도 씁니다.',
+    customLayout: 'ds-inventory',
+  },
+
+  'control-check-group': {
+    name: 'Check group',
+    description: '여러 항목을 동시에 켜고 끄는 체크박스 묶음입니다. 검색 조건 패널의 이벤트 종류·객체 종류·판정처럼 항목 수가 유동적이고 줄바꿈이 필요한 자리에 씁니다.',
+    overview: '같은 "여러 개 고르기"를 화면마다 다르게 그리고 있어 공용으로 승격했습니다 — 이벤트 조회는 13×13 사각 체크박스를 줄바꿈 흐름으로, 통계 보고서는 선택 시 Primary 로 채워지는 버튼 칩으로 그렸습니다. 버튼 칩은 "누르면 실행"으로 읽히고 체크박스는 "선택 상태"로 읽히는데, 이 자리는 후자가 맞습니다. 글리프 판정은 공용 Checkbox 한 곳에만 두고 이 컴포넌트는 배치와 전체 선택만 담당합니다.',
+    behavior: 'allLabel 을 주면 그 항목이 나머지 전체를 켜고 끕니다(나머지가 모두 켜져 있을 때만 켜진 것으로 표시). 전체 항목을 그냥 목록에 섞어 두면 "전체"를 눌러도 다른 항목이 따라오지 않아, 켜져 있는데 아무것도 안 고른 상태가 만들어집니다 — 이전 두 화면이 그 상태였습니다. columns 를 주면 고정 열 그리드, 없으면 항목 길이에 맞춘 줄바꿈 흐름입니다. 간격은 세로 SP[8] · 가로 SP[12] 고정(CHECK_GROUP_GAP).',
+    usage: '검색 조건 패널의 다중 선택 필터에 사용합니다. 항목 이름 길이가 제각각이면 columns 를 주지 말고 줄바꿈 흐름에 맡기세요 — 고정 열은 짧은 항목 옆에 빈 칸을 만듭니다. 단일 선택이면 Radio, 값 하나를 목록에서 고르는 것이면 Select(control-select)를 쓰세요.',
+    antiPatterns: [
+      '버튼 칩으로 다중 선택을 표현하지 말 것 → "누르면 실행"으로 읽힙니다',
+      '전체 항목을 그냥 목록에 섞지 말 것 → allLabel 로 지정해야 나머지가 따라옵니다',
+      '체크박스 사각형을 여기서 다시 그리지 말 것 → 글리프는 공용 Checkbox 가 단일 출처입니다',
+    ],
     properties: [
       {
-        name: 'anatomy',
-        title: '구성 (Anatomy)',
+        name: 'options',
+        title: '항목',
+        type: "Array<string | { value, label }>",
+        conditions: [
+          { condition: '문자열 배열이면 value = label' },
+          { condition: '선택된 항목: Label.Normal · 비선택: Label.Assistive' },
+          { condition: '라벨은 줄바꿈하지 않습니다(whiteSpace: nowrap) — 묶음이 흐름으로 넘어갑니다' }
+        ]
+      },
+      {
+        name: 'allLabel',
+        title: '전체 선택 항목',
         type: 'string',
         conditions: [
-          { condition: "1. Heading: 필드 상단 라벨" },
-          { condition: "2. Required badge: 필수 입력 표시(빨강 * #FF6363)" },
-          { condition: "3. Leading icon: 입력 영역 좌측 아이콘(선택)" },
-          { condition: "4. Dropdown icon: 우측 펼침 chevron(▾), 펼침 시 180° 회전" },
-          { condition: "5. Placeholder: 선택 전 안내 문구 #71717A" },
-          { condition: "6. Description: 필드 하단 보조 설명" },
-          { condition: "7. Field: 트리거 컨테이너 — 배경 #1e1e1e, 테두리 1px #2e2e2e, 둥글기 8px, 높이 40px" },
+          { condition: '지정한 값이 나머지 전체를 켜고 끕니다' },
+          { condition: '나머지가 모두 켜져 있을 때만 켜진 것으로 표시' }
+        ]
+      },
+      {
+        name: 'size · labelSize',
+        title: '크기',
+        type: 'number · string',
+        conditions: [
+          { condition: 'size: 글리프 px (기본 14 — 필터 패널 밀도)' },
+          { condition: "labelSize: 'sm'(Caption 1 12px, 기본) | 'default'(Label 1 14px)" }
+        ]
+      },
+      {
+        name: 'columns',
+        title: '열 수',
+        type: 'number',
+        conditions: [
+          { condition: '지정 시 고정 열 그리드' },
+          { condition: '미지정 시 줄바꿈 흐름(권장 — 항목 길이가 제각각일 때)' },
+          { condition: '간격: 세로 SP[8] · 가로 SP[12] (CHECK_GROUP_GAP)' }
+        ]
+      }
+    ]
+  },
+
+  'control-select': {
+    name: 'Select',
+    description: '정해진 목록에서 값 하나를 고르는 컨트롤입니다. 관제 화면에서는 대부분 "값 + 상태색" 형태로 쓰입니다.',
+    overview: '2026-08-13 에 공용으로 승격했습니다(src/ds/Select.jsx). check:pattern 신설 후보 1순위였고 — 화면 5곳이 각자 콤보를 다시 그리고 있었습니다 — 공용 조립 검증 화면 두 곳(전광판 4안 · 이벤트 표시 설정 대리 2)이 이것 때문에 기능을 못 넣었습니다. 읽기 전용 배지로 대체하면 "등급을 정하는 창"에서 등급을 못 바꾸게 되므로 조립 문제가 아니라 기능 누락입니다. 규격은 shadcn/ui Select 를 따르고 색·타이포만 우리 토큰을 씁니다. Radix 를 쓰지 않으므로 포커스·키보드·바깥 클릭을 컴포넌트가 직접 처리합니다.',
+    behavior: '트리거를 누르거나 Enter·Space·↓ 로 열리고, 항목 선택·Escape·바깥 클릭으로 닫힙니다. 열려 있는 동안만 document 리스너를 답니다(닫힌 콤보 수십 개가 리스너를 물고 있지 않도록). 목록은 portal 로 document.body 에 fixed 로 그립니다 — 콤보는 대부분 표 셀 안에 있고 표는 스크롤 컨테이너 안에 있어서, 제자리에 그리면 잘립니다(실제로 잘렸습니다). 아래 공간이 부족하면 위로 뒤집고, 스크롤·리사이즈에는 좌표를 다시 잡습니다(표 내부 스크롤러는 버블링하지 않으므로 scroll 을 capture 로 받습니다). onChange 를 주지 않으면 읽기 전용으로 렌더돼 열리지 않고, disabled 는 값은 보이지만 열리지 않습니다. hover·focus-visible 은 index.css 의 .pds-select 가 담당합니다 — 인라인 onMouseEnter 로 흉내 내면 마우스와 키보드 포커스를 구분하지 못합니다.',
+    usage: '표 셀 안 콤보(알람 등급·화면 구분·연동 상태), 설정 폼의 단일 선택에 사용합니다. 표 셀에는 라벨이 화면에 없으므로 ariaLabel 을 반드시 지정하세요. 상태색이 필요한 값은 options[].dot 으로 색 칩을 함께 렌더하며, 색만으로 구분하지 않도록 라벨을 항상 병기합니다. 여러 값을 동시에 고르는 자리에는 Checkbox(control-checkbox)를 쓰세요.',
+    antiPatterns: [
+      '색만으로 값을 구분하지 말 것 → options[].dot 은 라벨과 함께만 씁니다',
+      '표 셀 콤보에 ariaLabel 을 빼지 말 것 → 화면에 라벨이 없어 스크린리더가 읽을 것이 없습니다',
+      'hover·focus 를 인라인 이벤트로 만들지 말 것 → .pds-select 가 담당합니다',
+      '목록을 제자리에 그리지 말 것 → 스크롤 컨테이너에 잘립니다(공용은 portal 로 그립니다)',
+      '다중 선택에 쓰지 말 것 → Checkbox 를 씁니다',
+    ],
+    properties: [
+      {
+        name: 'options',
+        title: '선택 항목',
+        type: 'Array<{ value, label, dot? }>',
+        conditions: [
+          { condition: 'dot: 상태색 칩(8×8, 둥글기 2) — 알람 등급·위험도·연동 상태' },
+          { condition: '선택된 항목은 배경 틴트 + 우측 체크 표시 두 채널로 표시' },
+          { condition: '배경 틴트만으로 두지 않는 이유 — hover 틴트와 혼동됩니다' },
+        ],
+      },
+      {
+        name: 'size',
+        title: '크기',
+        type: "'sm' | 'default' | 'lg'",
+        conditions: [
+          { condition: 'sm: 높이 26px · Caption 1 · 둥글기 5 — 표 셀 안' },
+          { condition: 'default: 높이 32px · Caption 1 · 둥글기 6' },
+          { condition: 'lg: 높이 36px · Label 1 · 둥글기 6 — shadcn h-9 상당, 설정 폼' },
         ],
       },
       {
         name: 'trigger',
-        title: '트리거 (Trigger)',
+        title: '트리거',
         type: 'string',
         conditions: [
-          { condition: "배경 #1e1e1e, 테두리 1px #2e2e2e, 둥글기 8px, 높이 40px" },
-          { condition: "우측 chevron 아이콘(▾), 펼침 시 180° 회전" },
+          { condition: '배경 Background.Elevated Alternative · 테두리 1px Line.Solid Alternative' },
+          { condition: '열림: 테두리 Primary Strong · chevron 180° 회전' },
+          { condition: '값이 없으면 placeholder 를 Label.Assistive 로 표시' },
         ],
       },
       {
-        name: 'menu',
-        title: '옵션 목록 (Menu)',
-        type: 'string',
+        name: 'disabled',
+        title: '비활성',
+        type: 'boolean',
         conditions: [
-          { condition: "선택 항목 강조: 글자 #0066FF 또는 배경 하이라이트" },
-          { condition: "호버 항목 배경 #262626, 그림자 Elevation 2" },
+          { condition: '값은 그대로 보이고 열리지 않습니다' },
+          { condition: '색: Label.Disable · 배경 Background.Elevated Normal · 상태 칩은 회색조' },
+          { condition: '사용처: 표시=숨김인 행의 알람 등급처럼 상위 조건이 값을 무의미하게 만든 경우' },
+        ],
+      },
+      {
+        name: 'onChange',
+        title: '변경 콜백',
+        type: '(value) => void',
+        conditions: [
+          { condition: '주지 않으면 읽기 전용(열리지 않음)' },
+          { condition: '읽기 전용일 때는 role·tabIndex·포커스 링이 붙지 않습니다' },
         ],
       },
     ],
-    behavior: '트리거를 클릭하면 옵션 목록이 열리고, 항목 선택 시 목록이 닫히며 값이 트리거에 반영됩니다. 외부 클릭이나 ESC로 닫힙니다.',
-    usage: '기간/지점/카테고리 선택 등 옵션 수가 많아 Segmented control이나 Radio로 표현하기 어려운 단일 선택에 사용합니다.',
-    code: `<div className="ds-select" onClick={toggle}>
-  <span>{value ?? '선택'}</span>
-  <svg className={open ? 'is-open' : ''}>{/* chevron */}</svg>
-  {open && <ul className="ds-select-menu">{/* options */}</ul>}
-</div>`,
   },
   'field-text': {
     name: 'Text field',
@@ -3341,7 +3966,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
   },
   'media-video': {
     name: 'Video',
-    description: '카메라 실시간 영상을 표출하는 셀 컴포넌트입니다. 영상 프레임 + 연결상태(정상·오류·응답없음·스트림없음) + 오버레이(선택·검지 박스·타임스탬프)와 하단 정보 바(카메라명·번호 + 연결상태 칩)로 구성됩니다. 선별관제 미배치 채널 실시간 확인(F-2)의 영상 표출 레이아웃을 정본화했습니다.',
+    description: '카메라 실시간 영상을 표출하는 셀 컴포넌트입니다. 영상 프레임 + 연결상태(정상·오류·응답없음·스트림없음) + 오버레이(선택·검지 박스·타임스탬프)와 하단 정보 바(카메라명·번호 + 연결상태 칩)로 구성됩니다. 선별관제 미배치 채널 실시간 확인(F-2)의 영상 표출 레이아웃을 공용화했습니다.',
     overview: '영상 프레임은 연결상태에 따라 다르게 그려집니다 — 정상(ok)은 라이브 화면 + 하단 중앙 타임스탬프(옵션: 검지 박스), 오류/응답없음/스트림없음은 빈 박스를 채우지 않고 상태 얼굴(어두운 배경) + 상태 아이콘·문구로 실제 상태를 드러냅니다. 상태 색은 색만으로 가르지 않고 아이콘·글자를 병기합니다(정상=positive·오류=error·응답없음=cautionary·스트림없음=neutral). 배치 대상은 청색 테두리 + "선택" 칩, 미처리 이벤트가 있으면 좌상단 이벤트 배지를 얹습니다.',
     properties: [
       {
@@ -3580,7 +4205,7 @@ export function TextArea({
     name: 'Control.Segmented',
     description: '여러 옵션 중 하나를 빠르게 선택하는 세그먼트 버튼 컨트롤입니다. (예: 일별/주별/월별)',
     overview: '기간이나 보기 방식 등 2~4개의 옵션 중 하나를 즉시 선택하는 컨트롤입니다. 드롭다운보다 직관적으로 모든 옵션을 한눈에 보여줍니다.',
-    behavior: '선택되지 않은 옵션을 클릭하면 해당 위치로 하이라이트 박스가 부드럽게 이동(Sliding)하며 활성 상태가 변경됩니다.',
+    behavior: '선택되지 않은 옵션을 클릭하면 해당 위치로 하이라이트 박스가 부드럽게 이동(Sliding)하며 활성 상태가 변경됩니다. 칸은 모두 같은 폭이고, 줄을 채우지 않을 때는 가장 긴 옵션 글자에 맞춰 넓어집니다(글자 길이가 달라도 넘치지 않음).',
     usage: '차트의 데이터 집계 단위(일별/주별/월별)나 목록의 보기 방식 등을 전환할 때 사용합니다.',
     properties: [
       {
@@ -3588,9 +4213,9 @@ export function TextArea({
         title: '구성 (Anatomy)',
         type: 'string',
         conditions: [
-          { condition: "1. Segment: 개별 선택 항목 — 활성 시 흰 배경(다크: #2b2b2b) + 브랜드 컬러 라벨" },
-          { condition: "2. Label: 세그먼트 텍스트 — 활성 #0066FF, 비활성 #888" },
-          { condition: "3. Container: 세그먼트를 감싸는 트랙 — 배경 #1e1e1e, 내부 padding 2px(Spacing 02), 둥글기 6~8px" },
+          { condition: "1. Segment: 개별 선택 항목 — 활성 시 알약 표면(SEM.background.elevatedNormal) + 흰 라벨" },
+          { condition: "2. Label: 세그먼트 텍스트 — 활성 SEM.label.strong(흰색), 비활성 SEM.label.secondary. ⚠ 활성을 브랜드 파랑으로 두면 이 표면에서 대비 3.28 로 AA 미달입니다(실측) - 선택은 알약 표면이 말합니다" },
+          { condition: "3. Container: 세그먼트를 감싸는 트랙 — 배경 SEM.background.elevatedAlternative + 1px SEM.line.solidAlternative 테두리, 내부 padding 2px(Spacing 02), 둥글기 R[8](알약 R[6] 동심)" },
         ]
       },
       {
@@ -3598,7 +4223,7 @@ export function TextArea({
         title: '컨테너 배경',
         type: 'ColorToken',
         conditions: [
-          { condition: '#1e1e1e (내부 padding 2px / Spacing 02)' }
+          { condition: 'SEM.background.elevatedAlternative + 1px SEM.line.solidAlternative 테두리(border-box · 2026-10-07 — 패널 위에서 트랙이 사라지던 것) · 내부 padding 2px / SP[2]' }
         ]
       },
       {
@@ -3606,7 +4231,7 @@ export function TextArea({
         title: '선택 아이템',
         type: 'CSS',
         conditions: [
-          { condition: 'background: #2b2b2b, color: #0066FF' },
+          { condition: 'background: SEM.background.elevatedNormal, color: SEM.label.strong' },
           { condition: 'border-radius: 4px' }
         ]
       }
@@ -3705,6 +4330,27 @@ export function TextArea({
   },
 
   // ───  ──────────────────────────────────->->->->->->->->->->->->->->->->
+  'chart-default': {
+    name: 'Chart',
+    description: 'recharts 위에 얹은 얇은 래퍼입니다. 시리즈별 label·color 를 담은 config 를 받아 --color-<key> CSS 변수로 내려보내고, 툴팁 내용을 공용 규격으로 그립니다. 막대·축·값 표기 규칙(막대 두께 24 이하 · 데이터 끝만 4px 둥글게 · 축은 실선 hairline · 값은 막대마다 찍지 않고 툴팁이 나름)을 이 파일이 강제합니다.',
+    overview: '차트는 화면마다 다시 그리기 쉬운 영역이라, 상자 규격이 아니라 "무엇을 어떻게 표기하는가"를 공용이 쥡니다. 색은 config 한 군데서만 정의하고 마크는 CSS 변수를 참조하므로, 시리즈 색을 바꿀 때 화면을 찾아다니지 않습니다. 글자는 시리즈 색을 입지 않고 텍스트 토큰만 쓰며, 단일 시리즈에는 범례를 두지 않습니다(제목이 이미 무엇인지 말합니다).',
+    properties: [
+      {
+        name: 'chart-spec',
+        title: '차트 표기 규격',
+        type: 'string',
+        conditions: [
+          { condition: '막대 두께: 24px 이하(슬롯을 꽉 채우지 않고 여백을 남김)' },
+          { condition: '모서리: 데이터 끝만 4px, 기준선 쪽은 각지게 — 네 모서리를 굴리면 기준선에서 떠 보여 길이 비교가 틀어짐' },
+          { condition: '축·그리드: 실선 hairline, 표면에서 한 단계 떨어진 회색(점선 금지)' },
+          { condition: '값 표기: 막대마다 찍지 않음 — 축과 툴팁이 나름' },
+          { condition: '글자 색: 텍스트 토큰만(시리즈 색 금지). 정체성은 옆의 색 마크가 나름' },
+          { condition: '범례: 시리즈 2개 이상일 때만. 단일 시리즈는 제목이 대신함' },
+        ],
+      },
+    ],
+    aliases: ['차트', '그래프', '막대 차트', 'bar chart', '통계 그래프'],
+  },
   'chart-mixed': {
     name: 'Chart.Mixed',
     description: '막대그래프(Bar)와 꺾은선그래프(Line)가 결합된 복합 통계 차트예요. 특정 데이터의 최대/최소 포인트를 강조할 수 있습니다.',
@@ -3753,8 +4399,8 @@ export function TextArea({
     designTokens: [
       { name: 'Border Radius', value: '6px', role: '컴포넌트 테두리 둥글기' },
       { name: 'Spacing (Inner Padding)', value: '12px 16px (상하 12px, 좌우 16px)', role: '내부 여백 구성' },
-      { name: 'Typography (Title)', value: 'Pretendard GOV Title (14px, SemiBold)', role: '알럿 제목 위계' },
-      { name: 'Typography (Message)', value: 'Pretendard GOV Body 2 (12px, Regular)', role: '알럿 메시지 본문' }
+      { name: 'Typography (Title)', value: 'Pretendard JP Title (14px, SemiBold)', role: '알럿 제목 위계' },
+      { name: 'Typography (Message)', value: 'Pretendard JP Body 2 (12px, Regular)', role: '알럿 메시지 본문' }
     ],
     webProps: [
       { name: 'type', type: "'success' | 'info' | 'warning' | 'error'", defaultValue: "'info'", desc: '알럿의 피드백 유형 및 테마 색상 설정' },
@@ -3892,10 +4538,11 @@ export function Alert({ type = 'info', title, message, isCloseable = true, onClo
         title: '크기',
         type: 'string',
         conditions: [
-          { condition: "XSmall (높이 20px): 테이블 셀·리스트 등 조밀한 영역의 인라인 카운트/상태 표시" },
-          { condition: "Small (높이 24px): 기본값. 카드·폼·필터 등 대부분의 일반 UI에서 가장 널리 사용" },
-          { condition: "Medium (높이 28px): 헤더·툴바 등 단독으로 노출되어 높은 주목도가 필요한 영역" },
-          { condition: "좌우 너비는 콘텐츠에 맞춰 가변, 높이는 위 3단계로 고정하여 사용" }
+          { condition: "sm (11px/줄 14 · 세로 패딩 2 · 테두리 2 → 높이 20): 밀집 그리드·테이블 셀 등 조밀한 영역" },
+          { condition: "default (12px/줄 16 · 세로 패딩 2 · 테두리 2 → 높이 22): 기본값. shadcn Badge 기본 규격과 동일. 카드·폼·필터 등 일반 UI" },
+          { condition: "lg (14px/줄 20 · 세로 패딩 4 · 좌우 패딩 12 · 테두리 2 → 높이 30): 영상 오버레이·헤더 등 단독 노출되어 멀리서 읽는 영역" },
+          { condition: "⚠ lg 만 글자가 한 단 큽니다(14px) — sm·default 는 세로 패딩만 다른 shadcn 방식이고, lg 는 \"멀리서 읽는다\"는 목적 때문에 글자를 키운 의도적 이탈입니다. 세로 4 · 좌우 12 로 바꿔 높이는 30 입니다(pill 곱면 대미 좌우가 너무 좁아 보이는 것을 고침)" },
+          { condition: "⚠ 높이를 고정하지 않습니다 — 높이는 세로 패딩이 정합니다(shadcn 형식, 2026-08-10 재정의). 좌우 패딩은 단계와 무관하게 8px 고정이며 너비만 콘텐츠에 맞춰 가변합니다." }
         ]
       },
       {
@@ -3932,8 +4579,8 @@ export function Alert({ type = 'info', title, message, isCloseable = true, onClo
         type: 'SpacingMap',
         spacingMap: true,
         conditions: [
-          { condition: "아이콘 있을 때: 가로 8px (Spacing 08), 세로 4px (Spacing 04)" },
-          { condition: "아이콘 없을 때: 가로 12px (Spacing 12), 세로 4px (Spacing 04)" }
+          { condition: "가로: 단계와 무관하게 8px (Spacing 08) 고정 — shadcn px-2" },
+          { condition: "세로: sm·default 2px (Spacing 02) · lg 8px (Spacing 08) — 이 값이 높이를 정합니다" }
         ]
       },
       {
@@ -4089,7 +4736,7 @@ export function ListCell({ leading, label, description, trailing, divider = true
       flexDirection: 'column',
       width: '100%',
       backgroundColor: '#1a1a1a',
-      fontFamily: 'Pretendard, sans-serif'
+      fontFamily: 'Pretendard JP, sans-serif'
     }}>
       <div style={{
         display: 'flex',
@@ -4169,7 +4816,7 @@ export function ListCard({
       border: '1px solid #2e2e2e',
       padding: '12px',
       boxSizing: 'border-box',
-      fontFamily: 'Pretendard, sans-serif'
+      fontFamily: 'Pretendard JP, sans-serif'
     }}>
       {/* Top Content */}
       {topContent && (
@@ -4229,48 +4876,56 @@ export function ListCard({
   },
   'action-area-default': {
     name: 'Action area',
-    description: '화면 하단이나 특정 영역에서 사용자의 최종 의사결정을 유도하는 액션 버튼들의 배치 그룹입니다. 중요도에 따라 Main action, Alternative action, Sub action으로 위계를 나누어 정렬합니다.',
+    description: '확정·취소·보조 액션을 한 줄로 묶는 결정 영역입니다. 순서를 컴포넌트가 정합니다 — [보조 액션] [확정] [취소] 이고 확정이 왼쪽입니다. 화면이 순서를 바꿀 수 없는 것이 이 공용의 존재 이유입니다.',
     tabs: [
       { id: 'design', label: 'Design' },
       { id: 'web', label: 'Web' },
       { id: 'cs', label: 'Cs' }
     ],
-    overview: '모달 창 하단, 시트 하단 등에서 의사결정을 유도할 때 정렬 규칙을 제시합니다. 중요도가 가장 높은 Main action은 단 하나만 존재해야 하며, 대체 액션(Alternative action)과 보조 액션(Sub action)은 상황에 따라 유연하게 배치합니다.',
+    overview: '패널·모달·팝업 바닥에서 "이제 정하세요" 를 말하는 자리입니다. 공용이 생기기 전에는 화면 14곳이 이 묶음을 저마다 조립했고 그중 3곳이 순서를 반대로 놨습니다(취소 → 적용 · 취소 → 확인). 취소 변형도 outline 과 secondary 로 갈렸습니다. 반면 gap 은 14곳 전부 SP[8] 이었습니다 — 사람이 눈으로 검산할 수 있는 것은 이미 지켜졌고, 지켜지지 않은 것은 순서처럼 한 화면만 보고는 어긋난 줄 모르는 것이었습니다. 그래서 이 공용이 담는 것도 그쪽입니다.',
     designTokens: [
-      { name: 'Height', value: '52px', role: '액션 영역 세로 크기' },
-      { name: 'Button Width', value: '100%', role: '전체 너비 대응' },
-      { name: 'Gap', value: '12px', role: '버튼 간 간격' }
+      { name: 'Gap', value: 'SP[8] (8px)', role: '버튼 사이 간격 — 축입니다. 화면 14곳이 이미 전부 이 값이었습니다' },
+      { name: 'Confirm', value: "Button variant='default'", role: '확정 — 채운 Primary' },
+      { name: 'Cancel', value: "Button variant='outline'", role: '취소 — 테두리만. 제품 dsBtnDialog 와 같은 성질입니다' },
+      { name: 'Size', value: "'xs'(24) | 'sm'(32)", role: '공용 Button 의 size 축을 그대로 넘깁니다' },
+      { name: 'Divider', value: 'SEM.line.divider', role: '패널 바닥에 붙을 때의 위쪽 구분선(선택)' }
     ],
     webProps: [
-      { name: 'mainAction', type: 'string', defaultValue: '확인', desc: '가장 강조되는 메인 액션 버튼 텍스트' },
-      { name: 'alternativeAction', type: 'string', defaultValue: '취소', desc: '대체 동작을 수행하는 아웃라인 버튼 텍스트' },
-      { name: 'subAction', type: 'string', defaultValue: '건너뛰기', desc: '보조적인 동작을 수행하는 텍스트 버튼 텍스트' }
+      { name: 'confirm', type: '{ label, onClick, disabled, variant }', defaultValue: '—', desc: '확정 액션. variant 기본은 default 이며 destructive 는 되돌릴 수 없는 작업에만 씁니다' },
+      { name: 'cancel', type: '{ label, onClick, disabled }', defaultValue: '—', desc: "취소 액션. variant 는 항상 outline 입니다(호출부가 못 바꿉니다)" },
+      { name: 'hint', type: 'ReactNode', defaultValue: 'undefined', desc: '좌측 보조 문구. marginRight:auto 로 버튼 묶음을 오른쪽으로 밉니다' },
+      { name: 'children', type: 'ReactNode', defaultValue: 'undefined', desc: '보조 액션(초기화 등) — 확정 **앞**에 놓입니다' },
+      { name: 'size', type: "'xs' | 'sm'", defaultValue: "'sm'", desc: '버튼 크기' },
+      { name: 'divider', type: 'boolean', defaultValue: 'false', desc: '위쪽 구분선' }
     ],
     csProperties: [
-      { name: 'ActionArea.MainAction', type: 'string', desc: '메인 액션 버튼의 XAML Content 문자열' },
-      { name: 'ActionArea.AlternativeAction', type: 'string', desc: '대체 액션 버튼의 XAML Content 문자열' },
-      { name: 'ActionArea.SubAction', type: 'string', desc: '보조 액션 버튼의 XAML Content 문자열' }
+      { name: 'StackPanel Orientation', type: 'Horizontal', desc: 'HorizontalAlignment="Right" — 제품 다이얼로그 6종이 모두 이 형태입니다' },
+      { name: 'okBtn', type: 'SimpleButton', desc: 'IsDefault="True" · Style="{StaticResource Pintel.Button.Default}" — **앞에** 옵니다' },
+      { name: 'cancelBtn', type: 'SimpleButton', desc: 'IsCancel="True" · Style="{StaticResource Pintel.Button.Outline}"' }
     ],
-    behavior: '가장 중요한 1순위 액션(Main)은 우측 또는 상단에 오도록 하며, 시각적 주목도가 가장 높은 채워진(Solid) 형태를 사용합니다. 2순위 액션(Alternative)은 아웃라인 스타일을, 3순위 액션(Sub)은 테두리가 없는 텍스트 스타일을 적용하여 시각적 간섭을 줄입니다. (5단계 가이드라인에 따라 파란색 계열 대신 블랙 계열을 메인 스타일로 차용합니다.)',
-    usage: '모달 대화상자 하단 액션 바, 폼 입력 완료 영역, 설정 페이지 하단 저장 영역 등에 사용합니다.',
-    webCode: `// React ActionArea 예제 코드
-import React from 'react';
-import './ActionArea.css';
+    behavior: '확정이 왼쪽입니다. 근거 둘이 같은 말을 합니다 — 우리 규칙(DESIGN.md 「Screen assembly」: 확인이 왼쪽 · 확인 default · 취소 outline)과 제품 소스(다이얼로그 6종이 전부 okBtn 다음 cancelBtn 이고 주석도 「우측정렬 [확인 primary / 취소 ghost]」 · UserSeverityWindow.xaml:335 외)입니다. 확정·취소는 children 이 아니라 prop 으로 받습니다 — children 으로 받으면 호출부가 순서를 정하게 되고, 그러면 공용이 생기기 전과 똑같이 갈립니다. 보조 액션(초기화·건너뛰기)은 확정 앞이며(제품 ColumnSettingForm 의 [초기화 / 확인 / 취소]), ⚠ 이것을 cancel 자리에 넣지 마세요 — 취소가 아니라 세 번째 행위라서 「누르면 창이 닫힌다」는 잘못된 기대를 만듭니다. ⚠ 여백·배경은 이 묶음의 성질이 아니라 감싸는 패널의 성질이라 style 로 넘겨받습니다(실제로 14곳의 padding 이 전부 다릅니다). ⚠ 높이를 정하지 않습니다 — 버튼 size 가 정합니다.',
+    usage: '패널·모달·팝업 바닥의 확정 영역에 사용합니다. 버튼이 하나뿐이면(확정만) cancel 을 생략하세요. 공용 Button 을 직접 나열해 이 묶음을 흉내 내지 마세요 — 그 자리에서만 순서와 변형이 갈립니다.',
+    webCode: `import { ActionArea } from '../ds';
 
-export function ActionArea({ onMain, onAlternative, onSub }) {
-  return (
-    <div className="ds-action-area">
-      <button className="ds-btn-main" onClick={onMain}>확인</button>
-      <button className="ds-btn-alternative" onClick={onAlternative}>취소</button>
-      <button className="ds-btn-sub" onClick={onSub}>건너뛰기</button>
-    </div>
-  );
-}`,
-    csCode: `<!-- WPF ActionArea Style & Layout -->
-<StackPanel Orientation="Vertical" Margin="20">
-    <Button Style="{StaticResource MainActionButtonStyle}" Content="확인" Command="{Binding MainCommand}"/>
-    <Button Style="{StaticResource AlternativeButtonStyle}" Content="취소" Command="{Binding AlternativeCommand}" Margin="0,12,0,0"/>
-    <Button Style="{StaticResource SubActionButtonStyle}" Content="건너뛰기" Command="{Binding SubCommand}" Margin="0,12,0,0"/>
+// 확정 + 취소 — 순서는 공용이 정합니다(확정이 왼쪽)
+// 여백은 감싸는 패널의 성질이라 style 로 넘깁니다(예: style={{ padding: SPACE.gutter }})
+<ActionArea
+  hint="표시=숨김이면 알람 등급은 적용되지 않아요"
+  confirm={{ label: '확인', onClick: save }}
+  cancel={{ label: '취소', onClick: close }}
+  divider
+/>
+
+// 보조 액션은 children — 확정 앞에 놓입니다
+<ActionArea size="xs" confirm={{ label: '적용', onClick: close }}>
+  <Button variant="outline" size="xs" onClick={reset}>초기화</Button>
+</ActionArea>`,
+    csCode: `<!-- 제품 다이얼로그와 같은 형태 — okBtn 이 앞, cancelBtn 이 뒤 -->
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <Button Style="{StaticResource Pintel.Button.Default}" Content="확인" IsDefault="True"
+            Height="{StaticResource Pintel.Control.Sm}" Margin="{StaticResource Pintel.Space.08.Right}"/>
+    <Button Style="{StaticResource Pintel.Button.Outline}" Content="취소" IsCancel="True"
+            Height="{StaticResource Pintel.Control.Sm}"/>
 </StackPanel>`
   },
   'toast-default': {
@@ -4372,16 +5027,35 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
   'selective-overview-default': {
     name: '선별관제 개요 (Selective Control Overview)',
     description: '수많은 관제 화면 중 위험 상황이나 특정 감지 규칙을 위반한 이벤트 화면만 자동 선별하여 관제 요원에게 노출하는 스마트 시스템 가이드입니다.',
-    overview: '지능형 영상 분석 시스템을 활용하여 이상 행동(쓰러짐, 침입, 배회 등)이나 수색 대상 객체가 포착되었을 때 관제 요원이 가장 빠르게 대응할 수 있는 화면 배치를 구성하는 가이드라인을 제공합니다.',
+    // ⚠ 이 페이지는 **화면 한 장에서 시작합니다**(2026-09-30, 오너 지시 「메인 화면으로 크게 보여주고 상세로 들어가는 UIUX」).
+    //   Anatomy 자리에 실제 화면(library-selective-ai)을 설계 크기로 그려 본문 폭에 맞춰 축소해 띄우고,
+    //   그 카드를 누르면 화면 예시로 들어갑니다. 그 아래가 거기서 갈라지는 공용·다른 화면입니다.
+    //   ⚠ 전에 여기 있던 「룰 엔진」 목업(빨간 점선 + Intrusion Triggered)은 **제품에 없는 그림**이었고
+    //     색도 선별관제 3밴드가 아니라 T.error 였습니다 — 개요가 그 도메인에 없는 시각 언어를 가르치고 있었습니다.
+    overview: '지능형 영상 분석 시스템을 활용하여 이상 행동(쓰러짐, 침입, 배회 등)이나 수색 대상 객체가 포착되었을 때 관제 요원이 가장 빠르게 대응할 수 있는 화면 배치를 구성하는 가이드라인을 제공합니다. 이 페이지는 실제 화면 「선별관제 — AI 판정 표출」에서 시작합니다 — 아래 미리보기를 누르면 그 화면의 실제 크기와 동작 설명으로 들어가고, 그다음 절에서 그 화면을 이루는 공용과 같은 도메인의 다른 화면으로 갈라집니다.',
+    // behavior — 이 도메인의 **축 요약 + 정본 가리키기**입니다(형제 항목 event-badge·ai-verdict-badge 와 같은 자리).
+    //   ⚠ 동작 규칙을 여기 **복사하지 마세요.** 선별관제 동작의 단일 출처는 `src/data/templates.js` 의
+    //     `selectiveInteractions` 이고(두 화면이 같은 코드라 한 번만 적습니다), MCP `get_component` 가 그것을 실어 보냅니다.
+    //     복사본은 정본이 바뀌어도 조용히 낡습니다 — 실제로 그 함수가 생기기 전에는 두 화면에 복제돼 이미 어긋나 있었습니다.
+    //   ⚠ 초·px 를 타이핑하지 않습니다(같은 이유 — 코드가 바뀌면 조용히 낡습니다). 값이 필요하면 상수를 가리킵니다.
+    behavior: '동작 규칙(도착 → 분석 → 판정 → 주목, 선택·상세 연동, 모션 저감)은 여기 옮겨 적지 않습니다 — 단일 출처는 화면 예시 「선별관제 모니터링(운영 중)」·「선별관제 — 이벤트 상세」의 interactions 이고(templates.js 의 selectiveInteractions), 두 화면이 같은 코드라 한 번만 적혀 있습니다. 이 페이지가 정하는 것은 그 위의 축 셋입니다. ① 상태는 채널을 하나씩 나눠 씁니다 — 선택 = 표면 · 주목 = 테두리 · 분석 중 = 썸네일 안(DESIGN.md 「한 요소의 상태는 채널을 하나씩 나눠 쓴다」). 자리가 겹치면 색을 달리해도 같은 종류의 표시로 읽히고, 실제로 선택과 주목이 둘 다 테두리였을 때 파랑 테두리가 나란히 서서 구분되지 않았습니다. ② 위험 단계 색은 선별관제 3밴드 공용 팔레트 하나만 씁니다(src/data/event-severity.js 의 EVENT_BADGE_SEV — 사이드바·칩·카드·배지가 같은 값을 봅니다). 연결 상태 같은 일반 상태는 표준 상태 토큰(positive·cautionary·error)을 그대로 두고 두 팔레트를 섞지 않습니다. ③ 등급을 색 하나로 말하지 않습니다 — 한글 라벨을 항상 병기하고 굵기 축이 한 번 더 겹칩니다(색각 이상·흑백 출력에서도 위계가 남습니다).',
     usage: '선별관제 서비스 화면 설계 및 이벤트 모니터링 센터 구축 기준이 됩니다.'
   },
   'detected-targets-default': {
     name: '관심 객체 감지 리스트 (Detected Target List)',
     description: '수색 조건(성별, 의상 색상, 가방 소지 여부 등)에 일치하는 대상이 감지되었을 때 해당 스냅샷과 시간 정보를 실시간 갱신하는 피드형 리스트입니다.',
-    overview: '검출된 객체의 스냅샷 썸네일과 장비 ID, 감지 시각 정보를 피드 리스트 형태로 하향식 스크롤 갱신합니다. 스냅샷은 호버 시 줌 애니메이션 효과와 함께 확대 보기가 지원됩니다.',
-    behavior: '실시간 피드가 추가될 때 리스트 상단에 슬라이드-인 애니메이션이 작동하며 관제 요원의 시선을 유도합니다.',
+    // ⚠ 이 두 줄은 **구현에 없는 동작을 설명하고 있었습니다**(2026-09-30 정정).
+    //   overview: 「스냅샷은 호버 시 줌 애니메이션 효과와 함께 확대 보기가 지원됩니다」 — 확대 보기도 호버 줌도 없습니다.
+    //   behavior: 「리스트 상단에 슬라이드-인 애니메이션이 작동하며」 — 애니메이션이 없습니다(새 건은 즉시 꽂힙니다).
+    //   **문서를 구현에 맞췄습니다(㉠).** 반대로 애니메이션을 넣는 것은 기능 추가이고, 넣으면 계약이 둘 따라붙습니다 —
+    //   ① JS 가 「언제 나타날지」를 정하면 전역 CSS 저감이 닿지 않아 `prefersReducedMotion()`(src/ds/useReducedMotion.js)을
+    //   스스로 봐야 하고 ② 지속 시간이 그 애니메이션 주기의 정수배여야 합니다(아니면 마지막 바퀴가 도중에 잘립니다).
+    //   둘 다 오너가 결정할 일이라 여기서는 사실을 적는 데까지만 했습니다.
+    overview: '검출된 객체의 식별 정보(대상 이름·장비 ID·감지 시각)를 피드 리스트로 보여 줍니다. 최신 건이 리스트 맨 위이고 아래로 갈수록 과거이며, 일정 건수를 넘으면 가장 오래된 건이 밀려납니다. 등급은 항목 왼쪽 세로 띠 색과 대상 이름 글자로 함께 말합니다(색 하나로만 말하지 않습니다). ⚠ 섬네일 자리는 현재 「자리표시 글리프」입니다 — 실제 스냅샷 이미지·확대 보기는 아직 붙어 있지 않습니다.',
+    behavior: '새 감지가 들어오면 리스트 맨 위에 즉시 꽂히고 기존 항목이 한 칸씩 아래로 내려갑니다 — 등장 애니메이션은 없습니다. 시선 유도는 움직임이 아니라 「위치(맨 위)」와 「등급 띠 색」이 맡습니다. ⚠ 「슬라이드-인」이 필요하다고 판단되면 연출만 얹지 말고 두 가지를 함께 정하세요: 모션 저감 설정에서는 연출을 건너뛰고 결과 상태로 그릴 것(전역 CSS 규칙은 JS 가 정하는 타이밍에 닿지 않습니다), 그리고 지속 시간을 그 애니메이션 주기의 정수배로 둘 것(아니면 마지막 바퀴가 도중에 잘려 움직임이 끝나지 않은 채 사라집니다).',
     usage: '미아/치매노인 수색, 용의 차량 실시간 관제 사이드 패널에 적용합니다.',
-    webCode: `// React Detected Target List Component\nimport React from 'react';\n\nexport function DetectedTargetItem({ timestamp, cameraId, targetType, snapshotUrl }) {\n  return (\n    <div className="target-item-card fade-in">\n      <img src={snapshotUrl} alt="Target snapshot" className="target-thumb" />\n      <div className="target-info">\n        <div className="target-meta">{timestamp} | {cameraId}</div>\n        <div className="target-label">{targetType} 검출됨</div>\n      </div>\n    </div>\n  );\n}`
+    webCode: `// React Detected Target List Component\nimport React from 'react';\n\nexport function DetectedTargetItem({ timestamp, cameraId, targetType, glyph }) {\n  return (\n    <div className="target-item-card">\n      {/* 섬네일 자리 — 스냅샷 이미지는 아직 붙어 있지 않습니다(자리표시 글리프) */}
+      <span className="target-thumb" aria-hidden="true">{glyph}</span>\n      <div className="target-info">\n        <div className="target-meta">{timestamp} | {cameraId}</div>\n        <div className="target-label">{targetType} 검출됨</div>\n      </div>\n    </div>\n  );\n}`
   },
   'camera-radius-default': {
     name: '카메라 반경 제어기 (Camera Range Controller)',
@@ -4392,30 +5066,99 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
   },
   'event-badge-default': {
     name: '이벤트 배지 (Event Badge)',
-    description: '영상 셀 위에 이벤트 발생과 위험 단계를 알리는 오버레이 배지입니다. 위치는 항상 좌상단, 색상으로 위험 단계(위험/경고/주의)를 구분하며 S·M 두 가지 크기를 제공합니다.',
+    description: '영상 셀 위에 이벤트 발생과 위험 단계를 알리는 오버레이 배지입니다. 위치는 항상 좌상단, 색상으로 위험 단계(위험/경고/주의)를 구분하며 크기는 sm·default·lg 3단계입니다(상자 규격은 공용 Badge 에서 재수출).',
     overview: '선별관제 영상 그리드에서 이벤트가 검지된 셀을 즉시 식별하기 위한 표기 규칙입니다. 표기법은 두 가지로 고정됩니다 — (1) 위치: 항상 좌상단(카메라 식별 정보는 우상단으로 분리), (2) 색상: 위험 단계를 색으로 표현합니다. 위험 단계는 위험(#F0436A)·경고(#C9847A)·주의(#F5EFE0) 3색으로, 선별관제 모니터링 위험도 3밴드와 동일한 팔레트를 사용합니다. 배경은 컬러 채움이며 글씨는 대비 색(밝은 배경엔 어두운 글씨)입니다. 색만으로 구분하지 않도록 한글 라벨(위험/경고/주의)을 항상 함께 표기합니다(색맹 접근성). 기본은 텍스트 전용이며, 필요 시 showIcon으로 아이콘을 켤 수 있습니다.',
-    behavior: '크기는 셀 밀도에 맞춰 두 가지를 사용합니다 — M(높이 28 · 12px · radius 10)은 1×1·2×2 등 큰 뷰의 기본값, S(높이 24 · 11px · radius 10)는 3×3 이상 밀집 그리드용입니다. 배지는 부모 영상 셀의 좌상단에 고정 배치되며, 셀 가장자리에서 여백은 12px(SP[12]) 기준입니다(카메라 식별·타임스탬프 등 OSD 오버레이도 동일 12px). 배지 내부 패딩은 상하 2 · 좌우 8(SP[2] SP[8])로 SP 스케일만 사용합니다.',
+    behavior: '상자 규격(padding·radius·border·gap)은 공용 Badge 에서 그대로 재수출합니다(BADGE_BOX·BADGE_SIZE) — 두 배지가 각자 수치를 들면 반드시 어긋나기 때문입니다. 높이를 고정하지 않고 줄 상자 + 세로 패딩 + 1px 투명 테두리가 높이를 정하며, 모서리는 pill 입니다. 실측 높이는 sm 20 · default 22 · lg 30 이고, 글자는 sm 11px · default 12px · lg 14px 입니다. lg 만 글자를 한 단 키운 것은 "영상 위에서 멀리서 읽는" 목적 때문이며(세로 패딩을 6 으로 줄여 높이 34 는 유지 — 오버레이 배지를 쓰는 화면 레이아웃이 안 움직입니다), sm·default 는 세로 패딩만 다른 shadcn 방식 그대로입니다. 그래서 같은 화면에서 영상 위 배지(lg 30 · 14px · 좌우 12)와 창 헤더 배지(default 22 · 12px · 좌우 8)는 높이와 글자가 함께 한 단 차이 납니다. 배지는 부모 영상 셀의 좌상단에 고정 배치되며, 셀 가장자리에서 여백은 12px(SP[12]) 기준입니다(카메라 식별·타임스탬프 등 OSD 오버레이도 동일 12px).',
     usage: '선별관제 실시간 영상 그리드(F-2·F-6·F-9)에서 이벤트가 발생한 카메라 셀 좌상단에 배치합니다. 카메라명·CH 등 식별 정보는 우상단, 타임스탬프는 하단 중앙에 두어 코너 역할을 분리합니다.',
     properties: [
       {
         name: 'severity', title: '위험 단계', type: "'danger' | 'warning' | 'caution'",
         conditions: [
-          { condition: 'danger — 위험(#F0436A · 흰 글씨). 침입·사고 등 즉시 조치 대상' },
-          { condition: 'warning — 경고(#C9847A · 흰 글씨). 배회·이상 징후 등 확인 필요' },
+          { condition: 'danger — 위험(#F0436A · 어두운 글씨). 침입·사고 등 즉시 조치 대상' },
+          { condition: 'warning — 경고(#C9847A · 어두운 글씨). 배회·이상 징후 등 확인 필요' },
           { condition: 'caution — 주의(#F5EFE0 · 어두운 글씨). 참고·낮은 우선순위' },
+          { condition: '글자색·굵기는 정본 EVENT_BADGE_SEV[sev].tx · .weight 에서만 옵니다 — ⚠ 여기에 숫자를 베껴 적지 마세요(흰 글씨는 2026-08-19 에 폐기됐는데 이 줄에 한 달 넘게 남아 있었습니다)' },
         ]
       },
       {
-        name: 'size', title: '크기', type: "'M' | 'S'",
+        name: 'size', title: '크기', type: "'sm' | 'default' | 'lg'",
         conditions: [
-          { condition: 'M — 기본. 높이 28 · 12px · radius 10 (1×1·2×2 뷰)' },
-          { condition: 'S — 밀집. 높이 24 · 11px · radius 10 (3×3+ 그리드)' },
+          { condition: 'sm — 밀집. 11px/줄 14 · 세로 패딩 2 → 높이 20 (3×3+ 그리드)' },
+          { condition: 'default — 기본. 12px/줄 16 · 세로 패딩 2 → 높이 22 (창 헤더·패널 등 일반 자리)' },
+          { condition: 'lg — 영상 오버레이. 14px/줄 20 · 세로 패딩 4 · 좌우 12 → 높이 30 (1×1·2×2 뷰). 글자가 한 단 크고, pill 곱면에 글자가 파고들지 않도록 좌우도 넓힙니다' },
+          { condition: '예전 키 M·S 도 받습니다(M→default · S→sm). 새 코드에서는 쓰지 마세요' },
         ]
       },
-      { name: 'label', title: '라벨', type: 'string', conditions: [{ condition: '미지정 시 위험 단계 기본 라벨(위험/경고/주의). 예: "침입 · 위험"' }] },
-      { name: 'showIcon', title: '아이콘 표시', type: 'boolean', conditions: [{ condition: '기본 false — 텍스트 전용. true일 때만 상태 아이콘(위험=error / 경고·주의=warning) 표시' }] },
+      {
+        name: 'label', title: '라벨', type: 'string',
+        conditions: [
+          { condition: '**이벤트명만** 넘깁니다(예: "침입"). 등급 글자는 컴포넌트가 항상 뒤에 붙여 "침입 · 경고" 가 됩니다' },
+          { condition: '미지정 시 등급 글자만 렌더합니다(위험/경고/주의)' },
+          { condition: '⚠ 라벨에 등급을 직접 적지 마세요("침입 · 위험" → "침입 · 위험 · 위험" 으로 중복). 이전에는 label 이 등급 글자를 덮어써서, label 을 주는 순간 등급이 **색으로만** 남고 색맹 접근성 규칙이 깨졌습니다' },
+        ]
+      },
+      { name: 'showIcon', title: '아이콘 표시', type: 'boolean', conditions: [{ condition: '기본 false — 텍스트 전용. true 일 때만 상태 아이콘을 붙입니다. 글리프는 정본 `src/data/event-severity.js` 의 `EVENT_BADGE_SEV[sev].icon` 에서만 옵니다 — ⚠ 여기에 이름을 베껴 적지 마세요(정본이 바뀌면 이 줄만 낡고, 이 필드는 MCP 가 다른 에이전트에게 구현 근거로 실어 보냅니다). 산문 설명은 DESIGN.md 「등급 띠」 한 곳에 둡니다. ⚠ 폴백(`|| 기본 아이콘`)을 두지 마세요 — 매핑이 빠지면 위험에 경고 글리프를 조용히 그립니다' }] },
     ],
-    webCode: `// React Event Badge — 위치: 항상 좌상단 · 색상(배경): 위험 단계(선별관제 3밴드 팔레트)\nimport React from 'react';\n\n// 위험 단계별 컬러 채움 배경 + 대비 글씨 (그림자 없음)\nconst SEV = {\n  danger:  { label: '위험', bg: '#F0436A', tx: '#fff' },\n  warning: { label: '경고', bg: '#C9847A', tx: '#fff' },\n  caution: { label: '주의', bg: '#F5EFE0', tx: '#1a1a1f' },\n};\nconst SIZE = {\n  M: { height: 28, fontSize: 12, borderRadius: 10 },\n  S: { height: 24, fontSize: 11, borderRadius: 10 },\n};\n\nexport function EventBadge({ severity = 'danger', size = 'M', label }) {\n  const s = SEV[severity], z = SIZE[size];\n  return (\n    <span style={{\n      position: 'absolute', top: 12, left: 12,         // 항상 좌상단(여백 12px)\n      display: 'inline-flex', alignItems: 'center', gap: 4,\n      height: z.height, padding: '2px 8px', borderRadius: z.borderRadius,\n      background: s.bg, color: s.tx,                   // 색 = 위험 단계\n      fontSize: z.fontSize, fontWeight: 500, lineHeight: 1, whiteSpace: 'nowrap',\n    }}>\n      {label || s.label}\n    </span>\n  );\n}`
+    webCode: `// React Event Badge — 위치: 항상 좌상단 · 색상(배경): 위험 단계(선별관제 3밴드 팔레트)\n//  ⚠ 이 스니펫은 공용(src/ds/EventBadge.jsx)의 규격을 그대로 옮긴 것입니다.\n//     레포 안에서는 베끼지 말고 import 해서 쓰세요 — 옮겨 적으면 수치가 갈립니다.\n//     실제로 이 스니펫은 height 28/24 · radius 10 · lineHeight 1, 그리고 흰 글씨·굵기 500 고정으로 공용과 어긋나 있었습니다(2026-09-30 정정).\n\n// 위험 단계별 컬러 채움 배경 + 어두운 글씨 (그림자 없음) · 굵기도 등급이 정합니다\nconst SEV = {\n  danger:  { label: '위험', bg: '#F0436A', tx: '#1a1a1f', weight: 700 },\n  warning: { label: '경고', bg: '#C9847A', tx: '#1a1a1f', weight: 600 },\n  caution: { label: '주의', bg: '#F5EFE0', tx: '#1a1a1f', weight: 600 },\n};\n\n// 높이는 고정하지 않습니다 — 줄 상자 + 세로 패딩 + 테두리 2 가 높이를 정합니다.\n//   sm 14+4+2 = 20 · default 16+4+2 = 22 · lg 20+8+2 = 30\n//   ⚠ lineHeight 를 1 로 누르면 줄 상자가 글자 크기와 같아져 높이가 4px 낮아집니다.\nconst SIZE = {\n  sm:      { fontSize: 11, lineHeight: '14px', py: 2, px: 8 },\n  default: { fontSize: 12, lineHeight: '16px', py: 2, px: 8 },\n  lg:      { fontSize: 14, lineHeight: '20px', py: 4, px: 12 },   // 글자 한 단 큼 + 좌우 넓음(pill 곱면 보정) → 높이 30\n};\n\nexport function EventBadge({ severity = 'danger', size = 'default', label }) {\n  const s = SEV[severity], z = SIZE[size] || SIZE.default;\n  return (\n    <span style={{\n      position: 'absolute', top: 12, left: 12,         // 항상 좌상단(여백 12px)\n      display: 'inline-flex', alignItems: 'center', gap: 4,\n      padding: z.py + 'px ' + z.px + 'px', borderRadius: 9999,   // pill — 좌우는 단계별(pill 곱면 보정)\n      border: '1px solid transparent',                 // 자리를 잡아 색만 바뀌어도 크기가 안 흔들립니다\n      background: s.bg, color: s.tx,                   // 색 = 위험 단계\n      fontSize: z.fontSize, lineHeight: z.lineHeight, fontWeight: s.weight, whiteSpace: 'nowrap',\n    }}>\n      {label || s.label}\n    </span>\n  );\n}`
+  },
+  'ai-verdict-badge-default': {
+    name: 'AI 판정 배지 (AI Verdict Badge)',
+    // uses 선언이 이 별칭으로 이 문서에 닿아야 check:cmpuse 가 "선언만 하고 안 쓴 것"을 잡습니다.
+    //   별칭이 없으면 선언이 어느 공용도 가리키지 않아 **검사에서 조용히 빠집니다**.
+    aliases: ['AI Verdict Badge', 'AI 판정 배지'],
+    description: 'VLM(비전 언어 모델)이 이벤트에 내린 판정을 나타내는 배지입니다. AI 검증 · 리뷰 요청 · 미검증 · AI 오탐 4종이며, 12px · 높이 20 · 모서리 R[4] 로 공용 Badge 와 같은 상자를 씁니다. 폭만 다릅니다 — 목록에서는 54px 고정이라 캡션 시작이 세로로 정렬되고, 한 줄에 값 하나인 자리에서는 width="auto" 로 내용 폭을 씁니다.',
+    overview: '이 배지가 답하는 질문은 하나입니다 — "AI 가 이 이벤트를 뭐라고 했나". 위험 등급(위험·경고·주의)은 VLM 과 무관하게 자동으로 정해지므로 이벤트 배지(Event Badge)와 다른 축이며, 한 화면에 나란히 뜹니다. 그래서 색이 겹치면 두 축이 하나로 읽히고, 실제로 등급 3색을 피해 대역을 골랐습니다(초안의 Orange 는 등급 「경고」와 R 동일·G+10·B−10 으로 거의 같은 색이라 폐기하고 Violet 으로 바꿨습니다). 4종이지만 한 화면에 동시에 나타나는 것은 보통 3종입니다 — 게이트가 정상이고 사람 판정이 아직 없는 건에서는 AI 검증·리뷰 요청·미검증만 나오고, AI 오탐은 게이트가 꺼졌거나 사람이 정탐으로 뒤집은 건에서 더해집니다(이력조회에서는 상시). 「조건부 3종 ⊂ 전체 4종」입니다.',
+    behavior: '시각 위계를 3단으로 만들되 **면적을 쓰지 않습니다** — 폭이 54px 고정이라 면적으로는 위계를 줄 수 없고, 그것이 "위계는 텍스트 크기로, 면적 위계 금지" 원칙과 자동으로 맞습니다. 대신 세 축(채움 알파 · 굵기 · 글자색)을 같은 방향으로 겹칩니다. ⚠ **테두리 축은 없습니다**(2026-09-02) — 공용 Badge 가 오너 지시로 스트로크를 없앴는데 이 배지만 테두리가 셋이었고, 그 결과 선별관제 카드에서 「리뷰 요청」이 화면에서 유일하게 테두리를 두른 요소가 돼 바로 옆 닫기(✕)와 같은 **누를 수 있는 것**으로 읽혔습니다. 1단 리뷰 요청 = Violet 채움 22% + 700 + 가장 밝은 글자(행동이 필요한 유일한 상태). 2단 AI 검증 = Cyan 채움 10% + 600(정보일 뿐이라 시선을 끌 필요가 없습니다 — 이전 4% 는 테두리가 상자를 잡아 줄 때만 성립하던 값이고, 10% 는 공용 Badge 의 tone 과 같은 값입니다). 3단 미검증 = 채움도 테두리도 없음 + 400 + 회색 하한 — **장식이 하나도 없는 것이 3단입니다**(잡은 것: 점선이 말하던 「확정되지 않음」은 사라졌고 지금은 낱말만 말합니다). 높이 20 · 모서리 R[4] 는 **공용 Badge 축과 같은 값**입니다(BADGE_SIZE.default = caption1 12/16 + py 2 = 20). 전에는 h18 · R[6] 이라, 상세 패널에서 같은 블록에 서는 알람 등급·그룹 배지(둘 다 20 · R[4])와 높이·모서리가 어긋나 **셋이 나란히 있을 때 형태가 뜻을 만들지 못했습니다**. ⚠ HI-FI 는 `.aib { height:18px }` 이라 명세와 2px 다릅니다(오너 확정 2026-09-02). 폭만 이 배지의 고유 축이고 그것이 공용 Badge 의 padding 축을 쓰지 않는 이유입니다 — 문구 3종의 실측 폭이 44.8 · 51.5 · 34px 라 규약대로면 배지 폭이 3가지가 되고, 배지 오른쪽 경계와 뒤 요소(캡션)의 시작이 행마다 흔들려 목록을 훑는 눈이 좌우로 흔들립니다.',
+    usage: '선별관제 이벤트 카드 · 이벤트 상세 패널 · 이력조회 표뷰(AI 판정 컬럼) · AI 검증 설정 네 화면에 씁니다. ⚠ 판정이 없을 때 **빈칸으로 두지 마세요** — 이 컴포넌트가 존재하는 이유가 그것입니다. 게이트가 조용히 죽으면 화면에는 "판정이 하나도 없는 목록"이 뜨는데, 배지 없음이 정상 상태이면 아무도 이상을 눈치채지 못합니다. 전 행이 미검증이면 관제사가 "AI 가 안 도는 것 같다"고 보고할 근거가 생깁니다. ⚠ 예외는 하나입니다 — 같은 카드가 진행을 형태로 말하는 동안(선별관제 분석 중의 훑는 선)은 배지 자리를 크기만 잡고 비워 둡니다. 「미검증」·「대기」는 「AI 가 아직 안 봤다」는 뜻이라 보는 중인 건에 붙이면 거짓입니다(DESIGN.md 「아직 결과가 없는 상태를 결과값으로 대신 채우지 않는다」). 진행 표시가 없는 빈칸은 여전히 금지입니다. 그리고 미검증은 reason 으로 "왜 없는지"까지 말합니다(2026-09-16) — 대기 · 판정 불가 · 대상 아님. 전에는 셋이 한 낱말이어서, 검증 대상이 몇 유형뿐인 정상 현장에서도 전 행이 "미검증"이 돼 고장 신호 자체가 믿을 수 없게 됐습니다. ⚠ 그래서 고장을 세는 자리에서는 "대상 아님"을 분모에서 제외하세요 — 그건 고장이 아니라 설정입니다. ⚠ 사유에 색을 주지 마세요: 셋 다 3단이고, 장식을 주면 과다 노출 위험이 가장 큰 칸이 목록에서 "리뷰 요청"과 경쟁합니다.',
+    properties: [
+      {
+        name: 'verdict', title: 'AI 판정', type: "'verified' | 'review' | 'unverified' | 'falseAlarm'",
+        conditions: [
+          { condition: 'review — 리뷰 요청(1단). Violet #9B8CFA 채움 22% · 700 · 글자 #D6CEFF. AI 가 판단을 유보해 사람이 봐야 하는 건' },
+          { condition: 'verified — AI 검증(2단). Cyan #1FC8E6 채움 10% · 600 · 글자 #5FB8C9. AI 가 보고 참이라 한 건' },
+          { condition: 'unverified — 미검증(3단). 채움도 테두리도 없음 · 400 · 글자 #8a8a92(회색 하한). **기본값**이며, 판정을 모를 때 "모른다"고 말합니다. 상자가 없어도 「미검증」이라는 **낱말은 모든 행에 남습니다** — 빈칸이 아니어야 한다는 것은 글자가 있어야 한다는 뜻입니다(분석 중 예외는 usage 에 있습니다)' },
+          { condition: 'falseAlarm — AI 오탐(조건부). Red Orange #FF7847 채움 10% · 600 · 글자 #FFB58F. 게이트 꺼짐 또는 사람이 정탐으로 뒤집은 건' },
+        ]
+      },
+      {
+        name: 'reason', title: '미검증 사유', type: "'pending' | 'failed' | 'notTarget'",
+        conditions: [
+          { condition: 'pending — 대기. AI 가 아직 보지 않았습니다. 개별 건에서는 정상이고, 전 행이 이 상태로 멈춰 있으면 검증 줄이 막힌 것입니다' },
+          { condition: 'failed — 판정 불가. AI 가 돌았으나 결과를 못 낸 건(시간 초과 · 오류). ⚠ "리뷰 요청"과 헷갈리지 마세요 — 그건 모형이 낸 판단(유보)이고 이건 운영상의 실패입니다' },
+          { condition: 'notTarget — 대상 아님. 그 이벤트 유형을 검증 대상으로 안 켜 둔 결과이고 고장이 아닙니다. 고장을 세는 자리에서 분모에서 제외해야 하는 유일한 칸입니다' },
+          { condition: '생략하면 "미검증" 그대로입니다. ⚠ 모르는 사유를 골라 채우지 마세요 — 화면이 백엔드보다 더 아는 척을 하게 되고, 그것이 이 배지가 피하려는 바로 그 거짓말입니다' },
+          { condition: '⚠ 문구만 바뀝니다 — 색 · 채움 · 굵기는 그대로 입니다(셋 다 3단). ⚠ unverified 가 아닌 판정에는 무시됩니다 — "AI 검증 · 대기" 같은 모순된 짝을 만들 수 없게 합니다' },
+        ]
+      },
+      {
+        name: 'label', title: '문구 덮어쓰기', type: 'string',
+        conditions: [
+          { condition: '⚠ 거의 쓰지 마세요 — 4종 문구는 기획 확정이고 폭 54px 이 그 문구 실측(최대 「리뷰 요청」 51.5px)에서 나왔습니다' },
+        ]
+      },
+      {
+        name: 'width', title: '폭 축', type: "54(기본) | 'auto'",
+        conditions: [
+          { condition: '생략 — **54px 고정**. 목록(선별관제 카드 · 이력조회 표뷰)에서 캡션 시작이 세로로 정렬됩니다' },
+          { condition: "'auto' — 내용 폭 + 좌우 패딩 8. **한 줄에 값 하나인 자리**(상세 패널 메타 행)용입니다" },
+          { condition: '⚠ 정렬할 상대가 없는 자리에 54 를 그대로 두면 좌우 여백이 1.25px 라 옆에 선 다른 배지(패딩 8)와 형태가 어긋납니다' },
+          { condition: '긴 글자를 넣으면 폭이 고정이라 **잘립니다**. 폭을 늘려 맞추면 목록 정렬이 깨져 이 배지의 존재 이유가 사라집니다' },
+        ]
+      },
+      {
+        name: 'onClick', title: '클릭', type: 'function',
+        conditions: [
+          { condition: '주면 누를 수 있는 배지가 됩니다 — 그때만 tabIndex · role="button" · 포커스 링이 붙습니다' },
+          { condition: '정적 라벨에 focus 링을 달면 절대 발동하지 않는 죽은 스타일이 됩니다(공용 Badge 와 같은 규칙)' },
+        ]
+      },
+      {
+        name: 'title', title: '툴팁', type: 'string',
+        conditions: [
+          { condition: '미지정이면 그 판정의 뜻이 자동으로 들어갑니다(AI_VERDICT[*].desc) — 배지 문구 3~5자만으로는 뜻이 전달되지 않습니다' },
+        ]
+      },
+    ],
   },
   'event-grid-default': {
     name: '이상행동 이벤트 그리드 (Event Grid)',
@@ -4490,7 +5233,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
         title: '체크 상태 (Checkbox 연동)',
         type: 'boolean',
         conditions: [
-          { condition: 'true (체크된 콘텐츠 - 시안 블루 혹은 화이트 체크마크 노출)' },
+          { condition: 'true (체크된 콘텐츠 - Primary 혹은 화이트 체크마크 노출 + 라벨 굵기 600)' },
           { condition: 'false (미선택 - 체크마크 숨김 및 라벨 색상 비활성 반전)' }
         ]
       },
@@ -4499,8 +5242,9 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
         title: '체크마크 색상',
         type: 'Enum',
         conditions: [
-          { condition: 'Accent (#00A9FF 계열 - 일반 선택 강조)' },
-          { condition: 'Neutral (화이트/그레이 - 강조가 불필요한 맥락)' }
+          { condition: 'Accent (T.primary #0066FF - 일반 선택 강조. 공용 Checkbox 의 체크 상자와 같은 색입니다)' },
+          { condition: 'Neutral (SEM.static.white - 강조가 불필요한 맥락)' },
+          { condition: '⚠ 전에는 #00A9FF 로 적혀 있었습니다. 그 값은 우리 토큰에서 T.info(상태: 정보)라, 쓰면 한 화면에서 「선택됨」과 「정보」가 같은 색이 됩니다 - 상자를 그리느냐 마느냐가 색을 바꿀 이유는 되지 않습니다' }
         ]
       },
       {
@@ -4555,9 +5299,9 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
   }
 };
 
-// 정본 컴포넌트(src/ds/*.jsx) → code·importPath 병합(단일 출처).
+// 공용 컴포넌트(src/ds/*.jsx) → code·importPath 병합(단일 출처).
 //  src/ds 모듈이 원본이며, gen-component-code.mjs 가 생성한 COMPONENT_CODE 로
-//  문서 사이트·MCP가 동일한 정본 코드를 공유합니다. (아래 병합이 인라인 값보다 우선)
+//  문서 사이트·MCP가 동일한 공용 코드를 공유합니다. (아래 병합이 인라인 값보다 우선)
 for (const [id, c] of Object.entries(COMPONENT_CODE)) {
   if (COMPONENT_DOCS[id]) {
     COMPONENT_DOCS[id].code = c.code;
@@ -4566,7 +5310,7 @@ for (const [id, c] of Object.entries(COMPONENT_CODE)) {
 }
 
 // 자연어(한글·영문) 검색 별칭 — MCP search_components/plan_screen 이 name·description 외에
-//  aliases 도 매칭 대상으로 삼는다. "다중 선택","삭제 버튼"처럼 사용자가 부르는 표현으로 정본에 도달.
+//  aliases 도 매칭 대상으로 삼는다. "다중 선택","삭제 버튼"처럼 사용자가 부르는 표현으로 공용에 도달.
 //  이미 인라인 aliases 가 있는 항목은 건드리지 않는다(아래 병합의 가드).
 const COMPONENT_ALIASES = {
   // 액션 (Actions)
@@ -4578,6 +5322,7 @@ const COMPONENT_ALIASES = {
   'avatar-default': ['아바타', '프로필 이미지', '프로필 사진', '사용자 아이콘', '이니셜 이미지', '접속 상태 표시', 'avatar', 'profile image', 'user icon'],
   'avatar-group-default': ['아바타 그룹', '프로필 묶음', '참여자 목록', '팀원 표시', '중첩 아바타', '+N 배지', 'avatar group', 'stacked avatars', 'participants'],
   'card-panel': ['카드', '패널', '정보 카드', '컨테이너 카드', '박스', 'card', 'panel', 'container'],
+  'breadcrumb-default': ['브레드크럼', '경로', '경로 표시', '탐색 경로', '위계', '계층 경로', 'breadcrumb', 'path'],
   'content-badge-default': ['배지', '상태 배지', '라벨 태그', '메타 태그', '상태 표시', 'new 배지', 'badge', 'status badge', 'label'],
   'play-button-default': ['재생 버튼', '플레이 버튼', '영상 재생', '재생 오버레이', 'play button', 'video play', 'play overlay'],
   'list-card-default': ['리스트 카드', '목록 카드', '썸네일 카드', '이미지 목록 항목', 'list card', 'media card', 'list item card'],
@@ -4591,6 +5336,7 @@ const COMPONENT_ALIASES = {
   'framed-style-default': ['테두리 스타일', '프레임', '박스 테두리', '구획 컨테이너', 'frame', 'framed', 'bordered container'],
   'field-search': ['검색창', '검색 필드', '검색 입력', '키워드 검색', '찾기', 'search', 'search field', 'search box'],
   'control-segmented': ['세그먼트 컨트롤', '분절 버튼', '보기 전환', '일별 주별 월별', 'segmented control', 'toggle group', 'view switch'],
+  'control-check-group': ['체크 그룹', '체크박스 묶음', '다중 선택', '여러 개 선택', '필터 체크', '전체 선택', 'check group', 'checkbox group'],
   'control-select': ['셀렉트', '드롭다운', '선택 상자', '콤보박스', '목록 선택', 'select', 'dropdown', 'combobox'],
   'control-slider': ['슬라이더', '범위 조절', '구간 선택', '값 조절', '레인지', 'slider', 'range', 'range slider'],
   'control-switch': ['스위치', '토글', '켜기 끄기', 'on off', '활성 비활성', 'switch', 'toggle'],

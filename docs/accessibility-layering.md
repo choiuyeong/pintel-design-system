@@ -1,6 +1,6 @@
 # 접근성 · 레이어링 원칙 (Accessibility & Layering)
 
-PINTEL 디자인 시스템의 **접근성 4원칙 + 레이어(z-index) 규칙** 정본.
+PINTEL 디자인 시스템의 **접근성 4원칙 + 레이어(z-index) 규칙** 공용.
 범위는 **웹 · WPF 두 플랫폼**입니다(현재 웹 착수 전이나 동일 원칙 적용). 각 규칙은 두 플랫폼 매핑을 함께 적었습니다.
 
 > 근거: 업계 표준(WCAG) + Pro Max UX 가이드라인(ux-guidelines.csv) 중 관제에 유효한 항목을 PINTEL 토큰/컴포넌트로 흡수.

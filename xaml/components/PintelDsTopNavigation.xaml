@@ -1,0 +1,130 @@
+<!--
+    Top navigation — PREVAX 전 화면이 공유하는 상단 타이틀바 크롬 (WPF)
+
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 이 파일은 **스타일이 아니라 부품과 규격**을 냅니다 (PintelDsChart.xaml 과 같은 성격)
+      상단 크롬은 「컨트롤 하나」가 아니라 **창 자체의 일부**입니다: 브랜드·권한 · 중앙 경고 배너 ·
+      상태 표시등 · 시각 · 언어 · 계정 메뉴 · 창 컨트롤(— ▢ ✕)이 한 줄에 앉고, 그중 창 컨트롤은
+      `ThemedWindow`(제품의 PintelDsWindow.xaml)가 이미 쥐고 있습니다.
+      그래서 **조립은 제품이 하고, 여기서는 그 조립이 따라야 할 값과 부품 스타일만** 냅니다.
+      ⚠ 여기에 전체 크롬을 한 덩이로 그리면 제품의 창 크롬과 **두 벌**이 됩니다 — 그게 이 레포가
+        피하려는 상태입니다(같은 것을 두 곳에서 그리면 반드시 갈립니다).
+
+    ■ 부품 4개
+        Pintel.TopNav.Bar            띠 자체 — 높이 40(Layout.TitleBar) · 표면 · 아래 구분선
+        Pintel.TopNav.Brand          좌측 「PREVAX 4」 글자
+        Pintel.TopNav.Meta           권한·시각·언어 같은 보조 글자
+        Pintel.TopNav.WindowButton   창 컨트롤(— ▢ ✕) 한 칸
+
+    ■ 높이는 **토큰에서 옵니다**(Layout.TitleBar = 40)
+      탭바 32 · 툴바 44 도 같은 자리에 있습니다. 숫자를 손으로 적지 마세요 — 셋이 어긋나면
+      화면마다 본문 시작 높이가 달라집니다.
+
+    ■ 아래 구분선은 **검정**입니다
+      웹 공용이 `borderBottom: 1px solid #000` 으로 쓰고 있어 그 판단을 그대로 옮겼습니다
+      (표면보다 어두워야 띠가 「위에 얹힌 것」으로 읽힙니다 — 선이 밝으면 띠가 파여 보입니다).
+      ⚠ 우리 선 토큰(`Line.*`)은 전부 표면보다 **밝은** 값이라 이 자리에는 맞지 않습니다.
+        그래서 `Semantic.Static.Black` 을 씁니다 — 팔레트 밖 값을 새로 만들지 않으려는 것입니다.
+
+    ■ 중앙 경고 배너는 **공용 Notice** 입니다
+      웹 공용도 `Notice` 를 그대로 씁니다. 여기서 배너 스타일을 다시 만들지 마세요 —
+      같은 경고가 화면마다 다르게 보입니다(PintelDsNotice.xaml).
+
+    ■ 이 파일이 담지 못하는 것 (제품이 해야 합니다)
+        1. **계정 메뉴·언어 선택 팝업.** 메뉴 표면은 PintelDsForm.xaml 의 팝업이 쥐고 있습니다.
+        2. **창 컨트롤의 동작.** 최소화·최대화·닫기는 ThemedWindow 의 일입니다.
+        3. **시계.** 시각 문자열은 ViewModel 이 만듭니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를
+      병합하지 않습니다. 이 파일만 넣는다고 화면이 바뀌지 않습니다.
+
+    ⚠ 병합 순서: PintelTokens.generated.xaml 이 먼저여야 합니다. 다른 컴포넌트 파일에는 의존하지 않습니다.
+
+    사용:
+      <Border Style="{StaticResource Pintel.TopNav.Bar}">
+        <DockPanel>
+          <TextBlock Style="{StaticResource Pintel.TopNav.Brand}" Text="PREVAX 4"/>
+          <TextBlock Style="{StaticResource Pintel.TopNav.Meta}" Text="마스터 ( 최고 관리자 )"/>
+        </DockPanel>
+      </Border>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style x:Key="Pintel.TopNav.Bar" TargetType="{x:Type Border}">
+        <Setter Property="Height" Value="{StaticResource Pintel.Layout.TitleBar}"/>
+        <Setter Property="Background" Value="{StaticResource Pintel.Semantic.Background.Elevated.Alternative}"/>
+        <!-- 아래쪽만 1px — 위 헤더의 「검정이어야 하는 이유」 참고. -->
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Semantic.Static.Black}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+
+    <Style x:Key="Pintel.TopNav.Brand" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label2}"/>
+        <Setter Property="FontWeight" Value="{StaticResource Pintel.Weight.Bold}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Semantic.Label.Strong}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="Pintel.TopNav.Meta" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Caption1}"/>
+        <Setter Property="FontWeight" Value="{StaticResource Pintel.Weight.Regular}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Semantic.Label.Secondary}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- 창 컨트롤 한 칸 — 24×24(Control.Xs). 글리프는 제품이 넣습니다(— ▢ ✕ 는 폰트 문자입니다). -->
+    <Style x:Key="Pintel.TopNav.WindowButton" TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="{StaticResource Pintel.Control.Xs}"/>
+        <Setter Property="Height" Value="{StaticResource Pintel.Control.Xs}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Caption1}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Semantic.Label.Secondary}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Ring"
+                            BorderBrush="Transparent"
+                            BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                            CornerRadius="{StaticResource Pintel.Radius.04}"
+                            SnapsToDevicePixels="True">
+                        <Border x:Name="Box"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource Pintel.Radius.04}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextBlock.Foreground="{TemplateBinding Foreground}"
+                                              TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                              TextBlock.FontSize="{TemplateBinding FontSize}"/>
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="Background"
+                                    Value="{StaticResource Pintel.State.HoverOverlay}"/>
+                            <Setter Property="Foreground"
+                                    Value="{StaticResource Pintel.Semantic.Label.Normal}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Box" Property="Background"
+                                    Value="{StaticResource Pintel.State.PressedOverlay}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="BorderBrush"
+                                    Value="{StaticResource Pintel.State.FocusColor}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

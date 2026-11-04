@@ -75,7 +75,10 @@ export default function InteractiveClump3D() {
         </Physics>
         
         {/* Built-in environment map for realistic glossy reflections */}
-        <Environment preset="studio" />
+        {/* ⚠ preset="studio" 를 쓰지 마세요 — drei 프리셋은 외부 CDN(raw.githack.com)에서 받는데, 2026-10-13 그쪽이 301(→ raw.githubusercontent)
+            · 403 으로 바뀌어 CORS 를 통과하지 못했고, 환경맵이 끝내 안 와서 Suspense 가 히어로 3D 전체를 숨겼습니다(구 인터랙션이 안 보임).
+            같은 파일(studio_small_03_1k.hdr · drei-assets)을 public/hdri 에 두고 같은 출처에서 읽습니다 — 외부 서버 상태에 화면이 묶이지 않게. */}
+        <Environment files={`${import.meta.env.BASE_URL || '/'}hdri/studio_small_03_1k.hdr`} />
 
         {/* 3D Interactive Typography that reacts dynamically to the PointLight */}
         <Text

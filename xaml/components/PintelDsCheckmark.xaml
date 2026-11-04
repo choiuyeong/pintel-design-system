@@ -1,0 +1,158 @@
+<!--
+    Control.Checkmark — 상자 없이 체크(✓)만으로 「선택됨」을 말하는 표시 (WPF)
+
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 무엇인가 — **입력 컨트롤이 아니라 표시**입니다. Checkbox 의 checked 상태에 종속돼
+      「이 콘텐츠는 선택·완료됐다」를 라벨과 함께 보여 줍니다. 켜고 끄는 입력이 필요하면
+      `Pintel.CheckBox`(PintelDsCheckBox.xaml)를 쓰세요.
+
+    ■ 왜 CheckBox 를 대상으로 하나 (그런데 누를 수는 없게)
+      상태의 이름이 이미 `IsChecked` 이고, 그러면 ViewModel 이 **Checkbox 와 같은 속성에 묶습니다** —
+      표시용으로 새 타입을 만들면 바인딩이 두 갈래가 됩니다. 대신 스타일에서
+      `IsHitTestVisible=False` · `Focusable=False` 로 **누를 수도 탭으로 닿을 수도 없게** 막습니다.
+      ⚠ 이 둘을 지우지 마세요. 지우면 「눌리는데 아무 일도 안 일어나는」 컨트롤이 됩니다.
+
+    ■ 축 3개 — **글자 크기가 축이고 나머지가 따라옵니다**
+        Pintel.Checkmark.Sm    글자 13 · 체크 14 · 간격 8
+        Pintel.Checkmark       글자 15 · 체크 18 · 간격 10   (기본)
+        Pintel.Checkmark.Lg    글자 17 · 체크 22 · 간격 12
+
+      세 값 다 우리 축 안입니다(Size.Label2·Body2·Headline2 / Space.08·10·12).
+      ⚠ 크기 변형이 **FontSize 만** 바꿉니다. 체크 크기와 간격은 템플릿 트리거가 FontSize 를 보고
+        따라갑니다 — 스타일 Setter 는 템플릿 안의 요소를 못 건드리기 때문이고(TargetName 은
+        ControlTemplate.Triggers 에서만 됩니다), 덕분에 **템플릿이 하나로 유지됩니다.**
+      ⚠ 그래서 **FontSize 를 축 밖 값으로 덮어쓰면 체크만 기본 크기로 남습니다.** 크기는 세 스타일
+        중에서 고르세요.
+
+    ■ `Tag` = **체크 표시의 브러시**입니다 (이 파일에서의 뜻)
+        기본        Pintel.Color.Primary          선택 강조
+        중립        Pintel.Semantic.Static.White  강조가 불필요한 맥락
+      ⚠ WPF 의 여분 슬롯은 Tag 하나뿐이라 파일마다 뜻이 다릅니다(Notice 는 아이콘 Geometry,
+        Button 은 포커스 링 브러시). 한 컨트롤에서 두 뜻으로 쓰지 마세요.
+
+    ■ 문서 규격에서 **일부러 벗어난 것**: 강조색을 #00A9FF 가 아니라 Primary 로 냅니다
+      규격은 「Accent (#00A9FF 계열)」인데, 그 값은 우리 토큰에서 **`T.info`(상태: 정보)** 입니다.
+      선택을 상태색으로 말하면 한 화면에서 「선택됨」과 「정보」가 같은 색이 됩니다.
+      게다가 이 시스템의 선택색은 이미 정해져 있습니다 — `Pintel.CheckBox` 의 체크 상자가
+      **Primary(#0066FF)** 이고 선택 틴트도 Primary 22% 입니다.
+      **상자를 그리느냐 마느냐가 색을 바꿀 이유는 되지 않습니다** — 같은 뜻은 같은 색이어야 합니다.
+      ⚠ Dismiss 가 「빨강 + 가위표」를 거부한 것과 같은 판단입니다: 팔레트 안에 있느냐가 아니라
+        **그 색이 이미 무슨 말을 하고 있느냐**가 기준입니다.
+      ⚠ 오너가 #00A9FF 를 고집한다면 Tag 에 `Pintel.Color.Info` 를 넣으면 되지만, 그때는
+        문서 규격 쪽을 먼저 고치세요(두 곳이 갈리면 다음 사람이 어느 쪽을 믿을지 모릅니다).
+
+    ■ 미선택은 **숨기되 자리는 남깁니다**(Visibility=Hidden, Collapsed 아님)
+      목록에서 항목마다 체크가 들락거리면 라벨이 좌우로 흔들려 읽던 자리를 잃습니다.
+      ⚠ Collapsed 로 바꾸지 마세요.
+
+    ■ 이 컨트롤이 담지 못하는 것 (화면이 해야 합니다)
+        1. **상태의 출처.** IsChecked 를 실제 선택 상태에 묶는 것은 ViewModel 몫입니다.
+        2. **목록 정렬.** 여러 줄을 쓸 때 체크 기둥을 맞추는 것은 부모 레이아웃이 합니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를
+      병합하지 않습니다. 이 파일만 넣는다고 화면이 바뀌지 않습니다.
+
+    ⚠ 병합 순서: PintelTokens.generated.xaml 이 먼저여야 합니다. 다른 컴포넌트 파일에는 의존하지 않습니다.
+
+    사용:
+      <CheckBox Style="{StaticResource Pintel.Checkmark}" IsChecked="{Binding IsAgreed}" Content="약관에 동의"/>
+      <CheckBox Style="{StaticResource Pintel.Checkmark.Sm}" IsChecked="True" Content="선택됨"
+                Tag="{StaticResource Pintel.Semantic.Static.White}"/>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style x:Key="Pintel.Checkmark.Base" TargetType="{x:Type CheckBox}">
+        <!-- 표시 전용 — 누를 수도, 탭으로 닿을 수도 없습니다(위 헤더 참고). -->
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <!-- 기본은 Medium — 글자 15. 체크 크기와 간격은 이 값을 보고 트리거가 맞춥니다. -->
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Body2}"/>
+        <!-- Tag = 체크 브러시. 기본은 선택색(Primary)입니다. -->
+        <Setter Property="Tag" Value="{StaticResource Pintel.Color.Primary}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="{TemplateBinding Background}">
+                        <!-- Viewbox + Canvas 20×20 + Stretch None — 아이콘 Geometry 가 20×20 으로
+                             정규화돼 있어 Canvas 가 상자를 고정해야 SVG viewBox 와 같은 여백이 나옵니다.
+                             Stretch 를 주면 geometry 자기 경계로 늘어나 여백을 삼킵니다. -->
+                        <Viewbox x:Name="Mark" Width="18" Height="18" VerticalAlignment="Center">
+                            <Canvas Width="20" Height="20">
+                                <Path Data="{StaticResource Pintel.Icon.Check}"
+                                      Fill="{TemplateBinding Tag}"
+                                      Stretch="None"/>
+                            </Canvas>
+                        </Viewbox>
+                        <!-- 간격 — Margin 에 숫자를 적지 않으려고 폭만 가진 빈 칸을 둡니다
+                             (왼쪽만 주는 Thickness 토큰이 없습니다. Space.* 는 Double 이라 Width 에 들어갑니다). -->
+                        <Border x:Name="Gap" Width="{StaticResource Pintel.Space.10}"/>
+                        <ContentPresenter x:Name="Label"
+                                          VerticalAlignment="Center"
+                                          TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                          TextBlock.FontSize="{TemplateBinding FontSize}"
+                                          TextBlock.FontWeight="{StaticResource Pintel.Weight.SemiBold}"
+                                          TextBlock.Foreground="{StaticResource Pintel.Semantic.Label.Normal}"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <!-- 미선택 — 체크는 **자리를 남기고** 숨기고, 라벨은 한 단 내려앉습니다.
+                             글자 굵기까지 바꾸는 이유: 색만 바꾸면 흑백으로 보는 사람에게 차이가 없습니다. -->
+                        <Trigger Property="IsChecked" Value="False">
+                            <Setter TargetName="Mark" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="Label" Property="TextBlock.Foreground"
+                                    Value="{StaticResource Pintel.Semantic.Label.Assistive}"/>
+                            <Setter TargetName="Label" Property="TextBlock.FontWeight"
+                                    Value="{StaticResource Pintel.Weight.Regular}"/>
+                        </Trigger>
+                        <!-- 미확정(IsThreeState)도 미선택과 같게 둡니다 — 이 컨트롤에는 「부분 선택」 그림이
+                             없습니다. 부분 선택을 보여야 하면 Pintel.CheckBox 를 쓰세요. -->
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="Mark" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="Label" Property="TextBlock.Foreground"
+                                    Value="{StaticResource Pintel.Semantic.Label.Assistive}"/>
+                            <Setter TargetName="Label" Property="TextBlock.FontWeight"
+                                    Value="{StaticResource Pintel.Weight.Regular}"/>
+                        </Trigger>
+                        <!-- 크기 — FontSize 하나가 축이고 체크·간격이 따라옵니다(위 헤더 참고). -->
+                        <Trigger Property="FontSize" Value="{StaticResource Pintel.Size.Label2}">
+                            <Setter TargetName="Mark" Property="Width" Value="14"/>
+                            <Setter TargetName="Mark" Property="Height" Value="14"/>
+                            <Setter TargetName="Gap" Property="Width" Value="{StaticResource Pintel.Space.08}"/>
+                        </Trigger>
+                        <Trigger Property="FontSize" Value="{StaticResource Pintel.Size.Headline2}">
+                            <Setter TargetName="Mark" Property="Width" Value="22"/>
+                            <Setter TargetName="Mark" Property="Height" Value="22"/>
+                            <Setter TargetName="Gap" Property="Width" Value="{StaticResource Pintel.Space.12}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 기본(Medium · 글자 15). 화면은 이 키를 씁니다. -->
+    <Style x:Key="Pintel.Checkmark" TargetType="{x:Type CheckBox}"
+           BasedOn="{StaticResource Pintel.Checkmark.Base}"/>
+
+    <!-- Small — 글자 13 · 체크 14 · 간격 8. 표 셀·조밀한 목록. -->
+    <Style x:Key="Pintel.Checkmark.Sm" TargetType="{x:Type CheckBox}"
+           BasedOn="{StaticResource Pintel.Checkmark.Base}">
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label2}"/>
+    </Style>
+
+    <!-- Large — 글자 17 · 체크 22 · 간격 12. 단독 확인·약관 동의처럼 한 줄이 주인공일 때. -->
+    <Style x:Key="Pintel.Checkmark.Lg" TargetType="{x:Type CheckBox}"
+           BasedOn="{StaticResource Pintel.Checkmark.Base}">
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Headline2}"/>
+    </Style>
+
+</ResourceDictionary>

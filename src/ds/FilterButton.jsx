@@ -1,10 +1,10 @@
 /**
- * Pintel DS 정본 컴포넌트 — FilterButton (id: filter-button-default)
+ * Pintel DS 공용 컴포넌트 — FilterButton (id: filter-button-default)
  * 이 파일이 단일 출처입니다. 화면에서 import 해 재사용하세요(재작성 금지).
  * 문서/ MCP code 는 gen-component-code.mjs 가 이 파일에서 생성합니다.
  */
 import { useState } from 'react';
-import { SP, T } from '../data/tokens';
+import { SP, T, STATE, SEM } from '../data/tokens';
 
 // 필터 버튼 — 트리거(Default/Active + 카운트 배지) + 팝오버
 // children 자리에 칩(다중 선택) 또는 라디오(단일 선택) 목록 + 초기화·보기 푸터를 넣는다.
@@ -16,7 +16,10 @@ export function FilterButton({ label, count = 0, active = false, children }) {
   const on = active || open;
   return (
     <span style={{ position: 'relative', display: 'inline-block' }}>
-      <button type="button" onClick={() => setOpen(!open)} style={{
+      {/* 네이티브 <button> 이라 Tab 은 닿았지만 링이 브라우저 기본이라 다른 공용과 달라 보였습니다.
+          공용 링(3px · primaryStrong 50%)으로 맞춥니다. */}
+      <button type="button" className="pds-filterbtn" onClick={() => setOpen(!open)} style={{
+        '--pds-filterbtn-ring': STATE.focusColor,
         display: 'inline-flex', alignItems: 'center', gap: SP[8], height: 34, padding: '0 ' + SP[12],
         borderRadius: 8, cursor: 'pointer', fontSize: 13,
         background: on ? 'rgba(0,102,255,0.1)' : '#1a1a1f',
@@ -34,7 +37,7 @@ export function FilterButton({ label, count = 0, active = false, children }) {
       {open && (
         <div style={{ position: 'absolute', top: 'calc(100% + ' + SP[8] + ')', left: 0, zIndex: 20,
           width: 300, background: '#16161a', border: '1px solid #2a2a30', borderRadius: 12,
-          boxShadow: '0 16px 40px rgba(0,0,0,0.5)', overflow: 'hidden' }}>
+          boxShadow: SEM.shadow.overlay, overflow: 'hidden' }}>
           {children}
         </div>
       )}

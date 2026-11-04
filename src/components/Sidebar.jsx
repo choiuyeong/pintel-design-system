@@ -1,14 +1,13 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useLayoutEffect, useRef } from 'react';
 import { TIERS } from '../data/components';
+import { SP , W} from '../data/tokens';
 import SidebarGem3D from './SidebarGem3D';
 
 export default function Sidebar({ activeTier, selectedId, onSelect }) {
   const tier = TIERS[activeTier];
 
-  // 모든 하위 카테고리 추출 (초기 열림 상태를 위해)
+  // 모든 하위 카테고리 추출
   const allCategories = tier ? (tier.groups ? tier.groups.flatMap(g => g.categories) : (tier.categories || [])) : [];
-
-  const [expandedCategories, setExpandedCategories] = useState({});
 
   // 활성 항목으로 세로 슬라이드하는 포커스 마커(브랜드 다각형 gem)
   const asideRef = useRef(null);
@@ -49,22 +48,7 @@ export default function Sidebar({ activeTier, selectedId, onSelect }) {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', measure);
     };
-  }, [selectedId, expandedCategories, activeTier]);
-
-  useEffect(() => {
-    if (allCategories.length > 0) {
-      setExpandedCategories(
-        allCategories.reduce((acc, cat) => ({ ...acc, [cat.id]: true }), {})
-      );
-    }
-  }, [activeTier]);
-
-  const toggleCategory = (categoryId) => {
-    setExpandedCategories((prev) => ({
-      ...prev,
-      [categoryId]: !prev[categoryId],
-    }));
-  };
+  }, [selectedId, activeTier]);
 
   const renderCategory = (category) => {
     const hasSingleChild = category.children && category.children.length === 1;
@@ -76,7 +60,7 @@ export default function Sidebar({ activeTier, selectedId, onSelect }) {
           key={child.id}
           ref={(el) => { itemRefs.current[String(child.id)] = el; }}
           className={`ds-sidebar-item ${selectedId === child.id ? 'active' : ''}`}
-          style={{ paddingLeft: '52px', marginRight: '12px', borderRadius: '0 20px 20px 0', display: 'flex', alignItems: 'center' }}
+          style={{ paddingLeft: SP[48], marginRight: SP[12], display: 'flex', alignItems: 'center' }}
           onClick={() => onSelect(child.id)}
         >
           {category.name}
@@ -86,39 +70,20 @@ export default function Sidebar({ activeTier, selectedId, onSelect }) {
 
     return (
       <div key={category.id} className="ds-sidebar-category">
+        {/* 드롭다운 제거 — 카테고리명은 그룹 라벨과 동일 형식(회색 섹션 라벨), 자식은 항상 노출·평평 */}
         <div
           className="ds-sidebar-category-title"
-          style={{ 
-            color: expandedCategories[category.id] ? '#ffffff' : '#aaaaaa',
-            opacity: expandedCategories[category.id] ? 1 : 0.8,
-            fontWeight: expandedCategories[category.id] ? 500 : 400
-          }}
-          onClick={() => toggleCategory(category.id)}
+          style={{ fontSize: '11px', fontWeight: W.medium, color: '#888', padding: `0 ${SP[24]} ${SP[8]} ${SP[48]}`, letterSpacing: '0.5px', opacity: 0.8, cursor: 'default' }}
         >
-          <span style={{
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '16px',
-            transition: 'transform 0.2s',
-            transform: expandedCategories[category.id] ? 'rotate(90deg)' : 'rotate(0deg)',
-            opacity: 0.3
-          }}>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </span>
           {category.name}
         </div>
-        <div
-          className="ds-sidebar-children"
-          style={{
-            maxHeight: expandedCategories[category.id] ? `${category.children.length * 38}px` : '0px',
-            transition: 'max-height 0.25s ease-in-out',
-          }}
-        >
+        <div className="ds-sidebar-children">
           {category.children.map((child) => (
             <div
               key={child.id}
               ref={(el) => { itemRefs.current[String(child.id)] = el; }}
               className={`ds-sidebar-item ${selectedId === child.id ? 'active' : ''}`}
+              style={{ paddingLeft: SP[48] }}
               onClick={() => onSelect(child.id)}
             >
               {child.name}
@@ -143,11 +108,11 @@ export default function Sidebar({ activeTier, selectedId, onSelect }) {
       )}
 
       {activeTier === 'component' && (
-        <div style={{ marginBottom: '16px' }}>
+        <div style={{ marginBottom: SP[16] }}>
           <div
             ref={(el) => { itemRefs.current['null'] = el; }}
             className={`ds-sidebar-item ${selectedId === null ? 'active' : ''}`}
-            style={{ paddingLeft: '52px', marginRight: '12px', borderRadius: '0 20px 20px 0', display: 'flex', alignItems: 'center' }}
+            style={{ paddingLeft: SP[48], marginRight: SP[12], display: 'flex', alignItems: 'center' }}
             onClick={() => onSelect(null)}
           >
             Overview
@@ -157,10 +122,12 @@ export default function Sidebar({ activeTier, selectedId, onSelect }) {
       
       {tier && tier.groups ? (
         tier.groups.map(group => (
-          <div key={group.id} className="ds-sidebar-group" style={{ marginBottom: '24px' }}>
+          <div key={group.id} className="ds-sidebar-group" style={{ marginBottom: SP[24] }}>
+            {/* 그룹 라벨 — 왼쪽 변을 항목과 같은 52px 에 맞춥니다.
+                전에는 24 여서 항목(52)보다 28px 왼쪽에 있어 라벨과 항목이 서로 다른 선에 섰습니다. */}
             <div style={{
-              fontSize: '11px', fontWeight: 400, color: '#888',
-              padding: '0 24px 8px', letterSpacing: '0.5px',
+              fontSize: '11px', fontWeight: W.medium, color: '#888',
+              padding: `0 ${SP[24]} ${SP[8]} ${SP[48]}`, letterSpacing: '0.5px',
               opacity: 0.8
             }}>
               {group.label}

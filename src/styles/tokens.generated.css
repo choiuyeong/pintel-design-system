@@ -1,0 +1,29 @@
+/* 자동 생성 파일 — 직접 수정 금지. `node mcp/gen-css-vars.mjs` 로 재생성됩니다. */
+/* 단일 출처: src/data/tokens.js — JSX 는 MO.*, 전역 CSS 는 아래 변수를 씁니다. */
+:root {
+  /* Motion — duration */
+  --pintel-duration-micro: 50ms;   /* 순간 반응 — 눌림 피드백(Seed d1). ⚠ 현재 참조 0, 축의 발판 */
+  --pintel-duration-quick: 100ms;   /* 짧은 상태 변화(Seed d2). ⚠ 현재 참조 0, 축의 발판 */
+  --pintel-duration-fast: 150ms;   /* 호버·토글·버튼 눌림 (Seed d3 · 색 전환·pressed-scale 의 기본값) */
+  --pintel-duration-base: 200ms;   /* 기본 상태 변화 — 화면에서 가장 많이 쓰는 값(Seed d4 · 마이크로의 상한) */
+  --pintel-duration-normal: 250ms;   /* 툴팁 등장·드롭다운 메뉴(Seed d5 · 여기서부터 매크로) */
+  --pintel-duration-layout: 300ms;   /* 크기·위치가 바뀌는 전환 — 아코디언·마커 이동·카드 확대·모달(Seed d6) */
+  --pintel-duration-settle: 600ms;   /* 움직임을 보여 줘야 하는 전환 — 사진이 가라앉음 · 3D 다가가기 · 손잡이가 바뀌며 사이드바가 열림(우리 칸 · 축의 상한) */
+
+  /* Motion — easing */
+  --pintel-easing-linear: cubic-bezier(0, 0, 1, 1);   /* 등속 — 회전·진행 표시처럼 가감속이 없어야 하는 것(Seed linear) */
+  --pintel-easing-standard: cubic-bezier(0.35, 0, 0.35, 1);   /* 마이크로 기본 — 버튼 클릭·입력창 포커스 등 기능적 반응(Seed easing) */
+  --pintel-easing-enter: cubic-bezier(0, 0, 0.15, 1);   /* 매크로 **등장** — 다이얼로그·시트·메뉴가 나타날 때(Seed enter). pressed-scale 도 같은 곡선 */
+  --pintel-easing-exit: cubic-bezier(0.35, 0, 1, 1);   /* 매크로 **퇴장** — 사라질 때. 등장보다 빠르게 빠집니다(Seed exit) */
+  --pintel-easing-enterExpressive: cubic-bezier(0.03, 0.4, 0.1, 1);   /* 등장 강조 — 특히 주목시켜야 할 때(Seed enter-expressive). 오버슈트하지 않습니다 */
+  --pintel-easing-exitExpressive: cubic-bezier(0.35, 0, 0.95, 0.55);   /* 퇴장 강조(Seed exit-expressive) */
+
+  /* State — 상호작용 상태. 전역 CSS 가 :hover / :active / :focus-visible / :disabled 에서 씁니다. */
+  --pintel-focus-width: 3px;   /* 포커스 링 두께 — 6곳이 3px 로 일관됐던 값 */
+  --pintel-focus-color: rgba(51, 133, 255, 0.5);   /* variant 없는 컴포넌트의 기본 링 색 */
+  --pintel-hover-overlay: rgba(255, 255, 255, 0.06);   /* 표면 위 흰색 오버레이 */
+  --pintel-pressed-overlay: rgba(255, 255, 255, 0.12);   /* 눌림 오버레이 — 원형 컨트롤은 위치 밀기가 안 보인다 */
+  --pintel-pressed-shift: 0.5px;   /* 눌림 — 색이 아니라 위치만 밈 */
+  --pintel-selected-tint: rgba(0, 102, 255, 0.22);   /* 행·항목 선택 틴트 */
+  --pintel-disabled-opacity: 0.5;
+}

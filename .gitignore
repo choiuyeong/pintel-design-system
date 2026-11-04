@@ -30,3 +30,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# 개인 층 — 머신·사람마다 다름. 규칙이 될 문장은 CLAUDE.md/DESIGN.md 로 올린 뒤에만 여기 둔다(docs/design-harness-reference.md 2장)
+.claude/metrics/
+.claude/agent-memory/
+.claude/settings.local.json

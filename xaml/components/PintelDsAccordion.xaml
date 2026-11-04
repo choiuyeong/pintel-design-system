@@ -1,0 +1,157 @@
+<!--
+    Accordion — 제목 줄을 눌러 내용을 펼치는 컨테이너 (WPF)
+
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 왜 Expander 인가
+      「눌러서 펼치기」는 이미 `Expander` 의 일입니다. IsExpanded 바인딩 · 키보드(Space/Enter) ·
+      자동화 피어를 WPF 가 주므로, ToggleButton + Border 로 새로 짜면 그 셋을 손으로 만들게 됩니다.
+      ⚠ 웹 공용은 `aria-expanded` · `aria-controls` 로 같은 것을 말합니다.
+
+    ■ 축 2개 (트리거 높이)
+        Pintel.Accordion      40 — 기본
+        Pintel.Accordion.Sm   32 — 조밀한 목록
+      ⚠ 둘 다 클릭 높이 축(Control.Lg · Control.Sm)입니다.
+      ⚠ 웹에는 세 번째 칸 `inline`(높이를 정하지 않음)이 있습니다. **여기에 28·30 같은 세 번째
+        높이를 만들지 마세요** — inline 은 높이 값이 아니라 「높이를 정하지 않는다」는 다른 종류의
+        칸이고, 숫자를 더하는 순간 24·32·36·40 축이 무너집니다. WPF 에서 그 자리가 필요하면
+        Height 를 지정하지 않는 별도 스타일을 두세요(지금은 쓰는 곳이 없어 만들지 않았습니다).
+
+    ■ 캐럿은 **회전**합니다 (즉시)
+      펼침 방향을 도형이 말해야 합니다 — 접힘 ▸ / 펼침 ▾. 웹은 전환에 시간을 주지만 여기서는
+      즉시입니다(Switch·Segmented 와 같은 이유 — 각도 애니메이션의 To 를 템플릿에서 못 받습니다).
+
+    ■ 구분선은 **목록으로 쌓을 때만**입니다
+      하나만 놓을 때 밑줄이 있으면 잘린 표처럼 보입니다. 기본은 켜 두되(`Pintel.Accordion`),
+      단독으로 쓸 때는 `BorderThickness="0"` 으로 끄세요.
+
+    ■ 이 컨트롤이 담지 못하는 것 (화면이 해야 합니다)
+        1. **여러 개 중 하나만 펼치기.** Expander 는 서로를 모릅니다 — ViewModel 이 정합니다.
+        2. **트리거 오른쪽 슬롯**(개수 배지 등). Header 에 직접 넣으세요.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를
+      병합하지 않습니다. 이 파일만 넣는다고 화면이 바뀌지 않습니다.
+
+    ⚠ 병합 순서: PintelTokens.generated.xaml 이 먼저여야 합니다. 다른 컴포넌트 파일에는 의존하지 않습니다.
+
+    사용:
+      <Expander Style="{StaticResource Pintel.Accordion}" Header="검지 조건" IsExpanded="True">
+        <StackPanel>…</StackPanel>
+      </Expander>
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:Double x:Key="Pintel.Accordion.Caret">14</sys:Double>
+
+    <Style x:Key="Pintel.Accordion.Base" TargetType="{x:Type Expander}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Pintel.Semantic.Line.Divider}"/>
+        <!-- 아래 한 줄만 — 목록으로 쌓을 때의 구분선입니다(위 헤더 참고). -->
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label1}"/>
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Semantic.Label.Normal}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Expander}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <!-- 트리거 — 줄 전체가 누르는 자리입니다(제목만 누르게 하면 표적이 좁습니다). -->
+                            <ToggleButton x:Name="Trigger"
+                                          Grid.Row="0"
+                                          Height="{StaticResource Pintel.Control.Lg}"
+                                          IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Background="Transparent"
+                                          Cursor="Hand"
+                                          FocusVisualStyle="{x:Null}"
+                                          HorizontalContentAlignment="Stretch">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Ring"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="{StaticResource Pintel.State.FocusWidth.All}"
+                                                CornerRadius="{StaticResource Pintel.Radius.06}"
+                                                Background="{TemplateBinding Background}"
+                                                SnapsToDevicePixels="True">
+                                            <DockPanel LastChildFill="True">
+                                                <Border DockPanel.Dock="Left" Width="{StaticResource Pintel.Space.16}"/>
+                                                <Border DockPanel.Dock="Right" Width="{StaticResource Pintel.Space.16}"/>
+                                                <!-- 캐럿은 오른쪽 — 왼쪽에 두면 제목 시작선이 항목마다 달라집니다. -->
+                                                <Path x:Name="Caret" DockPanel.Dock="Right"
+                                                      Width="{StaticResource Pintel.Accordion.Caret}"
+                                                      Height="{StaticResource Pintel.Accordion.Caret}"
+                                                      VerticalAlignment="Center"
+                                                      Stretch="Uniform"
+                                                      Fill="{StaticResource Pintel.Semantic.Label.Secondary}"
+                                                      Data="{StaticResource Pintel.Icon.ArrowDropDown}"
+                                                      RenderTransformOrigin="0.5,0.5">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform x:Name="Spin" Angle="-90"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <!-- 펼침 — 캐럿이 아래를 봅니다(즉시, 위 헤더 참고). -->
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Spin" Property="Angle" Value="0"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Ring" Property="Background"
+                                                        Value="{StaticResource Pintel.State.HoverOverlay}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="Ring" Property="BorderBrush"
+                                                        Value="{StaticResource Pintel.State.FocusColor}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                                <ContentPresenter ContentSource="Header"
+                                                  TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                                  TextBlock.FontSize="{TemplateBinding FontSize}"
+                                                  TextBlock.Foreground="{TemplateBinding Foreground}"/>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="Body"
+                                              Grid.Row="1"
+                                              Margin="{StaticResource Pintel.Space.16.All}"
+                                              Visibility="Collapsed"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Body" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity"
+                                    Value="{StaticResource Pintel.State.DisabledOpacity}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 기본(40). 화면은 이 키를 씁니다. -->
+    <Style x:Key="Pintel.Accordion" TargetType="{x:Type Expander}"
+           BasedOn="{StaticResource Pintel.Accordion.Base}"/>
+
+    <!-- Sm(32) — 조밀한 목록. 글자도 한 단 내려갑니다.
+         ⚠ 트리거 높이는 템플릿 안에 있어 여기서 못 덮습니다. 필요하면 템플릿을 복제하지 말고
+           Expander 자체에 Height 를 주세요(트리거가 Stretch 로 따라갑니다). -->
+    <Style x:Key="Pintel.Accordion.Sm" TargetType="{x:Type Expander}"
+           BasedOn="{StaticResource Pintel.Accordion.Base}">
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label2}"/>
+    </Style>
+
+</ResourceDictionary>

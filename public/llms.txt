@@ -1,0 +1,343 @@
+# PINTEL Design System
+
+> 핀텔 관제 시스템(PREVAX 4)의 디자인 시스템. 다크 우선, 정보 밀도가 높은 관제 화면용입니다.
+> **웹(React)과 WPF(XAML) 두 산출물을 같은 토큰에서 냅니다.** 단일 출처는 `src/data/tokens.js` 입니다.
+
+## 이 문서를 쓰는 법
+
+화면·컴포넌트를 만들 때는 **상상하지 말고 공용을 먼저 확인하세요.** 값을 지어내면 두 플랫폼이 갈라집니다.
+
+- 전체 공용(토큰 값·컴포넌트·화면·기획 용어): [llms-full.txt](https://pintel-design-system.pages.dev/llms-full.txt)
+- 대화형 문서 사이트: [https://pintel-design-system.pages.dev](https://pintel-design-system.pages.dev)
+- MCP 엔드포인트(도구 10종): `https://pintel-design-system.pages.dev/mcp` — `lookup_term` · `plan_screen` · `get_component` · `get_design_tokens` · `where_used` · `get_xaml_tokens` · `check_contrast` 등
+
+## 반드시 지킬 것
+
+- 색·타이포·간격·굵기는 **토큰으로만**. hex 하드코딩 금지 — 자동 검사(`check:tokens --strict`)가 위반 0을 강제합니다.
+- Primary = #0066FF(primary) / #3385FF(primaryStrong) / #0052CC(primaryHeavy)
+- Spacing 과 Typography 가 이 시스템의 최우선 기반입니다. 다른 모든 값은 이 둘 위에서 정해집니다.
+- 기획서 자연어("투망", "자리 비움", "대리 진입", "동적 칼럼")는 가리키는 대상이 정해져 있습니다 — 아래 기획 용어 사전을 먼저 보세요.
+- **공용 화면이 없다고 적힌 것은 비슷한 화면으로 대체하지 마세요.** 없으면 "없음"이 맞는 답입니다.
+
+## 화면 조립 규칙
+
+토큰과 공용 컴포넌트가 정해 주지 못하는 **배치·위계 판단**입니다. 실제로 어긋났던 화면에서 나왔습니다.
+
+- **확인/취소** — `확인`이 왼쪽(`default`), `취소`가 오른쪽(`outline`). 확정하는 블록 **바로 아래**에 두고, 블록 배경 **안**에는 넣지 않습니다.
+- **크기는 역할을 따릅니다** — 경로·제목·설명 = `label1`(14px) / 표·조작 라벨 = `caption1`(12px). 라벨 하나만 크기가 다르면 그 줄이 다른 층으로 읽힙니다.
+- 공용이 크기를 못 박고 있으면 호출부에서 덮지 말고 **축을 넓히세요**(예: Checkbox `labelSize`).
+- **위계는 화살표가 아니라 경로** — `↳` 는 한 단계만 말할 수 있습니다. 3단계부터는 공용 `Breadcrumb`(breadcrumb-default)을 쓰고, 경로는 화면 어디서나 같은 `size` 로 둡니다.
+- **카드 안 세로 배분** — 표에 `flex:1` 을 주지 마세요. 표가 늘어나 아래 블록이 카드 맨 밑으로 밀립니다. 표는 내용 높이 + 넘칠 때만 스크롤, 남는 세로는 마지막 블록 아래의 빈 칸이 먹습니다.
+
+## 규모
+
+| 항목 | 수 |
+|---|---|
+| 색 토큰 | 76 |
+| 타이포그래피 스타일 | 19 |
+| 간격(4/8pt) | 19 |
+| 굵기 | 6 |
+| z-index 레이어 | 9 |
+| 아이콘 | 53 |
+| 컴포넌트 문서 | 89 |
+| 화면 예시(공용 JSX 포함) | 77 |
+| 기획 용어 | 63 |
+
+## 컴포넌트
+
+### Get Started
+
+- [프롬프트 가이드](https://pintel-design-system.pages.dev/#get-started/prompting-guide) `prompting-guide` — MCP(공용 코드·토큰·판단 규칙)를 최대한 활용해 관제 화면·컴포넌트를 설계하도록 프롬프트를 작성하는 방법입니다.
+- [기획 용어 사전](https://pintel-design-system.pages.dev/#get-started/plan-terms-guide) `plan-terms-guide` — 기획서에 쓰인 자연어가 제품에서 무엇을 가리키고 어느 공용 화면·컴포넌트로 가는지
+- [Badge 사용 가이드](https://pintel-design-system.pages.dev/#get-started/badge-guide) `badge-guide` — 배지 종류(Event Badge·Content Badge·상태 칩·Count·Push)가 많아 혼동되기 쉽습니다. 상황별로 어떤 배지를 어떤 형태·색으로 써야 하는지 실제 배지 예시와 함께 정리한 가이드입니다.
+
+### 개요
+
+- [Overview](https://pintel-design-system.pages.dev/#foundation/foundation-overview-default) `foundation-overview-default` — 핀텔 디자인 시스템의 Foundation은 브랜드의 가치와 일관된 사용자 경험을 전달하기 위한 시각적 기초 자산(Token)들의 정의입니다.
+
+### 디자인 토큰
+
+- [Color.Primary](https://pintel-design-system.pages.dev/#foundation/color-primary) `color-primary` — 화면 내에서 중요한 요소를 표현할 때 사용되는 브랜드 컬러입니다.
+- [Color.Status](https://pintel-design-system.pages.dev/#foundation/color-status) `color-status` — 요소의 상태를 표현할 때 사용합니다.
+- [Color.Accent](https://pintel-design-system.pages.dev/#foundation/color-accent) `color-accent` — 데이터 시각화·범례·태그 등에서 항목을 구분하기 위해 쓰는 전경(Foreground) 강조 색상 팔레트입니다.
+- [Color.Neutral](https://pintel-design-system.pages.dev/#foundation/color-neutral) `color-neutral` — 배경·표면·테두리·텍스트의 명도 위계를 만드는 무채색(그레이) 스케일입니다.
+- [Typography.Style](https://pintel-design-system.pages.dev/#foundation/typo-style) `typo-style` — 타이포그래피는 텍스트를 읽기 쉽고 아름답게 표현하는 시각적 체계로 폰트 선택, 크기, 행간, 자간 등의 요소들을 조합하여 정보의 위계와 가독성을 만들어냅니다.
+- [Word break](https://pintel-design-system.pages.dev/#foundation/typo-wordbreak) `typo-wordbreak` — 웹(개발) 환경에서는 텍스트가 어절(단어) 단위로 나뉘어 자동으로 줄바꿈됩니다. 따라서 디자인할 때 별도로 줄바꿈을 지정하지 않아도 됩니다.
+- [Icon](https://pintel-design-system.pages.dev/#foundation/icon-symbol) `icon-symbol` — 연상되는 유사한 기능이나 콘텐츠를 시각적으로 표현하는 요소로, 사용자가 인터페이스를 빠르게 탐색할 수 있도록 돕습니다.
+
+### 레이아웃 및 깊이
+
+- [Spacing.Style](https://pintel-design-system.pages.dev/#foundation/spacing-style) `spacing-style` — 컴포넌트 및 레이아웃 간의 여백을 정의하는 스페이싱 시스템입니다. 축은 당근 Seed Design 의 19단($dimension.x{n})을 채택했습니다 — 20까지 2px씩, 20~40은 4px씩, 그 위는 48·52·56·64입니다.
+- [Elevation.Style](https://pintel-design-system.pages.dev/#foundation/elevation-style) `elevation-style` — Z-index와 그림자를 통해 사용자에게 컴포넌트의 시각적 위계(깊이)를 직관적으로 전달합니다.
+
+### 모션
+
+- [Animation.Duration](https://pintel-design-system.pages.dev/#foundation/anim-duration) `anim-duration` — 애니메이션이 완료되는 데 걸리는 지속 시간(Duration) 토큰입니다.
+- [Animation.Easing](https://pintel-design-system.pages.dev/#foundation/anim-easing) `anim-easing` — 애니메이션의 가속과 감속을 제어하는 가속도 곡선(Easing) 토큰입니다.
+
+### 액션
+
+- [Action area](https://pintel-design-system.pages.dev/#component/action-area-default) `action-area-default` — 확정·취소·보조 액션을 한 줄로 묶는 결정 영역입니다. 순서를 컴포넌트가 정합니다 — [보조 액션] [확정] [취소] 이고 확정이 왼쪽입니다. 화면이 순서를 바꿀 수 없는 것이 이 공용의 존재 이유입니다.
+- [Button](https://pintel-design-system.pages.dev/#component/button-primary) `button-primary` — 주요 액션을 실행하고 다양한 상태 변화를 전달하는 기본 버튼입니다. Primary/Secondary 및 Solid/Outline의 조합으로 구성됩니다.
+- [Chip](https://pintel-design-system.pages.dev/#component/chip-closeable) `chip-closeable` — 상단 필터 조건 등에 사용되는 닫기 가능한 칩 컴포넌트예요. (예: "이벤트 종류", "전체 초기화")
+- [Text button](https://pintel-design-system.pages.dev/#component/button-text) `button-text` — 테두리·배경 없이 글자만으로 동작을 나타내는 버튼입니다. 별도 컴포넌트가 아니라 공용 Button 의 variant 축입니다 — ghost(중립 글자) 또는 link(파란 글자) 중에서 고릅니다.
+- [Icon button](https://pintel-design-system.pages.dev/#component/button-icon) `button-icon` — 라벨 없이 아이콘만으로 단일 동작을 실행하는 버튼입니다. 좁은 공간이나 도구 모음에서 사용합니다. 별도 컴포넌트가 아니라 공용 Button 의 size 축입니다 — icon(36) / icon-sm(32) / icon-xs(24) 중에서 고릅니다.
+
+### 콘텐츠
+
+- [Accordion](https://pintel-design-system.pages.dev/#component/accordion-default) `accordion-default` — 트리거 한 줄을 눌러 그 아래를 펼치는 단독 펼침(disclosure) 컨테이너입니다. 트리거는 진짜 button 이고 aria-expanded / aria-controls 를 냅니다 — 공용이 생긴 가장 큰 이유가 이것입니다.
+- [Card](https://pintel-design-system.pages.dev/#component/card-panel) `card-panel` — 데이터와 필터 컨트롤을 논리적인 영역으로 묶고, 상태 변화에 따라 좌측 컬러 바 지시선 등을 활용하여 정보를 계층적으로 전달하는 기본 컨테이너 카드입니다.
+- [Content badge](https://pintel-design-system.pages.dev/#component/content-badge-default) `content-badge-default` — 객체나 상태에 메타 데이터 태그나 추가 상태 정보를 부여할 때 사용되는 컴포넌트입니다.
+- [Play button](https://pintel-design-system.pages.dev/#component/play-button-default) `play-button-default` — 영상 스냅샷(썸네일) 위에 올라오는 원형 재생 버튼 오버레이입니다.
+- [List card](https://pintel-design-system.pages.dev/#component/list-card-default) `list-card-default` — 리스트 카드(List card)는 리스트 셀에 비해 더 풍부한 정보를 담을 수 있는 카드 형태의 컴포넌트입니다. 썸네일 이미지, 다양한 텍스트 라인(Heading, Caption, Extra caption), 그리고 상단/하단/좌측/우측의 다목적 컨텐츠 영역을 지원합니다.
+- [List cell](https://pintel-design-system.pages.dev/#component/list-cell-default) `list-cell-default` — 리스트 셀(List cell)은 수직 리스트 안에서 반복되는 가장 기초적인 행 단위 컴포넌트입니다. 왼쪽의 아이콘/체크박스 등의 Leading 영역, 제목과 설명의 텍스트 영역, 오른쪽의 부가 정보나 액션의 Trailing 영역으로 구성됩니다.
+- [Section header](https://pintel-design-system.pages.dev/#component/section-header-default) `section-header-default` — 섹션·패널·카드의 상단을 구성하는 헤더입니다. 제목 + 제목 옆 보조 정보(상태·개수 Chip) + 우측 트레일링(액션·메타) 슬롯으로 이루어집니다.
+- [Table](https://pintel-design-system.pages.dev/#component/table-default) `table-default` — 테이블(Table)은 행과 열로 구조화된 데이터를 표시하는 컴포넌트입니다. 헤더, 셀, 선택용 체크박스(Input), 하단 페이지네이션으로 구성되며 장비 목록·이벤트 이력 등 대량 데이터 탐색에 사용됩니다.
+- [Video](https://pintel-design-system.pages.dev/#component/media-video) `media-video` — 카메라 실시간 영상을 표출하는 셀 컴포넌트입니다. 영상 프레임 + 연결상태(정상·오류·응답없음·스트림없음) + 오버레이(선택·검지 박스·타임스탬프)와 하단 정보 바(카메라명·번호 + 연결상태 칩)로 구성됩니다. 선별관제 미배치 채널 실시간 확인(F-2)의 영상 표출 레이아웃을 공용화했습니다.
+
+### 선택 및 입력
+
+- [Check mark](https://pintel-design-system.pages.dev/#component/control-checkmark) `control-checkmark` — Checkbox 하위에서 체크된 콘텐츠임을 나타내는 체크(✓) 표시 컴포넌트입니다. 사각형 박스 없이 체크마크만으로 "선택됨" 상태를 보여줍니다.
+- [Checkbox](https://pintel-design-system.pages.dev/#component/control-checkbox) `control-checkbox` — 여러 항목 중 다수를 동시에 선택하거나, 단일 항목의 동의 여부를 표시하는 다중 선택 컨트롤입니다.
+- [Check group](https://pintel-design-system.pages.dev/#component/control-check-group) `control-check-group` — 여러 항목을 동시에 켜고 끄는 체크박스 묶음입니다. 검색 조건 패널의 이벤트 종류·객체 종류·판정처럼 항목 수가 유동적이고 줄바꿈이 필요한 자리에 씁니다.
+- [Date picker](https://pintel-design-system.pages.dev/#component/control-datepicker) `control-datepicker` — 날짜 또는 기간을 선택하는 캘린더 팝오버 컨트롤이에요. 시간 입력이 필요하면 달력 하단에 시·분 입력 행을 결합해 일시(日時)를 함께 지정합니다.
+- [Filter button](https://pintel-design-system.pages.dev/#component/filter-button-default) `filter-button-default` — 목록이나 대시보드 데이터에 적용할 필터 조건을 열고, 적용된 필터 개수를 표시하는 버튼입니다.
+- [Framed style](https://pintel-design-system.pages.dev/#component/framed-style-default) `framed-style-default` — 입력 요소나 콘텐츠 영역을 테두리(Frame)로 감싸 시각적으로 구획하는 컨테이너 스타일입니다.
+- [Radio](https://pintel-design-system.pages.dev/#component/control-radio) `control-radio` — 서로 배타적인 여러 선택지 중 하나만 선택하는 단일 선택(Single-select) 컨트롤입니다.
+- [Search field](https://pintel-design-system.pages.dev/#component/field-search) `field-search` — 키워드를 입력해 목록이나 데이터를 실시간으로 검색·필터링하는 입력 필드입니다.
+- [Segmented control](https://pintel-design-system.pages.dev/#component/control-segmented) `control-segmented` — 여러 옵션 중 하나를 빠르게 선택하는 세그먼트 버튼 컨트롤입니다. (예: 일별/주별/월별)
+- [Select](https://pintel-design-system.pages.dev/#component/control-select) `control-select` — 정해진 목록에서 값 하나를 고르는 컨트롤입니다. 관제 화면에서는 대부분 "값 + 상태색" 형태로 쓰입니다.
+- [Slider](https://pintel-design-system.pages.dev/#component/control-slider) `control-slider` — 트랙 위 손잡이를 드래그해 수치나 구간(범위)을 조절하는 컨트롤입니다. 손잡이 2개로 시작~끝 구간을 고르는 범위(Range) 모드를 지원하며, 녹화 영상의 구간 선택 등에 사용합니다.
+- [Switch](https://pintel-design-system.pages.dev/#component/control-switch) `control-switch` — 켜짐/꺼짐(On/Off) 두 상태를 즉시 전환하는 토글 컨트롤입니다.
+- [Text area](https://pintel-design-system.pages.dev/#component/field-textarea) `field-textarea` — 여러 줄의 긴 텍스트를 입력받는 멀티라인 입력 필드입니다.
+- [Text field](https://pintel-design-system.pages.dev/#component/field-text) `field-text` — 한 줄의 짧은 텍스트나 숫자를 입력받는 기본 입력 필드입니다.
+- [Number field](https://pintel-design-system.pages.dev/#component/field-number) `field-number` — 숫자를 입력하고 우측 ▲▼ 스텝 버튼으로 증감하는 입력 필드입니다. 보관기간·정지시간·임계치 등 단위가 붙는 정수 값 설정에 사용합니다.
+
+### 피드백
+
+- [Alert](https://pintel-design-system.pages.dev/#component/alert-default) `alert-default` — 시스템 상태 변화나 인지해야 하는 주요 이벤트를 사용자에게 즉각 전달하는 피드백 컴포넌트입니다.
+- [Fallback view](https://pintel-design-system.pages.dev/#component/feedback-fallback) `feedback-fallback` — 데이터 로드 실패, 빈 상태, 권한 없음 등 정상 콘텐츠를 표시할 수 없을 때 안내 일러스트와 문구, 액션 버튼을 제공하는 대체 화면 컴포넌트입니다.
+- [Notice](https://pintel-design-system.pages.dev/#component/feedback-notice) `feedback-notice` — 아이콘 · 상태 문구 · 조치 버튼으로 이루어진 한 줄 알림 띠입니다. 화면·앱 전역에서 무언가 어긋나 있음을 알리고 곧바로 처리하러 갈 경로를 함께 줍니다.
+- [Push badge](https://pintel-design-system.pages.dev/#component/feedback-pushbadge) `feedback-pushbadge` — 아이콘이나 메뉴 항목 위에 겹쳐 미확인 알림 개수나 새 이벤트 발생을 표시하는 Primary(브랜드색) 기반의 작은 오버레이 배지이다.
+- [Section message](https://pintel-design-system.pages.dev/#component/feedback-section-message) `feedback-section-message` — 특정 영역 내부에 인라인으로 표시되어 정보, 주의, 오류, 성공 상태를 좌측 아이콘과 제목 및 본문으로 전달하는 메시지 박스입니다.
+- [Toast](https://pintel-design-system.pages.dev/#component/toast-default) `toast-default` — 화면의 특정 위치에 플로팅 형태로 표시되어, 사용자의 조작에 대한 즉각적인 피드백이나 간단한 시스템 상태 메시지를 알려주는 일시적 알림 컴포넌트입니다.
+
+### 로딩
+
+- [Loading](https://pintel-design-system.pages.dev/#component/loading-default) `loading-default` — 처리 또는 데이터 수신 중임을 시각적으로 알리는 로딩 인디케이터 컴포넌트입니다.
+
+### 내비게이션
+
+- [Category](https://pintel-design-system.pages.dev/#component/category-default) `category-default` — 메인 카테고리 탭 아래에서 콘텐츠를 더욱 세분화하여 구분하는 하위 네비게이션 요소입니다. 사용자가 대분류에서 소분류로 자연스럽게 탐색할 수 있도록 돕고, 정보 구조를 명확하게 전달하는 역할을 합니다.
+- [Breadcrumb](https://pintel-design-system.pages.dev/#component/breadcrumb-default) `breadcrumb-default` — 지금 보고 있는 것이 어디에 속하는지를 상위 경로와 함께 보여 주는 내비게이션입니다.
+- [Page counter](https://pintel-design-system.pages.dev/#component/nav-page-counter) `nav-page-counter` — 현재 페이지와 전체 페이지 수를 (3 / 12) 형태로 간결히 표시하는 위치 인디케이터 컴포넌트입니다.
+- [Pagination](https://pintel-design-system.pages.dev/#component/nav-pagination) `nav-pagination` — 여러 페이지로 나뉜 목록에서 번호 버튼과 이전/다음 화살표로 페이지를 이동하고 현재 페이지를 강조하는 페이지 컨트롤이다.
+- [Progress indicator](https://pintel-design-system.pages.dev/#component/nav-progress-indicator) `nav-progress-indicator` — 작업 진행률(0~100%)을 선형 또는 원형 형태로 시각화하여 처리 상태를 직관적으로 전달하는 인디케이터입니다.
+- [Tab](https://pintel-design-system.pages.dev/#component/nav-tab) `nav-tab` — 같은 화면 안에서 콘텐츠 섹션을 전환하는 가로형 탭 내비게이션으로, 활성 탭 하단에 브랜드 컬러 언더라인을 표시합니다.
+- [Top navigation](https://pintel-design-system.pages.dev/#component/nav-top) `nav-top` — PREVAX 전 화면이 공유하는 상단 크롬(앱바)입니다. 공용은 Library의 PrevaxTitleBar 컴포넌트이며, 브랜드·권한(좌) · 경고 배너(중앙) · 상태·시각·언어·계정·창 컨트롤(우)로 구성됩니다.
+
+### 오버레이
+
+- [Autocomplete](https://pintel-design-system.pages.dev/#component/present-autocomplete) `present-autocomplete` — 사용자가 입력하는 동안 일치하는 추천 항목을 드롭다운으로 제시해 빠르게 선택하도록 돕는 입력 컴포넌트입니다.
+- [Menu](https://pintel-design-system.pages.dev/#component/present-menu) `present-menu` — 요소를 마우스 오른쪽 버튼으로 클릭했을 때 커서 위치에 뜨는 컨텍스트(우클릭) 메뉴입니다. 해당 대상에 실행 가능한 동작을 아이콘 + 라벨 목록으로 제공합니다.
+- [Popover](https://pintel-design-system.pages.dev/#component/present-popover) `present-popover` — 여러 오버레이 컴포넌트(Menu·Select·Autocomplete·Filter 패널)가 공유하는 기반 오버레이 프리미티브입니다. 앵커 요소에 위치를 맞춰 떠오르고 임의 콘텐츠를 담으며 외부 클릭 시 닫힙니다.
+- [Popup](https://pintel-design-system.pages.dev/#component/present-popup) `present-popup` — 화면 중앙에 딤 배경과 함께 떠오르며 타이틀, 본문, 확인/취소 액션을 제공하는 모달 대화상자(Dialog) 컴포넌트입니다.
+- [Tooltip](https://pintel-design-system.pages.dev/#component/present-tooltip) `present-tooltip` — 요소에 호버 또는 포커스했을 때 짧은 설명을 어두운 말풍선으로 잠깐 보여주는 보조 안내 컴포넌트입니다.
+
+### 선별관제
+
+- [Overview](https://pintel-design-system.pages.dev/#service-domain/selective-overview-default) `selective-overview-default` — 수많은 관제 화면 중 위험 상황이나 특정 감지 규칙을 위반한 이벤트 화면만 자동 선별하여 관제 요원에게 노출하는 스마트 시스템 가이드입니다.
+- [Event Badge](https://pintel-design-system.pages.dev/#service-domain/event-badge-default) `event-badge-default` — 영상 셀 위에 이벤트 발생과 위험 단계를 알리는 오버레이 배지입니다. 위치는 항상 좌상단, 색상으로 위험 단계(위험/경고/주의)를 구분하며 크기는 sm·default·lg 3단계입니다(상자 규격은 공용 Badge 에서 재수출).
+- [AI Verdict Badge](https://pintel-design-system.pages.dev/#service-domain/ai-verdict-badge-default) `ai-verdict-badge-default` — VLM(비전 언어 모델)이 이벤트에 내린 판정을 나타내는 배지입니다. AI 검증 · 리뷰 요청 · 미검증 · AI 오탐 4종이며, 12px · 높이 20 · 모서리 R[4] 로 공용 Badge 와 같은 상자를 씁니다. 폭만 다릅니다 — 목록에서는 54px 고정이라 캡션 시작이 세로로 정렬되고, 한 줄에 값 하나인 자리에서는 width="auto" 로 내용 폭을 씁니다.
+- [Detected Target List](https://pintel-design-system.pages.dev/#service-domain/detected-targets-default) `detected-targets-default` — 수색 조건(성별, 의상 색상, 가방 소지 여부 등)에 일치하는 대상이 감지되었을 때 해당 스냅샷과 시간 정보를 실시간 갱신하는 피드형 리스트입니다.
+- [Camera Range Controller](https://pintel-design-system.pages.dev/#service-domain/camera-radius-default) `camera-radius-default` — GIS 지도 위에 마커로 표시된 CCTV 카메라의 탐지 및 분석 유효 반경(Radius)을 가변 제어하는 대화형 도구입니다.
+- [Event Grid](https://pintel-design-system.pages.dev/#service-domain/event-grid-default) `event-grid-default` — 배회, 침입, 투척, 차량 단속 등 긴급 상황 이벤트를 목록화하고, 경보 상태 및 조치 결과를 모니터링하는 실시간 데이터 테이블입니다.
+
+### 스마트 교차로
+
+- [Overview](https://pintel-design-system.pages.dev/#service-domain/intersection-overview-default) `intersection-overview-default` — 교차로 내 차량, 보행자 등의 교통 객체를 실시간 감지/분석하여 최적의 신호 효율을 구축하기 위한 가이드라인입니다.
+- [CCTV Detection Overlay](https://pintel-design-system.pages.dev/#service-domain/intersection-overlay-default) `intersection-overlay-default` — 실시간 CCTV 영상 프레임 위에 딥러닝 감지 엔진이 찾아낸 차량, 보행자 등의 바운딩 박스를 중첩 표시하는 오버레이 컴포넌트입니다.
+- [Signal Queue Indicator](https://pintel-design-system.pages.dev/#service-domain/signal-queue-default) `signal-queue-default` — 교차로 차선별 신호등 상태와 대기 중인 차량의 대기행렬 길이를 실시간 수치 및 상태 게이지로 보여주는 UI입니다.
+- [Traffic Flow Chart](https://pintel-design-system.pages.dev/#service-domain/traffic-flow-default) `traffic-flow-default` — 시간대별 차량 교통량(직진, 좌회전, 우회전) 및 보행자 통행량을 혼합 막대/선 차트로 시각화하는 위젯입니다.
+
+### 보행자 감응
+
+- [Overview](https://pintel-design-system.pages.dev/#service-domain/pedestrian-overview-default) `pedestrian-overview-default` — 보행자 통행량이 적은 횡단보도에서 대기 중인 보행자가 있을 때만 감지하여 횡단 신호를 활성화하는 보행자 중심 교통 제어 시스템 가이드입니다.
+- [Sensor Status](https://pintel-design-system.pages.dev/#service-domain/pedestrian-sensor-default) `pedestrian-sensor-default` — 횡단보도 진입 전 대기 구역 내에 보행자의 진입 여부를 감지하는 가상 센서 존의 실시간 점유 상태를 시각화합니다.
+- [Countdown Timer](https://pintel-design-system.pages.dev/#service-domain/actuated-countdown-default) `actuated-countdown-default` — 보행자 감지 완료 후 횡단 보도 보행 신호등이 녹색으로 켜지기까지 남은 대기 시간 및 신호 유지 시간을 큰 디지털 카운트다운 타이머로 표현합니다.
+- [Audio Control Panel](https://pintel-design-system.pages.dev/#service-domain/audio-control-default) `audio-control-default` — 무단횡단 방지 및 안전 보행 유도를 위해 현장 스피커에서 송출되는 안내 음성의 소스 선택, 볼륨 크기 조절, 실시간 수동 송출 기능이 결합된 제어 위젯입니다.
+
+### 스마트 스쿨존
+
+- [Overview](https://pintel-design-system.pages.dev/#service-domain/schoolzone-overview-default) `schoolzone-overview-default` — 어린이 보호구역 내 보행 안전을 확보하고 교통사고를 방지하기 위해 속도 감지, 불법주정차 단속, 횡단보도 위험 경보 등의 가이드를 정의합니다.
+- [Speed Limit Sign](https://pintel-design-system.pages.dev/#service-domain/speed-limit-default) `speed-limit-default` — 스쿨존 진입 차량의 실시간 주행 속도를 탐지하여 LED 안내 전광판처럼 도로 위 차량 감속을 유도하는 디지털 신호 패널입니다.
+- [Illegal Parking Detection](https://pintel-design-system.pages.dev/#service-domain/illegal-parking-default) `illegal-parking-default` — 스쿨존 내 주정차 금지 구역에 차량이 정차했을 때 시간을 누적 측정하고, 단속 경고 및 과태료 부과 대기 상태를 관리하는 알림 컴포넌트입니다.
+- [Crosswalk Warning Sign](https://pintel-design-system.pages.dev/#service-domain/crosswalk-warning-default) `crosswalk-warning-default` — 스쿨존 내 신호등이 없는 횡단보도나 맹점 구역에서 어린이가 도로변으로 다가올 때 활성화되는 위험 방지 알림 부재판입니다.
+
+### 도메인별 콘솔
+
+- [선별관제](https://pintel-design-system.pages.dev/#console/selective-console-default) `selective-console-default` — 선별관제 솔루션을 운영·설정하는 데 필요한 콘솔 작업을 한 곳에 정리한 가이드입니다. 운영(관제)과 설정(관리)을 탭으로 나눠, 지금 무엇을 할 수 있고 그 작업이 어느 화면에서 이뤄지는지 바로 찾아갈 수 있습니다.
+- [스마트 교차로](https://pintel-design-system.pages.dev/#console/intersection-console-default) `intersection-console-default` — 교차로 감지·신호 연동을 운영·설정하는 콘솔 작업 가이드입니다. 감지 결과를 보는 운영 층과 감지 영역·신호 파라미터를 정하는 설정 층으로 나뉩니다.
+- [보행자 감응](https://pintel-design-system.pages.dev/#console/pedestrian-console-default) `pedestrian-console-default` — 보행자 감응 신호를 운영·설정하는 콘솔 작업 가이드입니다. 감응 동작 확인과 음성 안내 제어가 운영 층, 센서 감도·타이머가 설정 층입니다.
+- [스마트 스쿨존](https://pintel-design-system.pages.dev/#console/schoolzone-console-default) `schoolzone-console-default` — 어린이 보호구역의 속도·불법주정차·횡단 위험을 운영·설정하는 콘솔 작업 가이드입니다.
+- [AI 검증 (VLM)](https://pintel-design-system.pages.dev/#console/vlm-console-default) `vlm-console-default` — VLM(비전 언어 모델)이 이벤트에 붙이는 판정·설명을 운영·설정하는 콘솔 작업 가이드입니다. 오탐을 걸러내는 알람 게이트 층과, 걸러진 것을 되짚어 보는 조회 층으로 나뉩니다.
+
+### 현장 표출
+
+- [SDR 전광판](https://pintel-design-system.pages.dev/#console/sdr-board-default) `sdr-board-default` — 보도 위에서 서로 다가오는 넷(보행자 · 차량 · PM · 배달카트)에게 무엇이 오는지 알리는 세로 전광판입니다. 12개 표출 케이스와 그에 딸린 노면 지시를 한곳에 모았습니다.
+
+### 현황
+
+- [디자인시스템 현황](https://pintel-design-system.pages.dev/#updates/component-overview-default) `component-overview-default` — 디자인 시스템에 무엇이 몇 개 있는지, 그중 실제로 import 해 쓸 수 있는 것은 몇 개인지 한 화면에서 봅니다.
+- [Progress Board](https://pintel-design-system.pages.dev/#updates/component-progress-default) `component-progress-default` — 플랫폼별 컴포넌트 구현 상태를 봅니다 — Figma · WPF · React.
+
+## 화면 예시 (Library)
+
+각 화면은 실제 JSX 소스를 공용으로 가지고 있습니다 — `get_component(id)` 로 받으세요.
+
+- [대시보드](https://pintel-design-system.pages.dev/#library/library-dashboard) `library-dashboard` — 구성: Top navigation, Tab, Card, Table, List cell, Progress indicator, Content badge
+- [회원가입](https://pintel-design-system.pages.dev/#library/library-signup) `library-signup` — 구성: Text field, Checkbox, Button, Text button
+- [로그인](https://pintel-design-system.pages.dev/#library/library-login) `library-login` — 구성: Text field, Checkbox, Button, Text button
+- [선별관제 모니터링](https://pintel-design-system.pages.dev/#library/library-selective) `library-selective` — 구성: Top navigation, Tab, Select, Segmented control, Chip, Button, Card, List cell, Content badge
+- [선별관제 모니터링 (운영 중)](https://pintel-design-system.pages.dev/#library/library-selective-active) `library-selective-active` — 구성: Top navigation, Tab, Select, Segmented control, Chip, Button, Card, List cell, Content badge, Text field
+- [선별관제 — 이벤트 상세 · 주변 카메라 보기 (F-9 진입)](https://pintel-design-system.pages.dev/#library/library-selective-eventdetail) `library-selective-eventdetail` — 구성: Top navigation, Tab, Button, Content badge, Tooltip, Checkbox, List cell, Text field
+- [선별관제 — 미배치 채널 실시간 확인 (F-2)](https://pintel-design-system.pages.dev/#library/library-unassigned) `library-unassigned` — 구성: Icon button, Button, Content badge, Pagination, Fallback view, Video grid
+- [선별관제 — 자리비움 수신자](https://pintel-design-system.pages.dev/#library/library-selective-away) `library-selective-away` — 구성: Top navigation, Tab, Section message, Card, Button, Content badge, Tree/List
+- [실시간 영상](https://pintel-design-system.pages.dev/#library/library-live) `library-live` — 구성: Top navigation, Tab, Switch, Select, Segmented control, Pagination, Toolbar, Tree/List, Video grid
+- [투망관제 — 주변 카메라 보기 (F-9)](https://pintel-design-system.pages.dev/#library/library-dragnet) `library-dragnet` — 구성: Content badge, Pagination, Segmented control, Video grid, Icon button
+- [실시간 영상 — 이벤트 자동 전환 설정 (F-6)](https://pintel-design-system.pages.dev/#library/library-auto-switch) `library-auto-switch` — 구성: Top navigation, Tab, Switch, Select, Number field, Toolbar, Section message, Video grid, Popup
+- [이벤트 자동 창 통합안 (제안)](https://pintel-design-system.pages.dev/#library/library-auto-window-unified) `library-auto-window-unified` — 구성: Top navigation, Tab, Popup, Segmented control, Content badge, Chip, Progress indicator, Video grid
+- [실시간 영상 — web (shadcn 규격)](https://pintel-design-system.pages.dev/#library/library-live-web) `library-live-web` — 구성: Card, Button, Table, 이벤트 배지 (Event Badge)
+- [실시간 영상 — Focus(고정)](https://pintel-design-system.pages.dev/#library/library-live-focus) `library-live-focus` — 구성: Top navigation, Tab, Switch, Chip, Content badge, Section message, Segmented control, Pagination, Toolbar, Tree/List, Video grid
+- [이벤트 자동 팝업 — 발생영상 자동 추출 (D-3)](https://pintel-design-system.pages.dev/#library/library-event-popup) `library-event-popup` — 구성: Popup, 이벤트 배지 (Event Badge), Content badge, Loading, Button
+- [이벤트 자동 팝업 — 화면 표시 (D-3)](https://pintel-design-system.pages.dev/#library/library-event-popup-live) `library-event-popup-live` — 구성: Popup, 이벤트 배지 (Event Badge), Loading, Button, Tree/List, Video grid
+- [GIS 관제](https://pintel-design-system.pages.dev/#library/library-gis-monitor) `library-gis-monitor` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [장비 관리](https://pintel-design-system.pages.dev/#library/library-settings) `library-settings` — 구성: Top navigation, Tab, Table, Toolbar, Tree/List
+- [데이터 보관기간 설정](https://pintel-design-system.pages.dev/#library/library-data-retention) `library-data-retention` — 구성: Top navigation, Tab, Tree/List, Text field, Select, Button
+- [이벤트 관리](https://pintel-design-system.pages.dev/#library/library-events) `library-events` — 구성: Top navigation, Tab, Table, Button, Search field, Toolbar, Number field
+- [알림 설정](https://pintel-design-system.pages.dev/#library/library-alarm-settings) `library-alarm-settings` — 구성: Top navigation, Tab, Alert, Notice, Card, Checkbox, Select, Text field, Button, Popup, Chip, List cell, Content badge
+- [이력 조회](https://pintel-design-system.pages.dev/#library/library-history) `library-history` — 구성: Top navigation, Tab, Table, Filter button, Content badge, Toolbar, Filter bar, Property grid
+- [통계 보고서](https://pintel-design-system.pages.dev/#library/library-stats) `library-stats` — 구성: Top navigation, Tab, Radio, Checkbox, Check group, Select, Date picker, Button, Icon button, Page counter, Toolbar, Tree/List
+- [업데이트 노트](https://pintel-design-system.pages.dev/#library/library-changelog) `library-changelog` — 구성: Content badge
+- [에이전트 스킬 (내려받기)](https://pintel-design-system.pages.dev/#library/library-agent-skills) `library-agent-skills` — 구성: Button, Badge, Notice
+- [UX Agent 활용성 리뷰](https://pintel-design-system.pages.dev/#library/library-ux-agent) `library-ux-agent` — 구성: Table, Section message, Grid layout
+- [이벤트 조회](https://pintel-design-system.pages.dev/#library/library-event-search) `library-event-search` — 구성: Top navigation, Tab, Date picker, Checkbox, Check group, Select, Button, Segmented control, Pagination, Content badge, Text field, Tree/List, Thumbnail grid
+- [카메라 정보 관리](https://pintel-design-system.pages.dev/#library/library-camera-form) `library-camera-form` — 구성: Popup, Text field, Select, Button
+- [카메라 정보 관리 (탭형)](https://pintel-design-system.pages.dev/#library/library-camera-form2) `library-camera-form2` — 구성: Popup, Tab, Text field, Select, Button
+- [이벤트 정의 추가](https://pintel-design-system.pages.dev/#library/library-event-def-add) `library-event-def-add` — 구성: Popup, Select, Text field, Action area, Checkbox, Icon button
+- [카메라 그룹 관리](https://pintel-design-system.pages.dev/#library/library-camera-group) `library-camera-group` — 구성: Top navigation, Tab, Text field, Button, Checkbox, Search field, Tooltip, Content badge, List cell, Tree/List
+- [이벤트 활성화 관리](https://pintel-design-system.pages.dev/#library/library-event-activation) `library-event-activation` — 구성: Top navigation, Table, Tree/List, Checkbox, Text field, Button, Search field, Chip, Tooltip, Content badge, Fallback view
+- [이벤트 정의](https://pintel-design-system.pages.dev/#library/library-event-def) `library-event-def` — 구성: Top navigation, Tab, Table, Search field, Button, Content badge, Tree/List
+- [이벤트 표시 설정 (내 설정)](https://pintel-design-system.pages.dev/#library/library-event-display) `library-event-display` — 구성: Popup, Table, Checkbox, Select, Button, Content badge, Tooltip, Top navigation, Tab
+- [이벤트 표시 설정 (대리)](https://pintel-design-system.pages.dev/#library/library-event-display-proxy) `library-event-display-proxy` — 구성: Popup, Table, Checkbox, Select, Button, Content badge, Tooltip, Context menu, Top navigation, Tab
+- [이벤트 표시 설정 (대리) 2 — shadcn 원본 조립](https://pintel-design-system.pages.dev/#library/library-event-display-proxy2) `library-event-display-proxy2` — 구성: Card, Table, Checkbox, Select, Button, Content badge, Breadcrumb
+- [계정 관리 — 대리 진입 (진입②)](https://pintel-design-system.pages.dev/#library/library-account-mgmt) `library-account-mgmt` — 구성: Table, Button, Checkbox, Content badge, Top navigation, Tab
+- [계정 관리 — 권한 없음 (대리 진입 차단)](https://pintel-design-system.pages.dev/#library/library-account-mgmt-noperm) `library-account-mgmt-noperm` — 구성: Table, Button, Checkbox, Content badge, Top navigation, Tab
+- [이벤트 표시 설정 — 간소안 (비교용)](https://pintel-design-system.pages.dev/#library/library-event-display-simple) `library-event-display-simple` — 구성: Popup, Table, Checkbox, Select, Action area, Content badge, Top navigation, Tab
+- [권한 설정 (개발 경계 표기)](https://pintel-design-system.pages.dev/#library/library-permission2) `library-permission2` — 구성: Table, Checkbox, Button, Content badge, Tree/List
+- [권한 설정](https://pintel-design-system.pages.dev/#library/library-permission) `library-permission` — 구성: Top navigation, Tab, Checkbox, Table, Button, Tree/List
+- [전광판 화면구성 (VMS)](https://pintel-design-system.pages.dev/#library/library-vms-display) `library-vms-display` — 구성: Top navigation, Popup, Card, Button, Icon button, Select, Checkbox, Tab
+- [전광판 화면구성 (VMS) — 전체 화면](https://pintel-design-system.pages.dev/#library/library-vms-display2) `library-vms-display2` — 구성: Top navigation, Card, Button, Icon button, Select, Checkbox, Tab
+- [전광판 화면구성 (VMS) — shadcn 원본 조립](https://pintel-design-system.pages.dev/#library/library-vms-display4) `library-vms-display4` — 구성: Card, Button, Table, Content badge, Select, Checkbox, Breadcrumb
+- [전광판 화면구성 (VMS) — 제품 창 그대로](https://pintel-design-system.pages.dev/#library/library-vms-display3) `library-vms-display3` — 구성: Card, Button, Icon button, Select, Checkbox, Content badge, Breadcrumb
+- [관제 타일 분할 레이아웃](https://pintel-design-system.pages.dev/#library/library-tile-split) `library-tile-split` — 구성: Top navigation, Tab, Card
+- [관제 대시보드 2 — shadcn 규격](https://pintel-design-system.pages.dev/#library/library-dashboard2) `library-dashboard2` — 구성: Top navigation, Tab, Card, Table, Button, Chart, Content badge, 이벤트 배지 (Event Badge)
+- [관제 대시보드 3 — shadcn 원본 테마](https://pintel-design-system.pages.dev/#library/library-dashboard3) `library-dashboard3` — 구성: Card, Button, Table, Content badge
+- [미배치 채널 확인 (F-2) — 2안 공용 조립](https://pintel-design-system.pages.dev/#library/library-unassigned2) `library-unassigned2` — 구성: Button, Content badge, Icon button
+- [AI 검증 설정](https://pintel-design-system.pages.dev/#library/library-ai-verify) `library-ai-verify` — 구성: Top navigation, Tab, Checkbox, Search field, Button, Tree/List, Tooltip
+- [선별관제 — AI판정_실제](https://pintel-design-system.pages.dev/#library/library-selective-ai-real) `library-selective-ai-real` — 구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+- [공군NPU 슬라이드](https://pintel-design-system.pages.dev/#library/library-selective-ai-npu) `library-selective-ai-npu` — 구성: Top navigation, Tab, Switch, Button, Slider, AI Verdict Badge, Content badge, Event Badge, Checkbox
+- [공군NPU 슬라이드2](https://pintel-design-system.pages.dev/#library/library-selective-ai-npu2) `library-selective-ai-npu2` — 구성: Top navigation, Tab, Button, Slider, AI Verdict Badge, Content badge, Event Badge, Checkbox, Loading
+- [선별관제 — AI 판정 표출](https://pintel-design-system.pages.dev/#library/library-selective-ai) `library-selective-ai` — 구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+- [이력조회 — AI 판정 컬럼·필터](https://pintel-design-system.pages.dev/#library/library-event-search-ai) `library-event-search-ai` — 구성: Top navigation, Tab, Checkbox, Check group, Button, AI Verdict Badge, Content badge, Date picker, Tree/List
+- [메뉴 설정](https://pintel-design-system.pages.dev/#library/library-menu-setting) `library-menu-setting` — 구성: Top navigation, Tab, Switch, Button, Popup, Toast
+- [권한 설정 — 신규 게이트](https://pintel-design-system.pages.dev/#library/library-permission-gates) `library-permission-gates` — 구성: Top navigation, Tab, Checkbox, Button, Content badge
+- [시작 화면 설정](https://pintel-design-system.pages.dev/#library/library-landing-setting) `library-landing-setting` — 구성: Top navigation, Tab, Button, Popup, Toast
+- [시작 화면 없음 안내](https://pintel-design-system.pages.dev/#library/library-landing-noscreen) `library-landing-noscreen` — 구성: Top navigation, Tab, Fallback view
+- [SDR 오버레이 편집기](https://pintel-design-system.pages.dev/#library/library-sdr-overlay) `library-sdr-overlay` — 구성: Top navigation, Button, Select, Content badge, Notice, Breadcrumb, Checkbox, SDR 전광판
+- [카메라별 표출 스타일](https://pintel-design-system.pages.dev/#library/library-sdr-style) `library-sdr-style` — 구성: Top navigation, Button, Slider, Content badge, Select, Breadcrumb
+- [MCP 현황](https://pintel-design-system.pages.dev/#library/library-mcp) `library-mcp` — 구성: Content badge, Button
+- [일괄처리 건수 파랑 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-batch-count-blue) `library-auto-batch-count-blue` — 구성: Top navigation, Tab, Segmented control, Button, Content badge, List cell, Text field
+- [AI판정_실제 빠른 도착 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-ai-real-fast) `library-auto-ai-real-fast` — 구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+- [AI판정_실제 빠른 도착 · F11 꽉 찬 화면 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-ai-real-fast-full) `library-auto-ai-real-fast-full` — 구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
+- [선별관제 목록 키보드 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-selective-row-keys) `library-auto-selective-row-keys` — 구성: Top navigation, Tab, Segmented control, Button, Content badge, List cell, Text field
+- [GIS 핀 등급 모양 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-pin-shape) `library-auto-gis-pin-shape` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [GIS 가벼운 범례 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-legend-lite) `library-auto-gis-legend-lite` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [GIS 어두운 지도 (자동 제안 시안 A · 채택)](https://pintel-design-system.pages.dev/#library/library-auto-gis-dark-map) `library-auto-gis-dark-map` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [GIS 눕혀 보기 · 3D (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-tilt) `library-auto-gis-tilt` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [GIS 정보 정리 (자동 제안 시안 B)](https://pintel-design-system.pages.dev/#library/library-auto-gis-tidy) `library-auto-gis-tidy` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [GIS 회색 핀 클릭 영역 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-pin-hit) `library-auto-gis-pin-hit` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [GIS 미니 카드 판정 표시 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-mini-stamp) `library-auto-gis-mini-stamp` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
+- [자동 제안 기록](https://pintel-design-system.pages.dev/#library/library-auto-proposals) `library-auto-proposals` — 구성: Badge
+- [지식 검색(RAG) 파이프라인](https://pintel-design-system.pages.dev/#library/library-rag-pipeline) `library-rag-pipeline` — 구성: Badge, Notice, Search field, Loading
+- [GIS 관제 2 (웹)](https://pintel-design-system.pages.dev/#library/library-gis-web) `library-gis-web` — 구성: Button, Icon button, Tooltip, Card, Search field
+- [NVR UI](https://pintel-design-system.pages.dev/#library/library-nvr) `library-nvr` — 구성: Top navigation, Tab, Search field, Segmented control, Button, Tree/List, Video grid
+
+## 기획 용어 사전
+
+기획서·회의에서 쓰는 말이 제품에서 무엇을 가리키는지. `maps` 가 비면 **공용 화면이 없다는 뜻**입니다.
+
+- **선별관제** — 이벤트를 검토·판정하는 화면. 코드상 MonitoringPage, 권한 MonitoringShow. → `library-selective`, `library-selective-active`, `selective-console-default`
+- **셀 (cell)** — 실시간영상 화면 분할 한 칸. 카메라 1대를 표시한다. 코드상 VideoScreen. → `library-live`
+- **격자 (grid)** — 여러 셀을 분할(1/4/9/16…)로 배열한 영상 배치. 코드상 VideoLayout. 해외 대응 개념은 Salvo view · Multicamera view. → `library-live`, `event-grid-default`
+- **투망 관제** — 기준 카메라가 속한 그룹의 카메라를 한 번에 펼쳐 보는 동작. 여는 창은 비영속 임시 창(투명창·조사창)이다. 오너 재정의로 "투망 = 같은 그룹 카메라를 함께 봄"이며, 해외 개념으로는 그룹 동시 호출(Salvo)·주변 카메라 확인(Spot/adjacent monitoring)에 대응한다. → `library-dragnet`, `library-selective-eventdetail`
+- **NVR** — 카메라·영상 파일 채널을 받아 녹화하는 장비. 이 시스템에서는 NVR 에 물린 채널을 장치 트리에서 골라 분할 화면(16분할)에 띄우고, 칸마다 스트림 정보(코덱·해상도·fps·비트레이트)를 보며 PTZ 로 돌리는 화면을 가리킨다. 기획 문서 없음 — 오너 지시와 NVR 클라이언트 캡처가 근거. → `library-nvr`
+- **기준 카메라** — 투망을 발동시킨 그 카메라(이벤트·셀·지도 마커의 대상). → `library-dragnet`, `camera-radius-default`
+- **페이지 순환** — 일정 시간마다 화면(페이지/지역)을 자동으로 돌려 가며 보는 현행 기능. 단일 지역 순환 / 전체 지역 순환 2종. → `library-auto-switch`
+- **페이지 전환** — 사용자가 다음/이전 페이지로 수동으로 넘기는 동작(자동 순환과 구분). → `library-live`, `nav-pagination`
+- **고정 (핀)** — 특정 셀을 순환·전환에서 제외해 그 자리에 붙박이로 유지하는 동작(기획 신설). → `library-live-focus`
+- **지역 (area)** — 카메라 묶음 계층. 화면은 area_section 단위로 채워진다. → `library-live`, `library-camera-group`
+- **메뉴 설정** — 이 현장에서 어떤 메뉴를 쓸지 정하는 축. 계정 권한과 **다른 축**이고 둘은 AND 로 걸린다 — 권한은 「누가 쓸 수 있나」, 메뉴 설정은 「이 현장이 그 메뉴를 쓰나」다. 끈 메뉴는 권한 설정 화면에서 행 자체가 사라진다(납품처에 제품 전체 메뉴를 노출하지 않기 위해). 2상태 토글만 있고 「미설정」은 없다 — DB 컬럼이 3상태를 담지 못한다. → `library-menu-setting`
+- **시작 화면** — 로그인 직후 처음 열리는 탭. 사용자별 값이고 적용은 다음 로그인부터다(고른 즉시 화면이 바뀌지 않는다). 미설정이면 등급별 기본값으로 떨어진다. ⚠ **신설 라벨이다** — 제품 config 전수 0건이고 기획 승인 대기 중이다. 「시작 페이지」로 바꿔 쓰지 말 것: 제품에서 「페이지」는 목록 쪽수를 뜻한다. → `library-landing-setting`, `library-landing-noscreen`
+- **게이트 (권한)** — 한 기능을 쓸 수 있는지 가르는 Permission 항목. 카탈로그 공용은 제품의 PREVAXEnum.cs(값)와 array.xml t_permissions(한국어 라벨)이고, 매트릭스 표시 순서는 SortNumber 다. ⚠ **부모 귀속을 눈으로 정하지 말 것** — 0x0F00 대역은 끝자리와 무관하게 전부 공통 기능의 평면 자식이고, 0x0A00 초과 + 끝자리 0 은 부모가 고정 상수다. 설계 §1-2 의 4단 체인이 공용이다. → `library-permission`, `library-permission-gates`
+- **자리 비움** — 관제사가 자리를 비워 감지 이벤트를 볼 수 없는 상태. 판정은 관제사가 직접 켜는 수동 토글이며(오너 확정 C-1) 로그아웃 기반이 아니다. "지금 근무 중인지/부재인지"를 시스템이 보유하는 개념이 presence이고 현행 구현은 0건(신설). → `library-selective-away`
+- **백업자** — 부재 관제사를 대신해 그 담당 이벤트를 받는 관제사. 부재자가 "자리 비움"을 누르는 그 자리에서 현재 근무 중인 다른 관제사 목록에서 1명을 선택한다(오너 확정 C-2, 사전 지정 아님). → `library-selective-away`
+- **전달 (라우팅)** — 부재자에게 표출됐어야 할 이벤트를 선택된 백업자 1명의 이벤트 목록·알림에 수신시키는 것. 이벤트만 넘어가며 라이브 영상 그리드 편입은 아니다(C-3). 라우팅은 어떤 이벤트를 누구 화면에 보낼지 정하는 배분 규칙을 뜻한다. → `library-selective-away`, `library-alarm-settings`
+- **온디맨드 단건 보기** — 백업자가 대신 받은 이벤트를 클릭할 때만 그 부재자 담당 카메라를 단건으로 확인하는 방식. 상시 그리드 편입이 아니라 필요 순간에만 연다(C-3 — 부하·혼잡 최소). → `library-selective-eventdetail`
+- **미배치 채널** — 분할 화면에 배치되지 않아 관제사 시야에 없는 채널. 이를 별도로 실시간 확인하는 경로가 F-2. → `library-unassigned`
+- **이벤트 자동 팝업** — 이벤트 발생 시 해당 채널·발생영상을 별도 창으로 자동 띄우는 기능(D-3). → `library-event-popup`, `library-event-popup-live`, `library-auto-window-unified`
+- **이벤트 표시 설정** — 사용자별로 어떤 이벤트 유형을 관제에서 볼지(표출 on/off)와 알람 등급을 정하는 설정. 명칭은 "이벤트 표시 설정"으로 통일(평가 환류 m6). 기존 "등급 설정" 창(UserSeverityWindow)을 표출 on/off 차원까지 확장한 것. → `library-event-display`, `library-event-display-proxy`, `library-event-display-simple`
+- **대리 편집 (대리 진입)** — 관리자가 타 사용자의 이벤트 표시 설정을 대신 편집하는 것. 편집 UI는 자가와 공유하고 진입점만 2개다(자가 = 이벤트 정의의 등급 설정 / 대리 = 계정 관리에서 사용자 선택). 진입 위치는 툴바 버튼이 아니라 사용자 **행 액션**으로 확정(평가 환류 M1). 권한은 관리자만(V-I4-4). → `library-account-mgmt`, `library-event-display-proxy`, `library-account-mgmt-noperm`
+- **3단 우선** — 값 충돌 시 본인 조정값 > 관리자 기본값 > 전역 기본값 순으로 적용하는 규칙(오너 확정 (c)). 현행은 2단 병합이라 관리자 층을 하나 끼운 형태이며, 성립시키려면 관리자 기본과 본인 조정을 출처 구분해 저장해야 한다. → `library-event-display`, `library-event-display-simple`
+- **검지** — 카메라 영상에서 침입·배회 등 이벤트를 실제로 잡아내는 감지 로직. DB analysis_config_info.active_status 컬럼으로 켜고/끈다. 표출(화면에 보이기)과 구분되며, 여러 기획이 "검지 불간섭"을 하드 제약으로 둔다. → `library-event-activation`
+- **그레인 (grain)** — 동작이 적용되는 단위. 이벤트 활성화에서는 검지 on/off가 실제로 어느 단위(카메라·ROI·이벤트 종류)로 바뀌는지를 가리킨다. → `library-event-activation`
+- **카메라 그룹** — 사용자가 임의로 묶은 논리 카메라 묶음(우범지역·어린이보호구역 등). 코드상 group_camera_info / group_info. → `library-camera-group`
+- **역조회** — 카메라 id로 그 카메라가 속한 그룹(들)을 찾는 질의. 현행 부재이며 투망을 위해 신설이 필요하다. → `library-camera-group`
+- **정탐 · 오탐 (verdict)** — 이벤트가 맞았는지 틀렸는지의 판정. event_verdict 값 Normal = 정탐, Wrong = 오탐. → `library-event-search`, `library-history`
+- **조치 여부 (is_action_exist)** — 이벤트에 조치가 기록됐는지. 필터는 선별관제가 전체 · 미조치 · 조치완료(Segmented), 제품 이벤트 조회가 조치 · 미조치(체크박스 둘)이고, 목록 값은 조치완료 · 미조치(회색 · 주황). → `library-event-search`, `library-selective-active`
+- **담당 카메라 배정** — 사용자별 담당 카메라 배정(assigned_camera_info). 권한 AccoutGroupSettingEdit가 명시적으로 false인 비-슈퍼관리자만 이 배정에 든 카메라의 영상·이벤트로 필터되어 본다 — 그런 사용자를 "필터 적용자", 전부 보는 사용자를 "전 카메라 열람자"라 부른다. → `library-permission`, `library-permission2`, `library-camera-group`
+- **심각도 (등급)** — 이벤트의 위험 수준. 사용자별로 개별 저장되며(user_event_severity_info) None이면 하이라이트가 꺼진다. 디자인에서는 severity 팔레트와 Event Badge로 표현한다. → `event-badge-default`, `badge-guide`, `color-status`
+- **동적 칼럼** — 선택한 카메라 집합에 실존하는 이벤트 종류만큼 자동으로 늘고 줄는 그리드 세로줄(evt_{event_id}). → `table-default`, `library-event-activation`
+- **고정 칼럼** — 가로 스크롤해도 자리에 고정되는 칼럼(DevExpress GridColumn.Fixed). → `table-default`
+- **unbound 칼럼** — DB 컬럼에 직접 바인딩되지 않고 코드가 값을 계산해 채우는 칼럼(UnboundType=String). → `table-default`
+- **SDR (Software Defined Road)** — 길 위에 빛으로 지시를 투사하는 장치. 전광판이 「무엇이 온다」를, 노면이 「너는 어떻게」를 말한다. → `sdr-board-default`, `library-sdr-overlay`
+- **어휘 (노면)** — 노면에 투사되는 표출의 종류. 초록 구역 · 셰브론 · 문구 「서행」 · 구역 안 화살표 넷뿐이고 모양·색은 문서 02 가 고정한다(디자인 대상 아님). → `library-sdr-overlay`
+- **PM (개인형 이동장치)** — 전동킥보드 등. ⚠ 전광판 문구에는 「킥보드」로 적고 「PM」은 콘솔 안에서만 씁니다 — 길에서 쓰는 말이 아닙니다. → `sdr-board-default`
+- **모달** — ShowDialog()로 띄워 부모 창을 블록하는 별도 창. → `present-popup`, `library-event-display`
+- **인라인 (UC)** — 별도 창을 열지 않고 콘텐츠 영역에 끼워 넣는 UserControl 형태. 모달과 대비되는 배치 방식. → `library-permission2`, `card-panel`
+- **우클릭 메뉴** — 셀·행에서 마우스 오른쪽 버튼으로 여는 명령 목록. 라이브 셀 우클릭이 여러 기능의 주 진입점으로 쓰인다. → `present-menu`, `library-live`
+- **빈 상태** — 표시할 데이터가 없거나 권한이 없어 내용을 못 보여줄 때의 화면 상태. 기획서가 화면마다 별도로 요구한다. → `feedback-fallback`, `library-account-mgmt-noperm`
+- **BBox** — 탐지 객체를 둘러싼 사각 표시. 객체 유형 필터는 이 라이브 오버레이 표현 계층만 바꾸고 알람 채널에는 영향을 주지 않는다. → `intersection-overlay-default`, `library-live`
+- **HI-FI** — 실제 색·타이포·컴포넌트·간격이 입혀진 고충실 시안. 회색조 저충실 프로토타입과 구분된다. → `prompting-guide`
+- **리스킨** — 동작·구조는 그대로 두고 겉모습(색·간격·폰트·테두리)만 새 디자인으로 교체하는 작업. → `prompting-guide`, `foundation-overview-default`
+- **pintel-ds** — 사내 디자인 방향. 공통 테마 PintelDsForm.xaml 및 머지 사전(PintelDsButtonsDx · PintelDsCheckBox · PintelDsGrid · PintelDsScrollBar). → `foundation-overview-default`
+- **다중 모니터 관제** — 창을 다른 모니터로 띄워 여러 화면에서 동시에 관제하는 것. DXWindow 기반 멀티윈도우 패턴. → (공용 화면 없음)
+- **라이브 이어받기** — 교대하는 관제사가 앞 사람의 관제 상태를 이어받는 동작. → (공용 화면 없음)
+- **전광판 (VMS)** — 도로변 가변정보표시판(Variable Message Sign). 설정 > 장비 관리 > 외부장비에 등록하고, 수정 창의 "전광판 화면구성" 버튼에서 화면 목록·영역 좌표·스케줄·레이아웃 캔버스를 설정한다. 코드상 VMSDisplayConfig. → `library-vms-display`, `library-vms-display2`, `library-vms-display3`
+- **멀티모달 RAG** — 영상·이미지·텍스트를 검색 대상으로 색인해 두고(캡션 텍스트 또는 임베딩), 질의에 맞는 근거(클립·시간 구간)를 찾아 답·요약을 만드는 방식. 업계 사례는 NVIDIA VSS(청크별 조밀 캡션 + CA-RAG) · Verkada(CLIP 임베딩) · Hanwha(특징 벡터)이며, 제품 쪽 정의는 아직 없다. → (공용 화면 없음)
+- **디지털 트윈** — 기획 정의 없음 — 오너 질문(2026-10-22 「관제에서 디지털 트윈이 될 만한 요소가 뭔가 있을까?」)에서 나온 말입니다. prevax_gui/docs 에 「트윈」 0건. → (공용 화면 없음)
+- **동일개소** — 발주처 요구서 문구 — 「전체화면에서 동일개소 내 다른 위치 CCTV 전환」(도봉 SFR-022 · 영등포 SFR-008). 한 설치 지점(기둥 · 함체)에 달린 여러 카메라를 가리키는 말로 읽힙니다. → (공용 화면 없음)
+- **미확인** — 기획 정의 없음 — 오너 참고 그림(2026-10-23 공군NPU 슬라이드 오른쪽 끝 「7 미확인」 세로 탭)의 말입니다. 안 본 알림(공용 PushBadge 의 뜻)인지 미조치(조치 전)인지 정해지지 않았습니다. → (공용 화면 없음)
+- **VLM** — 영상 이벤트를 보고 설명문(캡션)과 판정을 내는 비전 언어 모델. 제품에서는 이벤트 오탐을 걸러내는 "알람 게이트"와 이벤트 설명 표출 두 가지로 쓰인다. → (공용 화면 없음)
+- **verdict** — VLM 이 이벤트에 매기는 판정값 4종 — 1 참 · 2 불확실 · 3/NULL 무응답 · 0 거짓(오탐). 그레인은 이벤트당 1 이며 vlm_verdict 컬럼에 담긴다. 화면에서는 이 값이 그대로 배지 4종으로 표시된다. → (공용 화면 없음)
+- **알람 게이트** — VLM 이 오탐(verdict 0)으로 판정한 이벤트를 관제사에게 올리지 않고 걸러내는 관문. 기본 켜짐(T-2). 그레인은 현장당 1 이며 master.vlm_gate_config 에 담긴다 — 끄면 그 현장 모든 관제사가 함께 꺼진다. → (공용 화면 없음)
+- **사람 판정 우선** — 관제사가 이미 정탐/오탐을 누른 이벤트는 VLM 이 오탐이라 해도 게이트를 통과시킨다는 규칙. 기계 판정보다 사람 판정이 위라는 도메인 불변식이다. → (공용 화면 없음)
+- **AI 검증 배지** — VLM 판정 상태를 나타내는 배지. **사전 전체는 4종** — `AI 검증`(참) · `리뷰 요청`(불확실, 사람 확인 필요) · `미검증`(VLM 이 값을 채우지 않음) · `AI 오탐`(거짓). 시각 위계 3단은 앞의 세 종에 걸리고 `AI 오탐` 은 조건부로 덧붙는다. → `content-badge-default`
+- **AI 오탐** — VLM 이 거짓(오탐)으로 판정한 이벤트. 게이트가 켜져 있으면 걸러지므로 화면에 잘 나타나지 않는다. → `content-badge-default`
+- **캡션** — VLM 이 생성한 이벤트 설명문. 표출은 **1줄 고정**(오너 확정). 문장 패턴에 기대는 가공(어미 자르기 등)을 하지 않는다(P10). → (공용 화면 없음)
+- **AI 근거** — VLM 이 그 판정을 내린 이유. 캡션과 다른 정보이며 이벤트 상세 패널에서만 볼 수 있다. → (공용 화면 없음)
+- **차단 건수** — 게이트가 걸러낸 이벤트 수를 알리는 줄. 문구 공용은 "AI가 걸러낸 이벤트 {0}건"(키 t_AI_BLOCKED_COUNT). 누르면 이력조회로 이동하며 조건이 자동 전달된다. → `library-history`
+- **VLM 대상 설정** — 어떤 이벤트 유형을 VLM 에 태울지 고르는 설정. 그레인은 event_type 단독, 저장은 테이블 master.vlm_target_info(행 지향). 기본값 전체 ON(P27). → (공용 화면 없음)
+- **AI 검증 설정** — 게이트 스위치와 대상 유형 목록을 함께 두는 신규 설정 화면(P31). 설정 > 시스템 설정 아래에 놓인다. → (공용 화면 없음)
+- **최근 AI 판정** — 유형별로 VLM 판정이 마지막으로 들어온 시각(MAX(vlm_updated_at)). 대상 설정 화면의 관측 수단이며, 값이 없으면 대시(—)로 적는다. → (공용 화면 없음)
+

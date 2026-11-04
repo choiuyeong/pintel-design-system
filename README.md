@@ -6,7 +6,7 @@
 
 > **최우선 항목**: Foundation의 **Spacing** 과 **Typography.Style** 이 이 디자인 시스템의 가장 핵심적인 기반입니다. 다른 모든 컴포넌트와 화면 예시는 이 두 토큰을 기준으로 설계됩니다.
 
-이 사이트는 디자인 토큰부터 실제 제품 화면까지의 위계를 4개의 탭으로 구성합니다.
+이 사이트는 디자인 토큰부터 실제 제품 화면까지의 위계를 탭으로 구성합니다.
 
 | 탭 | 내용 |
 |----|------|
@@ -14,7 +14,9 @@
 | **Foundation** | 디자인 토큰 — Color, Typography, Icon, Spacing, Elevation, Motion |
 | **Component** | 기본 컴포넌트 — Action area, Button, Chip, Text button 등 |
 | **Service Domains** | 서비스 도메인별 패턴 |
+| **Console** | 도메인별 콘솔 가이드 — 시작 순서와 운영·설정 작업을 화면으로 연결 |
 | **Library** | 디자인 시스템만으로 재현한 실제 관제 화면 예시(Templates) |
+| **AI Agent** | UX Review 등 에이전트 화면 |
 
 ## Library 화면 예시 (Templates)
 
@@ -44,7 +46,7 @@
 
 ### Typography
 
-- 서체: **Pretendard GOV**
+- 서체: **Pretendard JP**
 - 굵기 위계: Light(300) · Regular(400) · Medium(500) · SemiBold(600) · Bold(700) · ExtraBold(800)
 - 타이포 스타일 토큰 19종 (Display / Heading / Title / Body / Label / Caption) — `fontSize · lineHeight · letterSpacing` 정의
 

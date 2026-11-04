@@ -35,6 +35,28 @@ export function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+// 섞기 — a 에 b 를 t(0..1)만큼 섞은 색(화면 알파 합성과 같은 sRGB 평균). '#rrggbb' · 입력이 hex 가 아니면 null.
+export function mixHex(a, b, t) {
+  const A = parseHex(a);
+  const B = parseHex(b);
+  if (!A || !B) return null;
+  const c = ['r', 'g', 'b'].map((k) => Math.round(A[k] * (1 - t) + B[k] * t));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+// 글자색 끌어올리기 — fg 를 흰색 쪽으로 5% 씩 섞어 bg 위 대비가 min 이상이 되는 첫 색을 돌려줍니다.
+//   이미 넘으면 fg 그대로(필요 이상 밝히지 않음) · hex 가 아니면 fg 그대로(모르는 색은 손대지 않음).
+//   쓰는 곳: 공용 Badge tone 글자(채움 · 점은 원색 그대로 · 2026-10-27 오너 「공용 Badge 위험 칩 수정 먼저 수정해 줘」) · check-contrast.mjs 의 같은 쌍.
+export function liftForContrast(fg, bg, min = 4.5) {
+  if (!parseHex(fg) || !parseHex(bg)) return fg;
+  if (contrastRatio(fg, bg) >= min) return fg;
+  for (let i = 1; i <= 20; i += 1) {
+    const c = mixHex(fg, '#ffffff', i * 0.05);
+    if (contrastRatio(c, bg) >= min) return c;
+  }
+  return '#ffffff';
+}
+
 // WCAG 등급 판정. large=큰 텍스트(굵은 14pt/일반 18pt↑) 기준.
 //  normal: AA 4.5 / AAA 7 · large: AA 3.0 / AAA 4.5 · 비텍스트(UI 요소/그래픽): 3.0
 export function wcagLevel(ratio, { large = false } = {}) {

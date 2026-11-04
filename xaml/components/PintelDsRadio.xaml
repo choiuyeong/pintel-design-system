@@ -1,0 +1,180 @@
+<!--
+    Radio — 단일 선택 컨트롤 (WPF)
+
+    단일 출처: src/ds/Radio.jsx (RADIO_SIZE) + src/index.css 의 `.pds-radio`(hover·active·focus).
+    값은 전부 `{StaticResource Pintel.*}` 참조입니다 — 이 파일에 hex 를 적지 않습니다.
+
+    ■ 제품 테마에 선례가 없습니다. `PintelDs*.xaml` 13개 파일에 `RadioButton` 스타일이 **0건**입니다
+      (CheckBox 는 있습니다). 그래서 이 파일이 WPF 쪽 첫 정의입니다.
+      ⚠ 참고로 제품 CheckBox 는 미선택 테두리가 `#626262` · 1.5px 인데 우리 공용 Radio 는
+        `Semantic.Line.Normal.Normal` · 2px 입니다. 같은 폼에 둘이 나란히 서면 회색이 갈립니다 —
+        제품 테마 교정은 다른 레포 변경이라 여기서 하지 않고 기록만 합니다.
+
+    ■ 왜 공용이 생겼나(공용 주석) — 문서는 진작 있었는데 구현이 없어서 화면이 원과 점을 직접 그렸고,
+      같은 "Small 16/6" 규격이 갈라졌습니다: *"자리 비움 모달은 미선택 테두리 1.5px, 통계 보고서는 2px —
+      같은 라디오가 두 굵기였습니다."* 원과 점을 직접 그리지 말고 이 스타일을 쓰세요.
+
+    ■ 축 2개 — Figma 컴포넌트 속성과 1:1 대응(Code Connect 선행 조건). 이름을 바꾸지 마세요.
+        sm       원 16 · 점 6 · 간격 6 · 라벨 Label2(13)
+        default  원 20 · 점 8 · 간격 8 · 라벨 Label1(14)
+      ⚠ 공용 함수의 **기본값은 `sm`** 입니다(`size = 'sm'`). 그래서 대부분의 호출부가 받는 것은
+        `Pintel.Radio.Sm` 쪽입니다 — 이름이 'default' 인 쪽이 기본이 아닙니다. 헷갈리기 쉬워 적어 둡니다.
+
+    ■ 선택 표현 — 원 **전체를 Primary 로 채우고** 가운데 점을 밝게 둡니다.
+      공용 주석: *"테두리만 물들이면 점이 배경에 묻힙니다."* 테두리 두께도 바뀝니다(미선택 2 → 선택 1).
+
+    ■ 클릭 영역 — 웹의 `.pds-hit24` 와 같은 취지로, **보이는 크기를 바꾸지 않고** 24×24 를 확보합니다.
+      WPF 에는 `::after` 가 없어 대신 24×24 투명 Grid 에 **음수 Margin** 을 줘서 레이아웃 점유를
+      원 크기(16 / 20)로 되돌립니다. 근거는 Seed Inclusive Design 의 최소 24×24 입니다.
+      ⚠ 부모가 `ClipToBounds="True"` 면 넘친 부분이 잘려 효과가 없습니다(웹에서 overflow:hidden 과 같은 제약).
+      ⚠ 라벨이 있으면 RadioButton 전체가 클릭 대상이라 이미 충분합니다 — 이 확장은 **라벨 없는 원**을 위한 것입니다.
+
+    ■ 상태 — hover·active 는 원 바깥으로 4px 퍼지는 후광입니다(공용 CSS 의 box-shadow spread).
+      WPF 에는 spread 개념이 없어 원보다 8 큰 Ellipse 를 **뒤에 깔아** 같은 모양을 만듭니다.
+      색은 State.HoverOverlay(흰 6%) / State.PressedOverlay(흰 12%) 입니다.
+      ⚠ PressedOverlay 는 이 작업 때 STATE 에 추가했습니다 — 공용 CSS 에는 값이 있었는데 토큰이 없어
+        웹·XAML 양쪽이 각자 숫자를 들 뻔했습니다. 지금은 index.css 도 같은 토큰을 참조합니다.
+
+    ⚠ **전달 경로가 아직 없습니다.** 제품 테마는 `Pintel.*` 를 0건 참조하고 토큰 딕셔너리를 병합하지 않습니다.
+
+    사용:
+      <RadioButton Style="{StaticResource Pintel.Radio.Sm}" GroupName="mode" Content="자동"
+                   IsChecked="{Binding IsAuto}"/>
+      GroupName 이 공용의 `name`(같은 그룹 안에서 하나만 선택)에 해당합니다. WPF 가 배타 선택과
+      방향키 이동을 스스로 처리하므로 공용이 손으로 만든 키보드 처리는 옮기지 않았습니다.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 원 바깥 후광의 크기 = 원 + 4×2. sm 16→24 · default 20→28.
+         클릭 영역 확장 Grid 는 24 고정이고 음수 Margin 으로 점유를 되돌립니다:
+           sm      24 - 16 = 8  → 사방 -4
+           default 24 - 20 = 4  → 사방 -2 -->
+    <Thickness x:Key="Pintel.Radio.HitInset.Sm">-4</Thickness>
+    <Thickness x:Key="Pintel.Radio.HitInset.Default">-2</Thickness>
+
+    <Style x:Key="Pintel.Radio.Sm" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Pintel.Semantic.Label.Alternative}"/>
+        <Setter Property="FontFamily" Value="{StaticResource Pintel.FontFamily}"/>
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label2}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <!-- Background=Transparent 라야 라벨과 원 사이 빈 자리도 클릭됩니다(null 이면 안 잡힙니다). -->
+                    <StackPanel x:Name="Row" Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center">
+                        <Grid x:Name="Hit" Width="24" Height="24" Background="Transparent"
+                              Margin="{StaticResource Pintel.Radio.HitInset.Sm}"
+                              VerticalAlignment="Center">
+                            <!-- hover·active 후광 — 평소에는 투명입니다. 원보다 8 커서 4px 씩 퍼져 보입니다. -->
+                            <Ellipse x:Name="Halo" Width="24" Height="24" Fill="Transparent"/>
+                            <Ellipse x:Name="Ring" Width="16" Height="16"
+                                     Stroke="{StaticResource Pintel.Semantic.Line.Normal.Normal}" StrokeThickness="2"
+                                     Fill="Transparent"/>
+                            <Ellipse x:Name="Dot" Width="6" Height="6"
+                                     Fill="{StaticResource Pintel.Color.Neutral99}" Visibility="Collapsed"/>
+                        </Grid>
+                        <ContentPresenter x:Name="Label" VerticalAlignment="Center"
+                                          TextBlock.Foreground="{TemplateBinding Foreground}"
+                                          TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                          TextBlock.FontSize="{TemplateBinding FontSize}">
+                            <ContentPresenter.Margin>
+                                <Thickness Left="{StaticResource Pintel.Space.06}" Top="0" Right="0" Bottom="0"/>
+                            </ContentPresenter.Margin>
+                        </ContentPresenter>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <!-- 선택 — 원 전체를 채우고 테두리를 2 에서 1 로 줄입니다(공용과 같은 처리). -->
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Ring" Property="Fill" Value="{StaticResource Pintel.Color.Primary}"/>
+                            <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource Pintel.Color.Primary}"/>
+                            <Setter TargetName="Ring" Property="StrokeThickness" Value="1"/>
+                            <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Neutral99}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Halo" Property="Fill" Value="{StaticResource Pintel.State.HoverOverlay}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Halo" Property="Fill" Value="{StaticResource Pintel.State.PressedOverlay}"/>
+                        </Trigger>
+                        <!-- focus-visible — 키보드로 왔을 때만. Halo 가 아니라 링 색으로 구분됩니다. -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Halo" Property="Fill" Value="{StaticResource Pintel.State.FocusColor}"/>
+                        </Trigger>
+                        <!-- 비활성 — 공용은 opacity 0.4 입니다(문서 규격). State.DisabledOpacity(0.5)가 아닙니다. -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Row" Property="Opacity" Value="0.4"/>
+                            <Setter Property="Cursor" Value="No"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        default 크기 — 원 20 · 점 8 · 간격 8 · 라벨 Label1.
+        ⚠ 템플릿을 통째로 다시 씁니다. Ellipse 의 Width/Height 와 ContentPresenter 의 Margin 은
+          TemplateBinding 으로 받을 자리가 없어(RadioButton 에 대응 속성이 없습니다) Tag 트리거로도
+          "크기 4종"을 한 템플릿에 담으면 트리거가 6개로 늘어 오히려 읽기 어려워집니다.
+          크기 축이 **둘뿐**이라 복제를 택했습니다 — 셋 이상이 되면 Breadcrumb 처럼 Tag 방식으로 바꾸세요.
+          두 템플릿의 차이는 숫자 넷(20 · 8 · 28 · Space.08)과 라벨 단뿐입니다.
+    -->
+    <Style x:Key="Pintel.Radio.Default" TargetType="RadioButton" BasedOn="{StaticResource Pintel.Radio.Sm}">
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Label1}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <StackPanel x:Name="Row" Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center">
+                        <Grid x:Name="Hit" Width="24" Height="24" Background="Transparent"
+                              Margin="{StaticResource Pintel.Radio.HitInset.Default}"
+                              VerticalAlignment="Center">
+                            <Ellipse x:Name="Halo" Width="28" Height="28" Fill="Transparent"/>
+                            <Ellipse x:Name="Ring" Width="20" Height="20"
+                                     Stroke="{StaticResource Pintel.Semantic.Line.Normal.Normal}" StrokeThickness="2"
+                                     Fill="Transparent"/>
+                            <Ellipse x:Name="Dot" Width="8" Height="8"
+                                     Fill="{StaticResource Pintel.Color.Neutral99}" Visibility="Collapsed"/>
+                        </Grid>
+                        <ContentPresenter x:Name="Label" VerticalAlignment="Center"
+                                          TextBlock.Foreground="{TemplateBinding Foreground}"
+                                          TextBlock.FontFamily="{TemplateBinding FontFamily}"
+                                          TextBlock.FontSize="{TemplateBinding FontSize}">
+                            <ContentPresenter.Margin>
+                                <Thickness Left="{StaticResource Pintel.Space.08}" Top="0" Right="0" Bottom="0"/>
+                            </ContentPresenter.Margin>
+                        </ContentPresenter>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Ring" Property="Fill" Value="{StaticResource Pintel.Color.Primary}"/>
+                            <Setter TargetName="Ring" Property="Stroke" Value="{StaticResource Pintel.Color.Primary}"/>
+                            <Setter TargetName="Ring" Property="StrokeThickness" Value="1"/>
+                            <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground" Value="{StaticResource Pintel.Color.Neutral99}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Halo" Property="Fill" Value="{StaticResource Pintel.State.HoverOverlay}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Halo" Property="Fill" Value="{StaticResource Pintel.State.PressedOverlay}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Halo" Property="Fill" Value="{StaticResource Pintel.State.FocusColor}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Row" Property="Opacity" Value="0.4"/>
+                            <Setter Property="Cursor" Value="No"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

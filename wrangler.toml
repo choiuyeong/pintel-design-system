@@ -1,0 +1,4 @@
+# Cloudflare Pages 설정 — 정적 사이트(Vite, dist) + Pages Functions(functions/ → /mcp)
+name = "pintel-design-system"
+compatibility_date = "2025-06-01"
+pages_build_output_dir = "dist"

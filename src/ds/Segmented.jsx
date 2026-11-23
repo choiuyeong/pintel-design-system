@@ -1,9 +1,16 @@
 /**
  * Pintel DS 공용 컴포넌트 — Control.Segmented (id: control-segmented)
  * 이 파일이 단일 출처입니다. 화면에서 import 해 재사용하세요(재작성 금지).
+ * 전역 CSS 필요(index.css): .pds-segmented-item(hover · focus-visible) · .pds-segmented-thumb(glass 눌림 렌즈) — 없어도 선택 · 이동은 동작합니다.
  * 문서/ MCP code 는 gen-component-code.mjs 가 이 파일에서 생성합니다.
  */
-import { SP, R, CH, TYPE, SEM, STATE, MO } from '../data/tokens';
+import { SP, R, CH, TYPE, SEM, STATE, MO, W } from '../data/tokens';
+
+// 알파 섞기 — tokens 에 내보낸 것이 없어 공용 Switch 와 같은 지역 함수입니다(glass 의 손잡이 · 렌즈 색).
+const hexA = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+};
 
 /**
  * 2~4개 중 하나를 즉시 고르는 세그먼트 컨트롤(일별/주별/월별 같은 것).
@@ -31,21 +38,34 @@ import { SP, R, CH, TYPE, SEM, STATE, MO } from '../data/tokens';
  * @param {boolean}  disabled  비활성(50% 불투명 · 조작 불가)
  * @param {string}   ariaLabel 그룹 이름(무엇을 고르는 것인지). 예: '기간 선택'
  * @param {boolean}  block     줄 폭을 다 채웁니다(칸은 똑같이 나눔). 폼 행에서 위아래 Select · 입력과 오른쪽 끝을 맞출 때 씁니다(2026-10-07 선별관제 「조치 여부」).
+ * @param {string}   look      'default'(각진 트랙 · 테 1px) | 'glass'(iOS 26 결 — 테 없는 알약 트랙 · 알약 손잡이 · 누르는 동안 유리 렌즈). 기본 default.
+ *
+ * 모양 축(look) 'glass' — 공용 Switch look="glass" 와 같은 결입니다(2026-11-16 GIS 영상 모드 · 오너 「좀 이상한데 더 IOS를 반영하고 생각해서 만들어줘」 · 오너 확인 대기).
+ *   ① 트랙 = **테 없이 채움**(SEM.fill.normal — 회색 22% · iOS 의 tertiary 채움 rgba(118,118,128,.24)와 거의 같은 값)과 완전한 알약(R.full).
+ *      기본의 1px 테가 생긴 이유(트랙이 패널과 같은 색이라 사라짐)를 테가 아니라 **한 단 밝은 채움**으로 풉니다 — 어두운 크롬 위 1px 테는 「스트로크」로 짚혔습니다(사례 C-48).
+ *   ② 손잡이 = 흰 20% 알약(트랙 위에서 한 단 더 밝은 회색). 글자는 둘 다 밝고(label.normal ↔ strong) **굵기**가 고른 것을 한 번 더 말합니다 — 표면 + 굵기 두 채널.
+ *      굵기는 medium(500) ↔ regular — 600 은 11px 에서 진하게 뭉쳐 보였습니다(오너 2026-11-16 「폰트 웨이트가 두꺼운거같은데」).
+ *   ③ 유리는 **누르는 동안만**(Switch 와 같은 원칙 · liquid-glass-reference ①) — 손잡이가 조금 부풀며 비치는 렌즈(흰 12% · 흰 55% 테)가 되었다가, 놓으면 미끄러져 돌아옵니다.
+ *      옮기기는 바깥 겹(인라인 translateX) · 부풂은 안 겹(.pds-segmented-thumb · index.css)이라 둘이 한 transform 을 다투지 않습니다.
+ *   ④ 칸 사이 세로 구분선은 넣지 않습니다(iOS 26 은 알약 손잡이만 — 18 이전의 구분선을 옮기면 「옛 iOS」로 읽힘 · 사례 C-40).
+ *   ⑤ 사진 · 영상 위에 띄울 때를 위해 트랙에 뒤 흐림(blur 12)을 둡니다 — 단색 패널 위에서는 보이는 차이가 없습니다.
  *
  * ⚠ **트랙에 1px 테두리(SEM.line.solidAlternative)가 있습니다**(2026-10-07). 트랙 색(elevatedAlternative #141417)이 패널(#16161a)과
  *   거의 같아, 테두리 없이 패널 위에 놓이면 트랙이 사라지고 알약만 떠 보였습니다(실측). 같은 폼의 Select · 입력도 같은 테두리로 경계를 말합니다.
  *   border-box 라 높이 축(24 · 32)은 그대로입니다.
  */
 export const SEGMENTED_SIZE = {
-  sm: { h: CH.xs, text: TYPE.caption2, px: SP[8] },
-  default: { h: CH.sm, text: TYPE.caption1, px: SP[12] },
+  // padTop — 글자를 위아래 가운데로 내리는 위 여백(아래 버튼 주석). sm 만 2 · default 는 0(재 보니 2 를 주면 반대로 1px 치우침).
+  sm: { h: CH.xs, text: TYPE.caption2, px: SP[8], padTop: SP[2] },
+  default: { h: CH.sm, text: TYPE.caption1, px: SP[12], padTop: '0px' },
 };
 
 /** 트랙 안쪽 여백 — 알약이 트랙에 닿지 않게 하는 최소치. 규격값(2)이고 우리 축의 첫 칸입니다. */
 export const SEGMENTED_PAD = SP[2];
 
-export function Segmented({ items = [], value, onChange, size = 'default', disabled = false, ariaLabel, block = false }) {
+export function Segmented({ items = [], value, onChange, size = 'default', disabled = false, ariaLabel, block = false, look = 'default' }) {
   const s = SEGMENTED_SIZE[size] || SEGMENTED_SIZE.default;
+  const glass = look === 'glass';
   const opts = items.map((it) => (typeof it === 'string' ? { value: it, label: it } : it));
   const interactive = !disabled && typeof onChange === 'function';
   const at = Math.max(0, opts.findIndex((o) => o.value === value));
@@ -61,6 +81,8 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
       role="radiogroup"
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
+      className="pds-segmented"
+      data-look={glass ? 'glass' : undefined}
       style={{
         position: 'relative',
         // 칸 = **그리드의 같은 폭 열**(repeat(n, minmax(0, 1fr))). 줄을 안 채울 때(inline-grid) 열 하나가 **가장 긴 글자 폭**이 되어 모든 칸이 그 폭으로 같아집니다.
@@ -70,15 +92,24 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
         display: block ? 'grid' : 'inline-grid', gridTemplateColumns: `repeat(${Math.max(1, opts.length)}, minmax(0, 1fr))`, alignItems: 'center',
         ...(block ? { width: '100%' } : null),
         height: `${s.h}px`, padding: SEGMENTED_PAD, boxSizing: 'border-box',
-        background: SEM.background.elevatedAlternative,
-        border: `1px solid ${SEM.line.solidAlternative}`,
-        borderRadius: R[8],
+        ...(glass ? {
+          background: SEM.fill.normal, border: 'none', borderRadius: R.full,
+          backdropFilter: 'blur(12px) saturate(1.4)', WebkitBackdropFilter: 'blur(12px) saturate(1.4)',
+          // 누르는 동안 렌즈 색 — index.css 가 읽습니다(Switch 의 --pds-switch-lens-* 와 같은 방식).
+          '--pds-seg-lens': hexA(SEM.static.white, 0.12), '--pds-seg-rim': hexA(SEM.static.white, 0.55),
+        } : {
+          background: SEM.background.elevatedAlternative,
+          border: `1px solid ${SEM.line.solidAlternative}`,
+          borderRadius: R[8],
+        }),
         opacity: disabled ? STATE.disabledOpacity : 1,
       }}
     >
       {/* 움직이는 알약 — **도형 하나가 옮겨 다닙니다.** 항목마다 배경을 켰다 끄면 전환이 끊겨 보이고,
           규격이 말하는 「부드럽게 이동(Sliding)」이 되지 않습니다.
           ⚠ 폭은 1/n 입니다 — 칸 폭이 같아야 성립하므로 트랙을 같은 폭 열의 그리드로 둡니다(위 display 주석). */}
+      {/* ⚠ 두 겹입니다(Switch 의 손잡이 · 렌즈와 같은 짜임) — **바깥 = 자리**(인라인 translateX · transition), **안 = 모양**(색 · 모서리 · glass 렌즈는 CSS).
+          자리를 CSS 로 옮기면 MCP 로 받은 쪽(gen-component-code 는 index.css 를 싣지 않음)에서 손잡이가 첫 칸에 멈춥니다(2026-11-16 코치 — 한때 그렇게 바꿨다 되돌림). */}
       {opts.length > 0 ? (
         <span
           aria-hidden="true"
@@ -86,12 +117,19 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
             position: 'absolute', top: SEGMENTED_PAD, bottom: SEGMENTED_PAD, left: SEGMENTED_PAD,
             width: `calc((100% - ${SEGMENTED_PAD} * 2) / ${opts.length})`,
             transform: `translateX(${at * 100}%)`,
-            background: SEM.background.elevatedNormal,
-            borderRadius: R[6],
-            transition: `transform ${MO.fast} ${MO.standard}`,
+            transition: `transform ${glass ? MO.normal : MO.fast} ${glass ? MO.enterExpressive : MO.standard}`,
             pointerEvents: 'none',
           }}
-        />
+        >
+          <span
+            className="pds-segmented-thumb"
+            style={{
+              display: 'block', width: '100%', height: '100%', boxSizing: 'border-box',
+              background: glass ? hexA(SEM.static.white, 0.2) : SEM.background.elevatedNormal,
+              borderRadius: glass ? R.full : R[6],
+            }}
+          />
+        </span>
       ) : null}
       {opts.map((o, i) => {
         const on = o.value === value;
@@ -114,15 +152,24 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
             }}
             style={{
               position: 'relative', minWidth: 0,
-              height: '100%', padding: `0 ${s.px}`,
-              background: 'transparent', border: 'none', borderRadius: R[6],
+              // 위 여백(s.padTop) — 글꼴(Pretendard JP)의 잉크가 줄 상자 위로 치우쳐, 패딩 없이 가운데에 두면 sm(11px) 글자가 위로 2.5px 떠 있었습니다
+              //   (2026-11-16 실측 잉크 위 3.5 · 아래 6.0 → 위 2 를 주면 4.5 · 5.0 · 오너 「상하 패딩도 균일하게 맞춰줘」).
+              //   default(12px · 32)는 패딩 없이 위 7 · 아래 8(−1)이고 2 를 주면 +1 로 반대쪽 치우침이라 0 그대로입니다.
+              //   높이는 그대로(border-box) — 칸 · 트랙 높이 축(24 · 32)은 안 바뀝니다. 글꼴을 바꾸면 다시 재세요(AiVerdictBadge 의 같은 처리 참고).
+              height: '100%', boxSizing: 'border-box', padding: `${s.padTop} ${s.px} 0`,
+              // 바탕은 인라인으로 주지 않습니다 — index.css .pds-segmented-item 이 투명 + hover(STATE.hoverOverlay)를 줍니다.
+              //   ⚠ 전에는 여기 background:'transparent' 가 있어 CSS hover 를 **늘 덮었습니다**(인라인이 이김 — 모든 Segmented 에서 hover ΔL* 0 · 2026-11-16 결과물 리뷰 실측).
+              border: 'none', borderRadius: glass ? R.full : R[6],
               cursor: interactive ? 'pointer' : 'default',
               whiteSpace: 'nowrap',
               ...s.text,
               // 활성은 흰 글자입니다 — 파랑은 이 표면에서 AA 를 못 넘깁니다(위 머리말의 실측).
-              color: on ? SEM.label.strong : SEM.label.secondary,
-              fontWeight: on ? 600 : 400,
-              transition: `color ${MO.fast} ${MO.standard}`,
+              // glass 는 안 고른 칸도 밝은 글자(iOS 는 둘 다 label 색) — 고른 것은 손잡이 + 굵기가 말합니다(머리말 ②).
+              color: on ? SEM.label.strong : (glass ? SEM.label.normal : SEM.label.secondary),
+              // glass 의 고른 칸은 medium(500) — sm 11px 에서 600 은 획이 뭉쳐 아래 12 ~ 13px 글자보다 진해 보였습니다(오너 2026-11-16 「폰트 웨이트가 두꺼운거같은데」 → 「예 적용해주세요」).
+              //   고른 것은 손잡이 면이 먼저 말하고 굵기는 한 단계 보조입니다. 기본 look 은 그대로 600.
+              fontWeight: on ? (glass ? W.medium : W.semibold) : W.regular,
+              transition: `color ${MO.fast} ${MO.standard}, background ${MO.fast} ${MO.standard}`,
             }}
           >{o.label}</button>
         );

@@ -23,7 +23,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { TOOLS, callTool, handleRpc, DEFAULT_PROTOCOL, searchKnowledge } from '../mcp/tools.mjs';
+import { TOOLS, callTool, handleRpc, DEFAULT_PROTOCOL, searchKnowledge, SERVER_INSTRUCTIONS, readResource } from '../mcp/tools.mjs';
+import { spawnSync } from 'node:child_process';
+import { USAGE_BY_TOKEN, USAGE_BY_SCREEN } from '../src/data/usage-index.js';
 import { readFeedback, latestByQuery, FEEDBACK_FILE } from './rag-feedback-store.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -501,6 +503,170 @@ const CASES = [
       return { ok: unknown === DEFAULT_PROTOCOL && known === '2024-11-05', note: `모르는 값 → ${unknown} · 아는 값 → ${known}` };
     },
   },
+  // ── Penpot MCP 글에서 옮긴 것(docs/penpot-mcp-reference.md · 2026-11-12) — 규칙을 접속에 싣고 · 감사를 도구로 · 도구 표면을 재고
+  {
+    key: 'instructions-present',
+    ask: '처음 접속한 에이전트가 무엇부터 불러야 하는지 아나',
+    why: 'MCP 는 데이터를 주지 이해를 주지 않습니다 — 규칙 요지 없이 붙이면 그럴듯하지만 규칙을 깨는 화면이 나옵니다(Penpot 글 「understanding gap」).',
+    run: () => {
+      const ins = handleRpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }).result.instructions || '';
+      const need = ['읽기 전용', 'lookup_term', 'plan_screen', 'get_component', 'audit_code'];
+      const miss = need.filter((w) => !ins.includes(w));
+      return { ok: ins.length > 200 && ins.length < 1500 && miss.length === 0, note: `${ins.length}자${miss.length ? ` · 빠짐: ${miss.join(', ')}` : ''}` };
+    },
+  },
+  {
+    key: 'instructions-tools-exist',
+    ask: '안내문이 없는 도구를 부르라고 하지 않나',
+    why: '안내에 적힌 도구 이름이 낡으면 에이전트가 -32601 을 받습니다(선언과 처리부가 갈리던 것과 같은 함정).',
+    run: () => {
+      const named = [...new Set((SERVER_INSTRUCTIONS.match(/\b[a-z]+_[a-z_]+\b/g) || []))];
+      const have = new Set(TOOLS.map((t) => t.name));
+      const ghost = named.filter((n) => !have.has(n));
+      return { ok: named.length >= 5 && ghost.length === 0, note: ghost.length ? `없는 도구: ${ghost.join(', ')}` : `${named.length}개 전부 있음` };
+    },
+  },
+  {
+    key: 'audit-offscale',
+    ask: '"내가 쓴 코드 토큰 밖 값 있나 봐줘" (padding 7px · #0066ff · borderRadius 7px)',
+    why: 'Penpot 글이 꼽은 가장 실용적인 쓰임은 생성이 아니라 감사입니다 — 축 밖 값은 가까운 단계를, 같은 값 토큰은 이름을 줘야 합니다.',
+    run: () => {
+      const { data } = call('audit_code', { code: "const s = { padding: '7px 12px', color: '#0066ff', borderRadius: '7px', fontWeight: 600 };" });
+      const f = data?.findings || [];
+      const sp = f.find((x) => x.kind === 'spacing' && x.value === '7px');
+      const c = f.find((x) => x.kind === 'color');
+      const r = f.find((x) => x.kind === 'radius');
+      const ok = sp?.verdict === 'offScale' && sp.suggest.includes('SP[6]') && c?.verdict === 'exact' && c.suggest.includes('T.primary') && r?.verdict === 'offScale';
+      return { ok, note: f.map((x) => `${x.kind}:${x.value}→${x.verdict}`).join(' · ') };
+    },
+  },
+  {
+    key: 'audit-mixed-template',
+    ask: '토큰과 raw px 를 섞은 자리(padding: `7px ${SP[12]}`)',
+    why: '토큰을 쓴 절반은 정상이고 raw 절반만 잡아야 합니다(check:spacing 이 레포 안에서 잡는 그 자리).',
+    run: () => {
+      const { data } = call('audit_code', { code: 'const s = { padding: `7px ${SP[12]}`, gap: SP[8] };' });
+      const f = data?.findings || [];
+      return { ok: f.length === 1 && f[0].value === '7px' && f[0].verdict === 'offScale', note: f.map((x) => `${x.kind}:${x.value}`).join(' · ') || '0건' };
+    },
+  },
+  {
+    key: 'audit-near-color',
+    ask: '거의 같은 색(#1B1B1C)',
+    why: '같은 뜻인데 1 ~ 2 차이로 갈라진 색이 팔레트를 흩뜨립니다 — 「거의 같음」으로 짚어야 합쳐집니다.',
+    run: () => {
+      const { data } = call('audit_code', { code: "const s = { background: '#1B1B1C' };" });
+      const c = (data?.findings || [])[0];
+      return { ok: c?.verdict === 'near' && c.suggest[0] === 'N.neutral10', note: c ? `${c.verdict} → ${c.suggest.join(',')}` : '0건' };
+    },
+  },
+  {
+    key: 'instructions-order-matches-prompt',
+    ask: '접속 안내와 screen-design 템플릿이 같은 순서를 말하나',
+    why: '같은 요약이 서버 안에 두 벌입니다(정본은 CLAUDE.md) — 한쪽에만 도구를 넣으면 에이전트가 받는 길이 둘로 갈립니다(코치 K-28).',
+    run: () => {
+      const order = (txt) => [...new Set((txt.match(/\b(lookup_term|plan_screen|get_component|get_design_tokens|check_contrast|audit_code)\b/g) || []))];
+      const body = handleRpc({ jsonrpc: '2.0', id: 1, method: 'prompts/get', params: { name: 'screen-design', arguments: { intent: 'x' } } }).result.messages.map((m) => m.content.text).join('\n');
+      const a = order(SERVER_INSTRUCTIONS).join(' > '), b = order(body).join(' > ');
+      // 순서만이 아니라 받는 법 두 줄(조각 · 시안)도 둘 다에 있어야 합니다(2026-11-16 코치 K-38 — 안내문만 고치고 템플릿이 빠졌었음).
+      const words = ['codePart', 'library-auto-'].filter((w) => !(SERVER_INSTRUCTIONS.includes(w) && body.includes(w)));
+      return { ok: a === b && a.includes('audit_code') && words.length === 0, note: (a === b ? a : `안내: ${a} / 템플릿: ${b}`) + (words.length ? ` · 한쪽에 없는 말: ${words.join(', ')}` : '') };
+    },
+  },
+  {
+    key: 'audit-sem-alpha',
+    ask: '알파 붙은 면 색(#70737c1f)',
+    why: 'check:tokens --strict 가 위반으로 잡는 값(= SEM.fill.alternative)을 audit_code 가 다른 뜻(글자 색)으로 안내하면 안 됩니다 — 두 판정은 같은 모듈(K-28).',
+    run: () => {
+      const { data } = call('audit_code', { code: "const s = { background: '#70737c1f', borderColor: '#70737c52' };" });
+      const f = data?.findings || [];
+      return { ok: f[0]?.verdict === 'exact' && f[0].suggest.includes('SEM.fill.alternative') && f.every((x) => !x.suggest.some((t) => t.startsWith('SEM.label'))), note: f.map((x) => `${x.value}→${x.verdict}:${x.suggest[0]}`).join(' · ') };
+    },
+  },
+  {
+    key: 'audit-rgba',
+    ask: '우리 코드에서 가장 흔한 raw 색 표기 rgba()',
+    why: 'Library.jsx 에만 rgba 리터럴이 130개 — hex 만 보면 「토큰 밖 값 없음」이라고 거짓으로 답합니다(K-28).',
+    run: () => {
+      const { data } = call('audit_code', { code: "const s = { background: 'rgba(255,255,255,0.08)', color: 'rgba(0, 102, 255, 1)' };" });
+      const f = data?.findings || [];
+      return { ok: f.length === 2 && f[0].verdict === 'offScale' && /SEM\.static\.white/.test(f[0].suggest[0]), note: f.map((x) => `${x.value}→${x.verdict}:${x.suggest[0]}`).join(' · ') || '0건' };
+    },
+  },
+  {
+    key: 'audit-xaml-context',
+    ask: 'WPF 미리보기 문자열 속 hex(Background="#16161A")',
+    why: 'XAML 자리도 규칙 위반이지만 고칠 이름이 다릅니다(StaticResource 키) — JS 토큰 이름을 권하면 WPF 에서 쓸 수 없습니다.',
+    run: () => {
+      const { data } = call('audit_code', { code: '<Border Background="#16161A" />' });
+      const f = (data?.findings || [])[0];
+      return { ok: f?.context === 'xaml' && /get_xaml_tokens/.test(f.suggest[0]) && data.summary.xaml === 1, note: f ? `${f.context} · ${f.suggest[0]}` : '0건' };
+    },
+  },
+  // ── Atlassian CLI 글에서 옮긴 것(docs/atlassian-cli-reference.md · 2026-11-12) — 터미널 통로 · 같은 모듈 · batch · 다음 명령
+  {
+    key: 'cli-batch-shared',
+    ask: 'MCP 가 없는 에이전트가 터미널에서 「용어 · 토큰 · 대비」를 한 번에 묻기(npm run ds -- batch)',
+    why: '같은 콘텐츠를 CLI 로도 내면 MCP 를 못 쓰는 에이전트에 닿습니다 — 단 CLI 가 판정을 다시 짜면 통로가 갈라지므로 같은 모듈(mcp/tools.mjs)만 부르는지도 봅니다.',
+    run: () => {
+      const r = spawnSync(process.execPath, [join(root, 'mcp/cli.mjs'), 'batch', '[["term","투망"],["tokens","spacing"],["contrast","#CCCCCC","#1A1A1A"]]', '--json'], { encoding: 'utf8' });
+      let out = null; try { out = JSON.parse(r.stdout); } catch { out = null; }
+      const src = readFileSync(join(root, 'mcp/cli.mjs'), 'utf8');
+      const ownData = /from '\.\.\/src\/data\//.test(src);
+      const ok = r.status === 0 && out?.ok && out.data.map((x) => x.tool).join(',') === 'lookup_term,get_design_tokens,check_contrast' && !ownData && out.next.some((n) => n.includes('component library-dragnet'));
+      return { ok, note: out ? `${out.data.map((x) => `${x.tool}:${x.ok}`).join(' · ')} · 다음 ${out.next.length} · 자체 데이터 import ${ownData ? '있음(✗)' : '없음'}` : `실행 실패 ${r.stderr?.slice(0, 120)}` };
+    },
+  },
+  {
+    key: 'cli-mcp-parity',
+    ask: 'CLI 로 물어도 MCP 와 같은 답인가(where · component)',
+    why: '처음 CLI 는 인자 판별을 정규식으로 따로 들고 있어 `where LAYOUT.frame` 이 0(MCP 70) · `component badge` 가 실패했습니다 — 「바꿔도 된다」로 읽히는 0 은 위험한 오답입니다(K-31). 표본은 만든 쪽이 고르지 않고 색인에서 뽑습니다(K-28 교훈).',
+    run: () => {
+      const firstByPrefix = new Map();
+      for (const k of Object.keys(USAGE_BY_TOKEN)) { const p = k.split(/[.[]/)[0]; if (!firstByPrefix.has(p)) firstByPrefix.set(p, k); }
+      const samples = [...[...firstByPrefix.values()].map((k) => ['where', k]), ['where', Object.keys(USAGE_BY_SCREEN)[0]], ['component', 'badge'], ['component', 'checkbox'], ['component', 'button-primary']];
+      const r = spawnSync(process.execPath, [join(root, 'mcp/cli.mjs'), 'batch', JSON.stringify(samples), '--json'], { encoding: 'utf8' });
+      let out = null; try { out = JSON.parse(r.stdout); } catch { out = null; }
+      if (!out) return { ok: false, note: `실행 실패 ${(r.stderr || '').slice(0, 120)}` };
+      const bad = [];
+      samples.forEach(([cmd, v], i) => {
+        const c = out.data[i];
+        if (cmd === 'where') {
+          const direct = USAGE_BY_TOKEN[v] ? USAGE_BY_TOKEN[v].length : (USAGE_BY_SCREEN[v] ? 'screen' : null);
+          if (direct === 'screen' ? !c.ok || c.args.screen !== v : c.data?.count !== direct) bad.push(`${v}(CLI ${c.data?.count ?? c.args?.screen} ↔ 색인 ${direct})`);
+        } else {
+          const direct = call('get_component', { name: v }).data?.id || call('get_component', { id: v }).data?.id;
+          if (!c.ok || c.data?.id !== direct) bad.push(`component ${v}(CLI ${c.data?.id} ↔ MCP ${direct})`);
+        }
+      });
+      return { ok: bad.length === 0, note: bad.length ? bad.join(' · ') : `표본 ${samples.length}개(토큰 접두사 ${firstByPrefix.size} · 화면 1 · 이름 3) 전부 같음` };
+    },
+  },
+  {
+    key: 'cli-next-runnable',
+    ask: 'CLI 결과의 「다음」 명령을 그대로 쳐도 되나',
+    why: '에이전트는 지시를 글자 그대로 따릅니다 — 자리표시(<위 id>)는 셸에서 입력 재지정이 되고, 문서 결과의 ref 전문 명령이 빠지면 「규칙 · 이유는 search_docs」 경로가 끊깁니다(K-31).',
+    run: () => {
+      const runCli = (args) => { const r = spawnSync(process.execPath, [join(root, 'mcp/cli.mjs'), ...args, '--json'], { encoding: 'utf8' }); try { return JSON.parse(r.stdout); } catch { return null; } };
+      const outs = [runCli(['search', '그림자', '써도', '돼']), runCli(['component', 'badge']), runCli(['plan', '카메라 그룹 화면']), runCli(['term', '투망'])];
+      const nexts = outs.flatMap((o) => o?.next || []);
+      const angle = nexts.filter((n) => /[<>]/.test(n));
+      const hasDoc = (outs[0]?.next || []).some((n) => n.includes('-- doc '));
+      const src = readFileSync(join(root, 'mcp/cli.mjs'), 'utf8');
+      const cliOf = [...src.slice(src.indexOf('const CLI_OF = {'), src.indexOf('};', src.indexOf('const CLI_OF = {'))).matchAll(/^  ([a-z_]+):/gm)].map((m) => m[1]);
+      const ghost = cliOf.filter((n) => !TOOLS.some((t) => t.name === n));
+      return { ok: outs.every(Boolean) && angle.length === 0 && hasDoc && ghost.length === 0, note: `다음 ${nexts.length}건 · 꺾쇠 ${angle.length} · doc 있음 ${hasDoc} · 없는 도구 ${ghost.join(',') || 0}` };
+    },
+  },
+  {
+    key: 'tools-list-budget',
+    ask: '접속할 때 도구 목록(tools/list)이 컨텍스트를 얼마나 먹나',
+    why: '도구 스키마는 매 대화에 실립니다 — Penpot 글: 15개 넘는 스키마가 작은 컨텍스트의 10 ~ 15% 를 먹음. 도구를 늘릴 때 이 값이 같이 늡니다(래칫 · 2026-11-12 실측 22.0KB · 12개).',
+    run: () => {
+      const bytes = Buffer.byteLength(JSON.stringify(handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }).result));
+      return { ok: bytes <= 24000, note: `${(bytes / 1000).toFixed(1)}KB · ${TOOLS.length}개(상한 24KB)` };
+    },
+  },
   {
     key: 'annotations-read-only',
     ask: '이 서버의 도구가 안전한지 클라이언트가 알 수 있나',
@@ -560,6 +726,97 @@ const CASES = [
     run: () => {
       const { data } = call('get_component', { id: 'library-login' });
       return { ok: Boolean(data?.code) && Boolean(data?.sourceFile), note: data?.sourceFile || '소스 없음' };
+    },
+  },
+  {
+    key: 'screen-devlist',
+    ask: 'NVR UI 를 부르면 개발 목록이 같이 오나(목록 없는 화면엔 안 오나)',
+    why: '오너 2026-11-06 「mcp 에서 호출될 때 같이 호출되게」 — DOCS 의 스프레드 순서 · 조건이 바뀌면 조용히 빠집니다. 화면 위 목록은 보이는데 MCP 만 비는 종류라 눈으로 못 잡습니다.',
+    run: () => {
+      const a = call('get_component', { id: 'library-nvr' }).data;
+      const b = call('get_component', { id: 'library-login' }).data;
+      const ok = Array.isArray(a?.devList) && a.devList.length > 0 && a.devList.every((d) => typeof d === 'string') && !b?.devList;
+      return { ok, note: `library-nvr devList ${a?.devList?.length ?? 0}건 · library-login ${b?.devList ? '있음(틀림)' : '없음'}` };
+    },
+  },
+  {
+    key: 'resources-hide-drafts',
+    ask: 'resources 통로(pintel://screens)로도 시안이 표시 없이 나가지 않나 · 긴 화면에 조각 안내가 붙나',
+    why: '시안 숨김 · 조각을 tools 통로에만 걸어, 같은 원인이 resources 로 그대로 남았습니다(코치 K-38).',
+    run: () => {
+      const list = JSON.parse(readResource('pintel://screens').contents[0].text);
+      const leaked = (list.items || []).filter((x) => String(x.id).startsWith('library-auto-')).length;
+      const draft = readResource('pintel://screens/library-auto-gis-tilt').contents[0].text;
+      const gis = readResource('pintel://screens/library-gis-monitor').contents[0].text;
+      const ok = leaked === 0 && (list.draftsHidden || 0) > 0 && draft.startsWith('// ⚠') && /codePart/.test(gis.slice(0, 600));
+      return { ok, note: `목록 시안 ${leaked} · 숨김 ${list.draftsHidden ?? 0} · 시안 본문 경고 ${draft.startsWith('// ⚠') ? '있음' : '없음'} · GIS 조각 안내 ${/codePart/.test(gis.slice(0, 600)) ? '있음' : '없음'}` };
+    },
+  },
+  // ── 개발자가 받아 간 화면이 다르게 나온 원인(2026-11-16 오너 「개발자가 MCP 링크 가지고 있으니까 잘 반영되도록 수정해줘」) — 현장 장애에서 나온 항목들
+  {
+    key: 'screen-code-fits',
+    ask: '원본 GIS 관제 화면 코드를 받으면 잘리지 않나',
+    why: '원본 GIS 코드가 165k자 한 덩어리라 클라이언트 상한(≈25k토큰)에서 잘려, 개발자는 앞부분(시안 3D 지도 장치)만 받고 가운데 패널 · 목록 배치는 못 받았습니다. 조각(codePart)마다 상한 안이고 조각 수를 말해야 합니다.',
+    run: () => {
+      const first = call('get_component', { id: 'library-gis-monitor' });
+      const parts = first.data?.codeParts || 1;
+      const sizes = [first.bytes, ...Array.from({ length: parts - 1 }, (_, i) => call('get_component', { id: 'library-gis-monitor', codePart: i + 2 }).bytes)];
+      const max = Math.max(...sizes);
+      return { ok: parts > 1 && max <= 60000 && /codePart/.test(first.data?.codeNote || ''), note: `${parts}조각 · 가장 큰 응답 ${max}B(상한 60000)` };
+    },
+  },
+  {
+    key: 'screen-no-draft-branch',
+    ask: '원본 GIS 관제 코드에 승인 전 시안 분기가 섞여 있나',
+    why: '원본과 시안 8개가 같은 함수라 원본 코드에 holoUI 분기 111곳이 실려, 제품 GIS 에 시안 부품(핀 목록 · 판정 색 근거 글)이 들어갔습니다. 생성기(mcp/prune-flags.mjs)가 걷어 낸 코드여야 합니다.',
+    run: () => {
+      const first = call('get_component', { id: 'library-gis-monitor' }).data;
+      const parts = first?.codeParts || 1;
+      const code = [first?.code || '', ...Array.from({ length: parts - 1 }, (_, i) => call('get_component', { id: 'library-gis-monitor', codePart: i + 2 }).data?.code || '')].join('\n');
+      // 주석 안의 이름(「시안 autoTidy — …」 내력)은 세지 않습니다 — 블록 주석 · 줄 끝 주석을 걷고 셉니다.
+      const live = code.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
+      const hits = (live.match(/\b(holoUI|autoTilt|autoTidy|autoPinShape|autoLegendLite|autoMiniStamp|autoPinHit)\b/g) || []).length;
+      // 값 변수를 참 · 거짓으로 접으면 「true === 'live'」가 남습니다(2026-11-16 코치 K-36) — 그런 비교도 0 이어야 합니다.
+      const litCmp = (live.match(/\b(true|false)\s*[!=]==?\s*['"]/g) || []).length;
+      return { ok: hits === 0 && litCmp === 0 && Boolean(first?.prunedNote), note: `주석 밖 시안 이름 ${hits}곳 · 불리언과 글자 비교 ${litCmp}곳` };
+    },
+  },
+  {
+    key: 'screen-original-no-draft-fn',
+    ask: '원본 GIS 관제 코드가 시안에만 싣는 모듈 함수를 부르나(받는 쪽에서 정의 없음으로 죽나)',
+    why: '2026-11-23 시안 범례를 화면 함수 안 const JSX 로 만들었더니 걷어 낸 원본 코드에 gisMapGlass() · <LiquidRim> 이 정의 없이 남아 첫 렌더에서 ReferenceError 였습니다(코치 K-57 · K-41 · K-45 · K-52 와 같은 줄기 네 번째). 시안 include 에만 있는 이름이 원본 코드(주석 밖)에 0곳이어야 합니다.',
+    run: () => {
+      const gen = readFileSync(join(root, 'mcp/gen-template-code.mjs'), 'utf8');
+      const incOf = (id) => { const m = gen.match(new RegExp(`'${id}':\\s*\\{[^\\n]*?include:\\s*\\[([^\\]]*)\\]`)); return m ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]) : null; };
+      const orig = incOf('library-gis-monitor'), tilt = incOf('library-auto-gis-tilt');
+      if (!orig || !tilt) return { ok: false, note: 'gen-template-code.mjs 에서 include 를 못 읽음' };
+      const draftOnly = tilt.filter((n) => !orig.includes(n));
+      const first = call('get_component', { id: 'library-gis-monitor' }).data;
+      const parts = first?.codeParts || 1;
+      const code = [first?.code || '', ...Array.from({ length: parts - 1 }, (_, i) => call('get_component', { id: 'library-gis-monitor', codePart: i + 2 }).data?.code || '')].join('\n');
+      const live = code.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
+      const hits = draftOnly.filter((n) => new RegExp(`\\b${n}\\b`).test(live) && !new RegExp(`function\\s+${n}\\s*\\(`).test(live));
+      return { ok: hits.length === 0, note: `시안 전용 이름 ${draftOnly.length}개 중 원본 코드에서 정의 없이 쓰인 것 ${hits.length}개${hits.length ? ` (${hits.slice(0, 5).join(', ')})` : ''}` };
+    },
+  },
+  {
+    key: 'list-hides-drafts',
+    ask: 'list_templates("GIS") 에 승인 전 시안이 원본과 나란히 나오나 · 시안을 직접 부르면 경고가 붙나',
+    why: '시안이 원본과 같은 목록에 「채택」 표기까지 달고 나와 개발자가 출발점으로 받아 갔습니다. 기본 목록은 원본만 · 시안은 includeDrafts 로만 · get_component 는 draft 경고.',
+    run: () => {
+      const list = call('list_templates', { query: 'GIS' }).data;
+      const leaked = (list?.templates || []).filter((t) => String(t).startsWith('library-auto-'));
+      const d = call('get_component', { id: 'library-auto-gis-tilt' }).data;
+      return { ok: leaked.length === 0 && (list?.draftsHidden || 0) > 0 && d?.draft === true && Boolean(d?.warning), note: `숨김 ${list?.draftsHidden ?? 0} · 새어 나옴 ${leaked.length} · 시안 경고 ${d?.draft ? '있음' : '없음'}` };
+    },
+  },
+  {
+    key: 'plan-gis-detailed',
+    ask: '"GIS 지도 관제 화면 — 카메라 선택 시 이벤트 스냅샷 · 정탐 오탐 판정 · 이벤트 목록"',
+    why: '요청을 자세히 쓰면 흔한 말(이벤트 · 카메라 · 목록)을 많이 가진 선별관제 상세가 이겨 GIS 관제가 후보 셋에도 없었습니다 — 낱말을 드문 정도(idf)로 셉니다.',
+    run: () => {
+      const list = ids(call('plan_screen', { intent: 'GIS 지도 관제 화면 — 카메라 선택 시 이벤트 스냅샷 · 정탐 오탐 판정 · 이벤트 목록' }).data?.startFrom);
+      return { ok: list.includes('library-gis-monitor'), note: list.join(', ') || '없음' };
     },
   },
 ];

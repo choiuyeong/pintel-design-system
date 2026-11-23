@@ -19,10 +19,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import * as espree from 'espree';
-import {
-  T, SEM, TYPOGRAPHY, WEIGHTS, SPACING,
-  COLOR_PRIMARY, COLOR_STATUS, COLOR_ACCENT, COLOR_NEUTRAL,
-} from '../src/data/tokens.js';
+import { TYPOGRAPHY, WEIGHTS, SPACING } from '../src/data/tokens.js';
+// 색 판정은 MCP audit_code 와 같은 모듈(src/data/color-index.js · 코치 K-28) — 여기서 따로 짜지 않습니다.
+import { COLOR_INDEX as colorIndex, isColor, nearestToken, normColor } from '../src/data/color-index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -51,15 +50,6 @@ function targetFiles() {
 // ── 토큰 역방향 인덱스: 값 → 교체할 접근자 이름 ──
 const norm = (v) => String(v).trim().toLowerCase();
 
-// 색: 화면에서 실제 쓰는 접근자(T.*, SEM.slot.*) + 원천 토큰(COLOR_*)까지 값→이름
-const colorIndex = new Map();
-const addColor = (value, name) => { const k = norm(value); if (!colorIndex.has(k)) colorIndex.set(k, name); };
-for (const [k, v] of Object.entries(T)) if (k !== 'font') addColor(v, `T.${k}`);
-for (const [slot, obj] of Object.entries(SEM)) for (const [k, v] of Object.entries(obj)) addColor(v, `SEM.${slot}.${k}`);
-for (const c of COLOR_PRIMARY) addColor(c.value, `T.${c.key}`);
-for (const c of COLOR_STATUS)  addColor(c.value, `T.${c.key}`);
-for (const c of [...COLOR_ACCENT, ...COLOR_NEUTRAL]) addColor(c.value, `COLOR (${c.key})`);
-
 // 타이포: fontSize 값 → 해당 TYPE 키들
 const fontSizeIndex = new Map();
 for (const t of TYPOGRAPHY) {
@@ -72,31 +62,7 @@ const weightIndex = new Map(WEIGHTS.map((w) => [String(w.value), `W.${w.key}`]))
 // 간격: px 값 → SP 키
 const spacingIndex = new Map(SPACING.map((s) => [String(s.px), `SP[${s.key}]`]));
 
-const COLOR_RE = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^(rgb|rgba|hsl|hsla)\(/i;
-const isColor = (v) => typeof v === 'string' && COLOR_RE.test(v.trim());
-
-// ── 색 거리(RGB 유클리드) — 하드코딩 색을 기존 토큰에 흡수할지(snap) 판단용 ──
-function hexToRgb(v) {
-  const s = String(v).trim().toLowerCase();
-  const m3 = s.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/);
-  if (m3) return m3.slice(1).map((h) => parseInt(h + h, 16));
-  const m6 = s.match(/^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/); // 알파는 무시
-  if (m6) { const h = m6[1]; return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
-  const mr = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-  if (mr) return [Number(mr[1]), Number(mr[2]), Number(mr[3])];
-  return null;
-}
-const dist = (a, b) => Math.round(Math.sqrt(a.reduce((n, x, i) => n + (x - b[i]) ** 2, 0)));
-// 흡수 후보 판별용 토큰 스와치(파싱 가능한 것만)
-const SWATCHES = [];
-for (const [val, name] of colorIndex) { const rgb = hexToRgb(val); if (rgb) SWATCHES.push({ name, value: val, rgb }); }
-function nearestToken(v) {
-  const rgb = hexToRgb(v);
-  if (!rgb) return null;
-  let best = null;
-  for (const s of SWATCHES) { const d = dist(rgb, s.rgb); if (!best || d < best.d) best = { ...s, d }; }
-  return best;
-}
+// 색 정규식 · 거리 · 가장 가까운 토큰은 src/data/color-index.js(isColor · nearestToken).
 const pxNum = (v) => {
   if (typeof v === 'number') return v;
   if (typeof v === 'string') { const m = v.trim().match(/^(-?\d+(?:\.\d+)?)px$/); if (m) return Number(m[1]); }
@@ -156,7 +122,7 @@ function lintFile(absPath) {
 
         // 2a) 색 — 토큰이 실제 존재하면 '위반'(즉시 교체 가능), 없으면 '경고'(팔레트 미커버)
         if (isColor(v)) {
-          const hit = colorIndex.get(norm(v));
+          const hit = colorIndex.get(normColor(v));
           if (hit) add(ln, 'error', `하드코딩 색 "${v}" (${key}) — 토큰 ${hit} 값과 동일. 토큰으로 교체하세요.`);
           else add(ln, 'warn', `하드코딩 색 "${v}" (${key}) — 대응 토큰 없음. 팔레트(SEM/PALETTE)에 추가할지 결정하세요.`);
           continue;
@@ -207,7 +173,7 @@ if (AUDIT) {
       for (const p of n.value.expression.properties) {
         if (p.type !== 'Property' || p.computed) continue;
         const v = litVal(p.value);
-        if (!isColor(v) || colorIndex.has(norm(v))) continue; // 이미 토큰 있는 건 제외
+        if (!isColor(v) || colorIndex.has(normColor(v))) continue; // 이미 토큰 있는 건 제외
         const k = norm(v);
         if (!stat.has(k)) stat.set(k, { raw: v, count: 0, props: new Set(), files: new Set() });
         const s = stat.get(k);

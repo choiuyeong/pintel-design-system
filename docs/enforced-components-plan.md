@@ -223,8 +223,8 @@ Console → 공용 커버리지의 "공용 코드는 있는데 문서에 등재�
 
 ### 즉시 대체 (공용 prop으로 전부 덮임)
 - `PrevaxTabBar` — 재구현 이유가 코드에 없음. 34화면
-  ⚠ **즉시 대체 아님(2026-10-01)** — FilterButton 에 없는 `tabs` · `trailing` 이 있습니다(check:pattern: canon FilterButton · missing tabs·trailing · coverage 0.33).
-  대체 공용이 `trailing` 을 받지 않으면 선별관제 「실시간 갱신」 스위치가 조용히 사라집니다 → §4 공용 신설 1번(화면 크롬)으로.
+  ⚠ **즉시 대체 아님(2026-10-01)** — FilterButton 에 없는 `tabs` · `trailing` · `onSelect`(2026-11-09 NVR 설정 전환 · 2026-11-10 둘째 인자 `{ keyboard }`) · `from`(직전 탭 — 밑줄 미끄러짐) · `autoFocus`(키보드로 넘어온 새 띠의 포커스) 가 있습니다(check:pattern: canon FilterButton · missing tabs·trailing · coverage 0.33).
+  대체 공용이 `trailing` 을 받지 않으면 선별관제 「실시간 갱신」 스위치가, `onSelect` 를 받지 않으면 NVR 다섯 화면(라이브 1 · 설정 · 재생 · 상태 · 로그) 전환이, `from` · `autoFocus` 를 받지 않으면 그 전환의 밑줄 움직임과 키보드 포커스 복귀가(WAAPI 라 모션 저감도 띠가 스스로 봄) 조용히 사라집니다(키보드 — WAI-ARIA 탭 · 수동 활성 — 도 같이 옮겨야 합니다) → §4 공용 신설 1번(화면 크롬)으로.
 
 ### 공용 API 확장
 - **Select 에 다중 선택(multiple)** — 선별관제 검색 조건의 등급 · 이벤트는 값이 여러 개(「전체,주의,경고,위험」)인데 공용 Select 는 하나만 고릅니다.
@@ -327,7 +327,7 @@ Console → 공용 커버리지의 "공용 코드는 있는데 문서에 등재�
 | 화면 | 규격 | 색·폰트 |
 |---|---|---|
 | 대시보드 | 우리 | 우리 토큰 |
-| 대시보드 2 | shadcn | 우리 토큰 |
+| 대시보드 2 (옵션 「화면 결: 이전 (shadcn)」 — 기본은 iOS 결 · 2026-11-23) | shadcn | 우리 토큰 |
 | 대시보드 3 | shadcn | **shadcn 기본 테마** (`check:tokens` 제외 대상) |
 
 가장 크게 갈리는 지점: shadcn neutral 다크의 `primary`는 **거의 흰색(#fafafa)** 이라 기본 버튼이 흰 버튼이 된다.

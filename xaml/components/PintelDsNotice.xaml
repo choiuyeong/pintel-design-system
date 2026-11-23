@@ -17,6 +17,7 @@
 
     ■ 축 2개
         variant  pill(칩 크롬 있음) | plain(크롬 없음)
+        (웹 capsule 은 미이식 — 2026-11-11 타이틀바 iOS 결 · 테 없음 · R.full · fill.alternative · 이 파일에 아직 없음)
           ⚠ **문구 색이 variant 에 따라 달라지는 것은 의도입니다.** pill 은 칩 크롬이 이미
             "구분된 덩어리" 라는 신호를 주므로 문구를 중립색(Label.Alternative)으로 두고,
             plain 은 크롬이 없어 **문구 색이 유일한 신호**라 상태색을 씁니다. 굵기도 medium / semibold 로 갈립니다.

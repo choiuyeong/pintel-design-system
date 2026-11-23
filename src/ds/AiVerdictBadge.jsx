@@ -46,6 +46,7 @@ const hexA = (hex, a) => {
  *                 목록(선별관제 카드·이력조회 표뷰)은 기본값을, **한 줄에 값 하나인 자리**
  *                 (상세 패널 메타 행)는 'auto' 를 씁니다 — 정렬할 상대가 없으면 고정 폭의 근거가 없고,
  *                 오히려 좌우 여백이 1.25px 라 옆에 선 다른 배지(패딩 8)와 형태가 어긋납니다.
+ * @param shape    'rounded'(모서리 4 — 공용 Badge 와 같음 · 기본) | 'pill'(완전한 알약). 낱말은 공용 Badge 의 shape 와 같습니다. pill 은 **홀로 서는 자리(사진 위)** 에만 — 목록 · 메타 행처럼 등급 · 그룹 배지와 나란한 자리는 rounded 그대로(ai-verdict.js AI_VERDICT_BOX). 2026-11-16 · 오너 확인 전.
  * @param reason   `verdict='unverified'` 일 때만 보는 **사유** — 'pending' | 'failed' | 'notTarget'.
  *                 주면 문구가 「대기」·「판정 불가」·「대상 아님」으로 바뀝니다(생략하면 「미검증」).
  *                 ⚠ **색·채움·굵기는 바뀌지 않습니다** — 셋 다 3단입니다. 사유는 판정이 아니라
@@ -59,7 +60,7 @@ const hexA = (hex, a) => {
  *                 배지 문구 3~5자만으로는 뜻이 전달되지 않습니다.
  */
 export function AiVerdictBadge({
-  verdict = 'unverified', reason, label, width, onClick, title, ariaLabel, style,
+  verdict = 'unverified', reason, label, width, shape = 'rounded', onClick, title, ariaLabel, style,
 }) {
   const v = AI_VERDICT[verdict] || AI_VERDICT.unverified;
   // 사유는 **미검증에서만** 읽습니다 — 다른 판정에 사유를 넘기면 조용히 무시합니다.
@@ -94,7 +95,8 @@ export function AiVerdictBadge({
           : { width: `${AI_VERDICT_BOX.width}px`, padding: 0 }),
         flex: '0 0 auto', boxSizing: 'border-box',
         overflow: 'hidden', whiteSpace: 'nowrap',
-        borderRadius: AI_VERDICT_BOX.radius ?? R[4],
+        // shape 'pill' — 완전한 알약(R.full). iOS 결 화면에서 둘레가 모두 알약일 때 이 배지만 각지지 않게(2026-11-16 GIS 시안 「더 정갈하게」 · 사례 C-43 · C-48). 기본은 공용 Badge 와 같은 R[4].
+        borderRadius: shape === 'pill' ? R.full : (AI_VERDICT_BOX.radius ?? R[4]),
         // ⚠ **테두리가 없습니다.** 공용 Badge 와 같은 규칙(옅은 채움 + 밝은 글자)입니다 —
         //   근거·대가는 `src/data/ai-verdict.js` 머리말 「테두리를 없앤 이유」에 있습니다.
         //   `border` 를 되살리지 마세요: 「리뷰 요청」이 화면에서 유일하게 테두리를 두른 요소가 되어

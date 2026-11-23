@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, useId, Fragment } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useId, Fragment, memo } from 'react';
 import { Icon } from './icons';
 import PrevaxPermissionScreen, { generateXaml, PERM_ROWS, PrevaxPermissionScreen2 } from './PermissionSettings';
 import { PERM_ROWS_VISIBLE, PERM_ROWS_NEW, PERM_GRADES, permKind } from '../data/permissions';
@@ -22,7 +22,7 @@ import { Switch } from '../ds/Switch.jsx';
 import { Spinner, LinearLoading, LINEAR_SIZE } from '../ds/Loading.jsx';
 import { EventBadge, EVENT_BADGE_SEV } from '../ds/EventBadge.jsx';
 // 등급 순서의 단일 출처 — **배열**입니다(객체 키 순서에 기대지 않으려고).
-import { sevRank } from '../data/event-severity.js';
+import { sevRank, EVENT_SEV_ORDER } from '../data/event-severity.js';
 import { AiVerdictBadge, AI_VERDICT, AI_VERDICT_BOX } from '../ds/AiVerdictBadge.jsx';
 import { Button, BUTTON_SIZE, BUTTON_VARIANT } from '../ds/Button.jsx';
 import { ActionArea } from '../ds/ActionArea.jsx';
@@ -43,11 +43,14 @@ import { buildSdrStage, SDR_STAGE } from './sdrStage.js';
 import { DateField } from '../ds/DateField.jsx';
 import { CheckGroup } from '../ds/CheckGroup.jsx';
 import { DataTable } from '../ds/DataTable.jsx';
+import { Popup } from '../ds/Popup.jsx';
+import { Popover } from '../ds/Popover.jsx';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CARD_PX } from '../ds/Card.jsx';
-import { ChartContainer, ChartTooltipContent, BAR_RADIUS_X, BAR_RADIUS_Y, BAR_MAX_SIZE, axisTick } from '../ds/Chart.jsx';
+import { ChartContainer, ChartTooltipContent, BAR_RADIUS_X, BAR_RADIUS_Y, BAR_MAX_SIZE, axisTick, AXIS_LINE } from '../ds/Chart.jsx';
 import { Tooltip as DsTooltip } from '../ds/Tooltip.jsx';
 import { SearchField } from '../ds/SearchField.jsx';
-import { Bar, BarChart, Area, AreaChart, ReferenceDot, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Checkmark } from '../ds/Checkmark.jsx';
+import { Bar, BarChart, Area, AreaChart, CartesianGrid, ReferenceDot, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 // 대조군 화면 — 우리 토큰을 쓰지 않는 유일한 화면이라 파일을 분리했습니다(check:tokens 제외 대상).
 import { PrevaxDashboard3Screen } from './DashboardShadcnRaw.jsx';
 
@@ -100,12 +103,17 @@ const PANEL_HEAD = {
   color: N.neutral99, padding: `${SP[12]} ${SP[12]}`,
 };
 
-// 시·분·초 콤보의 두 자리 숫자 목록 — 통계 보고서·이벤트 조회가 같은 것을 씁니다.
+// 시·분·초 콤보의 두 자리 숫자 목록 — 통계 보고서 · 이벤트 조회 · NVR 로그가 같은 것을 씁니다.
 //   화면마다 만들면 60개 배열이 두 벌이 되고, 한쪽만 고쳐지는 순간 어긋납니다.
-const TWO_DIGIT = Array.from({ length: 60 }, (_, i) => {
-  const v = String(i).padStart(2, '0');
-  return { value: v, label: v };
-});
+//   0열 const 가 아니라 **여러 줄 함수**입니다 — gen-template-code 는 0열 function 만 잘라 MCP 코드에 실어서, const 이면 받은 화면 코드가
+//   첫 렌더에 정의 없음으로 죽습니다(DESIGN.md 「0열 const 는 MCP 코드에 안 실리고」 · 2026-11-10 코치 — 전에는 TWO_DIGIT 상수라 두 화면 코드에 정의가 없었음).
+//   n — 칸 수(시는 24 · 분 · 초는 60).
+function twoDigits(n = 60) {
+  return Array.from({ length: n }, (_, i) => {
+    const v = String(i).padStart(2, '0');
+    return { value: v, label: v };
+  });
+}
 
 // 장비 트리 한 줄 — 통계 보고서·이벤트 조회가 같은 것을 씁니다.
 //   같은 트리를 화면마다 그리는 바람에 세로 여백(3px vs SP[4])·삼각 글리프 폭(9 vs 8)·
@@ -599,6 +607,8 @@ function EyeIcon({ off }) {
 
 // 입력 내용 전체 삭제 (X) 버튼
 function ClearButton({ onClick }) {
+  // 색 별칭 C 를 함수 안에서 다시 둡니다 — 0열 const(모듈 C)는 MCP 화면 코드(gen-template-code include)에 실리지 않아, 이 함수만 받은 쪽이 ReferenceError 로 멈췄습니다(코치 K-52 · 2026-11-19).
+  const C = PALETTE_DARK;
   return (
     <button
       type="button"
@@ -632,6 +642,8 @@ function ClearButton({ onClick }) {
 // Text field (Selection and input > Text field 스펙: label 12px #888, box radius 8, h44, focus #0066FF)
 // error: 빨강 오류 메시지 / hint: 중립 안내 메시지 (error 우선)
 function Field({ label, type = 'text', value, onChange, onBlur, placeholder, autoComplete, error, hint, tooltip, trailing }) {
+  // 색 별칭 C 를 함수 안에서 다시 둡니다 — 0열 const(모듈 C)는 MCP 화면 코드(gen-template-code include)에 실리지 않아, 이 함수만 받은 쪽이 ReferenceError 로 멈췄습니다(코치 K-52 · 2026-11-19).
+  const C = PALETTE_DARK;
   const [focused, setFocused] = useState(false);
   const invalid = error || tooltip;
   const borderColor = invalid ? C.errorBorder : focused ? C.primary : C.inputBorder;
@@ -693,6 +705,8 @@ function Field({ label, type = 'text', value, onChange, onBlur, placeholder, aut
 }
 
 function LoginScreen() {
+  // 색 별칭 C — MCP 화면 코드에 실리도록 함수 안에서 다시 둡니다(Field · ClearButton 과 같은 이유 · 코치 K-52).
+  const C = PALETTE_DARK;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -1293,20 +1307,66 @@ function AwayOverlay({ operator, onRestore }) {
 // trailing — 탭 띠 **오른쪽 끝**에 붙는 화면 단위 컨트롤(예: 선별관제의 「실시간 갱신」 스위치 · 2026-10-01).
 //   ⚠ 기본은 없음입니다 — 여러 화면이 공유하는 띠라(where_used({component:'PrevaxTabBar'})) 무조건 넣으면 그 컨트롤이 전 화면에 조용히
 //     나타납니다(landing 과 같은 이유). 화면 수를 숫자로 적지 마세요 — 낡습니다(호출부 37 · 화면 46 으로 이미 둘이 달랐습니다).
-export function PrevaxTabBar({ active, tabs = PREVAX_TABS, trailing = null }) {
+// onSelect — 탭을 누르면 (탭 이름) 으로 불립니다. 기본은 없음 = 전처럼 밑줄만 옮겨 갑니다(목업).
+//   화면 전환이 있는 탭만 호출부가 받습니다(NVR UI 「설정」 ↔ 「라이브 1」 · 오너 2026-11-09 「설정 누르면 설정 페이지 보여지게」).
+//   ⚠ 이 띠를 공용으로 대체할 때 onSelect 를 안 받으면 NVR 설정 전환이 조용히 죽습니다(trailing 과 같은 처지 · docs/enforced-components-plan.md).
+// 키보드 — WAI-ARIA 탭(수동 활성): Tab 으로 띠에 한 번 들어오고(고른 탭만 tabIndex 0 · 나머지 -1) ← → 로 옮겨 다니며 Enter · Space 로 고릅니다.
+//   화살표가 바로 고르지 않는 것은 「설정」처럼 화면을 바꾸는 탭이 있어서입니다(지나가기만 해도 화면이 넘어가면 안 됨).
+//   2026-11-09 전에는 div + onClick 뿐이라 Tab 으로 닿지 않았고, 「설정」 전환(NVR)이 생기며 실제 기능을 막게 돼 붙였습니다(코치).
+//   포커스 링은 pds-focus(:focus-visible 만) — 마우스로 누를 때는 보이는 변화가 없습니다. role="tablist" 는 탭만 감싸는 안쪽 띠에 둡니다(오른쪽 trailing 은 탭이 아님).
+//   onSelect 의 둘째 인자 { keyboard } — Enter · Space 로 골랐는지. 화면이 바뀌면 이 띠째 새로 그려져 포커스가 BODY 로 떨어지므로
+//   호출부가 새 띠에 autoFocus 를 넘겨 고른 탭으로 되돌립니다(DESIGN.md 「누르면 자기를 지우는 것은 포커스 갈 곳을 함께 정한다」 · 마우스면 옮기지 않음).
+// from — 밑줄이 처음 그려질 때 **이 탭 자리에서 고른 탭으로 미끄러져 옵니다**(같은 창 안 화면 전환 · NVR UI 「라이브 1」 ↔ 「설정」 ·
+//   오너 2026-11-10 「라이브1에서 설정 눌러서 넘어갈 때도 인터렉션을 넣어줘」). 두 화면이 각자 띠를 그려 새 띠는 직전 탭을 모르므로 호출부가 알려 줍니다.
+//   기본은 없음 = 전처럼 제자리(공유 띠라 무조건 넣으면 모든 화면이 처음 열릴 때 밑줄이 움직입니다 — trailing 과 같은 이유).
+//   미끄러지는 동안만 떠 있는 막대 하나가 밑줄 노릇을 하고(고른 탭의 밑줄은 잠시 비움), 끝나면 막대를 치우고 탭 밑줄로 돌아갑니다 — 평소 그리기는 그대로입니다.
+//   ⚠ WAAPI(element.animate)라 index.css 의 모션 저감 전역 규칙이 닿지 않습니다 — prefersReducedMotion() 을 스스로 봅니다(DESIGN.md 「시간 기반 연출」).
+export function PrevaxTabBar({ active, tabs = PREVAX_TABS, trailing = null, onSelect = null, from = null, autoFocus = false }) {
   const [tab, setTab] = useState(active);
+  const stop = tabs.includes(tab) ? tab : tabs[0];   // Tab 키가 멈출 탭 하나(active 가 목록에 없으면 첫 탭)
+  const listRef = useRef(null);
+  const slideRef = useRef(null);
+  const [sliding, setSliding] = useState(() => Boolean(from && from !== active && tabs.includes(from) && tabs.includes(active) && !prefersReducedMotion()));
+  useLayoutEffect(() => {
+    if (autoFocus) listRef.current?.querySelector('[role="tab"][tabindex="0"]')?.focus();
+  }, [autoFocus]);
+  useLayoutEffect(() => {
+    if (!sliding) return undefined;
+    const tabEl = (name) => [...(listRef.current?.children || [])].find((el) => el.dataset.tab === name);
+    const a = tabEl(from), b = tabEl(active), bar = slideRef.current;
+    if (!a || !b || !bar?.animate) { setSliding(false); return undefined; }
+    const anim = bar.animate([
+      { transform: `translateX(${a.offsetLeft}px)`, width: `${a.offsetWidth}px` },
+      { transform: `translateX(${b.offsetLeft}px)`, width: `${b.offsetWidth}px` },
+    ], { duration: MO_MS.layout, easing: MO.standard, fill: 'both' });
+    anim.onfinish = () => setSliding(false);
+    return () => anim.cancel();
+  }, [sliding, from, active]);
   return (
     <div style={{ height: LAYOUT.shell.tabBar, flexShrink: 0, display: 'flex', background: SEM.background.normalNormal, borderBottom: `1px solid ${SEM.line.border}`, padding: `0 ${SP[4]}` }}>
+      <div ref={listRef} role="tablist" aria-label="화면" style={{ display: 'flex', position: 'relative' }}>
       {tabs.map((t) => {
         const on = t === tab;
+        const pick = (keyboard = false) => { setSliding(false); setTab(t); if (onSelect) onSelect(t, { keyboard }); };
         return (
-          <div key={t} onClick={() => setTab(t)} style={{
+          <div key={t} data-tab={t} role="tab" aria-selected={on} tabIndex={t === stop ? 0 : -1} className="pds-focus"
+            onClick={() => pick(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(true); return; }
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+              e.preventDefault();
+              const sib = e.key === 'ArrowRight' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
+              if (sib) sib.focus();
+            }}
+            style={{
             display: 'flex', alignItems: 'center', padding: `0 ${SP[12]}`, cursor: 'pointer', fontSize: '13px',
-            fontWeight: on ? W.semibold : W.regular, color: on ? '#fff' : '#7f7f87',
-            borderBottom: `2px solid ${on ? T.primary : 'transparent'}`,
+            fontWeight: on ? W.semibold : W.regular, color: on ? SEM.label.strong : SEM.label.faint,
+            borderBottom: `2px solid ${on && !sliding ? T.primary : 'transparent'}`,
           }}>{t}</div>
         );
       })}
+      {sliding && <span ref={slideRef} aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: '2px', background: T.primary, pointerEvents: 'none' }} />}
+      </div>
       {trailing && (
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', padding: `0 ${SP[8]}` }}>{trailing}</div>
       )}
@@ -1746,7 +1806,7 @@ const getGisWebTiles = () => { if (!gisWebTiles) gisWebTiles = gisTilesFor(GIS_W
 
 // 지도 그림 — svg 의 자식만 그립니다(viewBox · 크기는 부르는 쪽). ext 면 넓힌 땅(GIS_EXT_TILES)까지.
 //   데스크톱 GIS 관제(평면 · 눕혀 보기)와 웹 GIS 가 같은 그림을 씁니다 — 한쪽만 고치면 두 화면의 지도가 갈립니다.
-//   잉크는 화면마다 다릅니다(의도 · DESIGN.md GIS 절): 데스크톱 원본 = GIS_INK_DARK · 웹 · 눕혀 보기 시안 = GIS_INK_BLACK.
+//   잉크는 화면마다 다릅니다(의도 · DESIGN.md GIS 절): 데스크톱 원본 = GIS_INK_DARK · 웹 · 고속검색 = GIS_INK_BLACK · 눕혀 보기 시안 = 회색 단지(gisInkGray + GisComplexLots 덧그림 · 2026-11-12 · 블랙은 옵션).
 const GIS_BLOCKS = [[60, 90], [150, 70], [235, 120], [360, 95], [470, 210], [200, 235], [120, 165], [300, 300], [400, 320], [520, 90]];
 function GisMapArt({ ink, ext = false, tiles = GIS_EXT_TILES }) {
   const roads = ext ? tiles.roads : GIS_ROADS;
@@ -1772,6 +1832,43 @@ function GisMapArt({ ink, ext = false, tiles = GIS_EXT_TILES }) {
     </>
   );
 }
+// 회색 단지 지도의 단지 그림 — 눕혀 보기 시안 전용(오너 2026-11-12 「gis 관제 화면에 이런 색감과 형식의 맵을 깔아줘」 · 아파트 단지 회색 지도 그림).
+//   GisMapArt(원본 공유 · 블록 사각형) 위에 덧그려 같은 블록 자리를 단지 터로 덮습니다 — 원본 공유 함수에 분기를 두지 않음(DESIGN.md 「Library 시안 옵션」 · 처음엔 look 분기로 넣어 원본 GIS 관제 · 웹 · 고속검색 MCP 코드에 실렸음 · 코치 K-24).
+//   동 번호 · 단지 이름은 블록 자리 해시로 정한 목업(실제 지도 데이터 아님) · 이름은 지어낸 일반 이름(그림의 실제 단지 · 길 이름을 옮기지 않음).
+function GisComplexLots({ ink, ext = false, tiles = GIS_EXT_TILES }) {
+  const lots = [...GIS_BLOCKS.map(([x, y]) => [x, y, 58, 42]), ...(ext ? tiles.blocks : [])];
+  const NAMES = ['새솔마을', '한빛아파트', '누리마을', '푸른숲', '해든마을', '가온아파트', '은빛마을', '다솜아파트'];
+  return (
+    <>
+      {/* 단지 — 터(어두운 테 · 안쪽 길) · 동 건물 판 둘(긴 판 · 위 한 단 밝음) · 동 번호 · 네 단지마다 단지 이름 */}
+      {lots.map(([x, y, w, h], i) => {
+        const hs = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+        const base = 100 * (1 + Math.floor(hs * 9));
+        const bh = Math.max(9, h * 0.36), bw = w * 0.86, bx = x + (w - bw) / 2;
+        const fs = Math.max(8, Math.min(13, bh * 0.92));   // 처음 5 ~ 8.5 는 렌더 중앙 4.4px(329개)로 무늬처럼 보였음 — 판을 키우고 글자를 판 높이에 맞춤
+        return (
+          <g key={`c${x},${y}`}>
+            <rect x={x} y={y} width={w} height={h} rx="4" fill={ink.block} stroke={ink.blockLine} strokeWidth="2" />
+            <rect x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx="3" fill="none" stroke={ink.blockLine} strokeWidth="0.8" />
+            {[0.08, 0.54].map((f, k) => (
+              <g key={k}>
+                <rect x={bx} y={y + h * f} width={bw} height={bh} rx="1.5" fill={ink.bldg} />
+                <rect x={bx} y={y + h * f} width={bw} height={bh * 0.35} rx="1.5" fill={ink.bldgTop} />
+                <text x={bx + bw / 2} y={y + h * f + bh * 0.8} textAnchor="middle" fill={ink.label} style={{ fontFamily: T.font, fontSize: `${fs}px`, fontWeight: W.semibold }}>{base + 1 + k + (i % 3) * 2}동</text>
+              </g>
+            ))}
+            {i % 4 === 0 && <text x={x + w / 2} y={y + h + 12} textAnchor="middle" fill={ink.place} style={{ fontFamily: T.font, fontSize: '10px', fontWeight: W.semibold }}>{NAMES[Math.floor(hs * NAMES.length)]} {1 + (i % 5)}단지</text>}
+          </g>
+        );
+      })}
+    </>
+  );
+}
+// 회색 단지 잉크 — 여러 줄 함수(0열 const 는 MCP 코드에 실리지 않아 정의 없는 이름이 됨 · K-12).
+//   무채 회색 땅(파랑 끼 없음) · 땅보다 어두운 길 · 단지 터 · 한 단 밝은 건물 판 · 그림의 색을 눈으로 옮긴 값(실측 아님).
+function gisInkGray() {
+  return { bg: '#2d2d30', river: '#1f2125', park: '#303033', park2: '#303033', casing: '#141416', road: '#1a1a1c', block: '#313134', blockLine: '#1d1d1f', bldg: '#5a5a5e', bldgTop: '#68686c', label: '#d2d2d6', place: '#9a9a9f' };
+}
 // 지도 색 — 다크(Google Maps 야간 스타일) · 라이트. PrevaxGisScreen 의 MAP_INK 주석이 근거입니다.
 const GIS_INK_DARK = { bg: '#242f3e', river: '#17263c', park: '#263c3f', park2: '#263c3f', casing: '#212a37', road: '#38414e', block: '#2f3948', blockLine: '#212a37' };
 // 블랙 지도 — 눕혀 보기 시안(autoTilt · 오너 지시 2026-10-19 「맵도 블랙톤으로 만들어 줘」 · 빛나는 신호기와 맞춤) · 웹 GIS(library-gis-web · 2026-10-21~). 데스크톱 원본은 GIS_INK_DARK. 도로는 바탕보다 한 단 밝아 길이 보이게.
@@ -1782,7 +1879,7 @@ const GIS_INK_LIGHT = { bg: '#e9ebe4', river: '#aed4e6', park: '#bfdaa6', park2:
 //   'pin' = 3D 지도 핀(끝이 뾰족한 물방울 · 두께 · 광택 · 가운데 구멍에 건수 — 오너 2026-10-20 「이런 지도핀 3D 를 적용해 줘 볼래」 · 빨간 3D 지도 핀 참고 그림) ·
 //   'cam'(기본 · 2026-10-20 「카메라 나오는 게 기본값으로」) = 3D 카메라(흰 무광 CCTV · 기둥 · 렌즈가 화각 쪽을 봄 · 등 쪽 배지에 건수 — 오너 2026-10-20 「진짜 카메라 3D 아이콘이 적용되어 있는 것도 하나」) ·
 //   'column' = 3D 기둥(위에서 비스듬히 내려다본 무광 육각기둥 — 「촌스럽게 말고 좀 미래지향적으로 입체적으로」 · 「테슬라에서 쓰는 핀도 참고」) ·
-//   'face' = 면 카메라 기둥(3D 기둥 옆면 6개 = 카메라 자리 · 렌즈 점 · 이벤트 면만 색 · 윗면 나침반 점 · 7대 이상 +N — 오너 2026-10-30 제안 · 11-03 「이전 모습도 따로」로 'column' 과 분리) ·
+//   'face' = 면 카메라 기둥(3D 기둥 옆면 6개 = 카메라 자리 · 렌즈(GisFaceDetail — 다듬음 = 창 · 이전 = 점) · 이벤트 면만 색 · 윗면 나침반(다듬음 = 눈금 · 이전 = 점) · 7대 이상 +N — 오너 2026-10-30 제안 · 11-03 「이전 모습도 따로」로 'column' 과 분리) ·
 //   'glass' = 평면 유리(2026-10-19 모양) · 'prism' = 육각기둥(정면 · 흰 무광 앞면). 원본 화면에는 영향이 없습니다(holoUI 안에서만 씀).
 //   ⚠ 입체 유리('bevel' — 유리 육각 + 아래 두께 · 테두리 빛)는 같은 날 오너가 「촌스럽게」라고 해 지웠습니다(기각 · 옵션에도 없음).
 // fovStyle — 카메라 화각 부채꼴 모양(같은 옵션 줄 「화각」 · 오너 2026-10-20 「화각 보이는 것도 아까 테두리만 했던 옵션 선택할 수 있게」).
@@ -1792,7 +1889,7 @@ const GIS_INK_LIGHT = { bg: '#e9ebe4', river: '#aed4e6', park: '#bfdaa6', park2:
 //   ⚠ 시안 그림이라 **PrevaxGisScreen 밖의 함수**로 둡니다 — 그 함수는 원본 GIS 관제와 같이 써서 안의 분기가 원본 MCP 코드로 나갑니다(DESIGN.md 「Library 시안 옵션」).
 //   모양은 카메라 이름표(유리)와 같은 자리 · 같은 판이고(유리 값은 화면의 LABEL_GLASS · GLASS.top 을 받음), 테두리는 회색 · 경고는 작은 아이콘 액센트로만(「고장 색: 은은」일 때).
 //   연결 끊김의 노랑(T.cautionary)은 **떠 있는 고장 아이콘(과 「고장 색: 경고」면 그 판)에만** 씁니다 — 카메라 몸통은 다른 카메라와 같은 블랙 · 화각은 회색 점선
-//     (오너 2026-10-22 「노랑색으로 처리하자」 → 「연결 끊긴 카메라도 블랙 계열로 되게 아이콘만 떠 있게」). 위험 빨강(SEV_D · 5초) · 10건↑ 주황(SEV_W #C9847A) · 선택 파랑과 겹치지 않는 칸이라, 같은 날의 「빨강 느낌표」(T.error)와 「색이 아니라 꺼짐」을 대신합니다.
+//     (오너 2026-10-22 「노랑색으로 처리하자」 → 「연결 끊긴 카메라도 블랙 계열로 되게 아이콘만 떠 있게」). 위험 빨강(SEV_D · 5초) · 10건↑ 산호(SEV_W #FF7847 · 11-16 전 #C9847A) · 선택 파랑과 겹치지 않는 칸이라, 같은 날의 「빨강 느낌표」(T.error)와 「색이 아니라 꺼짐」을 대신합니다.
 //   원인은 하나(「연결 끊김」)만 씁니다 — 제품 장비 상태 화면은 연결 / 비연결 둘이고, camera_status_info.error_status 가 원인을 구분해 담는지는 확인 필요(prevax_gui multi-monitor #9).
 //   끊긴 지 얼마인지는 camera_error_info.occur_time 에서 냅니다(여기 숫자는 목업).
 //   compact — 아이콘 칩만(경고 아이콘 하나 · 높이 ≈ 건수 배지) · 아니면 이름표 전체(번호 · 아이콘 · 「연결 끊김」 · N분).
@@ -1822,7 +1919,22 @@ function gisGroundEllipse(c, u, v, k = 1, n = 24) {
 //   (오너 2026-10-22 「하나를 클릭해서 선택된 카메라가 있을 때, 이벤트가 들어와서 빨강 카메라들이 있을 때 나머지의 불빛은 흐려지게」). 빨강이 꺼지면(5초) 다시 밝아짐 · 옅어짐은 MO.base 전환.
 //   주황(10건↑)은 초점이 아닙니다(오너 말 그대로 「선택 · 빨강」만) — 초점이 없으면 모두 그대로.
 // enter — 확대 단계 전환(morph) 동안 숨기고 끝나면 다시 켜는 스타일(PrevaxGisScreen · 줌 동안 빛 자리 재기를 쉬는 것과 짝 · 겹 자체에 걸어야 screen 섞기가 유지됩니다).
-function GisLightLayer({ svgRef, mode, pins, selected, sevD, sevW, poleSet = 'one', headOn = null, hoverHead = null, enter = null }) {
+// 지도 색 「빛」(시안 옵션 · 오너 2026-11-16 「뭔가 컬러가 미래지향적이지 않고 촌스러운데 보정해줄 수 있어?」) — 등급 색을 **흰빛 쪽으로 t 만큼 섞은 hex**.
+//   색의 뜻(위험 · 경고 · 고름)과 계열은 그대로 두고 「탁한 면」을 「켜진 빛」으로 바꾸는 데 씁니다 — 어두운 바탕 위 낮은 알파의 #C9847A 는 갈색으로 탁해졌습니다.
+//   함수인 이유: gen-template-code 가 0열 function 만 MCP 에 싣습니다.
+// 채도 낮추기 — 같은 밝기(Rec.709 luma)의 회색 쪽으로 t 만큼 섞은 hex. 렌즈 유리처럼 「그 색이 비친 유리」여야 하는 자리에 씁니다(오너 2026-11-16 「렌즈 색의 채도를 좀만 죽여줘」).
+function gisMute(hex, t) {
+  const n = parseInt(String(hex).slice(1, 7), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return '#' + c.map((v) => Math.round(v + (y - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function gisLift(hex, t) {
+  const n = parseInt(String(hex).slice(1, 7), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * t));
+  return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+function GisLightLayer({ svgRef, mode, pins, selected, sevD, sevW, poleSet = 'one', headOn = null, hoverHead = null, enter = null, lit: litUp = false }) {
   const LIGHT_DIM = 0.25;   // 함수 안에 둡니다 — MCP 화면 코드는 함수만 실어 모듈 상수는 이름만 나갑니다
   // 「고른 것이 있나」는 화면 상태로 봅니다 — pins 는 끊긴 카메라를 뺀 목록이라 거기서 다시 재면 끊긴 카메라를 고를 때 흐림이 풀립니다(2026-10-22 코치).
   const focus = selected != null || pins.some((pin) => pin.red);
@@ -1835,7 +1947,7 @@ function GisLightLayer({ svgRef, mode, pins, selected, sevD, sevW, poleSet = 'on
   // 빛은 **머리마다** 하나입니다(한 폴에 여러 대면 gisCamHeads · 이름 = 머리 key) — 색 · 초점은 그 폴(핀)을 따릅니다.
   const lights = pins.flatMap((pin) => gisCamHeads(pin.n, poleSet).map((h) => ({ pin, key: h.key })));
   return (
-    <svg ref={svgRef} aria-hidden="true" width="100%" height="100%" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'screen', ...enter }}>
+    <svg ref={svgRef} data-asset={`화각-${mode}-층`} aria-hidden="true" width="100%" height="100%" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'screen', ...enter }}>
       <defs>
         {lights.map(({ pin, key }) => {
           const hot = sel(pin, key) ? T.primaryStrong : (pin.red ? sevD : (pin.heavy ? sevW : null));
@@ -1854,7 +1966,10 @@ function GisLightLayer({ svgRef, mode, pins, selected, sevD, sevW, poleSet = 'on
           <filter id="gis-spot-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4" /></filter>
           <filter id="gis-spot-pool" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" /></filter>
           {lights.map(({ pin, key }) => {
-            const hot = sel(pin, key) ? T.primaryStrong : (pin.red ? sevD : (pin.heavy ? sevW : null));
+            // 지도 색 「빛」 — ① 경고(10건↑ 주황)는 **흰빛**(색 빛은 위험 · 고른 것만 — 경고는 배지가 말함 · 낮은 알파의 #C9847A 가 바닥에서 갈색으로 탁했음)
+            //   ② 남은 색 빛은 흰빛 쪽으로 35% 올립니다(screen 겹이라 밝을수록 「켜진 빛」).
+            const hot0 = sel(pin, key) ? T.primaryStrong : (pin.red ? sevD : (pin.heavy && !litUp ? sevW : null));
+            const hot = hot0 && litUp ? gisLift(hot0, 0.35) : hot0;
             const tone = hot || N.neutral90;   // 평소 빛은 흰빛(조명 렌더처럼) · 색은 위험 · 10건↑ · 고른 것만(색 아끼기)
             const k = hot ? 1 : 0.8;
             return (
@@ -1979,20 +2094,31 @@ function gisLightFrame(svg, cache) {
 //   번호 칩은 **중립**입니다(오너 2026-10-22 「이벤트 발생 건수와 카메라명 앞의 번호가 너무 비슷한데?」) — 전에는 건수 배지와 같은 색(sevChip)이라
 //     「13」(건수)과 「03」(카메라 번호)이 같은 모양 · 같은 색으로 읽혔습니다. 색은 건수 배지에만 · 번호는 흰 10% 칩 위 보조 글자(굵기 medium) — 아이디로 읽히게.
 //   under — 판 **아래 왼쪽 끝에 맞춘** 덧붙임(폴 카메라 상자 GisPoleBox · 오너 2026-10-29 「카메라명 왼쪽에 맞춰 정렬해 줘」) · stemLen — 줄기 길이(기본 6 · under 가 있으면 그 줄을 지나 카메라까지).
-function GisMapTag({ bottom, onPick, passive = false, labelGlass, glassTop, selected = false, lead = null, leadBg = hexA(SEM.static.white, 0.1), leadFg = SEM.label.alternative, compact = false, stem = true, accent = null, under = null, stemLen = 6, lift = null, children }) {
+function GisMapTag({ bottom, onPick, passive = false, labelGlass, glassTop, selected = false, lead = null, leadBg = hexA(SEM.static.white, 0.1), leadFg = SEM.label.alternative, compact = false, stem = true, accent = null, under = null, stemLen = 6, lift = null, neon = false, glow = null, halo = true, depth = 1, depthMove = true, children }) {
+  // glow(색) — 지도 색 「빛」의 상태 판(연결 끊김 · 2026-11-16 「그 연결끊김도 좀 보완해줘」): **테 없는 둥근 유리** + 그 색 엷은 물 + 그 색 빛 번짐.
+  //   halo — 빛 번짐 켬/끔(기본 켬 · 끊김 무채 칩은 끔 · 2026-11-17 「무채 흰색」).
+  //   depth — 눕힌 지도의 원근을 되돌리는 배율(모듈 함수 gisTagDepthK · 1 = 그대로). 판 아래 끝(under 가 있으면 상자 아래 끝)을 축으로 줄이고 키워
+  //     카메라에 붙은 자리는 그대로 두고 판 크기만 어디서나 같게 합니다(오너 2026-11-17 ⓐ 「이름표만 크기 고정」 · 배지는 카메라와 함께 원근).
+  //     depthMove — 판 크기가 면과 같은 박자(MO.settle)로 따라감 · 끄는 동안과 놓은 직후는 false — 2026-11-18 부터 끄는 동안은 화면을 다시 그리지 않아(gisPaintPan) 깊이가 끌기 전 값에 머물다 놓을 때 전환 없이 맞춥니다(코치 K-41 · K-46).
+  //     줄기는 판 밖이라 상자(under)가 있으면 판 아래 끝이 옮긴 만큼 길이를 고칩니다((상자 + 틈) × (depth − 1)).
+  //   accent(물든 판 + 같은 색 1px 테 · 모서리 8)의 테가 어두운 지도 위에서 스트로크로 읽혔습니다(리뷰 T16 · 사례 C-48).
+  // neon — 지도 색 「빛」: 고른 이름표를 파랑으로 꽉 칠한 판(82%) 대신 **어두운 유리 + 파랑 엷은 물 + 파랑 테 + 파랑 빛 번짐**(켜진 판 · 2026-11-16).
+  //   꽉 찬 파랑 판이 지도에서 가장 큰 색 덩어리라 낡은 「선택 강조」로 읽혔습니다. 글자는 흰색 그대로 · 테 · 번짐이 고름을 말합니다.
+  const lit = selected && neon;
   // lift — 카메라 몸이 확대 반응(PrevaxGisScreen zoomCue)으로 줄고 클 때 판 · 줄기가 몸 위 끝을 따라가는 스타일(없으면 null).
   return (
     <>
-      {stem && <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: `${bottom - stemLen}px`, width: '1px', height: `${stemLen}px`, transform: 'translateX(-50%)', pointerEvents: 'none', background: selected ? `linear-gradient(180deg, ${T.primaryStrong}, ${hexA(T.primaryStrong, 0)})` : `linear-gradient(180deg, ${hexA(SEM.static.white, 0.45)}, ${hexA(SEM.static.white, 0)})`, ...lift }} />}
+      {stem && <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: `${bottom - stemLen}px`, width: '1px', height: `${(stemLen + (under ? (gisPoleBox().size + gisPoleBox().gap) * (depth - 1) : 0)).toFixed(1)}px`, transition: depth !== 1 && depthMove ? `height ${MO.settle} ${MO.standard}` : undefined, transform: 'translateX(-50%)', pointerEvents: 'none', background: selected ? `linear-gradient(180deg, ${T.primaryStrong}, ${hexA(T.primaryStrong, 0)})` : `linear-gradient(180deg, ${hexA(SEM.static.white, 0.45)}, ${hexA(SEM.static.white, 0)})`, ...lift }} />}
       <span aria-hidden="true" onClick={passive ? undefined : onPick} style={{
         position: 'absolute', left: 0, bottom: `${bottom}px`, transform: 'translateX(-50%)', cursor: passive ? 'default' : 'pointer', pointerEvents: passive ? 'none' : undefined,
         whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: SP[6], boxSizing: 'border-box', height: `${CH.xs}px`,
-        ...(compact ? { width: `${CH.xs}px`, padding: 0 } : { padding: `0 ${SP[8]} 0 ${lead != null ? SP[2] : SP[8]}` }),
-        borderRadius: R[8], ...TYPE.caption1, color: selected ? SEM.static.white : SEM.label.normal,
-        background: selected ? hexA(T.primary, 0.82) : (accent ? `linear-gradient(${hexA(accent, 0.2)}, ${hexA(accent, 0.2)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)}` : hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)),
+        ...(compact ? { width: `${CH.xs}px`, padding: 0 } : { padding: lead != null && children == null ? `0 ${SP[2]}` : `0 ${SP[8]} 0 ${lead != null ? SP[2] : SP[8]}` }),   // 번호만(children 없음 · 이름표 줄임) — 칩 양옆 2
+        borderRadius: glow ? R.full : R[8], ...TYPE.caption1, color: selected ? SEM.static.white : SEM.label.normal,
+        background: glow ? `linear-gradient(${hexA(glow, 0.16)}, ${hexA(glow, 0.08)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.3)}` : lit ? `linear-gradient(${hexA(T.primary, 0.3)}, ${hexA(T.primary, 0.14)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)}` : selected ? hexA(T.primary, 0.82) : (accent ? `linear-gradient(${hexA(accent, 0.2)}, ${hexA(accent, 0.2)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)}` : hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)),
         backdropFilter: labelGlass.filter, WebkitBackdropFilter: labelGlass.filter,
-        border: `1px solid ${selected ? hexA(T.primaryStrong, 0.9) : (accent ? hexA(accent, 0.7) : hexA(SEM.static.white, 0.08))}`, boxShadow: `${SEM.shadow.raised}, inset 0 1px 0 ${hexA(SEM.static.white, glassTop)}`,
+        border: `1px solid ${glow ? 'transparent' : selected ? hexA(T.primaryStrong, 0.9) : (accent ? hexA(accent, 0.7) : hexA(SEM.static.white, 0.08))}`, boxShadow: `${SEM.shadow.raised}, inset 0 1px 0 ${hexA(SEM.static.white, glassTop)}${lit ? `, 0 0 14px ${hexA(T.primaryStrong, 0.45)}` : ''}${glow && halo ? `, 0 0 12px ${hexA(glow, 0.4)}` : ''}`,
         ...lift,
+        ...(depth !== 1 ? { scale: depth.toFixed(3), transformOrigin: under ? `50% calc(100% + ${gisPoleBox().size + gisPoleBox().gap}px)` : '50% 100%', transition: depthMove ? `scale ${MO.settle} ${MO.standard}` : 'none' } : null),
       }}>
         {lead != null && <GisCamNo bg={leadBg} fg={leadFg}>{lead}</GisCamNo>}
         {children}
@@ -2006,7 +2132,7 @@ function GisMapTag({ bottom, onPick, passive = false, labelGlass, glassTop, sele
 //   자리는 GisMapTag 의 under — 판 아래 **왼쪽 끝에 맞춤**(오너 2026-10-29 「카메라명 왼쪽에 맞춰 정렬해 줘」 · 처음엔 판 가운데 아래였음). 이름표는 상자 + 4 만큼 위로 올라가고 줄기는 판에서 카메라까지 길게(stemLen). 고른 카메라는 판처럼 파랑.
 //   치수는 함수로(0열 const 는 MCP 코드에 안 실림 — 부르는 쪽이 이름표를 올리는 높이도 여기서 받습니다).
 function gisPoleBox() {
-  return { size: CH.xs, gap: 4 };   // 높이 = 이름표 판과 같은 24(오너 2026-10-29 「카메라 아이콘이 들어가 있는 부분의 크기를 카메라명과 같게 키워 줘」 · 처음 20)
+  return { size: CH.xs, gap: 4 };   // 높이 = 이름표 판과 같은 24(오너 2026-10-29 「카메라 아이콘이 들어가 있는 부분의 크기를 카메라명과 같게 키워 줘」 · 처음 20) · 확대 16 · 17 의 아이콘 칩 32 와 다른 것은 2026-11-17 오너 결정(DESIGN.md 「줌 단계 사이 높이」)
 }
 //   count — 그 폴에 붙은 카메라 수(오너 2026-10-29 「카메라 아이콘 오른쪽에 붙어 있는 카메라 수도 표시할 거야」) — 아이콘 오른쪽 숫자 · 상자는 알약 폭(높이 20 그대로).
 function GisPoleBox({ labelGlass, glassTop, selected = false, count = null }) {
@@ -2021,10 +2147,24 @@ function GisPoleBox({ labelGlass, glassTop, selected = false, count = null }) {
 //   plate — 「이름표 모양: 번호판」이면 GisMapTag 판으로(번호 칩 중립 · 노랑 경고 아이콘 · 「연결 끊김」 · N분) · 아니면 이전 모양(점선 테두리).
 //   alert — 「고장 색: 경고」(시안 기본): 판을 T.cautionary(노랑)로 옅게 물들이고 테두리 노랑 · 아이콘 14 · 「은은」은 중립 판 + 노랑 아이콘 12.
 //     경각심은 색을 바꾸는 것이 아니라 **면(물든 판 + 테두리)**에서 나옵니다(같은 날 빨강으로 해 본 결과 — 빨강 토큰 셋이 비슷해 색만 바꿔서는 차이가 작았음).
-function GisCamFaultTag({ n, minutes, bottom, onPick, labelGlass, glassTop, compact = false, passive = false, plate = false, alert = false, lift = null }) {
+//   lit — 지도 색 「빛」(2026-11-16 「그 연결끊김도 좀 보완해줘」): 둥근 유리 판(GisMapTag glow) · 테 없음 · 아이콘은 「!」(error) 대신 **카메라 빗금(videocam_off)** —
+//     색은 **무채**(2026-11-17 오너 「이거 컬러 바꿀순 없을까?」 → 「무채 흰색」 · 번짐 없음) — 노랑에 노랑 번짐이 주황으로 읽혀 경고 산호(#FF7847 · 11-16)와 같은 계열이 됐습니다. NVR 끊김 칸(C-38)과 같은 기호 · 같은 무채.
+//     경각심은 흐린 카메라 몸(45%)과 늘 떠 있는 고장 칩(기호)이 맡습니다 — 타이틀바 「카메라 비활성화」는 다른 상태(active_status)라 근거가 아닙니다. 빛 판에서는 옵션 「고장 색」이 걸리지 않습니다.
+//     「무엇이 문제인지」를 기호가 말합니다(NVR 끊김 칸 C-38 「iOS같이 미니멀하게」에서 받아들인 기호). 지도 색 「이전」 · 원본은 노랑(T.cautionary · 10-22) — 경고 산호와 다른 뜻.
+function GisCamFaultTag({ n, minutes, bottom, onPick, labelGlass, glassTop, compact = false, passive = false, plate = false, alert = false, lift = null, lit = false, depth = 1, depthMove = true }) {
+  if (plate && lit) {
+    return (
+      <GisMapTag lift={lift} depth={depth} depthMove={depthMove} bottom={bottom} onPick={onPick} passive={passive} labelGlass={labelGlass} glassTop={glassTop} compact={compact} stem={!compact} glow={SEM.static.white} halo={false}
+        lead={compact ? null : String(n).padStart(2, '0')}>
+        <Icon name="videocam_off" size={14} color={SEM.label.alternative} />
+        {!compact && <span style={{ fontWeight: W.medium }}>연결 끊김</span>}
+        {!compact && <span style={{ color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>{minutes}분</span>}
+      </GisMapTag>
+    );
+  }
   if (plate) {
     return (
-      <GisMapTag lift={lift} bottom={bottom} onPick={onPick} passive={passive} labelGlass={labelGlass} glassTop={glassTop} compact={compact} stem={!compact} accent={alert ? T.cautionary : null}
+      <GisMapTag lift={lift} depth={depth} depthMove={depthMove} bottom={bottom} onPick={onPick} passive={passive} labelGlass={labelGlass} glassTop={glassTop} compact={compact} stem={!compact} accent={alert ? T.cautionary : null}
         lead={compact ? null : String(n).padStart(2, '0')}>
         <Icon name="error" size={alert ? 14 : 12} color={T.cautionary} />
         {!compact && <span style={{ fontWeight: W.semibold }}>연결 끊김</span>}
@@ -2044,9 +2184,27 @@ function GisCamFaultTag({ n, minutes, bottom, onPick, labelGlass, glassTop, comp
 // camState — 카메라 상태(같은 옵션 줄 「카메라 상태」) — 연결 끊긴 카메라는 어느 값이든 꺼진 모습(어둡게 · LED 꺼짐 · 화각 점선)이고 이름표만 다릅니다:
 //   'icon'(시안 기본) = 경고 아이콘 칩만 · 마우스를 올리면 이름표 전체 / 'quiet' = 이름표 없음 · 마우스를 올리면 이름표 전체 / 'label' = 이름표 전체 늘(첫 모양 · 「너무 큰데?」) / 'none' = 상태 표시 없음. 원본 화면은 늘 'none'.
 // camFinish — 카메라 핀 몸통 마감(같은 옵션 줄 「카메라 색」): 'black'(시안 기본 · 2026-10-22) · 'white'(직전). Camera3DArt finish 로 넘깁니다.
-// faultTone — 고장 표시의 세기(같은 옵션 줄 「고장 색」): 'alert'(시안 기본) = 빨갛게 물든 판 + 빨간 테두리 · 'calm' = 중립 판 + 빨간 아이콘(직전). 번호판(tagStyle 'plate')에서만 다릅니다.
+// faultTone — 고장 표시의 세기(같은 옵션 줄 「고장 색」): 'alert'(시안 기본) = 노랑으로 물든 판 + 노랑 테두리 · 'calm' = 중립 판 + 노랑 아이콘(10-22 같은 날 빨강 → 노랑). 지도 색 「빛」에서는 걸리지 않습니다(무채 칩 · 11-17). 번호판(tagStyle 'plate')에서만 다릅니다.
 // tagStyle — 지도 이름표 모양(같은 옵션 줄 「이름표 모양」): 'plate'(시안 기본) = 번호판(GisMapTag) · 'glow' = 이전(색 테두리 + 빛 막대 + 빛 번짐). 원본 화면은 이 이름표를 쓰지 않습니다.
-function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinHit, autoTidy, autoTilt, pinStyle = 'cam', fovStyle = 'fill', camBody = 'tone', tileBadge = 'photo', camState = 'none', tagStyle = 'glow', faultTone = 'calm', camFinish = 'white', camCount = '32', cardFrame = 'flat', stripNav = 'edge', poleSet = 'one', camSize = 'base' } = {}) {
+// 이름표 원근 되돌림(눕혀 보기 시안 · 오너 2026-11-17 「뒤하고 앞하고 왜 숫자 벳지 크기들이 다른거지?」 → ⓐ 「이름표만 크기 고정」) —
+//   세운 판은 원근을 타서 같은 확대에서 앞 ≈1.29배 · 뒤 ≈0.87배였습니다(CDP 번호 칩 15.3 → 19.7). 카메라 몸 · 건수 배지 · 아이콘 보기 칩은 원근(「가깝다」 단서)을 그대로 타고,
+//   이름표 · 폴 상자 · 고장 칩만 깊이 배율의 역수로 되돌려 어디서나 같은 크기 · 뒤쪽 누르는 칸 24 를 지킵니다.
+//   깊이: 면 변환 scale · rotateX · rotateZ · translate(pan) 의 z = (X sin z + Y cos z) · sin x(원점 = 지도 칸 가운데 · scale 은 2D 라 z 를 안 바꿈) · 보이는 배율 = P / (P − z).
+//   0.5 ~ 2 로 묶는 것은 pan 을 끝까지 밀어 지도 가장자리 카메라가 시점 가까이 갈 때 판이 0 · 무한으로 튀지 않게 하는 안전 범위입니다(정상 범위 ≈0.78 ~ 1.15).
+//   원근 값(gisPersp)은 지도 칸 perspective 와 같은 하나를 씁니다. ⚠ 웹 GIS 3D(PrevaxGisWebScreen)는 '1600px' 리터럴을 따로 가집니다(그 화면 MCP 코드 묶음이 달라 아직 안 묶음).
+function gisPersp() {
+  return 1600;
+}
+function gisTagDepthK(pin, TILT, pan, mapWH) {
+  const P = gisPersp();
+  const X = (parseFloat(pin.pos[0]) / 100 - 0.5) * mapWH.w + pan.x;
+  const Y = (parseFloat(pin.pos[1]) / 100 - 0.5) * mapWH.h + pan.y;
+  const rz = (TILT.z * Math.PI) / 180, rx = (TILT.x * Math.PI) / 180;
+  const z = (X * Math.sin(rz) + Y * Math.cos(rz)) * Math.sin(rx);
+  return Math.max(0.5, Math.min(2, (P - z) / P));
+}
+
+function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinHit, autoTidy, autoTilt, pinStyle = 'cam', fovStyle = 'fill', camBody = 'tone', tileBadge = 'photo', camState = 'none', tagStyle = 'glow', faultTone = 'calm', camFinish = 'white', camCount = '32', cardFrame = 'flat', stripNav = 'edge', poleSet = 'one', camSize = 'base', mapLook = 'black', mapImage = null, evtKinds = null, evtOrder = 'sev', faceLook = 'pod', camTier = 'same', camLook = 'clay', tagShort = 'auto', mapColor = 'prev', evtPlace = 'panel', legendLook = 'now' } = {}) {
   // 지도 그림의 색 — **어두운 지도**입니다(오너 지시 2026-10-19 「GIS 의 맵을 다크 모드로 적용해 줘」 · 시안 A `library-auto-gis-dark-map` 채택).
   //   어두운 관제 화면에서 지도만 밝은 베이지라 화면의 대부분을 차지하는 면이 핀 · 선택보다 먼저 눈에 들어왔고 경고 핀 색이 묻혔습니다.
   //   지도를 화면과 같은 톤으로 눌러 핀 · 선택이 먼저 보이게 합니다.
@@ -2084,8 +2242,21 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   //   이벤트 있는 큰 카메라는 확대할수록 조금 작게(배율^−0.35 · 2 → 0.78 · 오너 2026-10-29 「최대 줌했을 때 집중되는 큰 카메라들 조금 더 작아지게」 — 원근으로 앞쪽이 커 보였음),
   //   이벤트 없는 작은 회색 카메라는 확대할수록 조금 크게(배율^0.32 · 2 → 1.25 · 같은 날 「가장 확대했을 때 포커싱 안 되는 저러한 카메라들은 크기를 키워 줘」 — 줄인 큰 카메라 옆에서 점처럼 보였음).
   //   이름표 · 배지 글자는 그대로(gisCamPinBox 의 k 만). 확대 1 이하는 보정 없음.
-  const camK = holoUI && camSize === 'small' ? 0.7 : 1;
-  const camKAt = (idx, hasSev) => { const z = holoUI && tilt ? ZOOM_STEPS[idx] : 1; return camK * (z > 1 ? Math.pow(z, hasSev ? -0.35 : 0.32) : 1); };   // 단계 idx 에서의 크기(축소 전환 zoomCue 가 직전 단계 크기를 잼)
+  //   → **같은 크기**(시안 기본 · 오너 2026-11-12 「카메라 모두 같은 크기로 통일해줘」 — 앞 질문 「카메라 크기들이 다른게 괜찮은 UX인가??」):
+  //     눕힌 지도에서는 큰 것이 「중요」보다 「가깝다」로 읽히고(원근), 이벤트 카메라는 이미 색 · 건수 배지 · 빛 · LED 로 튀어 크기가 네 번째 신호였음 ·
+  //     처리하면 카메라가 갑자기 작아져 다른 물체처럼 보였음 · 위 두 확대 보정도 결국 두 크기를 모으는 쪽이었음.
+  //     모든 카메라를 이벤트 칸(17)의 0.8 = 머리 13.6 · 확대 보정 없음(지도 앱 표식처럼 화면 크기 그대로) · 중요도는 색 · 건수 배지 · 빛 · LED 가 말합니다(그리는 순서는 손대지 않음 — 위험 카메라를 앞에 그리는 것은 미적용).
+  //     camTier 'tier' = 직전(등급별 17 · 10 + 위 확대 보정).
+  const sameCam = holoUI && camTier !== 'tier';
+  // 카메라 그림 — 클레이(시안 기본 · 오너 2026-11-12 클레이 요청 · 내력은 changelog · 모듈 함수 Camera3DClay) · 이전(Camera3DArt — 웹 GIS 와 같은 그림).
+  //   원본(holoUI 아님)은 null — 쓰는 곳(cm)이 전부 holoUI 안이고, 전에는 원본 MCP 코드에 「const CamArt = Camera3DArt」가 정의 없이 남아 첫 렌더에서 죽었습니다(2026-11-23 eval screen-original-no-draft-fn 이 찾음 · 코치 K-57).
+  const CamArt = holoUI ? gisMemoArt(camLook !== 'prev' ? Camera3DClay : Camera3DArt) : null;
+  // 지도 색(시안 옵션 · 오너 2026-11-16 「컬러가 미래지향적이지 않고 촌스러운데」) — 'light' = ① 몸통은 흰 클레이 그대로(등급 색 물들임 없음 · 고른 것만 파랑 — 테슬라 「평소 회색 모델 · 색은 빛만」) ② 건수 배지는 알약 + 위가 밝은 그라데이션 + 빛 번짐 ③ 색 빛은 위험 · 고른 것만(경고는 흰빛) · 흰빛 쪽으로 올림 ④ 고른 이름표는 유리 + 파랑 테 · 번짐. 'prev' = 직전. 함수 기본 prev(원본 · MCP).
+  const lightColor = holoUI && mapColor === 'light';
+  const camK = (holoUI && camSize === 'small' ? 0.7 : 1) * (sameCam ? 0.8 : 1);
+  //   → 같은 날 「카메라 아이콘들이 최대 줌 인 됐을 때가 제일 크고 아웃될 수록 작아지게」: 같은 크기는 그대로(카메라끼리 같음)이되 **확대 단계를 따라 함께 커짐** —
+  //     배율^0.45(Zoom 18 = 1 · 19 = 1.11 · 20 = 1.24 · 21 = 1.37) · 16 · 17 은 아이콘 보기(칩)라 해당 없음. 단계 이동 때 확대 반응(zoomCue)이 이 비율로 자연스럽게 커지고 줄어듭니다.
+  const camKAt = (idx, hasSev) => { const z = holoUI && tilt ? ZOOM_STEPS[idx] : 1; return camK * (z > 1 ? Math.pow(z, sameCam ? 0.45 : (hasSev ? -0.35 : 0.32)) : 1); };   // 단계 idx 에서의 크기(축소 전환 zoomCue 가 직전 단계 크기를 잼)
   const camKOf = (hasSev) => camKAt(zoomIdx, hasSev);
   // 아이콘 보기 — 축소(Zoom 16 · 17)에서는 **모든 카메라를 아이콘 칩으로**(오너 2026-10-29 「클러스터링 됐을 때 다 아이콘으로 되게 해 주고 카메라명 밑에 붙어 있는 아이콘으로」 — 폴 상자의 dome_cam).
   //   3D 카메라 · 화각 · 빛 · 이름표를 그리지 않고, 묶인 것은 덩이 칩(아이콘 + 대수) · 따로인 것은 아이콘 칩 하나. Zoom 18 이상은 3D 카메라 그대로.
@@ -2135,8 +2306,13 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     const t = (-TILT.z * Math.PI) / 180;
     const lx = a * Math.cos(t) - b * Math.sin(t), ly = a * Math.sin(t) + b * Math.cos(t);
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    setPan({ x: clamp(d.px + lx, -PAN_LIM.x * d.w, PAN_LIM.x * d.w), y: clamp(d.py + ly, -PAN_LIM.up * d.h, PAN_LIM.down * d.h) });
+    // 끄는 동안은 React 상태(setPan)를 거치지 않고 면 · 지도 그림의 transform 만 바로 고칩니다(프레임마다 한 번) — 놓을 때 한 번만 setPan.
+    //   오너 2026-11-18 「여기서 만큼은 가볍게 돌리면서 프로토타입을 검증하고 싶은데 너무 렉 먹어」: 움직일 때마다 화면 전체(지도 요소 ≈ 5천)를 다시 그려
+    //   끌기 0.8초에 스크립트 6.5초(개발 서버 CDP · 프레임 평균 176ms)였습니다. 그리는 중에 다른 상태가 바뀌어도 아래 planeT 가 d.live 를 읽어 제자리.
+    d.live = { x: clamp(d.px + lx, -PAN_LIM.x * d.w, PAN_LIM.x * d.w), y: clamp(d.py + ly, -PAN_LIM.up * d.h, PAN_LIM.down * d.h) };
+    if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; gisPaintPan(mapAreaRef.current, planeTOf(d.live), mapImgTOf(d.live)); });
   };
+  const panByHand = useRef(false);   // 놓을 때의 setPan 은 손으로 옮긴 것 — 「이동하는 동안 빛 끄기」(flying)를 다시 켜지 않게(전환이 없음)
   // 클릭 물결 — 눕혀 보기(시안)에서 지도를 누를 때마다 누른 자리에서 고리 둘이 퍼집니다(오너 지시 2026-10-19 「맵에서 클릭할 때마다 포인터에서 리플 효과」).
   //   끌기(4px 넘게 움직임)는 물결을 내지 않습니다. 고리는 세로로 눌러(0.62 ≈ cos 52°) 땅 위에 퍼지는 것처럼 보이게 합니다.
   //   ⚠ 좌표는 화면 px 가 아니라 지도 상자 기준 CSS px 입니다 — 확대(zoom) 안에서는 getBoundingClientRect 가 확대된 값이라 비율로 되돌립니다.
@@ -2156,7 +2332,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   const onPanUp = (e) => {
     const d = panRef.current;
     if (!d || d.id !== e.pointerId) return;
-    if (d.moved) { if (tilt) { swallowClick.current = true; d.el.releasePointerCapture?.(e.pointerId); } }
+    if (d.moved) { if (tilt) { swallowClick.current = true; d.el.releasePointerCapture?.(e.pointerId); if (d.raf) cancelAnimationFrame(d.raf); if (d.live) { panByHand.current = true; setPan(d.live); } } }
     else { addRipple(e, d.el); setFocusCam(null); }
     panRef.current = null; setPanning(false);
   };
@@ -2166,6 +2342,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     const el = mapAreaRef.current;
     if (!holoUI || !tilt || !el) return undefined;
     const onWheel = (e) => {
+      if (e.target.closest?.('[data-map-ui]')) return;   // 지도 위 판(총 이벤트 현황 등)의 휠은 지도 확대로 보내지 않음
       e.preventDefault();
       wheelAcc.current += e.deltaY;
       if (Math.abs(wheelAcc.current) < 80) return;
@@ -2176,9 +2353,27 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [holoUI, tilt, ZOOM_STEPS.length]);
-  const planeT = `scale(${TILT.s}) rotateX(${TILT.x}deg) rotateZ(${TILT.z}deg) translate(${pan.x.toFixed(1)}px, ${pan.y.toFixed(1)}px)`;
+  // 지도 그림 겹 transform — 면이 땅 위 pan 을 화면으로 옮기는 식(배율 · 돌림 z · 눕힘 cos x) · 확대 배율. 그리기와 끄는 중 바로 고치기(paintPan)가 같이 씀.
+  const mapImgTOf = (p) => {
+    const rad = Math.PI / 180, zr = TILT.z * rad, xr = TILT.x * rad;
+    const sx = tilt ? TILT.s * (p.x * Math.cos(zr) - p.y * Math.sin(zr)) : 0;
+    const sy = tilt ? TILT.s * Math.cos(xr) * (p.x * Math.sin(zr) + p.y * Math.cos(zr)) : 0;
+    const zz = holoUI && tilt ? ZOOM_STEPS[zoomIdx] : 1;
+    return `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${zz})`;
+  };
+  const planeTOf = (p) => `scale(${TILT.s}) rotateX(${TILT.x}deg) rotateZ(${TILT.z}deg) translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+  const panNow = panRef.current?.live ?? pan;   // 끄는 중이면 손 아래 자리(위 onPanMove)
+  const planeT = planeTOf(panNow);
   const pinT = `rotateZ(${-TILT.z}deg) rotateX(${-TILT.x}deg) scale(${(1 / TILT.s).toFixed(4)})`;
-  const MAP_INK = darkMap ? (autoTilt ? GIS_INK_BLACK : GIS_INK_DARK) : GIS_INK_LIGHT;
+  // 지도 결(시안 「지도」 옵션) — 회색 단지(autoTilt · mapLook 'complex' · 2026-11-12) · 블랙(직전) · 원본은 GIS_INK_DARK 그대로.
+  const grayComplex = autoTilt && mapLook === 'complex';
+  // 지도 이미지(오너 2026-11-12 「이 이미지로 뒤에 깔아줘」 → 「방금 파일의 이미지를 지도로 써달라고」) — 오너가 준 지도 스크린샷(이미 눕혀 찍힌 그림)을 지도 칸 뒤에 평면으로 깝니다.
+  //   눕히는 면(planeStyle) 안에 넣으면 두 번 기울어져 바깥 칸 바탕으로 · 그 위 그림(GisMapArt)은 그리지 않음 · 핀 · 빛은 그대로 눕힌 면 위. public/maps/README.md 출처 · ⚠ 사용 확인 전(배포 전 확인).
+  //   그림 경로는 prop(mapImage)으로만 받음 — 화면 함수에 경로를 적으면 원본 GIS 관제 MCP 코드에 사용 확인 전 그림 경로가 실림(코치 K-25 · 처음 8개 화면에 실렸음).
+  //   이미지 지도도 끌기 · 휠 줌을 핀과 함께 따라갑니다(오너 2026-11-12 「반대로 되야해」 — 아래 지도 이미지 겹 · 2D 근사) · 3D 끄기(평면)에서는 그림이 서 있음.
+  const imageMap = autoTilt && Boolean(mapImage);
+  //   함수 기본 mapLook = 'black'(MCP 로 <PrevaxGisScreen autoTilt /> 를 부르면 블랙) · 시안 기본(RENDERERS)은 'image'(11-12 오후 · 'complex' 는 직전).
+  const MAP_INK = darkMap ? (grayComplex ? gisInkGray() : autoTilt ? GIS_INK_BLACK : GIS_INK_DARK) : GIS_INK_LIGHT;
   // 카메라 수(시안 옵션 「카메라 수」 · 오너 2026-10-23 「좀 더 카메라를 더 많이 설치해 줘 봐」) — 시안 기본 32대 · 16대(직전). 원본은 늘 16대.
   const camTotal = holoUI && camCount === '32' ? 32 : 16;
   const cams = Array.from({ length: camTotal }, (_, i) => `VMS_199_${String(i + 1).padStart(3, '0')}`);
@@ -2336,7 +2531,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   };
   const freshCam = ringTs ? evByTs[ringTs]?.camNo : null;
   // 카메라 색 기준(시안 holoUI · 오너 2026-10-20 「위험 이벤트가 들어오고 있는 건 빨강 · 미처리가 10개 이상 주황」) — **여기가 단일 출처**입니다.
-  //   ① 고른 카메라 = 파랑(선택 전용 색) ② 위험(침입 · 화재 · 쓰러짐)이 **들어온 뒤 5초** = 빨강(아래 RED_HOLD_MS) ③ 미처리 BACKLOG_HOT(10)건 이상 = 주황(**경고 등급 색 SEV_W #C9847A** — 오너 「노랑 말고 기존의 주황」 · T.cautionary #FFA938 은 노랑으로 보여 기각)
+  //   ① 고른 카메라 = 파랑(선택 전용 색) ② 위험(침입 · 화재 · 쓰러짐)이 **들어온 뒤 5초** = 빨강(아래 RED_HOLD_MS) ③ 미처리 BACKLOG_HOT(10)건 이상 = 산호(**경고 등급 색 SEV_W #FF7847** · 11-16 전 #C9847A — 오너 「노랑 말고 기존의 주황」 · T.cautionary #FFA938 은 노랑으로 보여 기각)
   //   ④ 그 밖 미처리 = 회색 + 숫자 ⑤ 미처리 없음 = 어두운 회색 · 숫자 없음. 「방금 들어온 건」은 이제 색을 바꾸지 않고 맥박 고리로만 말합니다(주황과 헷갈려서).
   //   ⚠ CAM_BACKLOG 는 **목업**입니다 — 실시간 띠(최근 몇 건) 밖에 쌓인 지난 미처리. 지금 띠만으로는 카메라당 1~2건이라 주황이 나올 일이 없어 시안에만 둡니다(원본 화면은 0).
   const BACKLOG_HOT = 10;
@@ -2392,13 +2587,45 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     if (!beamOn) return undefined;
     let raf = 0;
     // 표식 찾기 캐시 — 지도 안 DOM 이 바뀔 때만 다시 훑게 dirty 를 켭니다(gisLightFrame 주석). 빛이 꺼지면(effect 정리) 옵저버도 끊습니다.
-    const cache = { dirty: true, map: null };
+    // 재기는 **움직일 때만**(오너 2026-11-18 「여기서 만큼은 가볍게 … 너무 렉 먹어」) — 전에는 가만히 있어도 프레임마다 표식 136개의 화면 자리를 쟀습니다.
+    //   지도 안(빛 겹 밖)의 DOM 이 바뀌면(렌더 · 끄는 중 면 transform · 고르기 · 올림) 그때부터 MOVE_MS 동안 잽니다 — 바뀐 뒤 CSS 전환(MO.settle 600 + 늦춤 120)이 끝날 때까지.
+    //   빛을 숨겼다 다시 켤 때(줌 · 이동 · 끌기가 끝남)도 한 번 더 잽니다(숨긴 동안은 재지 않았음).
+    const MOVE_MS = MO_MS.settle + 300;
+    const cache = { dirty: true, map: null, until: performance.now() + MOVE_MS, paused: false };
     const host = beamSvgRef.current?.parentElement;
-    const mo = host ? new window.MutationObserver(() => { cache.dirty = true; }) : null;
-    mo?.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: gisLightMarks() });
-    const tick = () => { if (!mo) cache.dirty = true; if (beamSvgRef.current && !lightPause.current) gisLightFrame(beamSvgRef.current, cache); raf = requestAnimationFrame(tick); };
+    const svgEl = beamSvgRef.current;
+    const marks = gisLightMarks();
+    // 카메라(렌즈 표식)는 면(data-gis-plane) 안에만 있습니다 — 그 밖(아래 띠 카드 · 지도 위 판)과 그라데이션 색 바꿈(stop — 초에 10번 남짓)은 렌즈를 움직이지 않아
+    //   셈에서 뺍니다(빼기 전: 가만히 3초에 getBoundingClientRect 4,773번 · CDP 2026-11-18 · 코치 K-46).
+    const moves = (t) => { const el = t && t.nodeType !== 1 ? t.parentElement : t; return Boolean(el?.closest?.('[data-gis-plane]')) && !el.closest('stop, linearGradient, radialGradient'); };
+    const mo = host ? new window.MutationObserver((list) => {
+      let moved = false;
+      for (const m of list) {
+        if (svgEl && svgEl.contains(m.target)) continue;   // 빛 겹이 스스로 쓴 것은 움직임이 아님
+        if (!moves(m.target)) continue;
+        moved = true;
+        if (m.type === 'childList' || marks.includes(m.attributeName)) cache.dirty = true;
+      }
+      if (moved) cache.until = performance.now() + MOVE_MS;
+    }) : null;
+    mo?.observe(host, { childList: true, subtree: true, attributes: true });
+    const onResize = () => { cache.until = performance.now() + MOVE_MS; };
+    window.addEventListener('resize', onResize);
+    // 시간 창만 믿지 않습니다 — 바쁜 컴퓨터에서는 창(900ms) 안에 프레임이 몇 장 안 돌아 전환 중간 자리로 멈췄습니다(확대 뒤 빛이 12px 떨어져 남음 · CDP).
+    //   지도 안의 CSS 전환 · 애니메이션이 시작하면 창을 다시 열고, 끝나면 그 뒤 몇 프레임 더 잽니다(빛 겹 자신의 전환은 뺌).
+    const onMotion = (e) => { if ((svgEl && svgEl.contains(e.target)) || !moves(e.target)) return; cache.until = Math.max(cache.until, performance.now() + (e.type.endsWith('end') ? 160 : MOVE_MS)); };
+    const MOTION = ['transitionrun', 'transitionend', 'animationstart', 'animationend'];
+    MOTION.forEach((t) => host?.addEventListener(t, onMotion));
+    const tick = () => {
+      if (!mo) cache.dirty = true;
+      const paused = lightPause.current;
+      if (cache.paused && !paused) cache.until = performance.now() + MOVE_MS;
+      cache.paused = paused;
+      if (beamSvgRef.current && !paused && (!mo || performance.now() < cache.until)) gisLightFrame(beamSvgRef.current, cache);
+      raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); mo?.disconnect(); };
+    return () => { cancelAnimationFrame(raf); mo?.disconnect(); window.removeEventListener('resize', onResize); MOTION.forEach((t) => host?.removeEventListener(t, onMotion)); };
   }, [beamOn, fovStyle]);
   const camPins = Object.keys(CAM_POS).map((k) => {
     const n = Number(k);
@@ -2470,7 +2697,24 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   const morphSwap = Boolean(morph) && morph.icon !== iconMode;
   // 줌하는 동안 빛(원뿔 · 웅덩이)은 숨기고 자리 재기를 쉽니다(오너 2026-10-30 「아직도 무거운데 랙 안 먹게」) — 면이 움직이는 동안 34개 빛의 표식을 프레임마다 재면
   //   매번 지도 5천 요소의 스타일을 다시 계산해 줌 1.2초 중 0.2 ~ 0.3초를 썼습니다(배포 빌드 CPU 프로파일 getBoundingClientRect). 끝나면 한 번 재고 다시 켭니다.
-  lightPause.current = holoUI && Boolean(morph);
+  // 이동하는 동안 빛 끄기(오너 2026-11-18 「카메라를 클릭하면 빛이랑 카메라랑 엇갈리면서 움직이는데 차라리 움직일 땐 빛이 꺼졌다가 움직임이 멈추면 나오게」) —
+  //   다가가기 · 물러나기(focusCam) · 그 자리로 미끄러지기(pan)는 면 · 핀이 CSS 전환(MO.settle)으로 움직이는데 빛 겹은 rAF 로 표식을 재서 따라가
+  //   한두 프레임씩 늦고 원뿔 끝이 따로 놀았습니다. 줌(morph)과 같은 방식으로 — 움직이는 동안 빛을 숨기고 자리 재기를 쉬었다가, 끝나면 한 번 재고 다시 켭니다.
+  const [flying, setFlying] = useState(false);
+  const flyKey = `${focusCam ?? ''}|${Math.round(pan.x)}|${Math.round(pan.y)}`;
+  const flyPrev = useRef(flyKey);
+  useLayoutEffect(() => {
+    if (flyPrev.current === flyKey) return undefined;
+    flyPrev.current = flyKey;
+    if (!holoUI || !tilt || panning || panByHand.current) { panByHand.current = false; setFlying(false); return undefined; }
+    setFlying(true);
+    const t = setTimeout(() => setFlying(false), MO_MS.settle);
+    return () => clearTimeout(t);
+  }, [flyKey]);
+  // 지도를 손으로 끄는 동안도 끕니다(오너 같은 날 「지도를 이동할 때도 빛이 꺼지게 해줘」) — 놓으면 한 번 재고 다시 켭니다.
+  //   끌 때는 **바로** 끄고(전환 없음) 켤 때만 서서히 — 꺼지는 0.1초 사이에도 빛이 카메라에서 떨어져 보였습니다(오너 「맵을 이동시키고 확대 축소 할 때마다 카메라랑 빛이 떨어져서 어색해」 · CDP 확대 직후 14px).
+  const lightHide = holoUI && (Boolean(morph) || flying || panning);
+  lightPause.current = lightHide;
   const samePos = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
   const morphLag = (p) => Math.round((Math.min(70, Math.hypot(p.x - 50, p.y - 50)) / 70) * MORPH_STAGGER);
   // 지금 그리는 것(진짜)의 움직임 — anchor 는 세운 판(닻 · 3D 균일 축소 scale), ground 는 땅 그림자(흐려짐만).
@@ -2500,7 +2744,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   const zoomCue = (pin, pos, liftH = null) => {
     if (!morph || morphSwap || clustered.has(pin.n) || morph.disp[pin.n]?.cl) return null;
     const zin = zoomIdx > morph.zoomIdx;
-    const s = (camKAt(morph.zoomIdx, Boolean(pin.sev)) / camKAt(zoomIdx, Boolean(pin.sev))) * (zin ? 1 - ZOOM_CUE : 1 + ZOOM_CUE);
+    const s = (camKAt(morph.zoomIdx, sameCam || Boolean(pin.sev)) / camKAt(zoomIdx, sameCam || Boolean(pin.sev))) * (zin ? 1 - ZOOM_CUE : 1 + ZOOM_CUE);
     const anim = (k) => `${k} ${MO.settle} ${MO.standard} ${morphLag(pos)}ms both`;
     if (liftH != null) return { '--zl': `${(liftH * (1 - s)).toFixed(1)}px`, animation: anim('gis-morph-lift') };
     const v = s.toFixed(3);
@@ -2535,6 +2779,9 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   const [selTs, setSelTs] = useState(null);
   // 고르면 판정은 **저장한 값으로 채웁니다**(없으면 비움) — 선별관제 상세와 같은 이유(저장한 건을 다시 열면 「저장되었습니다」가 보여야 함).
   const pickEv = (c) => { setSelected(c.camNo); setSelTs(c.ts); setJudge(savedVerdict[c.ts] ?? null); setPickHead(null); };   // 머리 고르기는 폴 머리를 누른 경로(pickPoleHead)만 다시 켬
+  // 영상 모드(시안) — 장면 상자에 무엇을 띄울지: 스냅샷 · 발생영상 · 실시간(제품 MapPage 의 모드 선택 · 오너 2026-11-16 「디자인 가이드에 맞춰 다시 리디자인 하고 넣어줘」).
+  //   고른 이벤트가 바뀌면 스냅샷으로 돌아갑니다(제품 「이벤트 선택 시 기본은 스냅샷」) — 효과 없이 「어느 이벤트에서 고른 모드인가」를 함께 들고 있다가 다르면 스냅샷.
+  const [mediaPick, setMediaPick] = useState({ ts: null, mode: 'snap' });
   // 판정 — **가운데 패널에서 고른 뒤 저장**합니다(선별관제 상세와 같은 확정 시점 · DESIGN.md 「확정 시점은 경로마다」).
   //   하단 미니 카드에는 판정 버튼이 없습니다(오너 선택 2026-10-02 가로형 미니 카드). 저장하면 그 카드가 두 박자로 띠에서 빠지고 내역 행이 조치완료가 됩니다.
   const [judge, setJudge] = useState(null);
@@ -2737,6 +2984,10 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
 
   // 지도 면 · 핀 칸 스타일 — 땅 면과 세운 판 면(standSplit)이 같이 씁니다(따로 적으면 두 면이 어긋남).
   const standSplit = beamOn;
+  // 기둥 나눠 그리기 — 빛 겹이 땅 면과 세운 판 면 사이일 때(standSplit) 클레이 카메라의 **기둥은 땅 면(빛 아래) · 머리는 세운 판 면(빛 위)**.
+  //   빛 원뿔이 자기 기둥 뒤에 깔려 기둥이 빛을 가로질렀습니다(오너 2026-11-16 「빛이 저 카메라 다리보다 앞에있게」). 머리는 여전히 빛 앞(10-22 「앞에 있는 카메라가 뒤에 있는 빛보다 앞에」).
+  //   ⚠ 대가: 앞쪽 카메라의 **기둥**도 뒤쪽 카메라의 빛 아래로 갑니다(머리는 앞 그대로 · 기둥은 3.2 단위로 가늘어 눈에 덜 띔).
+  const poleSplit = standSplit && CamArt === Camera3DClay;
   const planeStyle = {
     position: 'absolute', transformStyle: 'preserve-3d', transition: panning ? 'none' : CAM_MOVE,
     ...(tilt
@@ -2776,7 +3027,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             const mkTone = on ? T.primaryStrong : (pin.red ? SEV_D : (pin.heavy ? SEV_W : (pin.sev ? N.neutral70 : N.neutral40)));
             // 건수 배지(카메라 등 쪽) 색 — 위험 · 주황 바탕엔 등급의 어두운 글자. (번호판의 번호 칩은 2026-10-22 부터 중립이라 이 값을 쓰지 않습니다 — 건수와 번호가 같아 보였음.)
             const sevChip = calm ? { bg: N.neutral40, fg: SEM.static.white } : { bg: mkTone, fg: pin.red ? EVENT_BADGE_SEV.danger.tx : EVENT_BADGE_SEV.warning.tx };
-            const camBox = gisCamPinBox(Boolean(pin.sev), holoUI ? gisCamHeads(pin.n, poleSet).length : 1, camKOf(Boolean(pin.sev)));   // 머리 크기 · 카메라 배율 · 카메라 칸 높이(모듈 함수 — 화각 「빛줄기」가 렌즈 자리를 같은 값으로 잼)
+            const camBox = gisCamPinBox(sameCam || Boolean(pin.sev), holoUI ? gisCamHeads(pin.n, poleSet).length : 1, camKOf(sameCam || Boolean(pin.sev)));   // 같은 크기(sameCam)면 모든 카메라가 이벤트 칸 크기 × 0.8   // 머리 크기 · 카메라 배율 · 카메라 칸 높이(모듈 함수 — 화각 「빛줄기」가 렌즈 자리를 같은 값으로 잼)
             const { BC } = camBox;
             // 지도 핀(옵션 · pinStyle 'pin' · 한때 기본)은 **끝이 땅 점을 바로 짚어** 빛줄기가 없습니다 — 칸 높이 = 여백 + 핀 높이(2.75 × 머리 반지름) + 1.
             const PIN_R = BC.hex * 0.96;   // 머리 지름 ≈ 전 육각 머리 높이(34)
@@ -2816,7 +3067,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             //   면마다 위에서 아래로 한 단 어두워집니다. 윗면 앞 테두리에만 가는 빛 선(모서리에 빛이 걸림). 색은 신호기 색(mkTone)에 흰색 · 검정을 섞어 냅니다(색 아끼기 = 테슬라와 같은 규칙).
             //   건수는 가장 밝은 윗면 위에 어두운 글자(바로 세운 글자 — 눕히지 않음). 빛 번짐은 위험 · 방금 · 고른 것만 옅게.
             const cg = pinStyle === 'column' || pinStyle === 'face' ? (() => {
-              const r = BC.hex, k = 0.5, Hb = r;
+              const r = BC.hex, k = 0.5, Hb = holoUI && pinStyle === 'face' && faceLook !== 'prev' ? r * 1.2 : r;   // 면 기둥(다듬음)은 1.2배 — 높이 = 반지름이면 너트처럼 보였음(오너 2026-11-12 「면 기둥 카메라를 더 개선」)
               const ty = BC.m + r * k;   // 윗면 가운데
               const v = (deg, y0, sc = 1) => { const t = (deg * Math.PI) / 180; return [hexCx + r * sc * Math.cos(t), y0 + r * sc * k * Math.sin(t)]; };
               const pt = (q) => `${q[0].toFixed(2)},${q[1].toFixed(2)}`;
@@ -2825,7 +3076,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
               // ✦ 면 카메라 기둥(pinStyle 'face' · 오너 2026-10-30 「6각 기둥 옆면 6개를 카메라 자리로 · 3D 기둥에 한번 적용」 → 11-03 「이전 모습도 따로 고를 수 있게」 — 'column' 은 이전 3D 기둥 그대로) —
               //   면 i 의 바깥 방향 = 윗면 각도 30 + 60i(0 오른앞 · 1 앞 · 2 왼앞 · 3 왼뒤 · 4 뒤 · 5 오른뒤 · 앞 셋만 옆면이 보임).
               //   폴의 카메라(gisCamHeads)마다 화각 방향(gisCamFov)을 화면에 투영해(면 돌림 z · 눕힘 cos x) 가장 가까운 빈 면에 붙입니다 — 방향은 60° 단위로 끊깁니다(근사).
-              //   카메라가 있는 면만 렌즈 점 · 이벤트 난 카메라의 면만 등급 색(나머지 기둥은 회색) · 꺼진 카메라의 면은 어둡게(「색이 아니라 꺼짐」) · 7대 이상은 「+N」.
+              //   카메라가 있는 면만 렌즈(GisFaceDetail — 다듬음 = 창 · 이전 = 점) · 이벤트 난 카메라의 면만 등급 색(나머지 기둥은 회색) · 꺼진 카메라의 면은 어둡게(「색이 아니라 꺼짐」) · 7대 이상은 「+N」.
               //   ⚠ 이벤트는 아직 폴 단위 자료라 **첫 카메라의 면**에 칠합니다(목업 · 머리마다 이벤트 자료가 오면 그 머리로).
               //   ⚠ 꺼짐도 폴 단위(CAM_FAULT)라 그 폴의 카메라 면이 전부 어두워집니다(목업 · 머리마다 상태가 오면 그 면만). 목업 머리는 폴당 최대 3대라 +N · 4 ~ 6면 배치는 미실측.
               const FACE = holoUI && pinStyle === 'face' ? (() => {
@@ -2922,7 +3173,8 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
               });
               return {
                 heads,
-                dim: !pin.sev && !on,
+                // 회색 단지 지도에서는 평소 카메라를 어둡게 낮추지 않음(오너 2026-11-12 「카메라가 잘 안보이는데 컬러 개선」 — 렌더 실측 카메라 ↔ 지도 중앙값 1.6:1 · WCAG 1.4.11 비텍스트 3:1 미달) · 블랙 지도는 그대로
+                dim: !pin.sev && !on && !grayComplex,
                 // 몸통 물들이기 — 색이 켜진 카메라(위험 · 방금 · 고른 것)만(camBody 'tone'). 연결 끊긴 카메라는 물들이지 않음(블랙 · 아이콘만).
                 tint: camBody === 'tone' && hot,
                 hot,
@@ -2945,15 +3197,30 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             return (
               <Fragment key={pin.n}>
               {/* 땅 그림자 — 눕혀 보기에서만(오너 지시 2026-10-19 「표시 밑에 그림자도 넣어 줘」). 핀이 선 땅 점에 **면 위로 눕힌 원**을 깝니다 —
-                  면과 함께 기울어 저절로 납작한 타원이 됩니다. 박스 그림자(SEM.shadow)가 아니라 바닥에 닿은 자리를 말하는 표시라 방사 그라디언트입니다. */}
-              {layer !== 'stand' && holoUI && <span aria-hidden="true" style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], width: `${Math.round(BC.hex * 2.4)}px`, height: `${Math.round(BC.hex * 2.4)}px`, transform: 'translate(-50%, -50%)', borderRadius: '50%', pointerEvents: 'none', border: `1.5px solid ${hexA(mkTone, 0.75)}`, background: `radial-gradient(closest-side, ${hexA(mkTone, 0.4)}, ${hexA(mkTone, 0.08)} 70%, ${hexA(mkTone, 0)})`, boxShadow: `0 0 14px ${hexA(mkTone, 0.55)}`, ...fx?.ground }} />}
-              {layer !== 'stand' && holoUI && (pin.n === freshCam || hoverCam === pin.n || pin.red) && <span aria-hidden="true" className="gis-ground-pulse" style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], width: `${Math.round(BC.hex * 2.4)}px`, height: `${Math.round(BC.hex * 2.4)}px`, marginLeft: `${-Math.round(BC.hex * 1.2)}px`, marginTop: `${-Math.round(BC.hex * 1.2)}px`, borderRadius: '50%', pointerEvents: 'none', border: `2px solid ${mkTone}`, ...fx?.ground }} />}
+                  면과 함께 기울어 저절로 납작한 타원이 됩니다. 박스 그림자(SEM.shadow)가 아니라 바닥에 닿은 자리를 말하는 표시라 방사 그라디언트입니다.
+                  → 지도 색 「빛」은 옅게(60% · 28% → 36% · 16% · 오너 2026-11-17 「여기 검정 그림자들이 너무 강해 수정해줘」 · 카메라 둘레 그림자 sep 와 함께 · 값은 에이전트 선택).
+                  → 오너 2026-11-12 「아래 원 제거하고 그림자 느낌만 추가해줘」: 등급 색 테(1.5px) · 색 채움 · 색 번짐을 빼고 **검정 그림자만**(가운데 60% → 55% 지점 28% → 0). 빨강 · 새 건 · 호버 때 겹치던 등급 색 고리 맥박(gis-ground-pulse)도 함께 뺌 — 상태 색은 카메라 몸 · LED · 건수 배지가 말합니다. */}
+              {layer !== 'stand' && holoUI && <span aria-hidden="true" style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], width: `${Math.round(BC.hex * 2.4)}px`, height: `${Math.round(BC.hex * 2.4)}px`, transform: 'translate(-50%, -50%)', borderRadius: '50%', pointerEvents: 'none', background: `radial-gradient(closest-side, ${hexA(SEM.static.black, lightColor ? 0.36 : 0.6)}, ${hexA(SEM.static.black, lightColor ? 0.16 : 0.28)} 55%, ${hexA(SEM.static.black, 0)})`, ...fx?.ground }} />}
+              {layer === 'ground' && poleSplit && cm && (() => {
+                // 기둥만(빛 아래) — 세운 판 면의 핀 칸과 같은 닻 · 같은 칸 · 같은 확대 반응(zoomCue)이라 머리와 어긋나지 않습니다. 누르는 것 · 읽히는 것이 아닙니다(aria-hidden · 포인터 없음).
+                const lastH = cm.heads[cm.heads.length - 1];
+                const { heads: _h, ...art } = cm;
+                return (
+                  <div aria-hidden="true" style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], width: 0, height: 0, pointerEvents: 'none', transformOrigin: '0 0', transform: tilt ? pinT : undefined, transition: tilt ? CAM_MOVE : `transform ${MO.layout} ${MO.standard}`, ...fx?.anchor }}>
+                    <div style={{ position: 'absolute', left: `${-MK.w / 2}px`, top: `${-MK.h}px`, width: `${MK.w}px`, height: `${MK.h}px`, transformOrigin: '50% 100%', ...(fx ? null : zoomCue(pin, { x: parseFloat(pin.pos[0]), y: parseFloat(pin.pos[1]) })) }}>
+                      <svg width={MK.w} height={MK.h} viewBox={`0 0 ${MK.w} ${MK.h}`} style={{ position: 'absolute', inset: 0, ...(lightColor && pin.fault != null ? { opacity: 0.45 } : null) }}>
+                        <CamArt gid={`${mkGrad}-pole`} cx={hexCx} top={lastH.top} bottom={MK.h} sc={CAM_S} tone={mkTone} finish={camFinish} {...art} flip={lastH.flip} tiltDeg={lastH.tiltDeg} part="pole" />
+                      </svg>
+                    </div>
+                  </div>
+                );
+              })()}
               {layer !== 'ground' && (
               <div style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], width: 0, height: 0, zIndex: on && !tilt ? Z.raised : undefined, transformOrigin: '0 0', transform: tilt ? pinT : undefined, transition: tilt ? CAM_MOVE : `transform ${MO.layout} ${MO.standard}`, ...fx?.anchor }}>
               <div
                 role={multi ? 'group' : 'button'} tabIndex={multi ? undefined : 0}
                 // 시안 autoPinHit — 회색 핀(보이는 10px)의 누르는 자리만 24×24 로(.pds-hit24 · 보이는 크기 그대로). 승인 전 시안.
-                className={`${autoPinHit && !pin.sev ? 'pds-focus pds-hit24' : 'pds-focus'}${holoUI && !multi ? ' gis-beacon' : ''}${holoUI && hoverCam === pin.n ? ' is-linked' : ''}`}   // 머리가 여럿인 폴은 호버 확대(.gis-beacon 1.18배) 없음 — 그림만 커지고 머리 띠는 그대로라 가리킨 머리와 띠가 어긋남 · 대신 머리마다 호버(hoverHead)
+                className={`${autoPinHit && !pin.sev ? 'pds-focus pds-hit24' : 'pds-focus'}${holoUI && !multi ? ' gis-beacon' : ''}${holoUI && hoverCam === pin.n ? ' is-linked' : ''}`}   // 머리가 여럿인 폴은 .gis-beacon 호버 확대(값은 index.css) 없음 — 그림만 커지고 머리 띠는 그대로라 가리킨 머리와 띠가 어긋남 · 대신 머리마다 호버(hoverHead)
                 onPointerEnter={holoUI ? () => setHoverCam(pin.n) : undefined}
                 onPointerLeave={holoUI ? () => setHoverCam((h) => (h === pin.n ? null : h)) : undefined}
                 // 키보드 포커스도 「가리킴」입니다 — 마우스로만 드러나던 고장 이름표 펼침 · 카드 연결 빛이 Tab 으로도 드러나게(공용 Tooltip 「키보드에도 떠야 합니다」 · 2026-10-22).
@@ -2970,7 +3237,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 {/* 맥박은 **따로 한 겹** — 핀 자체에 걸면 애니메이션 box-shadow 가 선택 고리(파랑)를 덮습니다. */}
                 {/* 시안 — 신호기(머리 · 빛줄기). 평면에서도 같은 모양입니다(빛줄기 = 지도 핀의 줄기). 빛 번짐까지 svg 칸 안(여백 BC.m). */}
                 {holoUI && (
-                  <svg width={MK.w} height={MK.h} viewBox={`0 0 ${MK.w} ${MK.h}`} aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+                  <svg data-asset={`카메라 아이콘-${pinStyle}-${camBody}`} width={MK.w} height={MK.h} viewBox={`0 0 ${MK.w} ${MK.h}`} aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
                     <defs>
                       <linearGradient id={`${mkGrad}-beam`} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={mkTone} stopOpacity={0.95} />
@@ -3037,7 +3304,8 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                         아래 머리 다음 · 위 머리 전에 그려 위 머리 밑에 깔립니다. */}
                     {cm && cm.heads.length > 1 && (
                       <radialGradient id={`${mkGrad}-hov`}>
-                        <stop offset="0%" stopColor={SEM.static.white} stopOpacity={0.45} />
+                        <stop offset="0%" stopColor={SEM.static.white} stopOpacity={0.4} />
+                        <stop offset="55%" stopColor={SEM.static.white} stopOpacity={0.14} />
                         <stop offset="100%" stopColor={SEM.static.white} stopOpacity={0} />
                       </radialGradient>
                     )}
@@ -3055,8 +3323,13 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                       return (
                         <Fragment key={key}>
                           {!last && <ellipse cx={hexCx} cy={top + 25 * CAM_S} rx={13 * CAM_S} ry={4.5 * CAM_S} fill={`url(#${mkGrad}-gap)`} />}
-                          {hovHead && <ellipse cx={hexCx + (flip ? 1.5 : -1.5) * CAM_S} cy={top + 16 * CAM_S} rx={17 * CAM_S} ry={10 * CAM_S} fill={`url(#${mkGrad}-hov)`} />}
-                          <Camera3DArt gid={heads.length > 1 ? `${mkGrad}-${i}` : mkGrad} cx={hexCx} top={top} bottom={last ? MK.h : top} sc={CAM_S} tone={mkTone} count={pin.sev && i === 0 ? pin.count : null} finish={camFinish} {...art} {...(offHead ? { tint: false, hot: false, led: N.neutral50 } : {})} {...(hovHead && headOn !== key ? { hot: true, dim: false, led: SEM.static.white } : {})} flip={flip} tiltDeg={tiltDeg} />
+                          {hovHead && <ellipse cx={hexCx + (flip ? 1.5 : -1.5) * CAM_S} cy={top + 16 * CAM_S} rx={21 * CAM_S} ry={13 * CAM_S} fill={`url(#${mkGrad}-hov)`} />}
+                          {/* 폴에 여러 대(겹친 머리)도 가리킨 머리를 확실하게(오너 2026-11-12 「하나 있는 카메라 말고 3개씩 겹쳐있는 카메라」) — 한 대짜리(.gis-beacon — 값은 index.css · 지금 1.06 + 옅은 빛 한 겹)와 같은 말:
+                              가리킨 머리만 1.2배(머리 가운데 축 · 같은 날 「너무 호버 인터렉션이 강해」로 1.3 → 1.2 · 빛 무리 0.6 → 0.4 · transform-box fill-box) + 뒤의 둥근 흰 빛 무리(hov 그라디언트 — CSS drop-shadow 는 SVG 묶음 칸에서 사각형으로 잘려 뺌) · 켜짐(hot · LED 흰빛). 머리 띠(누르는 칸)는 그대로라 이웃 머리 클릭을 가리지 않습니다. */}
+                          {/* 지도 색 「빛」 — 연결 끊긴 카메라는 몸이 꺼진 듯 흐리게(45%) · 떠 있는 노랑 빗금 칩만 또렷(오너 10-22 「연결 끊긴 카메라도 … 아이콘만 떠 있게」 · 11-16 「그 연결끊김도 좀 보완해줘」 — 흰 클레이가 정상 카메라와 같아 보였음). */}
+                          <g style={{ ...(heads.length > 1 ? { transformBox: 'fill-box', transformOrigin: '50% 50%', transform: hovHead ? 'scale(1.2)' : 'none', transition: `transform ${MO.fast} ${MO.standard}` } : null), ...(lightColor && pin.fault != null ? { opacity: 0.45 } : null) }}>
+                            <CamArt gid={heads.length > 1 ? `${mkGrad}-${i}` : mkGrad} cx={hexCx} top={top} bottom={last ? MK.h : top} sc={CAM_S} tone={mkTone} count={pin.sev && i === 0 ? pin.count : null} finish={camFinish} glow={lightColor} {...art} {...(lightColor && !on ? { tint: false } : {})} {...(offHead ? { tint: false, hot: false, led: N.neutral50 } : {})} {...((hovHead || (heads.length === 1 && hoverCam === pin.n)) && headOn !== key ? { hot: true, dim: false, led: SEM.static.white } : {})} flip={flip} tiltDeg={tiltDeg} part={poleSplit ? 'head' : 'all'} />
+                          </g>
                         </Fragment>
                       );
                     })}
@@ -3089,14 +3362,8 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                             {cg.faces.map((f, k) => <polygon key={k} points={f.pts} fill={`url(#${mkGrad}-f${k})`} stroke={`url(#${mkGrad}-f${k})`} strokeWidth="0.6" strokeLinejoin="round" />)}
                             <polygon points={cg.top} style={{ fill: cg.topFill, stroke: cg.topFill }} strokeWidth="0.6" strokeLinejoin="round" />
                             <polyline points={cg.rim} fill="none" style={{ stroke: cg.rimColor }} strokeWidth="0.9" strokeLinejoin="round" strokeLinecap="round" />
-                            {/* 면 카메라(시안) — 옆면 렌즈 점(검은 유리 + 테 · 이벤트 · 고른 면은 그 색 테 · 꺼진 카메라는 테 없이 어둡게) · 윗면 변 색 · 윗면 점 · 7대 이상 +N */}
-                            {cg.faces.map((f, k) => f.lens && (
-                              <circle key={`ln${k}`} cx={f.lens.x} cy={f.lens.y} r={Math.max(1.6, BC.hex * 0.17)} fill={N.neutral10}
-                                style={{ stroke: f.lens.dead ? N.neutral30 : (f.lens.tone || hexA(SEM.static.white, 0.75)) }} strokeWidth={f.lens.tone ? 1.2 : 0.8} />
-                            ))}
-                            {cg.topMarks.map((m) => m.tone && <polyline key={`te${m.i}`} points={m.edge} fill="none" style={{ stroke: m.tone }} strokeWidth="1.6" strokeLinecap="round" />)}
-                            {cg.topMarks.map((m) => <circle key={`td${m.i}`} cx={m.x} cy={m.y} r={Math.max(1.4, BC.hex * 0.13)} style={{ fill: m.dead ? N.neutral30 : (m.tone || N.neutral10) }} />)}
-                            {cg.more > 0 && <text x={hexCx + BC.hex * 0.95} y={cg.ty - BC.hex * 0.45} textAnchor="start" dominantBaseline="central" style={{ ...TYPE.caption2, fontWeight: W.bold, fontFamily: T.font }} fill={SEM.static.white}>+{cg.more}</text>}
+                            {/* 면 카메라(시안) — 렌즈 · 윗면 표시 · +N 은 모듈 함수 GisFaceDetail(원본 공유 함수에 시안 그림을 두지 않음 · K-24). */}
+                            {holoUI && pinStyle === 'face' && <GisFaceDetail cg={cg} r={BC.hex} cx={hexCx} look={faceLook} />}
                           </g>
                         )
                         : <polygon points={hexPts} fill={`url(#${mkGrad}-glass)`} stroke={mkTone} strokeWidth={pin.sev ? 1.8 : 1.4} strokeLinejoin="round" filter={`url(#${mkGrad}-glow)`} />)}
@@ -3148,18 +3415,22 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                     아이콘 칩은 이름표보다 8px 낮게(카메라 머리에 붙어 보이게 · 이름표 자리 그대로면 떠 보였음 · 캡처 확인).
                     고르면 평소 이름표(파랑)로 바뀝니다. 펼침은 마우스 · 키보드 포커스 둘 다(핀의 onFocus) · 펼친 판은 클릭을 먹지 않음(passive).
                     보조기술(aria-label)은 어느 값이든 「연결 끊김 N분」 · 툴팁(title)은 「글자」일 때만(펼침과 같은 말이 1초 뒤 한 번 더 뜨지 않게). */}
+                {/* 지도 색 「빛」 — 쉬는 칩을 카메라 머리에 붙입니다(MK.h − 14 · 전 −2 는 머리 위로 약 15px 떠 있었음 · 오너 2026-11-16 「카메라와 아이콘을 좀 붙여줄 수 있나?」). 마우스를 올린 판(MK.h + 6)은 그대로. */}
                 {holoUI && pin.fault != null && !on && (camState === 'label' || hoverCam === pin.n || camState === 'icon') && (
-                  <GisCamFaultTag lift={tagLift} n={pin.n} minutes={pin.fault} bottom={camState === 'icon' && hoverCam !== pin.n ? MK.h - 2 : MK.h + 6} onPick={() => pickCam(pin)} labelGlass={LABEL_GLASS} glassTop={GLASS.top} compact={camState === 'icon' && hoverCam !== pin.n} passive={camState !== 'label' && hoverCam === pin.n} plate={tagStyle === 'plate'} alert={faultTone === 'alert'} />
+                  <GisCamFaultTag lift={tagLift} depth={holoUI && tilt && mapWH ? gisTagDepthK(pin, TILT, panNow, mapWH) : 1} depthMove={!panning && !panByHand.current} n={pin.n} minutes={pin.fault} bottom={camState === 'icon' && hoverCam !== pin.n ? MK.h - (lightColor ? 14 : 2) : MK.h + 6} onPick={() => pickCam(pin)} labelGlass={LABEL_GLASS} glassTop={GLASS.top} compact={camState === 'icon' && hoverCam !== pin.n} passive={camState !== 'label' && hoverCam === pin.n} plate={tagStyle === 'plate'} alert={faultTone === 'alert'} lit={lightColor} />
                 )}
                 {/* 「이름표 모양: 번호판」(시안 기본) — 번호 칩은 중립(건수 배지와 구분 · GisMapTag 머리말) · 고른 것만 파랑 판 위 흰 칩. */}
                 {/* 폴 카메라 — 이름표 아래 왼쪽 끝에 돔 아이콘 + 카메라 수 상자(GisPoleBox · GisMapTag under). 이름표가 상자 줄만큼 올라가고 줄기는 판에서 카메라까지. */}
                 {(on || (!autoTidy && pin.sev)) && holoUI && tagStyle === 'plate' && (
-                  <GisMapTag lift={tagLift} bottom={CAM_POLE[pin.n] ? MK.h + 6 + gisPoleBox().size + gisPoleBox().gap : MK.h + 6} stemLen={CAM_POLE[pin.n] ? 6 + gisPoleBox().size + gisPoleBox().gap : 6}
+                  <GisMapTag lift={tagLift} depth={holoUI && tilt && mapWH ? gisTagDepthK(pin, TILT, panNow, mapWH) : 1} depthMove={!panning && !panByHand.current} bottom={CAM_POLE[pin.n] ? MK.h + 6 + gisPoleBox().size + gisPoleBox().gap : MK.h + 6} stemLen={CAM_POLE[pin.n] ? 6 + gisPoleBox().size + gisPoleBox().gap : 6}
                     under={CAM_POLE[pin.n] ? <GisPoleBox labelGlass={LABEL_GLASS} glassTop={GLASS.top} selected={on} count={hoverHead && hoverHead.startsWith(`${pin.n}h`) ? `${Number(hoverHead.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : (on && headOn ? `${Number(headOn.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : CAM_POLE[pin.n])} /> : null} onPick={() => pickCam(pin)} labelGlass={LABEL_GLASS} glassTop={GLASS.top} selected={on}
-                    lead={String(pin.n).padStart(2, '0')}
+                    lead={String(pin.n).padStart(2, '0')} neon={lightColor}
                     leadBg={on ? hexA(SEM.static.white, 0.22) : undefined}
                     leadFg={on ? SEM.static.white : undefined}>
-                    <span style={{ fontWeight: W.semibold }}>{camName(pin.n)}</span>
+                    {/* 이름표 줄임(오너 2026-11-12 「카메라명 이게 겹치는 배율 단계에서 네임테크 숫자 줄여서 잘보이게」) — 겹치는 확대 단계에서는 번호 칩만.
+                        CDP 실측(시안 기본 · 이름표 6개): Zoom 18 · 19 에서 03 × 05 가 66 × 20 · 50 × 14 px 겹침 · Zoom 20 · 21 은 0 → 배율 1.6 미만(18 · 19)에서 줄임 · 16 · 17 은 아이콘 보기라 이름표 없음.
+                        고른 카메라 · 가리킨 카메라는 이름까지(무엇을 골랐는지 · 가리켰는지는 이름으로 확인). 이름은 핀 aria-label 이 늘 말합니다. tagShort 'off' = 늘 이름(직전). */}
+                    {tagShort !== 'off' && ZOOM_STEPS[zoomIdx] < 1.6 && !on && hoverCam !== pin.n ? null : <span style={{ fontWeight: W.semibold }}>{camName(pin.n)}</span>}
                   </GisMapTag>
                 )}
                 {(on || (!autoTidy && pin.sev)) && holoUI && tagStyle !== 'plate' && (
@@ -3195,7 +3466,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
         {/* 좌: 카메라 리스트 */}
         <div style={{ width: '230px', flexShrink: 0, background: '#1c1c21', ...(holoUI ? { backgroundImage: gisBackdrop() } : null), borderRight: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column' }}>
           {/* 총 이벤트 현황 — 시안은 테슬라 숫자판(모듈 함수 GisEventStats) · 원본은 그대로(아래 Badge 알약). */}
-          {holoUI ? <GisEventStats stats={eventStats} /> : (
+          {holoUI ? (evtPlace === 'map' ? null : <GisEventStats stats={eventStats} kinds={evtKinds} order={evtOrder} />) : (
             <>
           {/* 시안 autoTidy — 총 이벤트 현황을 뺍니다. 같은 수가 지도 핀 숫자 · 가운데 패널 칩 · 하단 띠에도 있어 한 화면에 네 번 나왔습니다. */}
           {!autoTidy && <div style={{ padding: `${SP[12]} ${SP[12]} ${SP[8]}`, ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>총 이벤트 현황</div>}
@@ -3295,20 +3566,63 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 ⚠ 이벤트가 없는 카메라는 그 사실을 말합니다 — 다른 카메라의 장면을 빌려 오지 않습니다. */}
             {/* 장면 상자 — 시안(holoUI)은 좌우 16 을 바깥 여백이 아니라 **안쪽 여백**으로: 패널 양 끝까지 긋는 구분선(GisPanelRule bleed 16)이 이 상자의 안쪽 여백 안에 들어와
                 verify:screen 의 「② 잘림 16px」(내용 상자를 넘친 1px 선)이 사라집니다. 바탕 · 테두리가 없는 상자라 보이는 것은 같습니다. 원본은 그대로. */}
-            {shownEv ? (
+            {shownEv ? (() => {
+              const media = holoUI && mediaPick.ts === shownEv.ts ? mediaPick.mode : 'snap';
+              return (
               <div style={{ ...(holoUI ? { padding: `0 ${SP[16]} ${SP[12]}` } : { margin: `0 ${SP[16]} ${SP[12]}` }), display: 'flex', flexDirection: 'column', gap: SP[8] }}>
-                <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', borderRadius: R[8], overflow: 'hidden', background: 'linear-gradient(135deg,#20222a,#14161c)', border: `1px solid ${SEM.line.border}` }}>
-                  <SceneThumb evt={shownEv.evt} cam={shownEv.cam} ts={shownEv.ts} pin={sceneOf(shownEv.ts)} tall />
-                  <div style={{ position: 'absolute', ...(sceneTallBox(shownEv.evt, shownEv.cam, shownEv.ts, sceneOf(shownEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: `1.5px solid ${BAND_OF[shownEv.evt].color}`, borderRadius: R[2] }} />
-                  {/* 시안 — 시각 글자는 사진에서 빼 머리 줄 오른쪽으로(검지 박스 위에 겹쳐 있었음) · AI 판정 배지를 사진 왼쪽 위에(하단 타일 카드와 같은 그늘 · 받침 — GisMiniCard 머리말). */}
+                {/* 영상 모드 — 제품(MapPage)은 영상 위 오른쪽 위에 아이콘만 있다가 hover 에 라벨이 펼쳐지는 검은 반투명 막대(스냅샷 · ▷ 이벤트 · 빨간 점)였습니다.
+                    다시 그린 것(오너 2026-11-16 「디자인 가이드에 맞춰 다시 리디자인 하고 넣어줘」):
+                    ① 공용 Segmented(sm 24 · 줄 채움) — 화면 전용 막대를 새로 그리지 않음 · radiogroup · ←→ · 움직이는 알약
+                    ② 사진 위가 아니라 사진 **위 줄**에 — 사진 왼쪽 위는 AI 판정 배지 자리이고, 230px 사진에 둘을 얹으면 겹침 · hover 에만 라벨이 보이면 무엇을 고를 수 있는지 안 보임
+                    ③ 라벨은 늘 보임 · 「이벤트」 → 「발생영상」(DS 용어 — 이벤트 팝업 D-3)
+                    ④ iOS 결(같은 날 오너 「좀 이상한데 더 IOS를 반영하고 생각해서 만들어줘」) — 공용 look="glass"(테 없는 알약 트랙 · 알약 손잡이 · 누르는 동안 유리)
+                       · **글자만**(iOS 세그먼트는 글자 하나 — 아이콘 · 색 점을 섞으면 칸마다 글자 시작이 어긋나고 초록 점이 혼자 튐) · 사진 위 칩(발생영상)은 지움(고른 칸이 이미 말함) */}
+                {holoUI && (
+                  <Segmented size="sm" block look="glass" ariaLabel="영상 모드" value={media} onChange={(m) => setMediaPick({ ts: shownEv.ts, mode: m })}
+                    items={[{ value: 'snap', label: '스냅샷' }, { value: 'clip', label: '발생영상' }, { value: 'live', label: '실시간' }]} />
+                )}
+                {/* 시안 — 사진 상자는 테 없이(2026-11-16 「더 정갈하게」 — 1px 테는 어두운 판 위에서 스트로크로 짚혔던 것(C-48)과 같은 선). 모서리는 R[8] 그대로 — 바깥 패널 R[12] > 안 R[8](DESIGN.md 「중첩 면은 바깥 > 안」 · 처음 12 로 냈다가 코치 K-36). 원본은 테도 그대로. */}
+                <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', borderRadius: R[8], overflow: 'hidden', background: 'linear-gradient(135deg,#20222a,#14161c)', border: holoUI ? 'none' : `1px solid ${SEM.line.border}` }}>
+                  {/* 시안 — 실시간이면 **사진 자체를** 흐립니다(iOS 의 멈춘 프레임 흐림 · 2026-11-16 「조금만 더 다듬어줘」). 전에는 덮개의 backdrop-filter 였는데
+                      흐림이 상자 밖을 투명으로 읽어 사진 가장자리에 밝은 테가 섰습니다 — 사진을 조금 키워(1.15) 흐린 가장자리를 상자 밖으로 밉니다. 모드를 바꾸면 흐림이 MO.normal 로 번지고 걷힙니다. */}
                   {holoUI ? (
+                    <div style={{ position: 'absolute', inset: 0, filter: media === 'live' ? 'blur(14px) saturate(1.15)' : 'none', transform: media === 'live' ? 'scale(1.15)' : 'none', transition: `filter ${MO.normal} ${MO.standard}, transform ${MO.normal} ${MO.standard}` }}>
+                      <SceneThumb evt={shownEv.evt} cam={shownEv.cam} ts={shownEv.ts} pin={sceneOf(shownEv.ts)} tall />
+                    </div>
+                  ) : <SceneThumb evt={shownEv.evt} cam={shownEv.cam} ts={shownEv.ts} pin={sceneOf(shownEv.ts)} tall />}
+                  {media !== 'live' && <div style={{ position: 'absolute', ...(sceneTallBox(shownEv.evt, shownEv.cam, shownEv.ts, sceneOf(shownEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: `1.5px solid ${BAND_OF[shownEv.evt].color}`, borderRadius: R[2] }} />}
+                  {/* 발생영상 — 같은 자리에서 1회 재생(이벤트 팝업 D-3 와 같은 말) · 진행은 공용 LinearLoading(GisClipProgress — 「어디까지」 · 조작 없음 — 제품도 재생 전용).
+                      ⚠ 진행 색은 D-3 팝업(media 청록)과 다릅니다 — iOS 결 시안은 흰 진행(에이전트 판단 · 오너 확인 전 · K-34 의 media 를 되돌림).
+                      ⚠ 오른쪽 위 「발생영상」 칩은 지웠습니다(2026-11-16 iOS 결) — 바로 위 고른 칸이 같은 말을 하고 있었습니다. */}
+                  {holoUI && media === 'clip' && <GisClipProgress key={shownEv.ts} />}
+                  {/* 실시간 — 제품은 별도 창에서 재생합니다(MapPage 「실시간 영상이 별도 창에서 재생됩니다.」). 지난 장면을 실시간처럼 보이지 않게 사진을 어둡게 덮고 그 말을 적습니다 · 검지 박스 · AI 판정은 지난 이벤트의 것이라 내립니다. */}
+                  {holoUI && media === 'live' && (
+                    // 열기 단추 — 「별도 창에서 재생됩니다」만 적으면 그 창을 어디서 여는지 없었습니다(2026-11-16 결과물 리뷰 예측 — T4 「화면이 없는 기능을 말함」).
+                    //   누르면 「별도 창에서 재생 중」으로 바뀌고 단추는 「창 다시 열기」(닫았을 때 · 목업).
+                    //   덮개 = **흐린 장면 위 어두운 판**(iOS 결 · 2026-11-16) — 흐림은 위 사진 겹이 맡고(가장자리 테 없음) 덮개는 어둡게만(62%) 「여기서 재생되는 화면이 아님」을 말합니다.
+                    //   전에는 94% 불투명 판이었는데, 흐리면 형체가 남지 않아 「LIVE 인데 멈춘 사진」으로 읽히지 않고 장면 맥락(어느 카메라)만 남습니다. 글자 묶음은 살짝 떠오르며 나옵니다(fadeIn · 동작 줄이기면 전역 규칙이 끔).
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[8], background: hexA(SEM.background.normalNormal, 0.62), textAlign: 'center', padding: SP[12], animation: `fadeIn ${MO.normal} ${MO.enter} both` }}>
+                      {/* LIVE 는 semibold — 제목(카메라 이름 · 유형 700)이 아닌데 700 + 초록이라 굵기 신호가 두 겹이었음(오너 2026-11-16 「폰트 웨이트가 두꺼운거같은데」). */}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4], ...TYPE.caption1, fontWeight: W.semibold, color: T.positive }}>
+                        <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: T.positive }} />LIVE
+                      </span>
+                      <span role="status" style={{ ...TYPE.caption1, color: SEM.label.alternative }}>{mediaPick.open ? '별도 창에서 재생 중입니다' : '실시간 영상은 별도 창에서 재생합니다'}</span>
+                      {/* 단추 = tonal(테 없는 채움 알약) — secondary 의 1px 테가 어두운 판 위에서 선으로 읽혔음(결과물 리뷰 · 사례 C-48 · 「더 정갈하게」). 안내 글은 caption1 — LIVE · 단추와 한 묶음의 크기. */}
+                      <Button size="xs" variant="tonal" shape="pill" onClick={() => setMediaPick({ ts: shownEv.ts, mode: 'live', open: true })}>
+                        <Icon name="desktop_windows" size={12} color="currentColor" />{mediaPick.open ? '창 다시 열기' : '별도 창 열기'}
+                      </Button>
+                    </div>
+                  )}
+                  {/* 시안 — 시각 글자는 사진에서 빼 머리 줄 오른쪽으로(검지 박스 위에 겹쳐 있었음) · AI 판정 배지를 사진 왼쪽 위에(하단 타일 카드와 같은 그늘 · 받침 — GisMiniCard 머리말). */}
+                  {holoUI ? (media === 'live' ? null : (
                     <>
                       <div aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '78%', height: '62%', pointerEvents: 'none', background: `radial-gradient(ellipse at 0% 0%, ${hexA(SEM.static.black, 0.5)} 0%, ${hexA(SEM.static.black, 0.26)} 38%, ${hexA(SEM.static.black, 0)} 72%)` }} />
-                      <span style={{ position: 'absolute', left: SP[8], top: SP[8], display: 'inline-flex', borderRadius: AI_VERDICT_BOX.radius ?? R[4], background: hexA(SEM.background.normalNormal, 0.78), backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
-                        <AiVerdictBadge verdict={aiOf(shownEv.ts).v} reason={aiOf(shownEv.ts).r} width="auto" />
+                      {/* 판정 배지는 알약(shape pill) — 바로 위 모드 손잡이 · 아래 진행 알약과 같은 결(2026-11-16 「더 정갈하게」). */}
+                      <span style={{ position: 'absolute', left: SP[8], top: SP[8], display: 'inline-flex', borderRadius: R.full, background: hexA(SEM.background.normalNormal, 0.78), backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
+                        <AiVerdictBadge verdict={aiOf(shownEv.ts).v} reason={aiOf(shownEv.ts).r} width="auto" shape="pill" />
                       </span>
                     </>
-                  ) : (
+                  )) : (
                     <span style={{ position: 'absolute', bottom: SP[8], right: SP[8], ...PROSE.kicker, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>2026-06-08 {shownEv.ts}</span>
                   )}
                 </div>
@@ -3332,7 +3646,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 {/* 머리 줄(유형 · 상태 · 시각)과 근거 글 사이 구분선 — 시안(오너 2026-10-22 「여기 사이에 라인을 그어서 구분이 잘 가게 해 줘」). 패널 구획선과 같은 SEM.line.border · 위아래 12(gap 8 + 4).
                     **패널 양쪽 끝까지**(같은 날 「양쪽 끝까지 다 라인 그어 줘」) — 이 묶음의 좌우 여백 SP[16] 만큼 음수 여백으로 넘겨 아래 구획선(차트 위)과 같은 폭. */}
                 {holoUI && aiOf(shownEv.ts).cap && <GisPanelRule bleed={SP[16]} my={SP[4]} />}
-                {/* AI 판단 근거 글 — 시안은 **판정 배지 글자색**(AI_VERDICT[*].fg — 리뷰 요청 보라 · AI 검증 청록 · AI 오탐 주황 · 미검증 회색)으로(오너 2026-10-22 「텍스트 컬러도 검증 텍스트 컬러로 바꿔 줘」).
+                {/* AI 판단 근거 글 — 시안은 **판정 배지 글자색**(AI_VERDICT[*].fg — 리뷰 요청 보라 · AI 검증 청록 · AI 오탐 분홍(11-16 전 산호) · 미검증 회색)으로(오너 2026-10-22 「텍스트 컬러도 검증 텍스트 컬러로 바꿔 줘」).
                     사진 위 배지와 같은 색이라 「이 글은 그 판정의 이유」로 읽힙니다. 패널 바탕 #16161a 대비 7.89 · 12.14 · 10.53 · 5.27(check_contrast · 모두 AA). 원본은 그대로(label.normal). */}
                 {aiOf(shownEv.ts).cap && <span style={{ ...PROSE.caption, color: holoUI ? (AI_VERDICT[aiOf(shownEv.ts).v]?.fg ?? SEM.label.normal) : SEM.label.normal }}>{aiOf(shownEv.ts).cap}</span>}
                 {/* 판정 — 선별관제 상세와 같은 한 쌍(정탐 · 오탐 둘 다 secondary · 모양은 VERDICT_ICON · 안 고른 쪽 quiet(연한 테두리) · aria-pressed) + 상태줄 + 저장.
@@ -3363,7 +3677,8 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                   )}
                 </div>
               </div>
-            ) : (
+              );
+            })() : (
               <div style={{ margin: `0 ${SP[16]} ${SP[16]}`, aspectRatio: '16 / 10', background: '#0b0b0d', border: `1px solid ${SEM.line.border}`, borderRadius: R[8], display: 'flex', alignItems: 'center', justifyContent: 'center', ...PROSE.caption, color: SEM.label.assistive }}>
                 이 카메라의 이벤트가 없습니다
               </div>
@@ -3443,16 +3758,23 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
           className={holoUI && morph ? 'gis-zooming' : undefined}
           onPointerDown={onPanDown} onPointerMove={onPanMove} onPointerUp={onPanUp} onPointerCancel={onPanUp}
           onClickCapture={(e) => { if (swallowClick.current) { swallowClick.current = false; e.stopPropagation(); e.preventDefault(); } }}
-          onKeyDown={holoUI ? (e) => { if (e.key === 'Escape' && selected != null) { e.preventDefault(); clearPick(); } } : undefined}
+          onKeyDown={holoUI ? (e) => { if (e.target.closest?.('[data-map-ui]')) return; if (e.key === 'Escape' && selected != null) { e.preventDefault(); clearPick(); } } : undefined}
           // 시안 — **지도를 따로 떠 있는 창으로**(오너 2026-10-23 「맵과 왼쪽 바가 더 떨어져 있는 느낌을 주고 싶은데」 · 세 번째 — 10-20 두 번은 지도 쪽 그늘 · 초점 흐림).
           //   둘레 틈 SP[8](바닥은 가장 깊은 색) · 모서리 R[12] · 흰 8% 테두리 — 다크에서 그림자는 안 보여(실측) 틈과 창 테두리로 떨어짐을 말합니다(테슬라 지도 카드 · docs/tesla-ui-reference.md).
-          style={{ flex: 1, position: 'relative', overflow: 'hidden', background: MAP_INK.bg, ...(holoUI ? { margin: SP[8], borderRadius: R[12], border: `1px solid ${hexA(SEM.static.white, 0.08)}` } : null), perspective: tilt ? '1600px' : undefined, cursor: tilt ? (panning ? 'grabbing' : 'grab') : undefined, touchAction: tilt ? 'none' : undefined, userSelect: tilt ? 'none' : undefined }}>
+          style={{ flex: 1, position: 'relative', overflow: 'hidden', background: MAP_INK.bg, ...(holoUI ? { margin: SP[8], borderRadius: R[12], border: `1px solid ${hexA(SEM.static.white, 0.08)}` } : null), perspective: tilt ? `${gisPersp()}px` : undefined, cursor: tilt ? (panning ? 'grabbing' : 'grab') : undefined, touchAction: tilt ? 'none' : undefined, userSelect: tilt ? 'none' : undefined }}>
+          {/* 지도 이미지 겹 — 끌기 · 확대를 핀과 함께 따라갑니다(오너 2026-11-12 「위치가 안바뀌고 아이콘들이 움직이는데 반대로 되야해」 — 처음엔 칸 바탕에 고정이라 핀만 움직였음).
+              그림은 이미 눕혀 찍힌 사진이라 눕히는 면 안에 넣지 않고(두 번 기욺), 면이 땅 위 pan 을 화면으로 옮기는 식(배율 · 돌림 z · 눕힘 cos x)을 그대로 써 2D 로 밉니다 — 근사(원근 무시).
+              확대는 ZOOM_STEPS 배율 · 겹은 칸보다 크게(1.8배 · 그림은 처음 화면에서 같은 크기) 깔아 끌어도 가장자리가 덜 보이게. 평면 보기(3D 끔)에서는 움직이지 않음. */}
+          {imageMap && (() => {
+            return <div data-gis-mapimg aria-hidden="true" style={{ position: 'absolute', inset: '-40%', background: `center / ${(100 / 1.8).toFixed(3)}% auto no-repeat url(${mapImage})`, transform: mapImgTOf(panNow), transformOrigin: '50% 50%', transition: panning ? 'none' : CAM_MOVE, pointerEvents: 'none' }} />;
+          })()}
           {/* 지도 면 — 눕혀 보기(tilt)일 때만 기웁니다. 평면일 때는 아무 변형 없는 감싸개입니다.
               눕혀 보기에서는 면을 화면보다 크게 깔고(GIS_EXT) 그 넓이에 맞춰 viewBox 도 넓힙니다 — 원래 그림의 화면 위 자리는 그대로입니다.
               기울이는 축(transformOrigin)은 넓힌 면 안에서 **원래 화면의 가운데**입니다. */}
-          <div style={planeStyle}>
-          <svg width="100%" height="100%" viewBox={tilt ? GIS_EXT_VIEWBOX : `0 0 ${GIS_W} ${GIS_H}`} preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, background: MAP_INK.bg }}>
-            <GisMapArt ink={MAP_INK} ext={tilt} />
+          <div data-gis-plane style={planeStyle}>
+          <svg width="100%" height="100%" viewBox={tilt ? GIS_EXT_VIEWBOX : `0 0 ${GIS_W} ${GIS_H}`} preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, background: imageMap ? 'transparent' : MAP_INK.bg }}>
+            {!imageMap && <GisMapArt ink={MAP_INK} ext={tilt} />}
+            {grayComplex && darkMap && <GisComplexLots ink={MAP_INK} ext={tilt} />}
           </svg>
           {/* 핀 자리 — 넓힌 면 안에서 **원래 화면 자리**를 다시 잡습니다(핀 좌표 %는 원래 화면 기준). preserve-3d 를 이어야 핀이 세워집니다. */}
           <div style={pinsBoxStyle}>
@@ -3494,7 +3816,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             const beamHere = beamOn && fovStyle === 'beam' && pin.fault == null;
             return (
               <Fragment key={`fov-${pin.n}`}>
-              <svg aria-hidden="true" width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`} style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], transform: 'translate(-50%, -50%)', pointerEvents: 'none', ...morphLit }}>
+              <svg data-asset={`화각-${fovStyle}`} aria-hidden="true" width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`} style={{ position: 'absolute', left: pin.pos[0], top: pin.pos[1], transform: 'translate(-50%, -50%)', pointerEvents: 'none', ...morphLit }}>
                 <defs>
                   {arcs.map(({ key }) => {
                     const hot = hotOf(key), op = opOf(hot);
@@ -3535,10 +3857,10 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
           {/* 화각 「빛줄기」 겹 — 렌즈 표식 → 호 끝 표식 둘의 **화면 자리**를 프레임마다 재서 빛(삼각형)을 그립니다(아래 효과 · 3D 면 밖이라 Chrome 의 3D 겹침 문제 없음).
               렌즈 쪽이 진하고 땅 쪽으로 옅어짐 · 색은 화각과 같은 규칙(평소 회색 · 위험 5초 · 10건↑ · 고른 것만 색) · 겹 전체 screen 섞기(빛이 더해지는 느낌) · 누름을 막지 않습니다.
               빛 겹은 땅 면과 세운 판 면 **사이**입니다(standSplit · 아래 세운 판 면) — 카메라 · 이름표가 빛 앞에 섭니다(오너 2026-10-22 「앞에 있는 카메라가 뒤에 있는 빛보다 앞에」). */}
-          {beamOn && <GisLightLayer svgRef={beamSvgRef} mode={fovStyle} pins={shownPins.filter((pin) => pin.fault == null)} selected={selected} sevD={SEV_D} sevW={SEV_W} poleSet={poleSet} headOn={headOn} hoverHead={hoverHead} enter={{ opacity: morph ? 0 : 1, transition: `opacity ${morph ? MO.fast : MO.base} ${MO.standard}` }} />}
+          {beamOn && <GisLightLayer svgRef={beamSvgRef} mode={fovStyle} pins={shownPins.filter((pin) => pin.fault == null)} selected={selected} sevD={SEV_D} sevW={SEV_W} poleSet={poleSet} headOn={headOn} hoverHead={hoverHead} lit={lightColor} enter={{ opacity: lightHide ? 0 : 1, transition: lightHide ? 'none' : `opacity ${MO.base} ${MO.standard}` }} />}
           {/* 세운 판 면 — 빛 겹 위에 카메라 · 이름표를 다시 세웁니다(위 renderPin 주석 · 땅 면과 같은 스타일). */}
           {standSplit && (
-            <div style={planeStyle}>
+            <div data-gis-plane style={planeStyle}>
               <div style={pinsBoxStyle}>
                 {shownPins.map((pin) => renderPin(pin, 'stand'))}
                 {clusterEls}
@@ -3562,22 +3884,55 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
               <span className="gis-map-ripple gis-map-ripple--late" onAnimationEnd={() => setRipples((list) => list.filter((x) => x.id !== r.id))} style={{ '--ripple-color': `color-mix(in srgb, ${T.primaryStrong} 35%, ${SEM.static.white})` }} />
             </span>
           ))}
-          {/* 범례 — 핀의 색 · 숫자 · 맥박이 무슨 뜻인지(색만으로 말하지 않게 숫자 · 고리 · 맥박을 함께 씁니다).
+          {/* 범례(원본 · 시안 옵션 「범례: 이전」) — 핀의 색 · 숫자 · 맥박이 무슨 뜻인지(색만으로 말하지 않게 숫자 · 고리 · 맥박을 함께 씁니다 · 시안 지도에는 맥박이 없음 — 11-12 뒤).
               시안 autoLegendLite — 설명 문장을 title(마우스를 올리면 보임)로 내리고 점 · 이름만 남겨 지도 위 글자를 줄입니다(GIS 2차 리뷰 「범례를 가볍게」). */}
-          <div title={autoLegendLite ? '숫자 = 미처리 건수 · 맥박 = 방금 들어옴' : undefined} style={{ position: 'absolute', left: SP[12], top: SP[12], display: 'flex', alignItems: 'center', gap: autoLegendLite ? SP[8] : SP[12], padding: `${SP[4]} ${SP[8]}`, borderRadius: R[6], background: 'rgba(20,20,23,0.78)', ...TYPE.caption2, color: SEM.label.neutral }}>
+          {/* 시안(holoUI · 현황 막대가 지도 위)이면 막대와 범례를 **한 기둥**에 쌓아 폭을 같게 합니다(align stretch — 둘 중 넓은 쪽에 맞춤).
+              오너 2026-11-18 「아직 부조화가 있는거 같은데」 — 높이 · 글자를 맞춘 뒤에도 폭이 556 · 547 로 9px 어긋나 「거의 같은 두 알약」이 덜 맞춘 것으로 읽혔습니다.
+              막대는 고르기 판이 범례 위로 떠야 해서 한 겹 위(zIndex 1). */}
+          {/* 범례 모양(시안 옵션 「범례」 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」).
+              지금(now · 직전) — 민 점 + 「숫자 = 미처리 건수 · 맥박 = 방금 들어옴」 문장. 어색했던 까닭 셋(에이전트 진단):
+                ① 위 현황 막대도 **같은 민 점**인데 거기서는 「이벤트 종류」(침입 빨강), 여기서는 「카메라 상태」(위험 빨강) — 같은 모양이 두 뜻.
+                ② 지도의 카메라는 점이 아니라 **숫자 배지**(Camera3DClay 등 쪽 알약)로 상태를 말하는데 범례는 그 모양을 안 보여 줘 「=」 문장으로 풀어야 했음.
+                ③ 「맥박 = 방금 들어옴」 — 시안 지도에는 맥박이 **없습니다**(gis-pin-pulse 는 원본만 · 시안은 11-12 땅 고리 맥박을 뺌). 없는 표시를 설명하고 있었음.
+              지도 표식(mark · 새 기본) — 범례가 **지도에 실제로 있는 배지**를 작게 그립니다(빨강 3 · 주황 12 · 회색 2 · 끊김 아이콘). 문장 없음.
+                크기 · 폭은 11-18 오너 결정 그대로(막대와 같은 높이 40 · 같은 폭 — 「범례 32 · 제 폭」은 오너가 뒤집은 안 · 코치 K-57).
+                「없음」은 지도에 배지가 없는 카메라라 견본을 두지 않습니다(빈 고리는 11-18 「스트로크 빼」와 부딪혀 뺌 — 오너 확인 전).
+              접기(fold) — 「범례」 단추 하나만 두고 누르면 같은 알약 안에 표식이 펼쳐짐(지도 위 글자를 가장 적게).
+              ⚠ 시안 JSX 는 모듈 컴포넌트(GisLegendMarks)로 뺐습니다 — 화면 안에 const 로 JSX 를 만들면 원본 MCP 코드가 gisMapGlass() 를 정의 없이 불러 죽었습니다(코치 K-57). */}
+          {(() => {
+            const stack = holoUI && evtPlace === 'map';
+            const markOn = holoUI && legendLook !== 'now';
+            const legend = markOn ? <GisLegendMarks look={legendLook} stack={stack} camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} /> : (
+          <div className={holoUI ? 'pds-glass' : undefined} title={autoLegendLite ? '숫자 = 미처리 건수 · 맥박 = 방금 들어옴' : undefined} style={{ position: 'absolute', left: SP[12], top: SP[12], display: 'flex', alignItems: 'center', gap: autoLegendLite ? SP[8] : SP[12], padding: `${SP[4]} ${SP[8]}`, borderRadius: R[6], background: 'rgba(20,20,23,0.78)', ...TYPE.caption2, color: SEM.label.neutral, ...(holoUI ? { ...gisMapGlass(), ...TYPE.caption1, height: `${CH.lg}px`, padding: `0 ${SP[12]}`, gap: SP[12], borderRadius: R.full, color: SEM.label.alternative } : null), ...(stack ? { position: 'relative', left: 'auto', top: 'auto' } : null) }}>
             {/* 시안(holoUI)은 카메라 색 기준(camPins 주석)대로 — 위험 빨강 · 미처리 10건 이상 주황 · 그 밖 미처리 회색 · 없음 어두운 회색. 원본은 그대로(위험 · 경고 · 없음). */}
             {(holoUI
-              ? [{ c: EVENT_BADGE_SEV.danger.token, t: '위험', sq: true }, { c: SEV_W, t: `미처리 ${BACKLOG_HOT}건 이상` }, { c: N.neutral70, t: '미처리' }, { c: N.neutral40, t: '없음' }, ...(camState !== 'none' ? [{ c: T.cautionary, t: '연결 끊김' }] : [])]
+              ? [{ c: EVENT_BADGE_SEV.danger.token, t: '위험', sq: true }, { c: SEV_W, t: `미처리 ${BACKLOG_HOT}건 이상` }, { c: N.neutral70, t: '미처리' }, { c: N.neutral40, t: '없음' }, ...(camState !== 'none' ? [lightColor ? { icon: 'videocam_off', t: '연결 끊김' } : { c: T.cautionary, t: '연결 끊김' }] : [])]
               : [{ c: EVENT_BADGE_SEV.danger.token, t: '위험', sq: true }, { c: EVENT_BADGE_SEV.warning.token, t: '경고' }, { c: N.neutral40, t: autoLegendLite ? '없음' : '이벤트 없음' }]).map((l) => (
-              <span key={l.t} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4] }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: autoPinShape && l.sq ? R[2] : '50%', background: l.c, border: `1px solid ${SEM.static.white}` }} />{l.t}
+              <span key={l.t} style={{ display: 'inline-flex', alignItems: 'center', gap: holoUI ? SP[6] : SP[4] }}>
+                {/* 시안 점은 위 막대와 같은 6px · 테 없음(오너 2026-11-18 「원도 스트로크 빼는게 낫지 않나?」 — 흰 테 8px 점이 막대의 민 점 6px 과 다른 모양이었습니다). 원본은 그대로. */}
+                {l.icon ? <Icon name={l.icon} size={12} color={SEM.label.alternative} /> : holoUI
+                  ? <span style={{ width: '6px', height: '6px', borderRadius: autoPinShape && l.sq ? R[2] : R.full, background: l.c }} />
+                  : <span style={{ width: '8px', height: '8px', borderRadius: autoPinShape && l.sq ? R[2] : '50%', background: l.c, border: `1px solid ${SEM.static.white}` }} />}{l.t}
               </span>
             ))}
-            {!autoLegendLite && <span style={{ color: SEM.label.alternative }}>숫자 = 미처리 건수 · 맥박 = 방금 들어옴</span>}
+            {!autoLegendLite && <span style={{ color: holoUI ? SEM.label.assistive : SEM.label.alternative }}>숫자 = 미처리 건수 · 맥박 = 방금 들어옴</span>}
+            {holoUI && <LiquidRim k={0.8} sheen />}
           </div>
+            );
+            if (!stack) return legend;
+            return (
+              <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', left: SP[12], top: SP[12], zIndex: Z.dropdown, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: SP[8], cursor: 'default' }}>
+                <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <GisEventHud stats={eventStats} kinds={evtKinds} order={evtOrder} glass={gisMapGlass()} />
+                </div>
+                {legend}
+              </div>
+            );
+          })()}
 
           {/* 우상단 컨트롤 — Figma Icon button (아이콘 + 라벨) */}
-          <div style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: SP[8] }}>
+          <div className={holoUI ? 'pds-glass' : undefined} style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: SP[8], ...(holoUI ? { ...gisMapGlass(), gap: SP[2], padding: SP[4], borderRadius: R.full } : null) }}>
+            {holoUI && <LiquidRim k={0.8} sheen />}
             {mapControls.map((c) => {
               // 높이 26 은 클릭 높이 축(24 · 32 · 36 · 40) 밖이었습니다 — 지도 위에 얹히는 작은 컨트롤이라 24 로.
               // 글자도 raw 12px 대신 공용 caption1 을 씁니다(같은 12px 이지만 줄높이가 축을 따릅니다).
@@ -3588,15 +3943,15 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
               const on = toggle && state;
               const flip = c.key === 'tilt' ? () => { setTilt((v) => !v); setPan({ x: 0, y: 0 }); setFocusCam(null); } : () => setDarkMap((v) => !v);
               return (
-                <button key={c.key} type="button" className="prevax-iconbtn" aria-pressed={toggle ? state : undefined} onClick={toggle ? flip : undefined} style={{ height: `${CH.xs}px`, padding: `${SP[2]} ${SP[4]}`, gap: SP[4] }}>
-                  <Icon name={c.icon} size={14} color={SEM.static.white} />
-                  <span style={{ ...TYPE.caption1, fontWeight: W.medium, letterSpacing: '-0.3px', color: on ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.6)' }}>{c.label}</span>
+                <button key={c.key} type="button" className={holoUI ? 'prevax-iconbtn pds-map-glassbtn' : 'prevax-iconbtn'} aria-pressed={toggle ? state : undefined} onClick={toggle ? flip : undefined} style={holoUI ? { height: `${CH.sm}px`, padding: `0 ${SP[12]}`, gap: SP[6], position: 'relative', zIndex: 2 } : { height: `${CH.xs}px`, padding: `${SP[2]} ${SP[4]}`, gap: SP[4] }}>
+                  <Icon name={c.icon} size={14} color={holoUI ? (on ? SEM.label.strong : SEM.label.assistive) : SEM.static.white} />
+                  <span style={{ ...TYPE.caption1, fontWeight: W.medium, ...(holoUI ? { color: on ? SEM.label.strong : SEM.label.assistive } : { letterSpacing: '-0.3px', color: on ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.6)' }) }}>{c.label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* 좌하단 스케일 / 좌표
+          {/* 우하단 스케일 / 좌표(지도 도구 아래 · 확대 · 축소와 한 기둥)
               ⚠ `bottom` 이 아래 패널의 여닫기에 **손으로 묶여 있습니다**(147 / 43). 패널이 공용 Accordion 이
                 되면서 높이가 순간이동 대신 300ms 로 움직이므로, 여기도 같은 길이·같은 곡선을 씁니다 —
                 전에는 패널이 즉시 튀고 이 위젯만 200ms 로 따라가 서로 어긋났습니다.
@@ -3644,7 +3999,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                   겉모습(.gis-ev-toggle)은 그대로 두되 자기 hover 는 뺐습니다: 누르는 자리는 줄 전체입니다.
                 ⚠ 캐러셀은 이제 **사라지지 않고 접힙니다**(grid 1fr↔0fr). 그래서 닫힌 동안 공용이 `inert` 를 걸어
                   카드·좌우 네비 버튼이 Tab 순서에 남지 않게 합니다 — 전에는 언마운트해서 사라졌고,
-                  대신 **높이가 순간이동**했습니다(좌하단 좌표 위젯만 200ms 로 따라가 서로 어긋났습니다).
+                  대신 **높이가 순간이동**했습니다(우하단 좌표 위젯만 200ms 로 따라가 서로 어긋났습니다).
                 ⚠ 카드 스크롤러의 `padding: 0 12 12` 을 뺐습니다 — 공용 콘텐츠가 이미 `SP[8] SP[12] SP[12]` 를
                   줍니다. 둘 다 두면 좌우·아래 여백이 24 로 갑절이 됩니다. 위쪽 8 은 새로 생긴 간격이고,
                   그만큼 좌·우 네비(.gis-ev-nav)가 패널 가장자리에서 12px 안쪽으로 들어옵니다. */}
@@ -3668,9 +4023,10 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 </span>
               )}
               trailing={holoUI
-                ? <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[8]} 0 ${SP[12]}`, borderRadius: R.full, pointerEvents: 'none', background: hexA(T.primaryStrong, 0.14), boxShadow: `0 0 12px ${hexA(T.primaryStrong, 0.22)}`, color: `color-mix(in srgb, ${T.primaryStrong} 55%, ${SEM.static.white})`, ...TYPE.caption2, fontWeight: W.bold, letterSpacing: '0.08em' }}>
+                ? <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[10]}`, borderRadius: R.full, pointerEvents: 'none', background: hexA(T.primaryStrong, 0.14), boxShadow: `0 0 12px ${hexA(T.primaryStrong, 0.22)}`, color: `color-mix(in srgb, ${T.primaryStrong} 55%, ${SEM.static.white})`, ...TYPE.caption2, fontWeight: W.bold, letterSpacing: '0.08em' }}>
                     {evPanelOpen ? '접기' : '펼치기'}
-                    <Icon name="arrow_back_ios" size={12} color="currentColor" style={{ transform: evPanelOpen ? 'rotate(90deg)' : 'rotate(-90deg)', transition: `transform ${MO.layout} ${MO.standard}` }} />
+                    {/* 화살표는 띠가 움직일 방향 — 띠가 화면 아래에 붙어 있어 접으면 아래로(∨) · 펼치면 위로(∧)(오너 2026-11-18 「접기랑 펼치기 화살표도 반대로 되어있어」 — 전엔 접기 ∧ · 펼치기 ∨). */}
+                    <Icon name="arrow_back_ios" size={12} color="currentColor" style={{ transform: evPanelOpen ? 'rotate(-90deg)' : 'rotate(90deg)', transition: `transform ${MO.layout} ${MO.standard}` }} />
                   </span>
                 : <span className="gis-ev-toggle" style={{ ...TYPE.caption1, fontWeight: W.medium }}>{evPanelOpen ? '접기' : '펼치기'}</span>}
             >
@@ -4572,11 +4928,11 @@ function PrevaxStatsScreen() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[4], marginBottom: SP[4] }}>
                 <span style={{ ...TYPE.caption1, color: SEM.label.assistive, width: '50px', flexShrink: 0 }}>시작 일시</span>
-                <DateField size="sm" value="2026.06.05" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="13" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="45" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="00" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" />
+                <DateField size="sm" value="2026.06.05" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="13" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="45" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="00" options={twoDigits()} onChange={() => {}} ariaLabel="시각" />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
                 <span style={{ ...TYPE.caption1, color: SEM.label.assistive, width: '50px', flexShrink: 0 }}>종료 일시</span>
-                <DateField size="sm" value="2026.06.05" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="14" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="15" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="00" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" />
+                <DateField size="sm" value="2026.06.05" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="14" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="15" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="00" options={twoDigits()} onChange={() => {}} ariaLabel="시각" />
               </div>
             </div>
 
@@ -4712,7 +5068,7 @@ function PrevaxSelectiveScreen() {
   // 이벤트 유형별 발생 횟수는 GIS '총 이벤트 현황'과 동일한 Content badge 위계로 표기.
   const bands = [
     { label: '위험', color: '#F0436A', events: [{ label: '화재', count: 3 }, { label: '싸움', count: 1 }, { label: '무단횡단(공간적)', count: 2 }] },
-    { label: '경고', color: '#C9847A', events: [{ label: '침입', count: 12 }, { label: '쓰러짐', count: 5 }, { label: '불법 주정차', count: 8 }] },
+    { label: '경고', color: EVENT_BADGE_SEV.warning.token, events: [{ label: '침입', count: 12 }, { label: '쓰러짐', count: 5 }, { label: '불법 주정차', count: 8 }] },
     { label: '주의', color: '#F5EFE0', events: [{ label: '배회', count: 36 }, { label: '횡단대기', count: 21 }] },
   ];
   // 밴드 색이 밝으면 세로 라벨 글자를 어둡게 — 대비 확보
@@ -4825,7 +5181,7 @@ function PrevaxAwayReceiverScreen() {
       { time: '긴급', urgent: true, evt: '침입', loc: '중앙로 사거리', ts: '14:25:31', proxy: true, bbox: '#F0436A' },
       { time: '1분 전', evt: '화재', loc: '시장동 입구', ts: '14:24:12', bbox: '#F0436A' },
     ] },
-    { label: '경고', color: '#C9847A', cards: [
+    { label: '경고', color: EVENT_BADGE_SEV.warning.token, cards: [
       { time: '1분 전', evt: '배회', loc: '공원길 입구', ts: '14:24:58', proxy: true, bbox: T.positive },
       { time: '2분 전', evt: '역주행', loc: '중앙로 진입로', ts: '14:23:40', proxy: true, bbox: T.positive },
       { time: '3분 전', evt: '배회', loc: '시장동 중앙', ts: '14:22:05', bbox: T.positive },
@@ -5076,7 +5432,7 @@ function AiDetailMeta({ info }) {
  * PREVAX 4 선별관제 모니터링 — 운영 중(이벤트 적재) 상태.
  * 빈 상태 예시(PrevaxSelectiveScreen)와 동일한 크롬·좌패널 규격·3밴드 구조를 공유하되,
  * 실제 관제 부하(최근 이벤트 리스트 · 유형별 누적 카운트 칩(0건 포함) · 정탐/오탐 카드)를 채운 변형.
- * 원본 관제 화면의 원색(saturated) 대신 선별관제 패밀리 공용 팔레트(#F0436A/#C9847A/#F5EFE0)와
+ * 원본 관제 화면의 원색(saturated) 대신 선별관제 패밀리 공용 팔레트(#F0436A/#FF7847(경고 · 11-16 전 #C9847A)/#F5EFE0)와
  * 동일 카드/칩/컨트롤을 사용해 Library 선별관제 화면들과 시각 일관성을 유지한다.
  */
 /**
@@ -5145,7 +5501,7 @@ const AUTO_CAM_NAMES = {
   싸움2: '양재역_공영주차장', 싸움3: '양재동_공사현장', 15: '양재동_이면도로',
 };
 
-function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, ai, live, real, autoCountBlue, autoFastArrive, autoRowKeys, autoCamNames, autoWheelScroll, autoCautionLoiter, autoBandByType, autoUniquePhoto, autoNoFence, autoMoreScenes, autoNeutralBadges, autoBadgeTopPad, autoSoftStamp, autoNoDetailOnJudge, slide, slideGrid } = {}) {
+function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push', onEventClick, withDetail, dragnetEntry, ai, live, real, autoCountBlue, autoFastArrive, autoRowKeys, autoCamNames, autoWheelScroll, autoCautionLoiter, autoBandByType, autoUniquePhoto, autoNoFence, autoMoreScenes, autoNeutralBadges, autoBadgeTopPad, autoSoftStamp, autoNoDetailOnJudge, autoNoFalseAlarm, slide, slideGrid } = {}) {
   const camName = (c) => (autoCamNames && AUTO_CAM_NAMES[c]) || c;
   // 관심 표면 — **선택된 카드**와 **열려 있는 상세정보 패널**이 같은 그라데이션을 씁니다.
   //   둘이 같은 면으로 읽혀야 "이 카드를 보고 있고, 그 내용이 저기 있다"가 형태로 전달됩니다.
@@ -5327,6 +5683,10 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
     '18:35:40': { v: 'review', scene: [REAL_FIRE_GRILL], cap: '한 사람이 화로 옆에 서 있고 화로 안에 불꽃이 보이나 허용된 불 사용인지 판단하기 어려움', why: '불꽃이 화로 안에 머물러 있고 번지는 불길이나 짙은 연기는 보이지 않음' },
     '18:37:05': { v: 'review', scene: [REAL_FIGHT_STREET], cap: '두 사람이 주택가 길에서 서로 쫓듯 몸을 숙이고 있으나 장난인지 다툼인지 판단하기 어려움', why: '몸이 닿는 장면 없이 거리를 둔 채 움직임' },
     '18:31:06': { v: 'falseAlarm', scene: [REAL_SHOPFRONT], cap: '한 사람이 상가 앞 인도에 누워 있으며 출입 제한 구역으로 들어가는 동작은 보이지 않음', why: '가게 문 앞 인도에 머물러 있고 경계를 넘는 이동이 없음' },
+    // 경고 한 줄 채움 고정 카드 셋(F11 시안 · autoNoFence 일 때만 쓰임 · 오너 2026-11-04 「침입 26건으로 바꾸고 한 줄 꽉 채워 줘」) — 담장 사진 없이 침입 실제 캡처 두 장(상가 앞 · 학교 정문)을 번갈아.
+    '14:31:52': { v: 'verified', scene: [REAL_SHOPFRONT], cap: '한 사람이 상가 앞 출입 제한 구역 안쪽 인도에 머물러 있음', why: '경계선 안쪽에서 움직임이 이어지고 출입 허용 시간 밖임' },
+    '14:22:07': { v: 'review', scene: [REAL_SCHOOL], cap: '학교 정문 옆 울타리 안쪽에서 한 사람이 움직이고 있으나 출입 허용 여부가 불분명함', why: '출입 기록과 대조가 필요함' },
+    '14:09:44': { v: 'verified', scene: [REAL_SHOPFRONT], cap: '상가 앞 제한 구역 안으로 한 사람이 들어와 같은 자리에 머물러 있음', why: '경계를 넘은 뒤 이동 없이 머무름' },
     '14:40:22': { v: 'verified', scene: [REAL_LOITER_GARDEN], cap: '한 사람이 주택 앞마당 잔디밭에서 대문 쪽을 오가며 머물고 있어 배회로 보임', why: '같은 마당 안에서 방향을 바꾸며 머무는 시간이 길게 이어짐' },
     '14:38:47': { v: 'review', scene: [REAL_LOITER_STREET], cap: '두 사람이 주택가 길가에서 서성이고 있으나 머문 시간이 짧아 배회인지 판단하기 어려움', why: '같은 자리 주변 움직임은 관측되나 체류 시간이 기준에 못 미침' },
     '14:36:10': { v: 'falseAlarm', scene: [REAL_LOITER_GARDEN2], cap: '한 사람이 앞마당을 지나 대문 쪽으로 걸어가고 있으며 한자리에 머무는 동작은 보이지 않음', why: '이동 방향이 일정하고 같은 자리 체류가 짧음' },
@@ -5339,7 +5699,10 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
   //   ⚠ ref 입니다 — 밴드·기록에서 덜어 낸 건도 ① 상세 패널이 열려 있으면 내용을 찾아야 하고 ② 처리했다면 칩 건수에서
   //   계속 빼야 해서(아래 경고 밴드), 도착분 목록(arrived)에서 다시 만들지 않습니다(묶음마다 세 줄만 늘어납니다).
   const instRef = useRef({});
-  const aiOf = (ts) => AI_OF[ts] || AI_OF[instRef.current[ts]?.srcTs] || { v: 'unverified', r: null, cap: null, why: null };
+  // 「AI 오탐」 판정 빼기 — F11 시안(autoNoFalseAlarm)만(오너 2026-11-04 「ai 오탐 배지는 다 빼 줘 없는 기능이야」 → 처음 null(배지 없음) →
+  //   같은 날 「배지 없는 거에 다 AI 검증 또는 리뷰 요청 배지로 채워 줘」 → **리뷰 요청**: 이 카드들의 AI 설명이 모두 「~로 보기 어려움 · ~ 동작은 보이지 않음」(판단 유보)이라 AI 검증보다 맞음). 설명(cap · why)은 그대로.
+  const aiRaw = (ts) => AI_OF[ts] || AI_OF[instRef.current[ts]?.srcTs] || { v: 'unverified', r: null, cap: null, why: null };
+  const aiOf = (ts) => { const a = aiRaw(ts); return autoNoFalseAlarm && a.v === 'falseAlarm' ? { ...a, v: 'review' } : a; };
   // 게이트가 걸러낸 건수 — **총계 줄**에 한 줄로 얹습니다(목록 밖이라 등급 띠·유형명 색과 자리를 다투지 않습니다).
   const blocked = 12;
   // 걸러낸 건수 → 이력조회(AI) — 링크는 Enter 만 받습니다(Space 는 버튼의 키). 포커스 링은 공용 .pds-focus.
@@ -5610,26 +5973,37 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
     { label: '위험', color: '#F0436A', chips: ['화재', '싸움', '쓰러짐'].map((t) => ({ label: t, count: Math.max(0, realCount(t)) })), cards: arrivedCardsIn('위험') },
     // 경고 고정 카드 4장(담장 · 철조망 무대 사진)은 F11 시안에서 뺍니다(autoNoFence · 오너 지시 2026-10-15 「경고에 있는 담장 철조망 관련 이미지는 빼줘」).
     //   실제 캡처 화면에 무대 사진이 섞여 있었습니다. 칩의 1196 은 누적 건수라 그대로 둡니다(카드는 미처리 대기열의 일부일 뿐).
-    { label: '경고', color: '#C9847A', chips: [{ label: '침입', count: 1196 + Math.max(0, realCount('침입')) }], cards: [
+    // 침입 26건(오너 2026-11-04 「침입 26건으로 바꾸고 한 줄 꽉 채워 줘」 — 전에는 1196 + 도착분) · 첫 도착분까지는 26 그대로, 그 뒤 도착마다 +1.
+    //   한 줄 = 카드 4장(도착분 학교 정문 + 고정 셋 상가 앞 · 학교 정문 · 상가 앞 — 같은 사진이 바로 옆에 오지 않게 번갈아). 26 은 누적 대기열이라 보이는 카드 수보다 큽니다.
+    { label: '경고', color: EVENT_BADGE_SEV.warning.token, chips: [{ label: '침입', count: Math.max(26, 25 + realCount('침입')) }], cards: [
       ...arrivedCardsIn('경고'),
-      ...(autoNoFence ? [] : [
+      ...(autoNoFence ? [
+        { elapsed: '12분 경과', evt: '침입', cam: '침입2', ts: '14:31:52' },
+        { elapsed: '21분 경과', evt: '침입', cam: '침입', ts: '14:22:07' },
+        { elapsed: '34분 경과', evt: '침입', cam: '침입2', ts: '14:09:44' },
+      ] : [
         { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:49' },
         { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:46' },
         { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:43' },
         { elapsed: '39분 경과', evt: '침입', cam: 'CAM 3', ts: '14:03:12' },
       ]),
     ] },
-    { label: '주의', color: '#F5EFE0', chips: [{ label: '배회', count: (autoCautionLoiter ? 3 : 0) + Math.max(0, realCount('배회')) }, { label: '속도 위반', count: 0 }], cards: [
+    // 주의 칩 = 띠에 든 그 유형 카드 수(오너 2026-11-04 「주의도 숫자 건수 잘 맞춰 줘」 — 전에는 3 + 누적 도착분이라 접혀 나간 카드까지 세어 보이는 카드보다 컸음).
+    //   chipCount 가 처리한 카드를 빼므로 칩 = 보이는 미처리 카드 수입니다.
+    (() => { const cards = [
       ...arrivedCardsIn('주의'),
       ...(autoCautionLoiter ? [
         { elapsed: '2분 경과', evt: '배회', cam: 'CAM 6', ts: '14:40:22' },
         { elapsed: '4분 경과', evt: '배회', cam: 'CAM 4', ts: '14:38:47' },
         { elapsed: '7분 경과', evt: '배회', cam: 'CAM 6', ts: '14:36:10' },
       ] : []),
-    ] },
+    ];
+      // 배회는 4건(오너 2026-11-04 「배회는 4건으로 숫자 바꿔 줘」) — 경고 침입 26 과 같은 누적 방식(첫 도착분까지 4 · 그 뒤 도착마다 +1 · 보이는 카드보다 1 많음).
+      //   속도 위반 칩은 뺐습니다(같은 날 「주의에서 속도위반 빼 줘」 — 이 시안의 도착분에 속도 위반이 없어 늘 0 이었음).
+      return { label: '주의', color: '#F5EFE0', chips: [{ label: '배회', count: Math.max(4, 3 + realCount('배회')) }], cards }; })(),
   ] : [
     { label: '위험', color: '#F0436A', chips: ['침입', '화재', '배회', '싸움', '쓰러짐'].map((t) => ({ label: t, count: Math.max(0, realCount(t)) })), cards: [...liveArrived, ...handledArrived] },
-    { label: '경고', color: '#C9847A', chips: [{ label: '침입', count: 1196 }, { label: '싸움', count: 0 }], cards: [
+    { label: '경고', color: EVENT_BADGE_SEV.warning.token, chips: [{ label: '침입', count: 1196 }, { label: '싸움', count: 0 }], cards: [
       { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:49' },
       { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:46' },
       { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:43' },
@@ -5650,7 +6024,7 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
     // ⚠ 「화재」 칩은 주의 밴드로 옮겼습니다(2026-10-02 오너 결정) — 한 유형이 두 밴드에 있으면 어느 등급인지가 두 말을 합니다.
     { label: '위험', color: '#F0436A', chips: [{ label: '쓰러짐', count: 0 }], cards: [] },
     // ⚠ 칩 수도 **함께** 올립니다 — 카드가 늘었는데 누적 건수가 그대로면 둘이 다른 세상이 됩니다.
-    { label: '경고', color: '#C9847A', chips: [{ label: '침입', count: 1196 + arrivedTotal }, { label: '싸움', count: 0 }], cards: [
+    { label: '경고', color: EVENT_BADGE_SEV.warning.token, chips: [{ label: '침입', count: 1196 + arrivedTotal }, { label: '싸움', count: 0 }], cards: [
       ...liveArrived,
       ...handledArrived,
       { elapsed: '25분 경과', evt: '침입', cam: 'CAM 3', ts: '14:17:49' },
@@ -5800,6 +6174,14 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
   const npuCamScene = slideGrid ? { 'CAM-07': REAL_SCHOOL, 'CAM-05': REAL_ALLEY } : null;
   // 공군NPU 슬라이드(slide) 오른쪽 사이드바 열림(SideBarColumn 머리말) — 위쪽에 「NPU 이벤트 알림」(NpuAlertPanel)이 있어 처음부터 펼쳐 둡니다.
   const [sideOpen, setSideOpen] = useState(false);
+  // 사이드바(별도 프로그램) 로그인한 아이디 — null 이면 로그인 판(NpuLoginPanel · 오너 2026-11-19 「이 화면으로 들어가기전에 로그인 화면이 필요해」).
+  const [npuUser, setNpuUser] = useState(null);
+  // 환경설정 열림(밀어 넣기 · 창 — settingsLook · npuSettingsGroups 머리말). 로그아웃하면 닫힘.
+  const [npuSettings, setNpuSettings] = useState(false);
+  // 설정 값 한 곳(판 토글 · 설정 화면 세 모양이 같이 씀 · 코치 K-55).
+  const [npuPrefs, setNpuPrefs] = useState(() => npuDefaultPrefs());
+  const setNpuPref = (k) => (v) => setNpuPrefs((m) => ({ ...m, [k]: v }));
+  const npuLogout = () => { setNpuSettings(false); setNpuUser(null); };
   // 공군NPU 카메라별 목록에서 더블클릭한 건 — 이벤트 영상 창(NpuEventVideoWindow). from = 누른 줄(닫으면 포커스를 돌려줌).
   const [npuVideo, setNpuVideo] = useState(null);
   // ⚠ **「보는 중」은 「최근에 움직였다」입니다** — 입력 없이 WATCH_IDLE_MS(6초)가 지나면 풀려 모아 둔 건이 들어오고 다시 흐릅니다
@@ -5965,7 +6347,8 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
     }}>
       <PrevaxTitleBar datetime="2026.07.15 14:43:11" />
       {/* 「실시간 갱신」 — 라이브 화면에만 둡니다(도착이 없는 화면에는 멈출 것이 없습니다). 공용 Switch sm(관제 툴바 축). 공군NPU 슬라이드2(그리드)는 도착이 없어 뺍니다. */}
-      <PrevaxTabBar active="선별관제" trailing={live && !slideGrid ? <Switch size="sm" checked={!paused} onChange={setLive}>실시간 갱신</Switch> : null} />
+      {/* 공군NPU 슬라이드(slide)만 glass — 사이드바 알림 판 스위치를 glass 로 옮겨(오너 2026-11-19 「토글버튼도 최근 업데이트한 토글로 바꿔줘」) 한 화면에 두 모양이 되지 않게(코치 K-54). 원본 선별관제는 default 그대로. */}
+      <PrevaxTabBar active="선별관제" trailing={live && !slideGrid ? <Switch size="sm" look={slide ? 'glass' : 'default'} checked={!paused} onChange={setLive}>실시간 갱신</Switch> : null} />
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {/* 좌측 검색 조건 패널 — 선별관제 모니터링과 동일 규격(320px)·컨트롤 */}
@@ -6156,13 +6539,6 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
         </div>
         )}
 
-        {/* 공군NPU 슬라이드(slide) — 오른쪽 빈 사이드바 열 + 바 버튼(SideBarColumn 머리말). 원본 선별관제 화면들에는 없습니다. */}
-        {slide && (
-          <SideBarColumn open={sideOpen} onToggle={() => setSideOpen((o) => !o)} width={360} title="NPU 이벤트 알림" count={npuAlertCounts().reduce((t, c) => t + c.n, 0)}>
-            <NpuAlertPanel onCollapse={() => setSideOpen(false)} camScene={npuCamScene} />
-            <NpuCamEventList onPlay={(ev, cam, from) => setNpuVideo({ ev, cam, from })} camScene={npuCamScene} />
-          </SideBarColumn>
-        )}
         {/* 우측 상세정보 패널(withDetail) — 이벤트 클릭 시 채워짐, "주변 카메라 보기"(F-9) 포함 */}
         {/* 상세 패널 열고 닫기 — 공용 useExitAnim 으로 **퇴장 동안 DOM 에 남깁니다.**
             {open && <panel/>} 만 쓰면 닫는 순간 사라져 퇴장 애니메이션이 재생될 시간이 없습니다
@@ -6370,11 +6746,41 @@ function PrevaxSelectiveActiveScreen({ onEventClick, withDetail, dragnetEntry, a
           </div>
         )}
       </div>
+      {/* 공군NPU 슬라이드(slide) — 오른쪽 사이드바(NPU 이벤트 알림)는 **별도 프로그램**이라 관제 화면 위에 떠서 창 맨 위부터 아래 끝까지 덮습니다(SideBarColumn 머리말).
+          오너 2026-11-19 「별도의 프로그램이라 저기 위까지 영역을 확장해줘」 → 「아래 관제화면이 밀리는 것도 아니고 위로 나오는걸로」 — 제목 막대 · 탭 줄 · 밴드는 폭이 그대로이고 사이드바가 그 오른쪽 끝을 덮습니다.
+          폭 480 — 오너 2026-11-19 「넓이는 카메라명이 30글자까지 보이도록 설정해줘」(전에는 360) · 카메라별 목록 이름(label1 semibold 14 · 말줄임) 한글 30자 = 363px(CDP measureText) + 왼쪽 81.5 + 오른쪽 35 = 479.5.
+          원본 선별관제 화면들에는 없습니다. */}
+      {slide && (
+        <SideBarColumn look={tabLook} open={sideOpen} onToggle={() => setSideOpen((o) => !o)} width={480} title="NPU 이벤트 알림" count={npuAlertCounts().reduce((t, c) => t + c.n, 0)}>
+          {/* 로그인 전(npuUser null)에는 로그인 판 하나 — NpuLoginPanel 머리말 · 오너 2026-11-19 「이 화면으로 들어가기전에 로그인 화면이 필요해」. */}
+          {npuUser == null ? (
+            <NpuLoginPanel onLogin={setNpuUser} onCollapse={() => setSideOpen(false)} />
+          ) : settingsLook === 'push' && npuSettings ? (
+            <NpuSettingsPage onBack={() => setNpuSettings(false)} onLogout={npuLogout} prefs={npuPrefs} setPref={setNpuPref} />
+          ) : (
+            <>
+              {/* 로그인 뒤 들어옴(iOS 결 — 아래 8px 에서 떠오르며 나타남 · MO.settle · enterExpressive) · 목록은 한 박자(MO.fast) 뒤. 오너 2026-11-19 「로딩되다 넘어가는 인터렉션도 넣어줘 IOS 식으로」. */}
+              <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', animation: `fadeIn ${MO.settle} ${MO.enterExpressive} both` }}>
+                <NpuAlertPanel onCollapse={() => setSideOpen(false)} onLogout={npuLogout} camScene={npuCamScene} toggleLook={toggleLook} settingsLook={settingsLook} onOpenSettings={() => setNpuSettings(true)} prefs={npuPrefs} setPref={setNpuPref} />
+              </div>
+              <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', animation: `fadeIn ${MO.settle} ${MO.enterExpressive} ${MO.fast} both` }}>
+                <NpuCamEventList onPlay={(ev, cam, from) => setNpuVideo({ ev, cam, from })} camScene={npuCamScene} />
+              </div>
+            </>
+          )}
+        </SideBarColumn>
+      )}
 
       {/* F-9 주변 카메라 보기 부유 창 팝업 — 최근 이벤트 행 클릭 시 등장 */}
       {/* 판정 낭독 — 눈에는 안 보이고 화면 낭독기에만 읽힙니다(위 verdictNote). 카드의 판정 표시와 같은 말입니다. */}
       <span role="status" style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{verdictNote}</span>
       {/* 공군NPU 이벤트 영상 창 — 목록 더블클릭으로 뜸. 딤 없이 떠 있어(제품 창처럼) 뒤 화면을 막지 않습니다 — 바깥 상자는 누름을 통과시키고 창만 받습니다. */}
+      {/* 환경설정 창(settingsLook window) — 관제 화면 위 가운데 · 딤 없이(이벤트 영상 창과 같은 층 Z.modal · 뒤 화면을 막지 않음). */}
+      {slide && settingsLook === 'window' && npuSettings && npuUser != null && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: Z.modal, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <NpuSettingsWindow onClose={() => setNpuSettings(false)} onLogout={npuLogout} prefs={npuPrefs} setPref={setNpuPref} />
+        </div>
+      )}
       {slide && npuVideo && (
         <div style={{ position: 'absolute', inset: 0, zIndex: Z.modal, pointerEvents: 'none' }}>
           <NpuEventVideoWindow key={npuVideo.ev.id} ev={npuVideo.ev} cam={npuVideo.cam} camScene={npuCamScene} onClose={() => { const el = npuVideo.from; setNpuVideo(null); el?.focus?.(); }} />
@@ -7273,7 +7679,7 @@ function PrevaxEventSearchScreen({ ai } = {}) {
   // 표뷰 행 — 이벤트명·객체·등급은 제품 실제 값 계열입니다.
   //   AI 오탐이 이력조회에 **상시** 나타납니다(게이트가 표출만 막고 데이터를 지우지 않으므로,
   //   걸러진 것을 여기서 되짚어 볼 수 있어야 게이트를 믿고 쓸 수 있습니다).
-  const GRADE_C = { 위험: '#F0436A', 경고: '#C9847A', 주의: '#F5EFE0' };
+  const GRADE_C = { 위험: '#F0436A', 경고: EVENT_BADGE_SEV.warning.token, 주의: '#F5EFE0' };
   // ⚠ 1~4행(14:17:49 · 14:17:46 · 14:43:11 · 14:43:09)의 판정·캡션은 선별관제 PrevaxSelectiveActiveScreen 의 AI_OF 와 **같은 건**입니다 —
   //   그쪽이 정본이고 여기는 복제입니다(사진이 붙는 쪽이 그쪽이라 캡션은 그 사진에 맞춰 씁니다). 캡션을 고치면 두 곳을 함께 고치세요
   //   (2026-10-02 선별관제만 고쳐 이 표가 옛 문장으로 남을 뻔했습니다). 한 곳으로 모으지 못한 이유: AI_OF 를 모듈로 올리면
@@ -7397,11 +7803,11 @@ function PrevaxEventSearchScreen({ ai } = {}) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], padding: `${SP[4]} ${SP[12]} ${SP[16]}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
                 <span style={{ ...TYPE.caption1, color: SEM.label.assistive, width: '50px', flexShrink: 0 }}>시작 일시</span>
-                <DateField size="sm" value="2025.10.29" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="11" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="38" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="08" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" />
+                <DateField size="sm" value="2025.10.29" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="11" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="38" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="08" options={twoDigits()} onChange={() => {}} ariaLabel="시각" />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
                 <span style={{ ...TYPE.caption1, color: SEM.label.assistive, width: '50px', flexShrink: 0 }}>종료 일시</span>
-                <DateField size="sm" value="2025.10.29" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="11" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="48" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="08" options={TWO_DIGIT} onChange={() => {}} ariaLabel="시각" />
+                <DateField size="sm" value="2025.10.29" onClick={() => {}} ariaLabel="날짜 선택" /><Select size="default" width="54px" value="11" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="48" options={twoDigits()} onChange={() => {}} ariaLabel="시각" /><Select size="default" width="54px" value="08" options={twoDigits()} onChange={() => {}} ariaLabel="시각" />
               </div>
             </div>
 
@@ -10998,7 +11404,7 @@ function EventPopupWindow({ state }) {
         {/* 크기는 lg(30px) — **같은 화면의 영상 셀 오버레이 배지와 같은 크기**여야 합니다.
             이 팝업은 실시간 영상 그리드 위에 뜨는데, 그리드 셀의 "침입 · 경고"가 lg(30px·14px)이고
             여기가 default(22px·12px)라 **색·문법·역할이 같은 배지가 한 화면에 두 크기로** 있었습니다
-            (실측: 30 vs 22 · 같은 경고색 rgb(201,132,122)). 관제사에게는 같은 것이 달라 보입니다.
+            (실측: 30 vs 22 · 같은 경고색 rgb(201,132,122) · 11-16 전 값 기준 실측). 관제사에게는 같은 것이 달라 보입니다.
             내리는 쪽(오버레이를 22로)은 택하지 않았습니다 — lg 는 움직이는 영상 위에서 읽히기 위한
             크기이고, 그 배지는 PrevaxLiveScreen 을 쓰는 여러 화면이 함께 씁니다. */}
         {/* shape='rounded'(8px) — 팝업·카드와 같은 모서리 값입니다. 창 헤더 안에 자리를 잡고 있는
@@ -12893,13 +13299,28 @@ function PrevaxTileSplitScreen() {
  * ⚠ 이 화면은 "형식 비교"가 목적이라 shadcn 여백(24px)을 깎지 않고 그대로 씁니다.
  *   기존 대시보드보다 여백이 크고 정보 밀도가 낮게 나오는 것이 정상이며, 그 차이가 판단 재료입니다.
  */
-function PrevaxDashboard2Screen() {
+//
+// 화면 결(look · 2026-11-23 오너 「여기를 IOS에 맞춰 개선해줄래?」):
+//   'ios'(기본) — NVR 상태 · 로그와 같은 iPadOS 결(DESIGN 「NVR 화면 결(iPadOS)」): 큰 제목 + 요약 한 줄 · 둥근 유리 판(R[16] · npuGlass elevatedNormal 72% · LiquidRim) ·
+//     표 대신 묶음 목록(inset grouped — 줄 사이 선은 글자 시작선부터) · 기간은 공용 Segmented look="glass" · 단추는 알약(shape pill).
+//     「미확인 이벤트」가 1차라 그 판만 숫자 한 단 크게(title1) · 0 이 아니면 위험색. 막대 차트는 값이 보이는 가는 알약 막대(툴팁 없이 읽힘).
+//     값 · 배치는 에이전트 해석 · 오너 확인 전. 데이터 · 정보 구조는 그대로입니다(같은 6건 · 5유형 · 4대).
+//   'shadcn'(이전) — 직전 기본(상자 규격 비교안 · 아래 주석 그대로). 「기본을 바꿀 때 직전 기본을 옵션으로」.
+//
+// 구성(scope · 2026-11-23 오너 「이벤트 건수, 유형별 통계, 처리현황, 장비상태 실시간 표출 이것만 표출되는 버전으로 옵션위에서 고를 수 있게해줘」):
+//   'core'(기본 · 같은 날 오너 「핵심4 가 기본 화면으로 해줘」) — 네 판만(이벤트 건수 · 유형별 통계 · 처리 현황 · 장비 상태) 2 × 2 / 'all'(직전 기본) — 요약 판 넷 · 추이 · 최근 이벤트 · 도넛 둘 · 시스템 현황.
+//   iOS 결에서만 다릅니다(shadcn 결은 구성 옵션을 보지 않음). 처리 현황 비율(미확인 7 · 확인중 5 · 조치완료 39)과 판 배치는 에이전트 해석 · 오너 확인 전.
+function PrevaxDashboard2Screen({ look = 'ios', scope = 'core' } = {}) {
+  const [period, setPeriod] = useState('today');
+  const gid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  // 도넛 — 마우스가 올라간 조각(또는 옆 표의 줄). 「판 제목:항목」 · 없으면 가장 큰 몫을 가운데에 보입니다.
+  const [hot, setHot] = useState(null);
   // ── 데이터: 기존 대시보드와 동일(형식만 비교하기 위해 내용은 고정) ──
   const kpis = [
-    { label: '총 카메라', value: '25', delta: '연결 정상 22 · 오류 3', tone: 'positive' },
-    { label: '미확인 이벤트', value: '7', delta: '긴급 1 · 경보 6', tone: 'error' },
-    { label: '오늘 이벤트', value: '51', delta: '전일 대비 +12%', tone: 'cautionary' },
-    { label: '분석기 상태', value: '정상', delta: '서버 2대 운영 중', tone: 'positive' },
+    { label: '총 카메라', value: '25', delta: '연결 정상 22 · 오류 3', tone: 'positive', icon: 'nest_cam_outdoor', unit: '대' },
+    { label: '미확인 이벤트', value: '7', delta: '긴급 1 · 경보 6', tone: 'error', icon: 'notifications', unit: '건' },
+    { label: '오늘 이벤트', value: '51', delta: '전일 대비 +12%', tone: 'cautionary', icon: 'schedule', unit: '건' },
+    { label: '분석기 상태', value: '정상', delta: '서버 2대 운영 중', tone: 'positive', icon: 'analyzer', unit: '' },
   ];
   const recentEvents = [
     { time: '14:12:05', type: '가상 펜스 침입', cam: 'CAM_08', sev: 'danger', status: '미확인' },
@@ -12956,6 +13377,283 @@ function PrevaxDashboard2Screen() {
     확인중: <Badge variant="secondary">확인중</Badge>,
     조치완료: <Badge variant="secondary">조치완료</Badge>,
   };
+
+  if (look !== 'shadcn') {
+    // 재질 — NVR 상태와 같은 말(본문 세로 결 gisBackdrop · 판 npuGlass · 빛 테 LiquidRim).
+    const plate = { position: 'relative', borderRadius: R[16], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0), border: '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border, boxSizing: 'border-box' };
+    const plateHead = { ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.alternative };
+    const groupTitle = { ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong };
+    const rowLine = `1px solid ${SEM.line.normalAlternative}`;
+    // 기간 고르기 — 고르면 기간에 딸린 숫자(기간 이벤트 판 · 유형 막대 · 총 건수 · 범위 · 증감)가 함께 바뀝니다(목업 배수 · 결과물 리뷰 2026-11-23 「눌러도 숫자가 그대로」).
+    //   미확인 이벤트 · 카메라 · 분석기 · 시스템 현황은 **지금 상태**라 기간과 무관하게 그대로입니다.
+    const PERIOD = [{ value: 'today', label: '오늘' }, { value: 'week', label: '7일' }, { value: 'month', label: '30일' }];
+    // 추이가 정본입니다 — 총 건수 = 추이의 합 · 유형 · 등급 도넛은 그 합을 비율로 나눕니다(끝수는 큰 나머지부터 — 합이 항상 맞음).
+    const dayLabel = (back) => { const d = new Date(2026, 7, 10 - back); return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+    const MONTH_HEAD = [41, 38, 45, 50, 47, 33, 36, 48, 52, 44, 40, 49, 55, 35, 31, 46, 43, 51, 57, 42, 39, 34, 37];
+    const WEEK = [44, 52, 39, 47, 58, 36, 51];
+    const PERIOD_DATA = {
+      today: { name: '오늘', range: '2026.08.10 00:00 ~ 14:12', delta: '전일 대비 +12%', unit: '시', shares: { type: [22, 14, 8, 5, 2], sev: [9, 25, 17], status: [7, 5, 39] }, trend: [1, 0, 1, 2, 1, 2, 3, 4, 5, 4, 6, 5, 7, 6, 4].map((v, i) => ({ t: `${String(i).padStart(2, '0')}시`, count: v })) },
+      week: { name: '7일', range: '2026.08.04 ~ 2026.08.10', delta: '전주 대비 +4%', unit: '일', shares: { type: [18, 13, 6, 9, 3], sev: [7, 22, 20], status: [7, 9, 311] }, trend: WEEK.map((v, i) => ({ t: dayLabel(6 - i), count: v })) },
+      month: { name: '30일', range: '2026.07.12 ~ 2026.08.10', delta: '전월 대비 -3%', unit: '일', shares: { type: [20, 11, 7, 10, 4], sev: [6, 20, 24], status: [7, 14, 1299] }, trend: [...MONTH_HEAD, ...WEEK].map((v, i) => ({ t: dayLabel(29 - i), count: v })) },
+    };
+    const pd = PERIOD_DATA[period] ?? PERIOD_DATA.today;
+    const total = pd.trend.reduce((n, x) => n + x.count, 0);
+    const split = (shares) => {
+      const sum = shares.reduce((a, b) => a + b, 0);
+      const raw = shares.map((v) => (v / sum) * total);
+      const out = raw.map(Math.floor);
+      raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, total - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => { out[i] += 1; });
+      return out;
+    };
+    // 유형 색 — 범주 다섯(파랑 계열 셋 + 보라 + 무채) · 등급 색은 공용 3밴드(EVENT_BADGE_SEV) 그대로.
+    const TYPE_COLOR = [T.primaryStrong, ACCENT.accentCyan, ACCENT.accentViolet, ACCENT.accentLightBlue, SEM.label.assistive];
+    const typeCounts = split(pd.shares.type);
+    const typeStats = eventTypeStats.map((x, i) => ({ label: x.label, count: typeCounts[i], color: TYPE_COLOR[i] }));
+    const sevCounts = split(pd.shares.sev);
+    const sevStats = ['danger', 'warning', 'caution'].map((k, i) => ({ label: EVENT_BADGE_SEV[k].label, count: sevCounts[i], color: EVENT_BADGE_SEV[k].token }));
+    const num = (n) => n.toLocaleString('ko-KR');
+    const pct = (n) => Math.round((n / total) * 100);
+    const trendConfig = { count: { label: '발생 건수', color: T.primaryStrong } };
+    // 도넛 — SVG 원 호(stroke-dasharray) · 가운데에 가장 큰 몫의 이름 · 비율 · 건수. 옆 표가 전 항목의 건수 · 비율을 말합니다(색만으로 가르지 않음).
+    const donut = (title, items, size = 148) => {
+      const R0 = 58, C0 = 2 * Math.PI * R0, GAP = 3;
+      const big = size > 148;
+      const top = items.find((x) => hot === `${title}:${x.label}`) ?? items.reduce((a, b) => (b.count > a.count ? b : a), items[0]);
+      const anyHot = items.some((x) => hot === `${title}:${x.label}`);
+      let acc = 0;
+      return (
+        <section aria-label={`${title} — 총 ${num(total)}건`} className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', gap: SP[12], padding: SP[16], minWidth: 0, minHeight: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
+            <span style={groupTitle}>{title}</span>
+            <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>총 {num(total)}건</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: big ? SP[40] : SP[24], flex: 1, minHeight: 0, padding: big ? `0 ${SP[24]}` : 0 }}>
+            <div style={{ position: 'relative', width: `${size}px`, height: `${size}px`, flexShrink: 0 }}>
+              <svg width={size} height={size} viewBox="0 0 148 148" aria-hidden="true" style={{ transform: 'rotate(-90deg)' }}>
+                <circle cx="74" cy="74" r={R0} fill="none" stroke={SEM.fill.normal} strokeWidth="18" />
+                {items.map((x) => {
+                  const len = (x.count / total) * C0;
+                  const on = hot === `${title}:${x.label}`;
+                  const seg = <circle key={x.label} cx="74" cy="74" r={R0} fill="none" stroke={x.color} strokeWidth={on ? 22 : 18} opacity={anyHot && !on ? 0.45 : 1} strokeDasharray={`${Math.max(0, len - GAP)} ${C0}`} strokeDashoffset={-acc}
+                    onPointerEnter={() => setHot(`${title}:${x.label}`)} onPointerLeave={() => setHot(null)} style={{ transition: `stroke-width ${MO.fast} ${MO.standard}, opacity ${MO.fast} ${MO.standard}` }} />;
+                  acc += len;
+                  return seg;
+                })}
+              </svg>
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[2] }}>
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>{top.label}</span>
+                <span style={{ ...(big ? TYPE.title3 : TYPE.heading1), fontWeight: W.bold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{pct(top.count)}%</span>
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{num(top.count)}</span>
+              </div>
+            </div>
+            <div role="list" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: big ? SP[8] : 0 }}>
+              {items.map((x) => (
+                <div key={x.label} role="listitem" className="pds-row-sweep" onPointerEnter={() => setHot(`${title}:${x.label}`)} onPointerLeave={() => setHot(null)}
+                  style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[4]} ${SP[8]}`, borderRadius: R[6], ...(big ? TYPE.label1 : TYPE.label2), fontVariantNumeric: 'tabular-nums' }}>
+                  <span aria-hidden="true" style={{ width: '8px', height: '8px', borderRadius: R[2], background: x.color, flexShrink: 0 }} />
+                  <span style={{ color: SEM.label.normal }}>{x.label}</span>
+                  <span style={{ marginLeft: 'auto', color: SEM.label.normal }}>{num(x.count)}건</span>
+                  <span style={{ width: '40px', textAlign: 'right', fontWeight: W.medium, color: SEM.label.strong }}>{pct(x.count)}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <LiquidRim k={0.2} />
+        </section>
+      );
+    };
+    const openCount = recentEvents.filter((e) => e.status === '미확인').length;
+    const shownKpis = kpis.map((k) => (k.label === '오늘 이벤트' ? { ...k, label: `${pd.name} 이벤트`, value: num(total), delta: pd.delta } : k.label === '미확인 이벤트' ? { ...k, delta: '위험 1 · 경고 6' } : k));
+    // 처리 현황 — 미확인 · 확인중 · 조치완료(오늘 7 · 5 · 39 = 51 · 미확인 7 은 요약의 「미확인 7」과 같은 값). 색: 할 일 = 파랑 · 진행 = 청록 · 끝난 것 = 무채.
+    const statusCounts = split(pd.shares.status);
+    const statusStats = [['미확인', T.primaryStrong], ['확인중', ACCENT.accentCyan], ['조치완료', SEM.label.assistive]].map(([label, color], i) => ({ label, color, count: statusCounts[i] }));
+    const downN = systems.filter((x) => x.status !== 'online').length;
+    // 장비 상태 줄 — 카메라(정상 · 오류) + 서버 넷. 「실시간」은 표식만입니다(목업 — 값이 흐르지 않음).
+    const devices = [{ name: '카메라', sub: '25대 · 정상 22 · 오류 3', ok: false, text: '오류 3' }, ...systems.map((x) => ({ name: x.name, sub: x.ip, ok: x.status === 'online', text: x.status === 'online' ? '정상' : '점검' }))];
+    const trendChart = (
+      <ChartContainer config={trendConfig} height="auto" style={{ flex: 1, minHeight: 0 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={pd.trend} margin={{ top: 8, right: 20, bottom: 0, left: 0 }} accessibilityLayer={false}>
+            <defs>
+              <linearGradient id={`dash2-${gid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-count)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--color-count)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke={AXIS_LINE} />
+            <XAxis dataKey="t" tickLine={false} axisLine={false} tickMargin={8} tick={axisTick} interval={period === 'month' ? 2 : 0} />
+            <YAxis width={36} tickLine={false} axisLine={false} tick={axisTick} allowDecimals={false} />
+            <Tooltip cursor={{ stroke: SEM.line.border }} isAnimationActive={false} content={<ChartTooltipContent config={trendConfig} unit="건" />} />
+            <Area type="monotone" dataKey="count" stroke="var(--color-count)" strokeWidth={2} fill={`url(#dash2-${gid})`} isAnimationActive={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </ChartContainer>
+    );
+    const coreView = (
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: SP[12] }}>
+        <section aria-label={`이벤트 건수 — ${pd.name} ${num(total)}건`} className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', gap: SP[12], padding: SP[16], minWidth: 0, minHeight: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8], flexShrink: 0 }}>
+            <span style={groupTitle}>이벤트 건수</span>
+            <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{pd.range}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8], flexShrink: 0 }}>
+            <span style={{ ...TYPE.title1, fontWeight: W.bold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{num(total)}</span>
+            <span style={{ ...TYPE.label2, color: SEM.label.alternative }}>건</span>
+            <span style={{ marginLeft: SP[8], ...TYPE.label2, fontWeight: W.medium, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums' }}>{pd.delta}</span>
+          </div>
+          {trendChart}
+          <LiquidRim k={0.2} />
+        </section>
+        {donut('유형별 통계', typeStats, 220)}
+        {donut('처리 현황', statusStats, 220)}
+        <section aria-label={`장비 상태 — ${devices.length}종 · 확인 필요 ${downN + 1}`} className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', padding: `${SP[16]} ${SP[8]} ${SP[4]}`, minWidth: 0, minHeight: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], flexShrink: 0, padding: `0 ${SP[8]} ${SP[8]}` }}>
+            <span style={groupTitle}>장비 상태</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6], ...TYPE.caption1, color: SEM.label.alternative }}>
+              <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: T.positive, flexShrink: 0 }} />실시간
+            </span>
+            <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>14:12:05 기준</span>
+          </div>
+          <div role="list" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            {devices.map((x) => (
+              <div key={x.name} role="listitem" className="pds-row-sweep" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: SP[12], minHeight: '40px', boxSizing: 'border-box', padding: `0 ${SP[8]}`, borderTop: rowLine }}>
+                <span style={{ ...TYPE.label1, fontWeight: W.medium, color: SEM.label.normal }}>{x.name}</span>
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{x.sub}</span>
+                <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: SP[6], ...TYPE.label2, fontWeight: x.ok ? W.regular : W.semibold, color: x.ok ? SEM.label.alternative : T.cautionary }}>
+                  <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, flexShrink: 0, background: x.ok ? T.positive : T.cautionary }} />
+                  {x.text}
+                </span>
+              </div>
+            ))}
+          </div>
+          <LiquidRim k={0.2} />
+        </section>
+      </div>
+    );
+    return (
+      <div style={{
+        ...LAYOUT.frame,
+        display: 'flex', flexDirection: 'column',
+        background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+        overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
+      }}>
+        <PrevaxTitleBar datetime="2026.08.10 14:12:05" />
+        <PrevaxTabBar active="대시보드" />
+
+        <div className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: SP[16], padding: SP[16], background: gisBackdrop({ top: 0.06, bottom: 0.4 }) }}>
+
+          {/* 큰 제목 — iOS large title · 요약 한 줄 · 오른쪽 조작(기간 고르기 · 알약 단추) */}
+          <PadLargeTitle title="관제 대시보드" summary="강남 관제구역 · 2026.08.10 14:12 기준 · 미확인 7 · 카메라 오류 3" pad={SP[4]}>
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: SP[8] }}>
+              <Segmented size="sm" look="glass" ariaLabel="기간" items={PERIOD} value={period} onChange={setPeriod} />
+              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: SP[8], ...TYPE.label2, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ color: SEM.label.alternative }}>기간</span>
+                <span style={{ fontWeight: W.medium, color: SEM.label.strong }}>{pd.range}</span>
+              </span>
+              <Button variant="secondary" size="xs" shape="pill">내보내기</Button>
+              <Button variant="secondary" size="xs" shape="pill">새로고침</Button>
+            </div>
+          </PadLargeTitle>
+
+          {scope === 'core' && coreView}
+          {scope !== 'core' && (
+          <>
+          {/* 요약 판 넷 — 미확인 이벤트(1차)만 숫자 한 단 크게 · 나머지는 같은 무게 */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: SP[12], flexShrink: 0 }}>
+            {shownKpis.map((k) => {
+              const first = k.label === '미확인 이벤트';
+              const bad = first && k.value !== '0';
+              return (
+                <section key={k.label} aria-label={`${k.label} ${k.value}${k.unit} · ${k.delta}`} className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: SP[8], padding: SP[16], minHeight: '120px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[8], ...plateHead }}>
+                    <span aria-hidden="true" style={{ width: '24px', height: '24px', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: bad ? hexA(T.error, 0.16) : hexA(SEM.static.white, 0.08) }}>
+                      <Icon name={k.icon} size={12} color={bad ? T.error : SEM.label.alternative} />
+                    </span>
+                    {k.label}
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
+                    <span style={{ ...(first ? TYPE.title1 : TYPE.title3), fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', color: bad ? T.error : first ? SEM.label.strong : SEM.label.normal }}>{k.value}</span>
+                    {k.unit && <span style={{ ...TYPE.label2, color: SEM.label.alternative }}>{k.unit}</span>}
+                    <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{k.delta}</span>
+                  </span>
+                  <LiquidRim k={0.2} />
+                </section>
+              );
+            })}
+          </div>
+
+          {/* 가운데 줄 — 이벤트 추이(큰 면적 그래프 · 남는 세로를 먹음) / 최근 이벤트(묶음 목록) */}
+          <div style={{ flex: 1, minHeight: '320px', display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: SP[12] }}>
+            <section aria-label={`이벤트 추이 — ${pd.name} 총 ${num(total)}건`} className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', gap: SP[12], padding: SP[16], minWidth: 0, minHeight: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], flexShrink: 0 }}>
+                <span style={groupTitle}>이벤트 추이</span>
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>총 {num(total)}건 · {pd.delta}</span>
+              </div>
+              {trendChart}
+              <LiquidRim k={0.2} />
+            </section>
+
+            <section aria-label="최근 이벤트" className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', padding: `${SP[16]} ${SP[8]} ${SP[4]}`, minWidth: 0, minHeight: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], flexShrink: 0, padding: `0 ${SP[8]} ${SP[8]}` }}>
+                <span style={groupTitle}>최근 이벤트</span>
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>최근 {recentEvents.length}건 · 미확인 {openCount}건</span>
+                <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Button variant="secondary" size="xs" shape="pill">전체 보기</Button></span>
+              </div>
+              <div role="list" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                {recentEvents.map((e) => {
+                  const open = e.status === '미확인';
+                  return (
+                    <div key={e.time} role="listitem" className="pds-row-sweep" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: SP[12], minHeight: '44px', boxSizing: 'border-box', padding: `0 ${SP[8]}`, borderTop: rowLine }}>
+                      <span style={{ width: '56px', flexShrink: 0, display: 'inline-flex' }}><EventBadge severity={e.sev} size="default" /></span>
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: SP[2], minWidth: 0 }}>
+                        <span style={{ ...TYPE.label1, fontWeight: W.medium, color: open ? SEM.label.strong : SEM.label.normal }}>{e.type}</span>
+                        <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{e.cam} · {e.time}</span>
+                      </span>
+                      <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: SP[6], ...TYPE.label2, fontWeight: open ? W.medium : W.regular, color: open ? SEM.label.strong : SEM.label.alternative }}>
+                        {open && <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: T.primaryStrong, flexShrink: 0 }} />}
+                        {e.status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <LiquidRim k={0.2} />
+            </section>
+          </div>
+
+          {/* 아래 줄 — 도넛 둘(유형 · 등급 — 가운데 값 + 옆 표) / 시스템 현황 */}
+          <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: SP[12] }}>
+            {donut('이벤트 유형', typeStats)}
+            {donut('등급', sevStats)}
+            <section aria-label="시스템 현황" className="pds-glass" style={{ ...plate, display: 'flex', flexDirection: 'column', padding: `${SP[16]} ${SP[8]} ${SP[4]}`, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8], padding: `0 ${SP[8]} ${SP[8]}` }}>
+                <span style={groupTitle}>시스템 현황</span>
+                <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{systems.length}대 · 점검 {systems.filter((x) => x.status !== 'online').length}</span>
+              </div>
+              <div role="list" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                {systems.map((x) => {
+                  const ok = x.status === 'online';
+                  return (
+                    <div key={x.name} role="listitem" className="pds-row-sweep" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: SP[12], minHeight: '40px', boxSizing: 'border-box', padding: `0 ${SP[8]}`, borderTop: rowLine }}>
+                      <span style={{ ...TYPE.label2, fontWeight: W.medium, color: SEM.label.normal }}>{x.name}</span>
+                      <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{x.ip}</span>
+                      <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: SP[6], ...TYPE.label2, fontWeight: ok ? W.regular : W.semibold, color: ok ? SEM.label.alternative : T.cautionary }}>
+                        <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, flexShrink: 0, background: ok ? T.positive : T.cautionary }} />
+                        {ok ? '정상' : '점검'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <LiquidRim k={0.2} />
+            </section>
+          </div>
+          </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{
@@ -15108,7 +15806,7 @@ const GRAY_TWIN = {
   [T.primaryStrong]: N.neutral60,
   [T.primaryHeavy]: N.neutral40,
   '#F0436A': N.neutral60,   // 위험
-  '#C9847A': N.neutral60,   // 경고
+  [EVENT_BADGE_SEV.warning.token]: N.neutral60,   // 경고(2026-11-16 #C9847A → 산호 #FF7847 — 키를 토큰으로)
   '#F5EFE0': N.neutral90,   // 주의
   // 선택 표면 — 밝기 25.5%. 축에 25 가 없어 **가장 가까운 22** 를 씁니다(30 은 4.7 만큼 멀어
   //   섞으면 표면이 밝아집니다). 섞은 뒤 밝기 24.8% 로 0.7 만 내려갑니다(실측).
@@ -15618,7 +16316,7 @@ const VERDICT_STAMP_COLOR_SOFT = { 정탐: AI_VERDICT.verified.fg, 오탐: AI_VE
 //   **자릿수**(같은 날 오너 「100의 자리 넘어갈 때 경우의 수도 생각해 줘」): 처음 그린 4칸 한 줄은 칸 폭 45px 라 「1,234」(숫자만 ≈57px — 2 × 2 실측에서 역산)부터 넘쳤습니다.
 //     2 × 2 는 칸 폭 99px — 처음엔 99,999 까지 그대로 · 100,000 부터 줄임이었고, 칸을 유리 칸(안 여백)으로 바꾼 뒤 **9,999 까지 그대로 · 10,000 부터 「1.2만」**(아래 유리 칸 주석 · DESIGN.md · 전체 값은 aria-label).
 //     ⚠ 숫자를 말줄임(…)으로 자르지 않습니다 — 잘린 숫자는 다른 숫자로 읽힙니다. 천 단위 콤마(ko-KR).
-//   색은 점에만(「색 아끼기」). 누르는 기능은 없습니다 — 원본 알약도 없었고, 유형 거르기는 가운데 패널 탭이 합니다.
+//   색은 점에만(「색 아끼기」). 누르는 기능은 없습니다(「그 외」 칸만 예외 — 아래 2026-11-12) — 원본 알약도 없었고, 유형 거르기는 가운데 패널 탭이 합니다.
 //   원본 GIS 관제는 그대로(Badge 알약) — 시안 그림이라 PrevaxGisScreen 밖 모듈 함수(원본 include 밖 · 부르는 자리는 holoUI 안).
 //   **유리 칸**(오너 2026-10-23 「여기 배경만 좀 유리같이 바꿀 순 없나?」 + 테슬라 음성 카드 그림 「이런 느낌」 — docs/tesla-ui-reference.md 2.4):
 //     칸마다 밝은 젖빛 유리 — 왼쪽 위가 밝고(흰 22%) 오른쪽 아래로 옅어지는(흰 10%) 그라데이션 · 흰 16% 테두리 · 위 안쪽 빛 줄(glassTop = 화면 GLASS.top · 띠 · 이름표와 같은 값) · R[12](직전 값 — 아래 → 2026-10-28).
@@ -15627,7 +16325,29 @@ const VERDICT_STAMP_COLOR_SOFT = { 정탐: AI_VERDICT.verified.fg, 오탐: AI_VE
 //     「건」은 label.alternative(4.78) · 흰 숫자 8.28(check_contrast).
 //   → 2026-10-28 칸 면을 하단 카드 「액자」와 같은 깊은 면(흰 12 → 4%) + 빛 받는 모서리로(오너 「여기도 배경이 너무 튀지 않게」 · 아래 frost 주석) — 렌더 밝기 패널 L* 18.1 · 칸 20.9 · 칸 글자 미달 0.
 //     칸 안 여백만큼 숫자 자리가 줄어 **줄임 임계를 10,000 으로** 내렸습니다(9,999 까지 그대로 · 10,000 부터 「1.2만」 — 실측은 DESIGN.md).
-function GisEventStats({ stats }) {
+//   **종류가 늘 때**(오너 2026-11-12 「여기서 이벤트 종류가 더 늘어나면 어떻게 처리하는게 좋을까?」 → 추천안 「그렇게 적용해줘봐봐」):
+//     칸은 **4개 고정** — 0건인 종류는 빼고, 남은 종류가 4개 이하면 전처럼 다 보이고, 5개부터는 **앞의 3종 + 넷째 칸 「그 외 N종」**.
+//     이유: 칸이 종류만큼 자라면(9종 = 2 × 5) 아래 카메라 리스트가 약 300px 밀립니다 — 패널 높이를 종류 수와 떼어 냅니다.
+//     순서 order — 'sev'(기본 · 위험 → 경고 → 주의, 같은 등급 안은 많은 순 · 건수가 적어도 급한 화재가 밀리지 않게) | 'count'(많은 순 · 비교용).
+//       ⚠ 'sev' 에서는 배회(경고 · 36 + 들어온 건)가 위험 3종에 밀려 「그 외」로 들어갈 수 있습니다 — 그래서 「그 외」 칸에 안에 든 등급 점을 찍어 무엇이 접혀 있는지 말합니다.
+//     「그 외」 칸만 누를 수 있습니다(펼침 — 아래에 한 줄 목록 · 다시 누르거나 Esc 로 접기). 나머지 칸은 전처럼 누르는 기능 없음(유형 거르기는 가운데 패널 탭).
+//     kinds — 시안 옵션용 목업 종류 수(null = 화면 데이터 그대로 4종 · '5' · '9' · '3'(0건 섞임)) · 늘어난 종류 이름은 이벤트 활성화 화면 목업의 종류(제품 실제 수는 기획 Q-5 확인 대기).
+function GisEventStats({ stats: base, kinds = null, order = 'sev' }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreHover, setMoreHover] = useState(false);
+  const moreId = useId();
+  const sevD = EVENT_BADGE_SEV.danger.token, sevW = EVENT_BADGE_SEV.warning.token, sevC = EVENT_BADGE_SEV.caution.token;
+  const extra = kinds === '9'
+    ? [{ label: '싸움', count: 2, color: sevD }, { label: '불법 주정차', count: 3, color: sevC }, { label: '무단횡단', count: 2, color: sevC }, { label: '보행신호연장', count: 1, color: sevC }, { label: '횡단대기', count: 0, color: sevC }]
+    : kinds === '5' ? [{ label: '싸움', count: 2, color: sevD }] : [];
+  const stats = [...base.map((e) => (kinds === '3' && e.label === '쓰러짐' ? { ...e, count: 0 } : e)), ...extra];
+  const rank = (e) => { const i = EVENT_SEV_ORDER.findIndex((k) => EVENT_BADGE_SEV[k].token === e.color); return i < 0 ? EVENT_SEV_ORDER.length : i; };
+  const live = stats.filter((e) => e.count > 0).sort((a, b) => (order === 'sev' ? rank(a) - rank(b) : 0) || b.count - a.count);
+  const folded = live.length > 4;
+  const shown = folded ? live.slice(0, 3) : live;
+  const rest = folded ? live.slice(3) : [];
+  const restSum = rest.reduce((a, e) => a + e.count, 0);
+  const restSev = EVENT_SEV_ORDER.map((k) => EVENT_BADGE_SEV[k].token).filter((t) => rest.some((e) => e.color === t));
   const total = stats.reduce((a, e) => a + e.count, 0);
   // 칸 면 = 하단 카드 「액자」와 같은 깊은 면 + 빛 받는 모서리(gisFrost framed · 오너 2026-10-28 「여기도 배경이 너무 튀지 않게 좀 개선해 줘」 —
   //   흰 22 → 10% 밝은 판 넷이 패널에서 가장 밝은 덩어리라 숫자보다 판이 먼저 보였음). 직전 면(밝은 젖빛 유리)은 기본 gisFrost — framed 는 위 빛 줄(top)을 쓰지 않아 glassTop 인자도 뺐습니다.
@@ -15636,20 +16356,24 @@ function GisEventStats({ stats }) {
   const full = (v) => v.toLocaleString('ko-KR');
   const short = (v) => (v >= 10000 ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : full(v));
   return (
-    <div role="group" aria-label={`총 이벤트 현황 ${full(total)}건`} style={{ display: 'flex', flexDirection: 'column', gap: SP[12], padding: `${SP[16]} ${SP[12]}` }}>
+    <div role="group" aria-label={`총 이벤트 현황 ${full(total)}건`} onKeyDown={(ev) => { if (ev.key === 'Escape' && moreOpen) setMoreOpen(false); }} style={{ display: 'flex', flexDirection: 'column', gap: SP[12], padding: `${SP[16]} ${SP[12]}` }}>
       {/* 머리 아이콘(오너 2026-10-23 「총 이벤트 현황 앞에 아이콘 하나 넣어 줘」) — 웹 GIS 세로 메뉴 「이벤트」(GISWEB_GROUPS key event)와 같은 글리프 warning_triangle. */}
       <GisPanelHead icon="warning_triangle" title="총 이벤트 현황" meta={`합계 ${short(total)}건`} />
       {/* 머리와 숫자판 사이 구분선은 뺐습니다 — 같은 날 넣었다가(「여기 사이도 라인 좀 만들어 줘」) 숫자판을 유리 칸으로 바꾼 뒤 「총 이벤트 현황 밑에 라인은 빼 줘」.
           유리 칸 테두리가 이미 머리와 내용을 나눠, 선까지 있으면 경계가 둘이었습니다. */}
+      {/* 미래적인 결(오너 2026-11-12 「여기도 미래적인 느낌 줘」 — 같은 날 이벤트 전체 내역과 같은 말):
+          칸마다 왼쪽 위에서 그 등급 색이 번져 사라짐(18% → 0 · 60%) · 점은 그 색으로 은은히 빛남. 숫자 글자는 무채 그대로(DESIGN.md 「색은 이 빛에만 · 글자 · 면은 무채」 —
+          처음엔 글자에 등급 색 그라데이션(background-clip text)을 넣었다가 그 규칙 · 강제 색 모드에서 숫자가 사라질 위험으로 되돌림 · 코치 K-32).
+          ⚠ 칸 면은 10-28 오너 「너무 튀지 않게 · 조금만 더 덜 튀게」로 낮춘 액자(gisFrost framed soft) 그대로 — 번짐은 그 위에 얹는 옅은 겹이고 테 선은 없음(T16). */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: SP[8] }}>
-        {stats.map((e) => (
+        {shown.map((e) => (
           <div key={e.label} aria-label={`${e.label} ${full(e.count)}건`} style={{
             position: 'relative', display: 'flex', flexDirection: 'column', gap: SP[2], minWidth: 0, padding: `${SP[8]} ${SP[10]}`, borderRadius: R[12],
-            background: frost.background, border: frost.border,
+            background: `radial-gradient(120% 90% at 0% 0%, ${hexA(e.color, 0.18)}, ${hexA(e.color, 0)} 60%), ${frost.background}`, border: frost.border,
           }}>
             <GisCardFrameEdge part="card" edge={frost.edge} />
             <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6], ...TYPE.caption1, color: SEM.label.normal, whiteSpace: 'nowrap' }}>
-              <span style={{ flexShrink: 0, width: '6px', height: '6px', borderRadius: R.full, background: e.color }} />
+              <span style={{ flexShrink: 0, width: '6px', height: '6px', borderRadius: R.full, background: e.color, boxShadow: `0 0 6px ${hexA(e.color, 0.85)}` }} />
               {e.label}
             </span>
             <span aria-hidden="true" style={{ display: 'flex', alignItems: 'baseline', gap: SP[2], whiteSpace: 'nowrap' }}>
@@ -15658,7 +16382,215 @@ function GisEventStats({ stats }) {
             </span>
           </div>
         ))}
+        {/* 그 외 칸 — 같은 액자 면 · 누르면 아래 목록을 펼침(공용 Button 이 아닌 이유: 칸 모양(R[12] 액자 · 두 줄 숫자)이 버튼 규격 밖 — 포커스 링은 pds-focus).
+            → 구분 더(오너 2026-11-13 「오른쪽 아래 구분이 조금 더 잘되게」 — 「그 외」 칸): 다른 세 칸(종류별 건수 · 누르지 않음)과 달리 **누르는 칸**이라는 것이
+              바로 보이게 — 면 전체에 파랑이 대각선으로 흐름(왼쪽 위 26% → 오른쪽 아래 6% · 다른 칸은 모서리 번짐 18% → 0 · 60% 까지만) ·
+              펼침 표시를 작은 원 칩(20 · 흰 12% · 열리면 파랑 30%) 안에 · 가리키면 면이 한 단 밝아짐(34%). 테 선은 쓰지 않음(T16). */}
+        {folded && (
+          <button type="button" className="pds-focus" aria-expanded={moreOpen} aria-controls={moreId} aria-label={`그 외 ${rest.length}종 ${full(restSum)}건 ${moreOpen ? '접기' : '펼치기'}`}
+            onClick={() => setMoreOpen((v) => !v)}
+            onPointerEnter={() => setMoreHover(true)} onPointerLeave={() => setMoreHover(false)}
+            style={{
+              position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: SP[2], minWidth: 0, padding: `${SP[8]} ${SP[10]}`, borderRadius: R[12],
+              background: `linear-gradient(135deg, ${hexA(T.primary, moreHover || moreOpen ? 0.34 : 0.26)}, ${hexA(T.primary, 0.06)} 75%), ${frost.background}`, border: frost.border, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer',
+              transition: `background ${MO.fast} ${MO.standard}`,
+            }}>
+            <GisCardFrameEdge part="card" edge={frost.edge} />
+            <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: SP[6], ...TYPE.caption1, color: SEM.label.normal, whiteSpace: 'nowrap' }}>
+              {/* 안에 든 등급 점 — 위험이 접혀 있으면 여기서 보입니다 */}
+              <span style={{ display: 'inline-flex', gap: SP[2], flexShrink: 0 }}>
+                {restSev.map((t) => <span key={t} style={{ width: '6px', height: '6px', borderRadius: R.full, background: t, boxShadow: `0 0 6px ${hexA(t, 0.85)}` }} />)}
+              </span>
+              <span style={{ minWidth: 0 }}>그 외 {rest.length}종</span>
+            </span>
+            {/* 펼침 표시는 숫자 줄 오른쪽 끝 — 이름 줄에 두면 칸 폭(안 82px)을 19px 넘쳤습니다(verify:screen 실측). */}
+            <span aria-hidden="true" style={{ display: 'flex', alignItems: 'baseline', gap: SP[2], whiteSpace: 'nowrap' }}>
+              <span style={{ ...TYPE.heading2, fontWeight: W.bold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{short(restSum)}</span>
+              <span style={{ ...TYPE.caption1, color: SEM.label.normal }}>건</span>
+              <span style={{ marginLeft: 'auto', alignSelf: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: '20px', height: '20px', borderRadius: R.full, background: moreOpen ? hexA(T.primary, 0.3) : hexA(SEM.static.white, 0.12), transform: moreOpen ? 'rotate(180deg)' : 'none', transition: `transform ${MO.fast} ${MO.standard}, background ${MO.fast} ${MO.standard}` }}><Icon name="arrow_drop_down" size={18} color={SEM.label.normal} /></span>
+            </span>
+          </button>
+        )}
       </div>
+      {/* 펼친 목록 — 한 줄에 점 · 이름 · 건수(칸보다 작게 · 접힌 것이라 2차 정보). Esc 로 접기 — 처리기는 바깥 묶음(role=group)에: 포커스는 「그 외」 버튼에 있고 목록은 그 형제라 목록에 달면 키가 닿지 않음(코치 K-26). */}
+      {folded && moreOpen && (
+        <ul id={moreId} aria-label="그 외 이벤트 종류"
+          style={{ listStyle: 'none', margin: 0, display: 'flex', flexDirection: 'column', gap: SP[2], padding: `${SP[6]} ${SP[10]}`, borderRadius: R[12], background: frost.background, border: frost.border }}>
+          {rest.map((e) => (
+            <li key={e.label} style={{ display: 'flex', alignItems: 'center', gap: SP[6], minHeight: '24px', ...TYPE.caption1, color: SEM.label.normal }}>
+              <span aria-hidden="true" style={{ flexShrink: 0, width: '6px', height: '6px', borderRadius: R.full, background: e.color }} />
+              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.label}</span>
+              <span style={{ flexShrink: 0, ...TYPE.label1, fontWeight: W.semibold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{full(e.count)}<span style={{ ...TYPE.caption1, fontWeight: W.regular, color: SEM.label.normal, marginLeft: SP[2] }}>건</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// 끄는 동안 면 · 지도 그림을 React 를 거치지 않고 옮김(눕혀 보기 시안 · 오너 2026-11-18 「너무 렉 먹어」 · PrevaxGisScreen onPanMove 가 프레임마다 한 번 부름).
+//   ⚠ 끄는 동안 함께 움직이는 것은 data-gis-plane · data-gis-mapimg 표식이 있는 겹뿐입니다 — 면을 따라야 하는 새 겹은 이 표식을 달아야 합니다(안 달면 오류 없이 뒤처졌다가 놓을 때 튐).
+//   상태 pan 으로 계산하는 값은 끄는 동안 낡습니다 — 그래서 화면은 panNow(손 아래 자리)를 읽고, 이름표 깊이(gisTagDepthK)는 끄는 동안 그대로 · 놓으면 전환 없이 맞춤(코치 K-46).
+function gisPaintPan(el, planeT, imgT) {
+  if (!el) return;
+  el.querySelectorAll('[data-gis-plane]').forEach((n) => { n.style.transform = planeT; });
+  const img = el.querySelector('[data-gis-mapimg]');
+  if (img) img.style.transform = imgT;
+}
+
+// 지도 위 떠 있는 유리(눕혀 보기 시안 · 오너 2026-11-18 「여기 IOS같이 해준거야?」 → 「네 더 살려주세요 위에 컨텐츠들도 같이」) — 범례 · 현황 막대 · 오른쪽 위 도구 묶음이 같이 봅니다.
+//   애플 Liquid Glass(docs/liquid-glass-reference.md): 콘텐츠(지도) 위에 떠 있는 기능 층에만(①) · 묶음마다 유리 하나 · 안쪽 단추는 바탕 없이(③ 유리 위 유리 금지 · ⑧ 무리 짓기).
+//   면 = 짙은 바탕 50% + 위가 조금 밝은 흰 결(9 → 3%) · 흐림 20 + 채도 180%(뒤 지도 색이 비쳐 드는 것 — T12 「뒤에서 비쳐 드는 색」) · 작은 부양(SEM.shadow.raised).
+//   테는 고르게 두르지 않고 왼쪽 위 모서리에만 빛(LiquidRim sheen — C-34 「둘레 전체가 보이면 선」) · 투명도 줄이기(.pds-glass)면 불투명 면 + 단색 테.
+//   ⚠ 수치는 에이전트 해석(애플 문서에 수치 없음) · T1(첫 안은 연하게).
+//   고르기 판(팝오버)은 공용 Popover look 'glass'(같은 결 · 바탕 60% — 값은 공용 POPOVER_GLASS).
+function gisMapGlass() {
+  const f = 'blur(20px) saturate(180%)';
+  return {
+    background: `linear-gradient(180deg, ${hexA(SEM.static.white, 0.09)}, ${hexA(SEM.static.white, 0.03)}), ${hexA(SEM.background.normalAlternative, 0.5)}`,
+    backdropFilter: f, WebkitBackdropFilter: f, boxShadow: SEM.shadow.raised,
+    '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border,
+  };
+}
+
+// 지도 위 이벤트 현황 막대(눕혀 보기 시안 · 오너 2026-11-18 「총 이벤트 현황 부분을 지도 위로」 → 「디자인도 달라야하고 그리고 현황에 표시되는 이벤트도 선택할 수 있는 UX가 필요해」).
+//   왼쪽 패널 숫자판(GisEventStats — 칸 · 큰 숫자 · 2 × 2)을 옮긴 것이 아니라 **지도 위 한 줄 막대**입니다 — 지도는 보는 면이라 덩어리(칸)를 얹지 않고
+//   글자 높이의 알약 띠 하나로: 「⚠ 합계 N건」 | 종류마다 등급 점 · 이름 · 숫자(label1 굵게 + 「건」) | 「그 외 N건」 | 고르기 단추.
+//   고르기: 끝의 공용 Button(ghost · icon-xs · edit · 원형) → 공용 Popover(look 'glass' — 지도 위 유리 · 화살표 없음 · 모서리 16 · 2026-11-18 「고르기 목록도 위 유리처럼 iOS로」) 안 공용 Checkbox 목록(종류마다 등급 점 · 건수 · 0건도 고를 수 있음) · 「기본으로」.
+//     최대 5개(HUD_MAX) — 다 고르면 나머지는 꺼짐(막대가 지도를 가로지르지 않게) · 0개도 됨(합계만).
+//     기본 = 등급 순(위험 → 경고 → 주의, 같은 등급 안은 많은 순 — 패널 숫자판과 같은 줄 세우기) 앞 4종. 고른 것은 늘 그 순서로 서고, 안 고른 종류의 건수는 「그 외」에 모입니다(합계와 맞게).
+//     고른 것은 이 막대 안 상태입니다(목업 — 사용자별 저장은 제품에서 정함 · 기획 없음). 지도 핀 · 아래 띠는 거르지 않습니다(현황에 보일 것만 고름).
+//   부르는 자리: PrevaxGisScreen 지도 겹 범례 아래(holoUI · evtPlace map) — 설명 주석을 그 자리에 두지 않는 것은 원본 GIS MCP 코드로 시안 주석이 새지 않게(코치 K-41).
+//   지도 위 겹이라 누름 · 휠 · 키(Esc — 고르기 판을 닫으며 고른 카메라까지 풀던 것)가 지도로 가지 않게 부르는 쪽 감쌈 div 와 지도 처리기가 막습니다(data-map-ui · DESIGN 「지도 창 안에 누를 것」) · 커서도 지도의 끌기 손이 아니라 기본.
+//   테 선 · 위 빛 줄은 두지 않습니다(사례집 T16 · C-34 — 윗변 줄이 면보다 +16 이었음) · 지도와는 면 밝기(유리 62%)로 갈림. 숫자 굵기 600(C-68 — 작은 숫자 700 은 무겁다).
+// 시안 범례 「지도 표식 · 접기」(GIS 눕혀 보기 시안 · 옵션 「범례」 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」).
+//   견본 = 지도 카메라 등 쪽 숫자 배지와 같은 색(sevChip — 위험 · 주황 바탕엔 등급 어두운 글자 · 회색 N.neutral40 + 흰 글자). 숫자 3 · 12 · 2 는 보기용.
+//   크기 · 폭은 위 현황 막대와 한 벌(높이 CH.lg 40 · caption1 · 기둥 stretch — DESIGN 11-18 오너 결정). 접기는 닫혔을 때만 제 폭(단추 하나).
+//   ⚠ 모듈 컴포넌트입니다 — 원본 GIS 와 같은 화면 함수 안에 두면 원본 MCP 코드에 시안 함수 호출이 남습니다(코치 K-57). 시안 include 에만 싣습니다.
+function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD, sevW, backlogHot = 10 }) {
+  const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState(false);
+  const items = [
+    { t: '위험', bg: sevD, fg: EVENT_BADGE_SEV.danger.tx, n: 3 },
+    { t: `미처리 ${backlogHot}건 이상`, bg: sevW, fg: EVENT_BADGE_SEV.warning.tx, n: 12 },
+    { t: '미처리 건수', bg: N.neutral40, fg: SEM.static.white, n: 2 },
+    ...(camState !== 'none' ? [{ t: '연결 끊김', icon: 'videocam_off' }] : []),
+  ];
+  const fold = look === 'fold';
+  const show = !fold || open;
+  // 안쪽 여백 = 가장자리 요소의 위 여백(동심 · 오너 2026-11-23 「상하 좌우 패딩을 균일하게」 · verify:screen ⑥ 이 잽니다).
+  //   표식: 견본 배지 16 → 위 12 · 옆 12, 늘인 폭은 space-between 으로 나눠 끝 글자도 오른쪽 12(전엔 오른쪽이 207 비었음).
+  //   접기: 여닫는 단추가 **알약 높이를 꽉 채웁니다**(옆 0 = 위 0 · 동심). 처음엔 공용 Button xs 를 8 들여 넣었는데(옆 8 = 위 8),
+  //     그러면 글자가 8 + 단추 안 8 = 16(잉크 18)에서 시작해 위 막대(잉크 13) · 표식(12)보다 6 안쪽이었습니다(결과물 리뷰 실측 · 「범례」 13px 500 도 이웃 12px 400 과 갈림).
+  //     그래서 공용 Button 이 아닌 단추입니다 — 이유: 알약을 채우는 높이 40 · 글자 caption1 이 버튼 규격(lg 40 = 옆 24 · label1) 밖. 같은 막대 「그 외」 칸과 같은 처리(pds-focus · hover 흰 오버레이).
+  //     단추 안 왼쪽 12(막대 · 표식과 같은 시작선) · 오른쪽 10(꺾쇠 글리프 안 여백 ≈ 2 를 빼서 잉크 12).
+  const pad = fold ? (open ? `0 ${SP[12]} 0 0` : '0') : `0 ${SP[12]}`;
+  return (
+    <div className="pds-glass" role="group" aria-label="지도 범례" style={{ position: stack ? 'relative' : 'absolute', left: stack ? 'auto' : SP[12], top: stack ? 'auto' : SP[12], alignSelf: fold && !open ? 'flex-start' : 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[12], ...gisMapGlass(), ...TYPE.caption1, height: `${CH.lg}px`, padding: pad, borderRadius: R.full, color: SEM.label.alternative, whiteSpace: 'nowrap' }}>
+      {fold && (
+        <button type="button" className="pds-focus" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+          onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
+          style={{ alignSelf: 'stretch', display: 'inline-flex', alignItems: 'center', gap: SP[4], padding: `0 ${SP[10]} 0 ${SP[12]}`, border: 'none', borderRadius: R.full, background: hover ? STATE.hoverOverlay : 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer', transition: `background ${MO.fast} ${MO.standard}` }}>
+          범례
+          <Icon name="arrow_back_ios" size={12} color="currentColor" style={{ transform: open ? 'none' : 'rotate(180deg)', transition: `transform ${MO.layout} ${MO.standard}` }} />
+        </button>
+      )}
+      {show && items.map((l) => (
+        <span key={l.t} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
+          {l.icon
+            ? <Icon name={l.icon} size={14} color={SEM.label.alternative} />
+            : <span aria-hidden="true" style={{ boxSizing: 'border-box', minWidth: '16px', height: '16px', padding: `0 ${SP[4]}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: R.full, background: l.bg, color: l.fg, ...TYPE.caption2, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.n}</span>}
+          {l.t}
+        </span>
+      ))}
+      <LiquidRim k={0.8} sheen />
+    </div>
+  );
+}
+
+function GisEventHud({ stats: base, kinds = null, order = 'sev', glass }) {
+  const HUD_MAX = 5;   // 함수 안 — 0열 const 는 MCP 코드에 안 실림(DESIGN 「Library 시안 옵션」 · 코치 K-45)
+  const sevD = EVENT_BADGE_SEV.danger.token, sevC = EVENT_BADGE_SEV.caution.token;
+  const extra = kinds === '9'
+    ? [{ label: '싸움', count: 2, color: sevD }, { label: '불법 주정차', count: 3, color: sevC }, { label: '무단횡단', count: 2, color: sevC }, { label: '보행신호연장', count: 1, color: sevC }, { label: '횡단대기', count: 0, color: sevC }]
+    : kinds === '5' ? [{ label: '싸움', count: 2, color: sevD }] : [];
+  const stats = [...base.map((e) => (kinds === '3' && e.label === '쓰러짐' ? { ...e, count: 0 } : e)), ...extra];
+  const rank = (e) => { const i = EVENT_SEV_ORDER.findIndex((k) => EVENT_BADGE_SEV[k].token === e.color); return i < 0 ? EVENT_SEV_ORDER.length : i; };
+  const sorted = [...stats].sort((a, b) => (order === 'sev' ? rank(a) - rank(b) : 0) || b.count - a.count);
+  const defaults = sorted.filter((e) => e.count > 0).slice(0, 4).map((e) => e.label);
+  const [picked, setPicked] = useState(null);   // null = 기본(종류 목록이 옵션으로 바뀌어도 기본을 따라감)
+  const [open, setOpen] = useState(false);
+  const sel = (picked ?? defaults).filter((l) => sorted.some((e) => e.label === l));   // 「이벤트 종류」 옵션으로 없어진 이름은 세지 않음(5 / 5 인데 칸이 덜 차던 것 · 코치 K-45)
+  const shown = sorted.filter((e) => sel.includes(e.label));
+  const restSum = sorted.filter((e) => !sel.includes(e.label)).reduce((a, e) => a + e.count, 0);
+  // 「그 외」에 든 등급 점(패널 숫자판 「그 외」와 같은 말 · 사례 C-55) — 위험 · 경고가 숨어 있으면 여기서 보임(0건은 빼고)
+  const restSev = EVENT_SEV_ORDER.map((k) => EVENT_BADGE_SEV[k].token).filter((t) => sorted.some((e) => !sel.includes(e.label) && e.count > 0 && e.color === t));
+  const total = stats.reduce((a, e) => a + e.count, 0);
+  const full = (v) => v.toLocaleString('ko-KR');
+  const short = (v) => (v >= 10000 ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : full(v));
+  const toggle = (label, on) => setPicked((p) => { const cur = (p ?? defaults).filter((l) => sorted.some((e) => e.label === l)); return on ? (cur.includes(label) || cur.length >= HUD_MAX ? cur : [...cur, label]) : cur.filter((x) => x !== label); });   // 상한은 여기서도 — 꺼짐(disabled)은 그린 때 값이라 빠르게 연달아 누르면 넘었음(CDP 6개)
+  const bar = <span aria-hidden="true" style={{ alignSelf: 'stretch', width: '1px', margin: `${SP[10]} 0`, background: hexA(SEM.static.white, 0.12) }} />;
+  const num = (v, big = false) => (
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: SP[2] }}>
+      <span style={{ ...(big ? TYPE.body1 : TYPE.label1), fontWeight: W.semibold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{short(v)}</span>
+      <span style={{ ...TYPE.caption1, color: SEM.label.normal }}>건</span>
+    </span>
+  );
+  return (
+    <div role="group" aria-label={`이벤트 현황 합계 ${full(total)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[12], height: `${CH.lg}px`, padding: `0 ${SP[8]} 0 ${SP[12]}`, borderRadius: R.full, whiteSpace: 'nowrap', position: 'relative', isolation: 'isolate' }}>
+      {/* 유리는 막대 자신이 아니라 뒤 겹에 — 뒤 흐림(backdrop-filter)이 걸린 요소 안의 고르기 판은 그 요소 밖(지도)을 흐리지 못해 판 뒤 이름표가 또렷이 비쳤습니다(2026-11-18 CDP 캡처). */}
+      <span aria-hidden="true" className="pds-glass" style={{ position: 'absolute', inset: 0, zIndex: -1, borderRadius: 'inherit', ...glass }} />
+      <LiquidRim k={0.8} sheen />
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
+        <Icon name="warning_triangle" size={14} color={SEM.label.alternative} />
+        <span style={{ ...TYPE.caption1, color: SEM.label.normal }}>합계</span>
+        {num(total, true)}
+      </span>
+      {shown.length > 0 && bar}
+      {shown.map((e) => (
+        <span key={e.label} aria-label={`${e.label} ${full(e.count)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
+          <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: e.color }} />
+          <span aria-hidden="true" style={{ ...TYPE.caption1, color: SEM.label.normal }}>{e.label}</span>
+          <span aria-hidden="true">{num(e.count)}</span>
+        </span>
+      ))}
+      {restSum > 0 && (
+        <span aria-label={`그 외 ${full(restSum)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
+          <span aria-hidden="true" style={{ display: 'inline-flex', gap: SP[2] }}>{restSev.map((t) => <span key={t} style={{ width: '6px', height: '6px', borderRadius: R.full, background: t }} />)}</span>
+          <span aria-hidden="true" style={{ ...TYPE.caption1, color: SEM.label.alternative }}>그 외</span>
+          <span aria-hidden="true">{num(restSum)}</span>
+        </span>
+      )}
+      <Popover open={open} onClose={() => setOpen(false)} width={264} look="glass"
+        anchor={<Button variant="ghost" size="icon-xs" shape="circle" ariaLabel="현황에 보일 이벤트 고르기" ariaExpanded={open} title="현황에 보일 이벤트 고르기" onClick={() => setOpen((v) => !v)}><Icon name="edit" size={14} color="currentColor" /></Button>}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], padding: SP[4], whiteSpace: 'normal' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: SP[8] }}>
+            <span style={{ ...TYPE.label2, fontWeight: W.medium, color: SEM.label.strong }}>현황에 보일 이벤트</span>
+            <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{sel.length} / {HUD_MAX}</span>
+          </div>
+          <div role="group" aria-label="현황에 보일 이벤트" style={{ display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+            {sorted.map((e) => {
+              const on = sel.includes(e.label);
+              return (
+                <div key={e.label} style={{ display: 'flex', alignItems: 'center', gap: SP[8], minHeight: '28px' }}>
+                  <Checkbox look="glass" checked={on} disabled={!on && sel.length >= HUD_MAX} labelSize="sm" onChange={(v) => toggle(e.label, v)}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
+                      <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: e.color }} />
+                      {e.label}
+                    </span>
+                  </Checkbox>
+                  <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{full(e.count)}건</span>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[8] }}>
+            <span style={{ ...TYPE.caption1, color: SEM.label.alternative, whiteSpace: 'nowrap' }}>안 고른 것은 「그 외」로</span>
+            <Button variant="ghost" size="xs" disabled={picked == null} onClick={() => setPicked(null)}>기본으로</Button>
+          </div>
+        </div>
+      </Popover>
     </div>
   );
 }
@@ -15684,8 +16616,11 @@ function GisCamListHead({ query, onQuery, hits, total }) {
 //   ⚠ 위를 밝히면 그 위 작은 회색 글자가 AA 미달입니다(label.secondary 는 흰 4% 겹에서도 미달 — DESIGN.md Colors). 그래서 밝아지는 위 35% 안의 글자를 한 단 올렸습니다:
 //     섹션 머리 오른쪽 수(GisPanelHead) secondary → alternative(맨 위 #2e2e33 대비 7.79) · 숫자판 유리 칸 「건」 alternative → normal(가장 밝은 칸 #5a5a5e 대비 5.62 · alternative 는 3.96).
 //     이 겹을 다른 자리에 얹으면 그 자리의 위 35% 글자부터 재세요.
-function gisBackdrop() {
-  return `linear-gradient(180deg, ${hexA(SEM.static.white, 0.08)} 0%, ${hexA(SEM.static.white, 0)} 35%, ${hexA(SEM.static.black, 0)} 45%, ${hexA(SEM.static.black, 0.7)} 100%)`;
+//   넓은 면 세로 결은 이 함수를 부르고 값을 새로 적지 않습니다 — 세기가 다르면 인자(top · bottom)로(2026-11-05 NVR 설정이 값을 새로 적어 두 벌이 될 뻔함 · 코치).
+//   쓰는 화면: library-auto-gis-tilt(패널 · 기본값) · library-nvr-settings(본문 · top 0.06 · bottom 0.4 — 2026-11-05) · library-nvr(왼쪽 패널 · 같은 값 — 같은 날).
+//   「넓은 면 빛」 = 이 세로 결 + 우물 바닥 빛(NvrWellLight — 비침 · 가라앉음 · 경계 빛 선) · 오너 세기 확인 전.
+function gisBackdrop({ top = 0.08, bottom = 0.7 } = {}) {
+  return `linear-gradient(180deg, ${hexA(SEM.static.white, top)} 0%, ${hexA(SEM.static.white, 0)} 35%, ${hexA(SEM.static.black, 0)} 45%, ${hexA(SEM.static.black, bottom)} 100%)`;
 }
 
 // 젖빛 유리 면(눕혀 보기 시안) — 값은 이 한 곳(2026-10-23). 기본 면 = 이벤트 탭(고른 것) · 하단 타일 카드 「카드: 이전」 / framed = 하단 카드 기본 · 「총 이벤트 현황」 칸(2026-10-28).
@@ -15700,24 +16635,34 @@ function gisBackdrop() {
 //   framed — 하단 타일 카드의 「액자」 면(오너 2026-10-27 「아래 카드들 조금 더 고급스럽게」 · 시안 옵션 「카드: 액자」 기본 · 직전 모양은 「이전」).
 //     ① 면을 한 단 깊게(흰 22 → 12 · 10 → 4 — 우윳빛 회색 판이 싸 보였음 — 에이전트 해석 · 오너 확인 전) ② 테두리 = 단색 선 대신 **왼쪽 위에서 빛을 받는 유리 모서리**(edge — 흰 30% → 6% → 아래 오른쪽 12% 되비침).
 //     framed + soft — 한 단 낮게(면 흰 12 → 5 · 4 → 2 · 모서리 빛 30 → 12 · 6 → 3 · 12 → 6 — 같은 날 「더 낮춰 줘」로 8 · 3 · 18 · 4 · 8 에서 한 단 더) · 「총 이벤트 현황」 칸만(오너 2026-10-28 「조금만 더 덜 튀게 해 줘」 · 하단 카드는 지도 위라 그대로).
+//     framed + soft 2 — 면만 한 단 더(5 → 2 · 2 → 0.8 · 모서리 빛은 soft 그대로 — 면이 판 바탕과 거의 같아지고 위가 밝은 테가 판 모양을 맡음) · NVR 프리셋 판만(오너 2026-11-04 「여기 배경은 더 흐리게」 — 같은 판에 네 번째 「연하게」).
 //     edge 는 카드가 위에 얹는 1px 고리(마스크)로 그립니다 — 반투명 면 아래 border-box 겹으로 깔면 면 전체가 그 그라데이션에 물듭니다.
+//   쓰는 화면(include): library-auto-gis-tilt · library-selective-ai-npu · npu2(soft) · library-nvr(framed — 프리셋 판 · 컨트롤러 「이전」 옵션에서만 · 2026-11-05 흰 유리에서는 판을 걷음) · library-nvr-settings(framed — 고른 하위 탭 알약만 · 도구 받침 · 수 읽개 유리는 2026-11-05 「유리 위 유리 정리」로 걷음). 값을 바꾸면 이 화면들이 다 바뀝니다(where_used 는 이 함수를 못 셉니다).
 //     그래서 border 는 투명 1px(폭 유지) · 면은 padding-box 까지만(투명 테두리 밖으로 면이 1px 비져 나오지 않게 · 단축 속성 한 줄에 넣음 — backgroundClip 을 따로 두면 고를 때 background 가 바뀌며 초기값으로 풀림).
-function gisFrost({ top = 0.14, tint = null, soft = false, framed = false } = {}) {
+//   light — 빛이 오는 쪽(기본 'topLeft' = GIS 시안 그대로 · 'top' = 위). 값(알파)은 같고 결 방향만 바꿉니다 — 같은 구역의 다른 재질이 위에서 빛을 받으면 판도 위로 맞춥니다(NVR PTZ 링 · 줌 · 프리셋 판, 2026-11-04).
+//   soft 는 단계입니다(false 0 · true 1 · 2) — 참 · 거짓으로 시작해 숫자로 늘어난 축이라 받는 자리에서 단계 하나(lv)로 바꿉니다.
+//     2 는 framed 면만 있습니다 — framed 없이 2 를 주면 1 과 같게 그려지므로 개발 중에 경고합니다(조용히 다른 단으로 그려지지 않게 · 코치 2026-11-04).
+//   edge — framed 모서리 빛(e0 · e1 · e2)에 곱하는 배율(기본 1). NVR 두 화면(하위 탭 알약 · 도구 받침 · 수 읽개 · PTZ 판)은 0.35 — 오너 2026-11-05 「글래스모피즘 적용된 곳들의 테두리 농도를 다 많이 낮춰 줘」.
+//     soft 를 한 단 더 만들지 않은 이유: 오너가 짚은 겹이 테 하나라(DESIGN.md 「연하게가 세 번째로 오면 겹마다 재서 가장 큰 겹부터」) 면은 그대로 두고 테만 낮춥니다.
+function gisFrost({ top = 0.14, tint = null, soft = false, framed = false, light = 'topLeft', edge: edgeK = 1 } = {}) {
   const c = tint || SEM.static.white;
+  const lv = soft === true ? 1 : Number(soft) || 0;
+  if (lv >= 2 && !framed && import.meta.env?.DEV) console.warn('gisFrost: soft 2 는 framed 전용입니다 — 지금은 soft 1 과 같게 그려집니다');
+  const [faceDeg, edgeDeg] = light === 'top' ? [180, 180] : [135, 150];
   if (framed) {
-    const [hi, lo] = tint ? [0.3, 0.12] : soft ? [0.05, 0.02] : [0.12, 0.04];
+    const [hi, lo] = tint ? [0.3, 0.12] : lv >= 2 ? [0.02, 0.008] : lv >= 1 ? [0.05, 0.02] : [0.12, 0.04];
     const e = tint ? T.primaryStrong : SEM.static.white;
-    const [e0, e1, e2] = tint ? [0.8, 0.24, 0.4] : soft ? [0.12, 0.03, 0.06] : [0.3, 0.06, 0.12];
+    const [e0, e1, e2] = (tint ? [0.8, 0.24, 0.4] : lv >= 1 ? [0.12, 0.03, 0.06] : [0.3, 0.06, 0.12]).map((a) => a * edgeK);
     return {
-      background: `linear-gradient(135deg, ${hexA(c, hi)} 0%, ${hexA(c, lo)} 100%) padding-box`,
+      background: `linear-gradient(${faceDeg}deg, ${hexA(c, hi)} 0%, ${hexA(c, lo)} 100%) padding-box`,
       border: '1px solid transparent',
-      edge: `linear-gradient(150deg, ${hexA(e, e0)} 0%, ${hexA(e, e1)} 45%, ${hexA(e, e2)} 100%)`,
+      edge: `linear-gradient(${edgeDeg}deg, ${hexA(e, e0)} 0%, ${hexA(e, e1)} 45%, ${hexA(e, e2)} 100%)`,
     };
   }
-  const [hi, lo, edge] = tint ? [0.34, 0.18, 0.5] : soft ? [0.1, 0.04, 0.1] : [0.22, 0.1, 0.16];
-  const line = hexA(SEM.static.white, soft ? 0.08 : top);
+  const [hi, lo, edge] = tint ? [0.34, 0.18, 0.5] : lv >= 1 ? [0.1, 0.04, 0.1] : [0.22, 0.1, 0.16];
+  const line = hexA(SEM.static.white, lv >= 1 ? 0.08 : top);
   return {
-    background: `linear-gradient(${line}, ${line}) top / 100% 1px no-repeat, linear-gradient(135deg, ${hexA(c, hi)} 0%, ${hexA(c, lo)} 100%)`,
+    background: `linear-gradient(${line}, ${line}) top / 100% 1px no-repeat, linear-gradient(${faceDeg}deg, ${hexA(c, hi)} 0%, ${hexA(c, lo)} 100%)`,
     border: `1px solid ${hexA(tint ? T.primaryStrong : SEM.static.white, edge)}`,
   };
 }
@@ -15737,6 +16682,61 @@ function GisPanelHead({ icon = null, title, meta, live = false, weight = W.bold 
       {/* 오른쪽 수는 label.alternative — 패널 위쪽이 밝아지는 겹(gisBackdrop) 위라 secondary 는 AA 미달(DESIGN.md Colors). */}
       <span aria-live={live ? 'polite' : undefined} style={{ flexShrink: 0, ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{meta}</span>
     </div>
+  );
+}
+
+// 면 카메라 기둥의 카메라 자리 — 눕혀 보기 시안 전용 모듈 함수(PrevaxGisScreen 은 원본 GIS 관제와 공유라 시안 그림을 여기로 · K-24).
+//   look 'pod'(기본 · 오너 2026-11-12 「면 기둥 카메라를 더 개선할 수 없을까」):
+//     ① 렌즈 = 검은 점 → **카메라 창** — 평평한 어두운 창(neutral15) 안 검은 유리 + 왼쪽 위 반사광 **하나**(깊이 단서는 한 부품에 하나까지 · DESIGN.md 「조작부에 실물 재질을 겹겹이 쌓지 않습니다」 —
+//        첫 판은 방사 하우징 · 크롬 테 · 코팅 빛까지 셋을 겹쳐 그 규칙과 리뷰 경향 「테를 먼저 두르지 말 것」(C-54)을 넘었음 · 코치 K-27 → 같은 턴에 뺌).
+//        옆면 둘(오른 앞 · 왼 앞)은 비스듬히 보여 창을 가로로 0.62 배 눌러 면을 따라 눕게 합니다(앞면은 그대로).
+//     ② 이벤트 · 고른 카메라 = 창 둘레 옅은 번짐(그 색 32% · 테 선 없음) — 면 전체 색칠(직전)은 그대로(면 = 어느 쪽 · 번짐 = 켜진 카메라).
+//        꺼진 카메라 = 반사광 없이 어둡게(「색이 아니라 꺼짐」 · 직전과 같은 규칙).
+//     ③ 윗면 = 검은 점(건수 숫자와 부딪혔음) → 테두리 안쪽 **짧은 눈금**(그 변 가운데 절반 · 진회색 neutral30 — 윗면이 밝은 회색이라 흰 눈금은 안 보였음(첫 캡처) · 이벤트 · 고른 면은 그 색으로 굵게) — 위에서 본 나침반은 그대로.
+//     ④ 기둥 높이 1.2배(PrevaxGisScreen cg 의 Hb · 높이 = 반지름이면 너트처럼 낮았음). 바닥 그늘 선은 첫 판에 넣었다가 새 테라 뺌(K-27) — 땅에 닿은 느낌은 땅 그림자(C-54)가 맡음.
+//   ⚠ 재질 · 반사는 에이전트 선택(오너 확인 전).
+//   look 'prev' = 직전 모양(검은 점 렌즈 · 윗면 변 색 + 점) — 「기본을 바꿀 때 직전 기본을 옵션으로」.
+function GisFaceDetail({ cg, r, cx, look = 'pod' }) {
+  if (look === 'prev') {
+    return (
+      <>
+        {cg.faces.map((f, k) => f.lens && (
+          <circle key={`ln${k}`} cx={f.lens.x} cy={f.lens.y} r={Math.max(1.6, r * 0.17)} fill={N.neutral10}
+            style={{ stroke: f.lens.dead ? N.neutral30 : (f.lens.tone || hexA(SEM.static.white, 0.75)) }} strokeWidth={f.lens.tone ? 1.2 : 0.8} />
+        ))}
+        {cg.topMarks.map((m) => m.tone && <polyline key={`te${m.i}`} points={m.edge} fill="none" style={{ stroke: m.tone }} strokeWidth="1.6" strokeLinecap="round" />)}
+        {cg.topMarks.map((m) => <circle key={`td${m.i}`} cx={m.x} cy={m.y} r={Math.max(1.4, r * 0.13)} style={{ fill: m.dead ? N.neutral30 : (m.tone || N.neutral10) }} />)}
+        {cg.more > 0 && <text x={cx + r * 0.95} y={cg.ty - r * 0.45} textAnchor="start" dominantBaseline="central" style={{ ...TYPE.caption2, fontWeight: W.bold, fontFamily: T.font }} fill={SEM.static.white}>+{cg.more}</text>}
+      </>
+    );
+  }
+  const kk = 0.5;
+  const v = (deg, sc) => { const t = (deg * Math.PI) / 180; return [cx + r * sc * Math.cos(t), cg.ty + r * sc * kk * Math.sin(t)]; };
+  const lr = Math.max(2.2, r * 0.24);
+  const f2 = (n) => n.toFixed(2);
+  return (
+    <>
+      {cg.faces.map((f, k) => {
+        if (!f.lens) return null;
+        const sq = k === 1 ? 1 : 0.62;   // 옆면은 비스듬히 — 가로로 눌러 면을 따라 눕힘
+        const lit = f.lens.tone && !f.lens.dead;
+        const { x, y } = f.lens;
+        return (
+          <g key={`ln${k}`}>
+            {lit && <ellipse cx={x} cy={y} rx={lr * 1.5 * sq} ry={lr * 1.5} fill={hexA(f.lens.tone, 0.32)} />}
+            <ellipse cx={x} cy={y} rx={lr * sq} ry={lr} fill={N.neutral15} />
+            <ellipse cx={x} cy={y} rx={lr * 0.56 * sq} ry={lr * 0.56} fill={N.neutral5} />
+            {!f.lens.dead && <circle cx={x - lr * 0.2 * sq} cy={y - lr * 0.22} r={lr * 0.14} fill={hexA(SEM.static.white, 0.85)} />}
+          </g>
+        );
+      })}
+      {cg.topMarks.map((m) => {
+        const a = v(60 * m.i + 16, 0.8), b = v(60 * m.i + 44, 0.8);
+        return <line key={`tk${m.i}`} x1={f2(a[0])} y1={f2(a[1])} x2={f2(b[0])} y2={f2(b[1])} strokeLinecap="round"
+          style={{ stroke: m.dead ? N.neutral60 : (m.tone || N.neutral30) }} strokeWidth={m.tone ? 1.8 : 1.4} />;
+      })}
+      {cg.more > 0 && <text x={cx + r * 0.95} y={cg.ty - r * 0.45} textAnchor="start" dominantBaseline="central" style={{ ...TYPE.caption2, fontWeight: W.bold, fontFamily: T.font }} fill={SEM.static.white}>+{cg.more}</text>}
+    </>
   );
 }
 
@@ -15843,13 +16843,22 @@ function npuAlertCounts() {
 //     넓은 면의 backdrop-filter 는 그리기가 무거워(헤드리스 실측: 화면 검사의 측정이 첫 도착 2.2초 뒤로 밀림) 비칠 것이 없는 곳에는 넣지 않습니다.
 //   ⚠ 유리 위 글자 대비는 **뒤에 무엇이 있느냐에 따라 바뀝니다** — 작은 위험색 글자(「발생」 표식)처럼 빠듯한 것은 불투명 판(normalNormal) 위에 둡니다(창의 플레이어 상자 — 뒤가 띠 사진).
 //     뒤가 고른 면이면(사이드바 플레이어 · 흐림 0) 판도 유리로 하고 글자 색을 올립니다(DESIGN 유리 ②).
-function npuGlass(base = SEM.background.normalNormal, alpha = 0.62, blur = 20) {
-  const line = hexA(SEM.static.white, 0.14);
+//   light — 흰 빛 겹이 오는 쪽(기본 'topLeft' = 공군NPU 그대로 · 'top' = 위). gisFrost 의 light 와 같은 축 — 같은 구역 안에서 빛 방향 하나(DESIGN.md 「한 구역 안에서는 빛 방향 하나」).
+//     쓰는 화면: 공군NPU 슬라이드(기본) · library-nvr(PTZ 꺼짐 검정 유리막 — 검정 30% · 흐림 1.5 · 'top', 2026-11-04).
+//   soft — 흰 겹(테 · 위 빛 줄 · 빛 겹)만 한 단 낮춤(테 14 → 2 · 빛 줄 14 → 2 · 빛 겹 10 → 3 · 2 → 0.8 — 바탕 · 흐림은 그대로) · NVR PTZ 꺼짐 막
+//     (오너 2026-11-04 「너무 밝아 보여요 좀 있는 듯 없는 듯」 → 테 6 · 빛 줄 5 → 「테두리도 거의 없는 듯이」 → 2 · 2 — 막 가장자리는 테가 아니라 막 안쪽이 어두워지는 것으로 읽힘).
+//     gisFrost 의 soft 와 같은 뜻(흰 겹 한 단 낮게) — 승격하면 두 함수의 soft · light 를 한 축으로.
+//   edge — 테두리 · 위 빛 줄만 이 알파로(빛 겹 · 바탕은 그대로). NVR 두 화면의 유리 판(머리 줄 · 왼쪽 패널 — 오너 2026-11-05 「글래스모피즘 적용된 곳들의 테두리 농도를 다 많이 낮춰 줘」 → 0.04 · 기본 14% 의 약 3분의 1).
+//     soft 는 흰 겹 전부를 낮추고, edge 는 테만 낮춥니다(면의 결은 남김).
+function npuGlass(base = SEM.background.normalNormal, alpha = 0.62, blur = 20, light = 'topLeft', soft = false, edgeA = null) {
+  const [edge0, line0, hi, lo] = soft ? [0.02, 0.02, 0.03, 0.008] : [0.14, 0.14, 0.1, 0.02];
+  const edge = edgeA ?? edge0, lineA = edgeA ?? line0;
+  const line = hexA(SEM.static.white, lineA);
   const filter = blur ? `blur(${blur}px) saturate(140%)` : undefined;
   return {
-    background: `linear-gradient(${line}, ${line}) top / 100% 1px no-repeat, linear-gradient(135deg, ${hexA(SEM.static.white, 0.1)} 0%, ${hexA(SEM.static.white, 0.02)} 60%), ${hexA(base, alpha)}`,
+    background: `linear-gradient(${line}, ${line}) top / 100% 1px no-repeat, linear-gradient(${light === 'top' ? 180 : 135}deg, ${hexA(SEM.static.white, hi)} 0%, ${hexA(SEM.static.white, lo)} 60%), ${hexA(base, alpha)}`,
     ...(filter ? { backdropFilter: filter, WebkitBackdropFilter: filter } : null),
-    border: `1px solid ${hexA(SEM.static.white, 0.14)}`,
+    border: `1px solid ${hexA(SEM.static.white, edge)}`,
   };
 }
 
@@ -16086,9 +17095,327 @@ function NpuEventVideoWindow({ ev, cam, onClose, camScene = null }) {
 
 // camScene — 카메라 → 장면 사진(공군NPU 슬라이드2만 · 오너 2026-10-28 「7 미확인 열었을 때 NPU 이벤트 알림의 이미지를 왼쪽에서 이미지 하나랑 통일해 줘」).
 //   그리드 칸의 사진과 같은 실제 캡처를 핀으로 넘겨, 같은 카메라가 그리드 · 알림 · 목록 · 영상 창에서 같은 그림이 되게 합니다. 없으면(슬라이드1) 전처럼 장면 해시.
-function NpuAlertPanel({ onCollapse, camScene = null }) {
-  const [sound, setSound] = useState(true);
-  const [qlight, setQlight] = useState(true);
+// 공군NPU 슬라이드 — 사이드바(별도 프로그램)에 들어가기 전 로그인(오너 2026-11-19 (NPU 이벤트 알림 사이드바 캡처) 「이 화면으로 들어가기전에 로그인 화면이 필요해」).
+//   사이드바를 처음 열면 알림 · 목록 대신 이 판이 나오고, 로그인하면 알림 판 · 카메라별 목록으로 바뀝니다(한 번 들어가면 닫았다 열어도 그대로 · 시연이라 새로 고침하면 다시 로그인).
+//   입력칸은 Library 로그인 화면(library-login · LoginScreen)의 Field(아이디 · 비밀번호 · 지우기 · 비밀번호 보기)를 그대로 씁니다 — 같은 제품의 로그인이 두 모양이 되지 않게.
+//   판 = Library 로그인 화면과 같은 카드(2026-11-19 오너 「로그인 화면은 라이브러리의 로그인과 통일성 맞춰줘」 — 처음엔 알림 판과 같은 유리 판 + 「NPU 이벤트 알림」 머리였음) · 오른쪽 위 사이드바 접기.
+//   로그인 단추 = 공용 Button lg(40 · 클릭 높이 축) · 상태 유지 = 공용 Checkbox. 세로 가운데(사이드바 높이 1049 에 판 하나라 위에 붙이면 아래가 텅 빔).
+//   ⚠ 기획 근거 없음(오너 지시만) — 계정 체계(관제 계정과 같은지 · NPU 전용인지) · 실패 · 잠금 문구는 명세 6절.
+// iOS 활동 표시기(UIActivityIndicatorView 결) — 살 8개 · 앞 살일수록 진함 · 한 칸씩 끊어 돎(steps 8). 공용 Spinner(고리)와 다른 모양이라 이 판에만 둡니다.
+//   한 바퀴 900ms(iOS 표시기 약 1초에 가깝게 · 이름 붙인 상수 — 전환 토큰 합으로 만들면 오너가 박자를 바꿀 때 같이 바뀜 · 코치 K-53). 모션 저감에서는 전역 규칙이 반복을 끊습니다.
+function NpuIosSpinner({ size = 18, color = SEM.static.white }) {
+  // 반복 주기 — 전환 토큰(MO_MS)을 더해 만들지 않고 이름 붙인 값(코치 K-53 · DESIGN 「반복 주기 · 시연 대기는 이름 붙인 상수」). 공용 Spinner 는 0.8s.
+  const NPU_IOS_SPIN_MS = 900;
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" role="img" aria-label="로그인 중" style={{ display: 'block', animation: `pds-spin ${NPU_IOS_SPIN_MS}ms steps(8) infinite` }}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <rect key={i} x="9.1" y="1.4" width="1.8" height="5.2" rx="0.9" fill={color} opacity={0.22 + (0.78 * i) / 7} transform={`rotate(${i * 45} 10 10)`} />
+      ))}
+    </svg>
+  );
+}
+
+function NpuLoginPanel({ onLogin, onCollapse }) {
+  // 색 별칭 C — Library 로그인과 같은 팔레트 · 함수 안에서 다시 둠(0열 const 는 MCP 코드에 안 실림 · 코치 K-52).
+  const C = PALETTE_DARK;
+  // 단계 — idle(입력) → loading(단추 안 iOS 표시기 · 약 0.9초) → out(판이 살짝 작아지며 흐려짐 · MO.normal) → onLogin(부모가 알림 판으로 바꿈 · 들어오는 움직임은 부모)
+  //   오너 2026-11-19 「로딩되다 넘어가는 인터렉션도 넣어줘 IOS 식으로」. 시연이라 실제 요청은 없고 시간만 흉내 냅니다.
+  const [phase, setPhase] = useState('idle');
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const go = (name) => {
+    if (phase !== 'idle') return;
+    setErrors({});
+    setPhase('loading');
+    // 시연 대기 — 모션 축 아님(이름 붙인 상수 · 코치 K-53). 모션 저감이면 판이 흐려지는 단계(out)를 건너뛰고 대기 뒤 바로 넘어갑니다
+    //   (JS 타이머 연출은 prefersReducedMotion 을 스스로 봄 · DESIGN 「시간 기반 연출」). 대기 자체는 연출이 아니라 그대로.
+    const NPU_DEMO_LOAD_MS = 900;
+    if (prefersReducedMotion()) { timers.current.push(setTimeout(() => onLogin?.(name), NPU_DEMO_LOAD_MS)); return; }
+    timers.current.push(setTimeout(() => setPhase('out'), NPU_DEMO_LOAD_MS));
+    timers.current.push(setTimeout(() => onLogin?.(name), NPU_DEMO_LOAD_MS + MO_MS.normal));
+  };
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [errors, setErrors] = useState({});
+  const submit = (e) => {
+    e.preventDefault();
+    const next = {};
+    if (!username.trim()) next.username = '아이디를 입력해 주세요.';
+    if (!password) next.password = '비밀번호를 입력해 주세요.';
+    setErrors(next);
+    if (Object.keys(next).length === 0) go(username.trim());
+  };
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', animation: `fadeIn ${MO.settle} ${MO.enterExpressive} backwards`,
+      opacity: phase === 'out' ? 0 : 1, transform: phase === 'out' ? 'scale(0.96)' : 'none', transition: `opacity ${MO.normal} ${MO.exit}, transform ${MO.normal} ${MO.exit}` }}>
+      {/* 판 = Library 로그인 화면(library-login · LoginScreen)과 같은 카드 · 같은 순서(로고 → 「로그인」 → 환영 문장 → 아이디 · 비밀번호 → 상태 유지 · 비밀번호 찾기 → 로그인 → 푸터)
+          오너 2026-11-19 「로그인 화면은 라이브러리의 로그인과 통일성 맞춰줘」(전에는 알림 판 유리 판 + 「NPU 이벤트 알림」 머리였음). 색은 같은 C(PALETTE_DARK) · 같은 여백(40 · 32 · 32 · 사이 16).
+          다른 점 둘 — ① 로그인 단추는 공용 Button lg(40 · 클릭 높이 축) · Library 쪽은 raw 44(그쪽이 축 밖) ② 사이드바를 닫는 단추(›)를 카드 오른쪽 위에 둠(사이드바 안이라 닫을 길이 있어야 함).
+          상태 유지는 공용 Checkbox · 비밀번호 찾기는 공용 Button link xs(Library 는 raw 파란 글자 — 같은 파란 글자 · 모양만 공용). */}
+      <form onSubmit={submit} aria-busy={phase !== 'idle'} onDoubleClick={(e) => { if (!e.target.closest('input')) go(username.trim() || '시연'); }} aria-label="NPU 이벤트 알림 로그인"
+        style={{ position: 'relative', display: 'flex', flexDirection: 'column', background: C.cardBg, border: `1px solid ${C.cardBorder}`, borderRadius: R[16], padding: `${SP[40]} ${SP[32]} ${SP[32]}`, boxShadow: C.cardShadow, boxSizing: 'border-box', fontFamily: T.font }}>
+        <span style={{ position: 'absolute', top: SP[12], right: SP[12] }}>
+          {/* 닫기(✕) — 오너 2026-11-19 「여기 클로즈 아이콘으로 수정」 · 「로그인할 때 여기도」(전에는 꺾쇠 ›). 세트에 ✕ 글리프가 없어 add(+)를 45° 돌림(cancel 은 원 안 ✕ 라 단추 안에서 겹테). */}
+          <Button variant="ghost" size="icon-xs" ariaLabel="사이드바 닫기" title="사이드바 닫기" onClick={onCollapse}>
+            <Icon name="add" size={14} color="currentColor" style={{ transform: 'rotate(45deg)' }} />
+          </Button>
+        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[32], marginBottom: SP[8] }}>
+          <img src="/pintel-logo.png" alt="PINTEL" style={{ width: '40px', height: '40px', borderRadius: R[8], objectFit: 'cover' }} />
+          <h2 style={{ margin: 0, ...TYPE.title3, fontWeight: W.bold, color: C.title }}>로그인</h2>
+        </div>
+        <p style={{ margin: `${SP[4]} 0 ${SP[32]}`, ...TYPE.label1, fontWeight: W.medium, color: C.subtitle, textAlign: 'center' }}>NPU 이벤트 알림을 받으려면 로그인하세요.</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: SP[16] }}>
+            <Field label="아이디" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="아이디" autoComplete="username" error={errors.username}
+              trailing={username ? <ClearButton onClick={() => setUsername('')} /> : null} />
+            <Field label="비밀번호" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="비밀번호" autoComplete="current-password" error={errors.password}
+              trailing={(
+                <>
+                  {password && <ClearButton onClick={() => setPassword('')} />}
+                  <Button variant="ghost" size="icon-xs" ariaLabel={showPw ? '비밀번호 숨기기' : '비밀번호 표시'} ariaPressed={showPw} onClick={() => setShowPw((v) => !v)}>
+                    <EyeIcon off={showPw} />
+                  </Button>
+                </>
+              )} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: `-${SP[2]}` }}>
+              <Checkbox checked={remember} onChange={setRemember} labelSize="sm">로그인 상태 유지</Checkbox>
+              <Button variant="link" size="xs">비밀번호 찾기</Button>
+            </div>
+          {/* 시연 지름길 — 로그인 단추를 두 번 누르면 칸이 비어도 바로 들어갑니다(오너 2026-11-19 「로그인 두번 클릭하면 넘어가게해줘」).
+              한 번 누름은 그대로 검사(빈 칸 오류) · 두 번째 누름의 dblclick 에서 넘어갑니다. dblclick 은 단추가 아니라 **판(form)**이 받습니다 — 첫 누름의 오류 문구가 단추를 아래로 밀어
+              두 번째 누름이 단추 밖(오류 문구 자리)에 떨어졌습니다(CDP 실측). 입력칸 안 두 번 누름(낱말 고르기)은 제외. 보조기술 · 키보드는 평소 흐름(Enter = 한 번). */}
+          {/* 로딩 중에는 글자 대신 iOS 표시기(단추 크기 · 색 그대로 — 단추가 출렁이지 않게) · 다시 눌러도 무시(go 의 phase 검사). */}
+          <span style={{ display: 'flex', marginTop: SP[4] }}>
+            <Button type="submit" size="lg" title="두 번 누르면 시연용으로 바로 들어갑니다" ariaLabel={phase === 'idle' ? undefined : '로그인 중'} style={{ width: '100%' }}>
+              {phase === 'idle' ? '로그인' : <NpuIosSpinner size={18} />}
+            </Button>
+          </span>
+        </div>
+        {/* 푸터 — Library 로그인과 같은 말 · 같은 선 */}
+        <div style={{ marginTop: SP[24], paddingTop: SP[24], borderTop: `1px solid ${C.divider}`, textAlign: 'center', ...TYPE.label2, color: C.muted }}>
+          계정이 필요하면 관리자에게 문의하세요.
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// 환경설정 — 오너 2026-11-19 (톱니 캡처) 「여기도 환경설정 많을 상황 다양화 해줘」 → 옵션 「환경설정」으로 세 모양을 견줌(원본 슬라이드 · 오너 승인 자리).
+//   내용(넷 묶음 · 열넷 줄)은 **시연용** — 기획에 환경설정 정의가 없습니다(명세 6절). 묶음: 알림 · 표시 · 담당 · 계정.
+//   inline(펼침) — 톱니를 누르면 알림 판 계정 줄 아래로 설정이 펼쳐짐(grid 0fr ↔ 1fr) · 판 안에서 끝남 · 길면 판 안에서 스크롤.
+//   push(밀어 넣기 · 기본) — iOS 설정처럼 사이드바 전체가 설정 화면으로 넘어감(오른쪽에서 밀려 들어옴) · 머리 「‹ 알림」으로 돌아감 · 묶음마다 inset grouped 목록.
+//   window(창) — 관제 화면 위 가운데 설정 창(왼쪽 묶음 목록 · 오른쪽 내용) · 묶음이 많아질 때 가장 넓음 · Esc · 닫기.
+//   줄 = 공용 Switch glass · Slider · Segmented glass · Button(이동 › · 로그아웃 destructive). 줄 높이 CH.default.
+// 묶음 데이터는 0열 const 가 아니라 함수 — 0열 const 는 MCP 화면 코드에 안 실림(코치 K-52 · DESIGN 「include 함수가 읽는 0열 const」).
+function npuSettingsGroups() {
+  return [
+  { key: 'alert', title: '알림', icon: 'notifications', rows: [
+    { k: 'sound', type: 'switch', label: '알림음', icon: 'volume_up', on: true },
+    { k: 'volume', type: 'slider', label: '소리 크기', icon: 'volume_up', value: 70 },
+    { k: 'qlight', type: 'switch', label: 'Q-light', icon: 'sensors', on: true },
+    { k: 'popup', type: 'switch', label: '팝업 알림', icon: 'desktop_windows', on: true },
+    { k: 'voice', type: 'switch', label: '음성 안내', icon: 'mic', on: false },
+  ] },
+  { key: 'view', title: '표시', icon: 'desktop_windows', rows: [
+    { k: 'grade', type: 'seg', label: '받을 등급', icon: 'warning_triangle', items: [{ value: 'all', label: '전체' }, { value: 'warn', label: '경고 이상' }, { value: 'danger', label: '위험만' }], value: 'all' },
+    { k: 'flash', type: 'switch', label: '화면 깜빡임', icon: 'brightness_4', on: true },
+    { k: 'autoplay', type: 'switch', label: '자동 재생', icon: 'play', on: false },
+    { k: 'lang', type: 'nav', label: '언어', icon: 'language', value: '한국어' },
+  ] },
+  { key: 'duty', title: '담당', icon: 'nest_cam_outdoor', rows: [
+    { k: 'cams', type: 'nav', label: '담당 카메라', icon: 'nest_cam_outdoor', value: '24대' },
+    { k: 'shift', type: 'nav', label: '근무 시간', icon: 'schedule', value: '주간' },
+  ] },
+  { key: 'account', title: '계정', icon: 'lock', rows: [
+    { k: 'pw', type: 'nav', label: '비밀번호 변경', icon: 'lock', value: '' },
+    { k: 'logout', type: 'action', label: '로그아웃' },
+  ] },
+  ];
+}
+// 줄 하나 — 묶음 안 inset grouped 줄(이름 왼쪽 · 조작 오른쪽 · 줄 사이 선).
+function NpuSettingRow({ row, val, setVal, first, onLogout }) {
+  const line = first ? 'none' : `1px solid ${SEM.line.divider}`;
+  if (row.type === 'action') return (
+    <div style={{ display: 'flex', alignItems: 'center', minHeight: `${CH.default}px`, borderTop: line }}>
+      <Button variant="destructive" size="xs" onClick={onLogout}>{row.label}</Button>
+    </div>
+  );
+  return (
+    <div style={{ display: 'flex', flexDirection: row.type === 'slider' ? 'column' : 'row', alignItems: row.type === 'slider' ? 'stretch' : 'center', gap: row.type === 'slider' ? SP[6] : SP[8],
+      minHeight: `${CH.default}px`, padding: row.type === 'slider' ? `${SP[8]} 0` : 0, borderTop: line }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: SP[8], flex: row.type === 'slider' ? 'none' : 1, minWidth: 0 }}>
+        <Icon name={row.icon} size={14} color={SEM.label.alternative} />
+        <span style={{ flex: 1, minWidth: 0, ...TYPE.label2, color: SEM.label.normal, whiteSpace: 'nowrap' }}>{row.label}</span>
+        {row.type === 'slider' && <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{val}%</span>}
+      </span>
+      {row.type === 'switch' && <Switch size="sm" look="glass" checked={val} onChange={setVal} ariaLabel={row.label} />}
+      {row.type === 'slider' && <Slider value={val} onChange={setVal} ariaLabel={row.label} />}
+      {row.type === 'seg' && <Segmented size="sm" look="glass" items={row.items} value={val} onChange={setVal} ariaLabel={row.label} />}
+      {row.type === 'nav' && (
+        <Button variant="ghost" size="xs" ariaLabel={`${row.label}${row.value ? ` ${row.value}` : ''}`}>
+          {row.value}<Icon name="arrow_forward" size={12} color="currentColor" />
+        </Button>
+      )}
+    </div>
+  );
+}
+// 묶음들 — only 를 주면 그 묶음 하나만(창 모양의 오른쪽).
+// 설정 처음 값 — 화면(PrevaxSelectiveActiveScreen npuPrefs)이 한 번 만들어 판 토글 · 설정 화면 세 모양이 **같은 값**을 씁니다(코치 K-55 — 전에는 설정 안 알림음 · Q-light 가 판 토글과 따로 놀았고 닫으면 처음 값으로 돌아갔음).
+function npuDefaultPrefs() {
+  return Object.fromEntries(npuSettingsGroups().flatMap((g) => g.rows.map((r) => [r.k, r.type === 'switch' ? r.on : r.value])));
+}
+function NpuSettingsBody({ only = null, onLogout, prefs, setPref }) {
+  const vals = prefs;
+  const set = setPref;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: SP[16] }}>
+      {npuSettingsGroups().filter((g) => !only || g.key === only).map((g) => (
+        <section key={g.key} aria-label={g.title} style={{ display: 'flex', flexDirection: 'column', gap: SP[6] }}>
+          {!only && <span style={{ ...TYPE.caption1, fontWeight: W.medium, color: SEM.label.assistive, padding: `0 ${SP[4]}` }}>{g.title}</span>}
+          <div style={{ display: 'flex', flexDirection: 'column', padding: `0 ${SP[12]}`, borderRadius: R[10], background: hexA(SEM.static.white, 0.05) }}>
+            {g.rows.map((r, i) => <NpuSettingRow key={r.k} row={r} val={vals[r.k]} setVal={set(r.k)} first={i === 0} onLogout={onLogout} />)}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+// push(밀어 넣기) — 사이드바 전체를 차지하는 설정 화면 · 오른쪽에서 밀려 들어옴(pds-page-in · --pds-page-dx 24px).
+function NpuSettingsPage({ onBack, onLogout, prefs, setPref }) {
+  return (
+    <div className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: SP[12], padding: npuSideInset().panel, borderRadius: R[12],
+      ...npuGlass(SEM.background.elevatedNormal, 0.72, 0), '--pds-page-dx': '24px', animation: `pds-page-in ${MO.layout} ${MO.enter} both` }}>
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: `${CH.sm}px` }}>
+        <span style={{ position: 'absolute', left: 0 }}>
+          <Button variant="ghost" size="xs" onClick={onBack}><Icon name="arrow_back_ios" size={12} color="currentColor" />알림</Button>
+        </span>
+        <span style={{ ...TYPE.label1, fontWeight: W.semibold, color: SEM.label.strong }}>환경설정</span>
+      </div>
+      <NpuSettingsBody onLogout={onLogout} prefs={prefs} setPref={setPref} />
+    </div>
+  );
+}
+// window(창) — 관제 화면 위 가운데 · 왼쪽 묶음 목록 · 오른쪽 그 묶음.
+function NpuSettingsWindow({ onClose, onLogout, prefs, setPref }) {
+  const [cat, setCat] = useState(npuSettingsGroups()[0].key);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  const g = npuSettingsGroups().find((x) => x.key === cat);
+  return (
+    <div role="dialog" aria-label="환경설정" style={{ width: '640px', height: '460px', display: 'flex', flexDirection: 'column', borderRadius: R[16], overflow: 'hidden', pointerEvents: 'auto',
+      ...npuGlass(SEM.background.elevatedNormal, 0.92, 20), boxShadow: SEM.shadow.modal, animation: `pds-pop-in ${MO.normal} ${MO.enter} both` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[12]} ${SP[16]}`, borderBottom: `1px solid ${SEM.line.divider}` }}>
+        <Icon name="settings" size={16} color={SEM.label.alternative} />
+        <span style={{ flex: 1, ...TYPE.label1, fontWeight: W.semibold, color: SEM.label.strong }}>환경설정</span>
+        <Button variant="ghost" size="icon-xs" ariaLabel="닫기" title="닫기" onClick={onClose}><Icon name="add" size={14} color="currentColor" style={{ transform: 'rotate(45deg)' }} /></Button>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <nav aria-label="설정 묶음" style={{ width: '168px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[2], padding: SP[8], borderRight: `1px solid ${SEM.line.divider}` }}>
+          {npuSettingsGroups().map((x) => (
+            <Button key={x.key} variant={x.key === cat ? 'tonal' : 'ghost'} size="sm" ariaPressed={x.key === cat} onClick={() => setCat(x.key)} style={{ width: '100%', justifyContent: 'flex-start' }}>
+              <Icon name={x.icon} size={14} color="currentColor" />{x.title}
+            </Button>
+          ))}
+        </nav>
+        <div className="prevax-scroll" style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: SP[16], display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+          <span style={{ ...TYPE.headline2, fontWeight: W.semibold, color: SEM.label.strong }}>{g.title}</span>
+          <NpuSettingsBody key={cat} only={cat} onLogout={onLogout} prefs={prefs} setPref={setPref} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 알림 판 토글 묶음 — 오너 2026-11-19 「토글 4개를 넘어갈 수도 있어 다른 디자인도 보여줘」 → 원본 슬라이드 옵션 「알림 토글」로 견줌(오너 「원본슬라이드에 진행하고 옵션을 골라서 비교해 볼 수 있는」).
+//   → 같은 날 「좀 압축해서 보여주거나 그럴순 없나? 2줄 5개 뭔가 어색해」 — 두 줄로 넘어가던 줄 바꿈(wrap) · 칩(chips)을 걷고 **한 줄로 압축**하는 둘로 바꿈.
+//   now(기본 · 지금) — 알림음 · Q-light 두 개 한 줄(공용 Switch sm glass).
+//   나머지 셋은 **여섯 개**로 그립니다(알림음 · Q-light + 팝업 알림 · 자동 재생 · 음성 안내 · 화면 깜빡임 — 뒤 넷은 시연용 이름 · 기획 없음):
+//   icons(아이콘 줄) — 아이콘만 한 줄(공용 Button icon-sm · 켜짐 default 파랑 / 꺼짐 secondary · aria-pressed · 이름은 툴팁 · 보조기술) + 오른쪽 「4/6 켜짐」. 여섯이 한 줄에 들어감.
+//   summary(요약 한 줄) — 「알림 설정 · 4/6 켜짐」 한 줄 + 켜진 것 아이콘 · 「›」로 목록이 아래로 펼쳐짐(목록 접기의 줄과 같은 모양).
+//   list(목록 접기) — iOS 설정 목록(이름 왼쪽 · Switch 오른쪽 · 줄 사이 선) · 처음엔 두 줄만 · 「설정 N개 더」로 펼침(grid 0fr ↔ 1fr).
+//   ⚠ 값은 화면 한 곳(npuPrefs)과 같음 — 환경설정 화면에서 바꿔도 같이 바뀜(코치 K-55). 스위치는 공용 Switch look glass.
+function NpuToggleSet({ look = 'now', prefs, setPref }) {
+  const [more, setMore] = useState(false);
+  const items = [['sound', '알림음', 'volume_up'], ['qlight', 'Q-light', 'sensors'], ['popup', '팝업 알림', 'desktop_windows'], ['autoplay', '자동 재생', 'play'], ['voice', '음성 안내', 'mic'], ['flash', '화면 깜빡임', 'brightness_4']]
+    .map(([k, label, icon]) => ({ k, label, icon, on: Boolean(prefs[k]), set: setPref(k) }));
+  const onN = items.filter((t) => t.on).length;
+  const count = <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{onN}/{items.length} 켜짐</span>;
+  const row = (t, i) => (
+    <div key={t.k} style={{ display: 'flex', alignItems: 'center', gap: SP[8], minHeight: `${CH.default}px`, borderTop: i === 0 ? 'none' : `1px solid ${SEM.line.divider}` }}>
+      <Icon name={t.icon} size={14} color={SEM.label.alternative} />
+      <span style={{ flex: 1, minWidth: 0, ...TYPE.label2, color: SEM.label.normal }}>{t.label}</span>
+      <Switch size="sm" look="glass" checked={t.on} onChange={t.set} ariaLabel={t.label} />
+    </div>
+  );
+  const fold = (open, children) => (
+    <div style={{ display: 'grid', gridTemplateRows: open ? '1fr' : '0fr', transition: `grid-template-rows ${MO.layout} ${MO.standard}` }}>
+      <div inert={!open || undefined} style={{ minHeight: 0, overflow: 'hidden', visibility: open ? 'inherit' : 'hidden', transition: `visibility 0s linear ${open ? '0s' : MO.layout}` }}>{children}</div>
+    </div>
+  );
+  if (look === 'icons') return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+      <div role="group" aria-label="알림 설정" style={{ display: 'flex', gap: SP[6] }}>
+        {items.map((t) => (
+          <Button key={t.k} size="icon-sm" variant={t.on ? 'default' : 'secondary'} ariaPressed={t.on} ariaLabel={t.label} title={`${t.label} ${t.on ? '켜짐' : '꺼짐'}`} onClick={() => t.set(!t.on)}>
+            <Icon name={t.icon} size={16} color="currentColor" />
+          </Button>
+        ))}
+      </div>
+      <span style={{ marginLeft: 'auto' }}>{count}</span>
+    </div>
+  );
+  if (look === 'summary') return (
+    <div style={{ display: 'flex', flexDirection: 'column', padding: `0 ${SP[12]}`, borderRadius: R[8], background: hexA(SEM.static.white, 0.04) }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], minHeight: `${CH.default}px` }}>
+        <span style={{ ...TYPE.label2, color: SEM.label.normal, whiteSpace: 'nowrap' }}>알림 설정</span>
+        <span aria-hidden="true" style={{ flex: 1, minWidth: 0, display: 'flex', gap: SP[6], overflow: 'hidden' }}>
+          {items.filter((t) => t.on).map((t) => <Icon key={t.k} name={t.icon} size={14} color={SEM.label.alternative} />)}
+        </span>
+        {count}
+        <Button variant="ghost" size="icon-xs" ariaLabel={more ? '알림 설정 접기' : '알림 설정 펼치기'} ariaExpanded={more} onClick={() => setMore((v) => !v)}>
+          <Icon name="arrow_drop_down" size={14} color="currentColor" style={{ transform: more ? 'rotate(180deg)' : 'none', transition: `transform ${MO.layout} ${MO.standard}` }} />
+        </Button>
+      </div>
+      {fold(more, <div style={{ borderTop: `1px solid ${SEM.line.divider}` }}>{items.map(row)}</div>)}
+    </div>
+  );
+  if (look === 'list') {
+    const head = items.slice(0, 2);
+    const rest = items.slice(2);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', padding: `0 ${SP[12]}`, borderRadius: R[8], background: hexA(SEM.static.white, 0.04) }}>
+        {head.map(row)}
+        {fold(more, rest.map((t) => row(t, 1)))}
+        <div style={{ display: 'flex', justifyContent: 'center', borderTop: `1px solid ${SEM.line.divider}`, padding: `${SP[4]} 0` }}>
+          <Button variant="ghost" size="xs" ariaExpanded={more} onClick={() => setMore((v) => !v)}>
+            {more ? '접기' : `설정 ${rest.length}개 더`}
+            <Icon name="arrow_drop_down" size={14} color="currentColor" style={{ transform: more ? 'rotate(180deg)' : 'none', transition: `transform ${MO.layout} ${MO.standard}` }} />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
+      <Switch size="sm" look="glass" checked={items[0].on} onChange={items[0].set}>알림음</Switch>
+      <Switch size="sm" look="glass" checked={items[1].on} onChange={items[1].set}>Q-light</Switch>
+    </div>
+  );
+}
+
+function NpuAlertPanel({ onCollapse, onLogout, camScene = null, toggleLook = 'now', settingsLook = 'push', onOpenSettings, prefs, setPref }) {
+  const [setOpen, setSetOpen] = useState(false);   // 환경설정 펼침(settingsLook inline)
+  const [askClose, setAskClose] = useState(false); // ✕ 누르면 「종료하시겠습니까?」(오너 2026-11-19)
+  // 알림음 · Q-light — 화면 한 곳의 설정 값(npuPrefs)을 씁니다(설정 화면과 같은 값 · 코치 K-55).
+  const sound = prefs.sound;
+  const setSound = setPref('sound');
+  const qlight = prefs.qlight;
+  const setQlight = setPref('qlight');
   const [pinned, setPinned] = useState(false);
   // 접기 — 오너 2026-10-27 「카메라별 리스트가 항목들이 더 보이게 할 수는 없나?」 → 고른 안 「알림 접기」(처음엔 머리 + 이벤트 두 줄만 남김)
   //   → 같은 날 오너 「접기 버튼은 여기만 접히는 거 어때?」(그림: 알림음 · Q-light · 등급 건수) → **상태 묶음만** 접습니다. 지금 이벤트 · 조치는 늘 보입니다.
@@ -16121,9 +17448,17 @@ function NpuAlertPanel({ onCollapse, camScene = null }) {
     //      전날까지의 「패널 끝까지 닿는 밝은 띠 · 어두운 띠」는 판 하나 안에서 영역을 나누던 방법이라 카드로 바꾸며 뺐습니다. 「세 구역」 = ① · ② · 목록(오너 그림 — 에이전트는 상태 · 지금 이벤트 · 조치로 잘못 읽었음).
     //      상자 · 머리 글자 왼쪽 끝은 판 테두리 1 + 판 안쪽 8 + 카드 안쪽 16 = 25 한 선(목록도 테두리 1 + 안쪽 24 = 25 — 목록 폭은 판과 같음) · 카드 ② 의 침입 · 위치 · 연계는 플레이어 조작 선 38.
     <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[8], padding: npuSideInset().panel, borderRadius: R[12], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0) }}>
+      {/* ✕ = 종료 확인 — 오너 2026-11-19 「여기서 클로즈 누르면 종료하시겠습니까 나오게 해줘」. 공용 Popup(확인이 왼쪽 · 취소 outline · Esc = 취소 · 포커스 가두기).
+          「종료」는 사이드바를 닫습니다(로그인은 그대로 — 별도 프로그램을 끄면 로그아웃까지 되는지는 명세 6절). 로그인 카드의 ✕ 는 묻지 않고 닫음(아직 들어가기 전). */}
+      <Popup open={askClose} onClose={() => setAskClose(false)} title="NPU 이벤트 알림 종료" confirmLabel="종료" cancelLabel="취소"
+        onConfirm={() => { setAskClose(false); onCollapse?.(); }}>
+        종료하시겠습니까? 알림을 다시 보려면 오른쪽 끝 「미확인」 탭을 누르세요.
+      </Popup>
       {/* 카드 ① — 머리 + 상태(머리의 접기가 접는 곳은 이 카드의 상태 묶음뿐 · 접으면 카드가 머리 한 줄로 줄어듭니다) */}
       <div style={{ ...CARD, padding: `${SP[12]} ${npuSideInset().card}` }}>
       {/* 머리 — 제목 / 담당 · 핀 · 접기(아래 선 없음 — 카드가 묶음을 말함) */}
+      {/* 머리 = 한 줄 — 왼쪽 제목 · 담당 / 오른쪽 단추 다섯 한 줄(오너 2026-11-19 「오른쪽 상단의 버튼들은 정리가 안돼? 한줄로라도」 — 전에는 제목 줄 셋 + 계정 줄 둘로 두 줄).
+          순서는 단추 묶음 첫 주석(접기 · 고정 · 환경설정 · 로그아웃 | ✕). 폭 480 이라 한 줄에 들어감. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[2], whiteSpace: 'nowrap' }}>
           {/* 위계(오너 2026-10-26 「전체적인 위계 · 텍스트 크기와 웨이트」) — 제목은 **머리표**(label1 medium · 2026-10-27)로 낮추고, 패널의 주인공은 아래 이벤트(headline1 굵게).
@@ -16133,20 +17468,39 @@ function NpuAlertPanel({ onCollapse, camScene = null }) {
           </span>
           <span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>김OO · 담당 24대</span>
         </span>
-        {/* 머리 단추 셋 = 공용 Button **secondary**(바탕 + 테두리) — 오너 2026-10-27 「여기 부분도 버튼처럼 보이는 UI 를 적용해 줘」(전에는 ghost 라 아이콘만 떠 있어 누르는 것으로 안 보였음).
-            글리프 색은 단추 글자색(currentColor). 고정된 핀은 **variant default**(파랑 채움) — 글리프만 파랑이면 켜진 쪽이 오히려 어둡고(4.03 대 9.65)
-            색 하나로만 상태를 말합니다(코치 · GIS 지도 도구 같은 말투). 툴팁에 무엇을 접는지까지 — 「알림 현황 접기」와 「사이드바 접기」가 같은 「접기」로 보이지 않게(코치). */}
-        <Button variant="secondary" size="icon-xs" ariaLabel={folded ? '알림 현황 펼치기' : '알림 현황 접기'} ariaExpanded={!folded} title={folded ? '알림 현황 펼치기' : '알림 현황 접기'} onClick={() => setFolded((v) => !v)}>
-          {/* 곡선은 대칭(standard) — 접힌 요약 줄 · 펼친 상태 두 상자가 엇갈려 열리고 닫힙니다(enter / exit 로 나누면 두 높이의 합이 출렁여 아래 카드 위 끝이 흔들림 · DESIGN 「접기 캐럿」 줄). */}
-          <Icon name="arrow_drop_down" size={14} color="currentColor" style={{ transform: folded ? 'none' : 'rotate(180deg)', transition: `transform ${MO.layout} ${MO.standard}` }} />
-        </Button>
-        <Button variant={pinned ? 'default' : 'secondary'} size="icon-xs" ariaLabel="알림 고정" ariaPressed={pinned} title={pinned ? '알림 고정 풀기' : '알림 고정'} onClick={() => setPinned((v) => !v)}>
-          <Icon name="keep" size={14} color="currentColor" />
-        </Button>
-        <Button variant="secondary" size="icon-xs" ariaLabel="사이드바 접기" title="사이드바 접기" onClick={onCollapse}>
-          <Icon name="arrow_forward" size={14} color="currentColor" />
-        </Button>
+        <div role="group" aria-label="알림 판 단추" style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+          {/* 순서(오너 2026-11-19 「설정이랑 로그아웃이 뒤쪽에 있는게 일반적이지 않아? 버튼들의 순서도 고려해줘」) — 왼쪽에서 오른쪽으로 **미치는 범위가 넓어짐**:
+              이 판(접기 · 고정) → 앱(환경설정) → 세션(로그아웃 · 끝내는 동작은 묶음 끝) | 창 닫기 ✕ 는 세로 선 뒤 맨 끝(창 단추 자리). 자주 누르는 것이 제목 쪽 · 되돌리기 어려운 것이 끝. */}
+          {/* 머리 단추 셋 = 공용 Button **secondary**(바탕 + 테두리) — 오너 2026-10-27 「여기 부분도 버튼처럼 보이는 UI 를 적용해 줘」(전에는 ghost 라 아이콘만 떠 있어 누르는 것으로 안 보였음).
+              글리프 색은 단추 글자색(currentColor). 고정된 핀은 **variant default**(파랑 채움) — 글리프만 파랑이면 켜진 쪽이 오히려 어둡고(4.03 대 9.65)
+              색 하나로만 상태를 말합니다(코치 · GIS 지도 도구 같은 말투). 툴팁에 무엇을 접는지까지 — 「알림 현황 접기」와 「사이드바 접기」가 같은 「접기」로 보이지 않게(코치). */}
+          <Button variant="secondary" size="icon-xs" ariaLabel={folded ? '알림 현황 펼치기' : '알림 현황 접기'} ariaExpanded={!folded} title={folded ? '알림 현황 펼치기' : '알림 현황 접기'} onClick={() => setFolded((v) => !v)}>
+            {/* 곡선은 대칭(standard) — 접힌 요약 줄 · 펼친 상태 두 상자가 엇갈려 열리고 닫힙니다(enter / exit 로 나누면 두 높이의 합이 출렁여 아래 카드 위 끝이 흔들림 · DESIGN 「접기 캐럿」 줄). */}
+            <Icon name="arrow_drop_down" size={14} color="currentColor" style={{ transform: folded ? 'none' : 'rotate(180deg)', transition: `transform ${MO.layout} ${MO.standard}` }} />
+          </Button>
+          <Button variant={pinned ? 'default' : 'secondary'} size="icon-xs" ariaLabel="알림 고정" ariaPressed={pinned} title={pinned ? '알림 고정 풀기' : '알림 고정'} onClick={() => setPinned((v) => !v)}>
+            <Icon name="keep" size={14} color="currentColor" />
+          </Button>
+          {/* 환경설정 — 모양은 옵션 「환경설정」(npuSettingsGroups 머리말) · 펼침이면 이 단추가 켜짐 상태(aria-expanded) · 밀어 넣기 · 창은 부모가 엶. 내용은 시연용(명세 6절). */}
+          <Button variant={settingsLook === 'inline' && setOpen ? 'default' : 'secondary'} size="icon-xs" ariaLabel="환경설정" title="환경설정"
+            ariaExpanded={settingsLook === 'inline' ? setOpen : undefined} onClick={() => (settingsLook === 'inline' ? setSetOpen((v) => !v) : onOpenSettings?.())}>
+            <Icon name="settings" size={14} color="currentColor" />
+          </Button>
+          <Button variant="secondary" size="xs" title="로그아웃" onClick={onLogout}>로그아웃</Button>
+          <span aria-hidden="true" style={{ width: '1px', height: '16px', margin: `0 ${SP[2]}`, background: SEM.line.divider }} />
+          {/* 닫기(✕) — 오너 2026-11-19 「여기 클로즈 아이콘으로 수정」 · 「로그인할 때 여기도」(전에는 꺾쇠 ›). 세트에 ✕ 글리프가 없어 add(+)를 45° 돌림(cancel 은 원 안 ✕ 라 단추 안에서 겹테). */}
+          <Button variant="secondary" size="icon-xs" ariaLabel="NPU 이벤트 알림 종료" title="종료" onClick={() => setAskClose(true)}>
+            <Icon name="add" size={14} color="currentColor" style={{ transform: 'rotate(45deg)' }} />
+          </Button>
+        </div>
       </div>
+      {settingsLook === 'inline' && (
+        <div style={{ display: 'grid', gridTemplateRows: setOpen ? '1fr' : '0fr', transition: `grid-template-rows ${MO.layout} ${MO.standard}` }}>
+          <div inert={!setOpen || undefined} className="prevax-scroll" style={{ minHeight: 0, overflow: setOpen ? 'auto' : 'hidden', maxHeight: '420px', visibility: setOpen ? 'inherit' : 'hidden', transition: `visibility 0s linear ${setOpen ? '0s' : MO.layout}` }}>
+            <div style={{ paddingTop: SP[12] }}><NpuSettingsBody onLogout={onLogout} prefs={prefs} setPref={setPref} /></div>
+          </div>
+        </div>
+      )}
       {/* 접혔을 때 — **등급 건수 한 줄(작게)** · 오너 2026-10-27 「여기 접기하면 위험 경고 주의 xx건같이 작게는 보이게 해 줘」.
           펼친 칸과 같은 데이터(npuAlertCounts) · 같은 점 색(EVENT_BADGE_SEV token) · 같은 이름 — 같은 정보 두 벌이라 숨은 쪽은 inert + 닫힌 뒤 visibility hidden(DESIGN 「두 벌」).
           글자 = caption1(이름 label.normal · 수 semibold strong — 펼친 칸의 이름 · 숫자 말투를 한 줄 크기로). 공용 Badge tone 칩으로 그리지 않은 이유: 이건 유형 칩이 아니라 칸의 요약이고,
@@ -16173,11 +17527,8 @@ function NpuAlertPanel({ onCollapse, camScene = null }) {
       <div style={{ display: 'grid', gridTemplateRows: folded ? '0fr' : '1fr', transition: `grid-template-rows ${MO.layout} ${MO.standard}` }}>
         <div inert={folded || undefined} style={{ minHeight: 0, overflow: 'hidden', visibility: folded ? 'hidden' : 'inherit', transition: `visibility 0s linear ${folded ? MO.layout : '0s'}` }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12], padding: `${SP[12]} 0 ${SP[4]}` }}>
-              {/* 알림음 · Q-light — 공용 Switch(실시간 갱신과 같은 축) */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
-                <Switch size="sm" checked={sound} onChange={setSound}>알림음</Switch>
-                <Switch size="sm" checked={qlight} onChange={setQlight}>Q-light</Switch>
-              </div>
+              {/* 알림음 · Q-light — 공용 Switch(실시간 갱신과 같은 축) · 많아질 때의 모양은 옵션 「알림 토글」(NpuToggleSet 머리말) */}
+              <NpuToggleSet look={toggleLook} prefs={prefs} setPref={setPref} />
               {/* 등급 건수 — 「총 이벤트 현황」과 같은 젖빛 유리 칸(세 칸) · 톤은 한 단 낮게(soft) */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: SP[8] }}>
                 {counts.map((c) => (
@@ -16294,9 +17645,15 @@ function NpuAlertPanel({ onCollapse, camScene = null }) {
 //   왼쪽 = 화면마다 다른 것(left · 방금 한 일 msg) / 오른쪽 = 그리드마다 같은 것(beforeSplit · 분할 · afterSplit · 페이지 ◀ n / N ▶).
 //   분할 · 페이지를 한 곳에서 그려 두 화면이 같은 순서 · 같은 크기(Segmented sm · Button icon-xs)로 넘깁니다 — 카메라가 칸보다 많아질 수 있는 그리드는 이걸 씁니다.
 //   ⚠ 미적용 3화면 있음(PrevaxLiveScreen · PrevaxLiveWebScreen · DragnetInvestigationWindow — 교체 대기 · DESIGN.md 「영상 그리드는 공용 막대와 세 단 오버레이를 가져다 쓴다」).
-function VideoGridBar({ left = null, msg = '', beforeSplit = null, afterSplit = null, split, splits = [1, 4, 9, 16], onSplit, page, pages, onPage }) {
+//   look — 'bar'(기본 · 그리드 아래 붙은 판 · 위 선) | 'glass'(떠 있는 유리 막대 — iPadOS 도구 막대 결 · NVR UI 2026-11-11 「라이브 1도 다시 개선 좀 해줘」 → 선택 「로그·상태와 iPadOS 결 통일」 · 둥근 모서리 R[16] · npuGlass · 위 빛 테).
+function VideoGridBar({ left = null, msg = '', beforeSplit = null, afterSplit = null, split, splits = [1, 4, 9, 16], onSplit, page, pages, onPage, look = 'bar' }) {
+  const glassBar = look === 'glass';
   return (
-    <div role="toolbar" aria-label="영상 도구" style={{ display: 'flex', alignItems: 'center', gap: SP[4], padding: `${SP[4]} ${SP[8]}`, borderTop: `1px solid ${SEM.line.border}`, background: SEM.background.panel }}>
+    <div role="toolbar" aria-label="영상 도구" className={glassBar ? 'pds-glass' : undefined} style={{ display: 'flex', alignItems: 'center', gap: SP[4], padding: glassBar ? `${SP[6]} ${SP[12]}` : `${SP[4]} ${SP[8]}`,
+      ...(glassBar
+        ? { position: 'relative', flexShrink: 0, borderRadius: R[16], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0), border: '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border }
+        : { borderTop: `1px solid ${SEM.line.border}`, background: SEM.background.panel }) }}>
+      {glassBar && <LiquidRim k={0.7} />}
       {left}
       <span aria-live="polite" style={{ marginLeft: SP[12], minWidth: 0, ...TYPE.caption1, color: SEM.label.assistive, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{msg}</span>
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: SP[8], flexShrink: 0 }}>
@@ -16617,9 +17974,20 @@ function NpuCamEventList({ onPlay, camScene = null }) {
 //   ⚠ 탭은 공용 Button 이 아니라 <button> + .pds-focus 입니다 — 세로 글자 · 높이를 내용이 정하는 탭을 Button 의 크기 축(높이 고정)이 담지 못합니다(이탈 기록 docs/design-guide-compliance.md 48).
 //     인라인 box-shadow 를 주지 않습니다 — .pds-focus 포커스 링이 box-shadow 라 덮여 사라집니다(DESIGN.md · 결정 대기 47). hover 는 바탕 위 흰 오버레이 층(STATE.hoverOverlay).
 //   열: **투명한 세로 열**(틈 SP[8]) — 판은 자식이 그립니다(알림 판 NpuAlertPanel · 목록 블록 NpuCamEventList). 전에는 열 자체가 떠 있는 유리 카드 하나였는데
-//     오너 2026-10-27 그림 「이런 식의 느낌으로 영역을 나눠 주라고」(알림 판 안 카드 둘 + 따로 떨어진 목록 블록)로 판을 나눴습니다. 열면 밴드가 그만큼 좁아집니다(덮지 않음). 열고 닫힘은 폭 하나(MO.settle).
+//     오너 2026-10-27 그림 「이런 식의 느낌으로 영역을 나눠 주라고」(알림 판 안 카드 둘 + 따로 떨어진 목록 블록)로 판을 나눴습니다. 열면 **관제 화면 위에 떠서 덮습니다**(밀지 않음 · 창 맨 위부터 아래 끝까지 · Z.sticky — 이벤트 영상 창 Z.modal 아래 · 오너 2026-11-19 「별도의 프로그램이라 저기 위까지」 → 「아래 관제화면이 밀리는 것도 아니고 위로 나오는걸로」 · 전에는 밴드가 그만큼 좁아짐). 열고 닫힘은 폭 하나(MO.settle).
 //   닫힌 동안 열은 inert(Tab 이 들어가지 않음) · 손잡이에서 Esc 로도 닫힘.
-function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, count = null, label = '미확인', children }) {
+// 닫힌 탭 모양(look) — 오너 2026-11-19 「이거 좀 미래적이면서 세련된 다른 디자인은 없을까?」 · 견주는 옵션(Library 페이지 칩 줄 · NPU_TAB_OPTION). 열린 모양(바 버튼)은 넷 다 같습니다.
+//   red(기본 · 지금) — 위험색 유리 탭 · 검정 원 숫자.
+//   glass — 다크 유리 + 왼쪽 빨간 빛줄 하나: 바탕은 어둡게 가라앉히고 위험은 빛(선 · 숫자 · 종)으로만. 테슬라 참고(빨강은 면이 아니라 빛 · docs/tesla-ui-reference.md).
+//   beacon — 다크 유리 + 숫자를 감싼 빨간 고리가 숨 쉼(gis-live-pulse — 고리 span 에만 · 버튼 포커스 링과 안 겹침) · 모서리 크게(R[16]).
+//   line — 바탕 없이 얇은 테만(흐림 유지) · 숫자 위 빨간 점 하나 — 가장 덜 튐.
+//   ⚠ 빛 번짐(glow)은 색 글로우라 그림자 축(SEM.shadow) 밖이 아닙니다(CLAUDE.md check:shadow). 렌더 대비 미실측.
+// 알림 판 토글이 많아질 때의 모양 — NpuToggleSet 머리말(오너 2026-11-19 「토글 4개를 넘어갈 수도 있어 다른 디자인도 보여줘」).
+const NPU_TOGGLE_OPTION = { key: 'toggle', label: '알림 토글', items: [{ value: 'now', label: '지금(2개)' }, { value: 'icons', label: '아이콘 줄' }, { value: 'summary', label: '요약 한 줄' }, { value: 'list', label: '목록 접기' }], default: 'now' };
+// 환경설정 모양 — npuSettingsGroups 머리말(오너 2026-11-19 「여기도 환경설정 많을 상황 다양화 해줘」).
+const NPU_SETTINGS_OPTION = { key: 'settings', label: '환경설정', items: [{ value: 'push', label: '밀어 넣기' }, { value: 'inline', label: '펼침' }, { value: 'window', label: '창' }], default: 'push' };
+const NPU_TAB_OPTION = { key: 'tab', label: '알림 탭', items: [{ value: 'red', label: '빨간 탭' }, { value: 'glass', label: '다크 유리' }, { value: 'beacon', label: '숨 쉬는 고리' }, { value: 'line', label: '얇은 테' }], default: 'red' };
+function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, count = null, label = '미확인', children, look = 'red' }) {
   const [hover, setHover] = useState(false);
   const [tabH, setTabH] = useState(null);       // 펼친 탭 높이(내용이 정함) — 줄고 자라는 움직임이 숫자 사이를 오가야 해서 잽니다
   const [morphed, setMorphed] = useState(open); // 줄어드는 움직임이 끝나 공용 Button 으로 갈아 끼웠는가
@@ -16633,9 +18001,13 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
   const bar = BUTTON_VARIANT.secondary;
   const hot = count == null || count > 0;
   // 유리 탭(오너 2026-10-26 「안 열릴 때 저 미확인 버튼도 글래스모피즘 적용해 줘」) — 위험색 78% 반투명 + 흐림 12 + 흰 빛 겹(아래 광택 span) · 흰 28% 테두리.
-  //   반투명이라 뒤의 어두운 바탕이 비쳐 빨강이 어두워집니다(#c03958 안팎) — 그 위에서는 어두운 글자(tx)가 3.27 로 미달이고 **흰 글자가 5.29** 라 글자를 흰색으로 바꿨습니다
+  //   반투명이라 뒤의 어두운 바탕이 비쳐 빨강이 어두워집니다(#c03958 안팎) — 그 위에서는 어두운 글자(tx)가 3.27 로 미달이고 **흰 글자가 5.29** 라 글자를 흰색으로 바꿨습니다(슬라이드 1 어두운 바탕 값 · 슬라이드2 는 사진 위라 3.35~3.88 미달 — 2026-11-23 리뷰)
   //   (불투명 채움일 때는 반대 — 흰 글자 3.67 · tx 4.72. DESIGN.md 등급 띠 절의 줄). 열면 바 버튼(불투명 secondary)으로 바뀌며 광택 겹은 흐려집니다.
-  const tabBg = hot ? hexA(sev.token, 0.78) : hexA(SEM.background.elevatedNormal, 0.72);
+  const dark = look === 'glass' || look === 'beacon' || look === 'line';
+  const tabBg = dark ? hexA(SEM.background.normalAlternative, look === 'line' ? 0.36 : 0.8) : (hot ? hexA(sev.token, 0.78) : hexA(SEM.background.elevatedNormal, 0.72));
+  const tabLine = dark ? hexA(SEM.static.white, look === 'line' ? 0.2 : 0.12) : hexA(SEM.static.white, 0.28);
+  const tabR = look === 'beacon' ? R[16] : R[8];
+  const glow = (c, px) => `0 0 ${px}px ${hexA(c, 0.7)}`;
   const pad = parseFloat(SP[12]);
   useLayoutEffect(() => {
     const measure = () => { if (tabInner.current) setTabH(tabInner.current.offsetHeight + 2 * pad + 2); };
@@ -16665,7 +18037,7 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
   // 박자 = MO.settle(600) — 오너 「인터랙션이 좀 잘 보이게 듀레이션을 늘려 줘」(처음 MO.layout 300 은 탭이 바뀌는 것이 잘 안 보였음). 열 폭도 같은 박자(탭이 열 가장자리를 타고 갑니다).
   const ease = `${MO.settle} ${MO.standard}`;
   return (
-    <div style={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
+    <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, zIndex: Z.sticky, display: 'flex' }}>
       <div style={{ position: 'absolute', right: '100%', top: '50%', transform: 'translateY(-50%)', zIndex: Z.raised }}
         onKeyDown={(k) => { if (k.key === 'Escape' && open) { k.preventDefault(); toggle(); } }}>
         <button ref={tabRef} type="button" className="pds-focus" aria-expanded={open}
@@ -16676,15 +18048,20 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
           style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: open ? '32px' : '40px',
             height: open ? `${CH.sm}px` : (tabH != null ? `${tabH}px` : 'auto'), padding: `${SP[12]} 0`, boxSizing: 'border-box', margin: 0, overflow: 'hidden',
             // ⚠ 바 버튼 모양의 모서리 R[6] · 테두리 1px 는 공용 CSS(index.css .pds-btn)의 사본입니다 — 공용이 바뀌면 같이(이음매가 보임 · compliance 48 ㉦).
-            border: `1px solid ${open ? bar.bd : hexA(SEM.static.white, 0.28)}`, borderRadius: open ? `${R[6]} 0 0 ${R[6]}` : `${R[8]} 0 0 ${R[8]}`, cursor: 'pointer', fontFamily: T.font,
+            border: `1px solid ${open ? bar.bd : tabLine}`, borderRadius: open ? `${R[6]} 0 0 ${R[6]}` : `${tabR} 0 0 ${tabR}`, cursor: 'pointer', fontFamily: T.font,
             background: hover && !open ? `linear-gradient(${STATE.hoverOverlay}, ${STATE.hoverOverlay}), ${tabBg}` : (open ? bar.bg : tabBg),
             backdropFilter: 'blur(12px) saturate(140%)', WebkitBackdropFilter: 'blur(12px) saturate(140%)',
-            color: hot ? SEM.static.white : SEM.label.normal, visibility: settled ? 'hidden' : 'visible',
+            color: dark ? SEM.label.normal : (hot ? SEM.static.white : SEM.label.normal), visibility: settled ? 'hidden' : 'visible',
             transition: `height ${ease}, width ${ease}, background ${ease}, border-color ${ease}, border-radius ${ease}` }}>
           {/* 유리 광택 겹 — 위 안쪽 빛 줄(1px) + 왼쪽 위가 밝은 흰 빛(22 → 4%). 바탕(색)과 따로 두어야 열 때 바탕이 바 버튼 색으로 **부드럽게** 넘어갑니다
               (그라데이션 여러 겹과 단색 사이는 CSS 가 섞지 못해 한 번에 바뀜). 열면 흐려집니다. */}
-          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: open ? 0 : 1, transition: `opacity ${MO.normal} ${MO.standard}`,
+          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: open ? 0 : (dark ? 0.35 : 1), transition: `opacity ${MO.normal} ${MO.standard}`,
             background: `linear-gradient(${hexA(SEM.static.white, 0.3)}, ${hexA(SEM.static.white, 0.3)}) top / 100% 1px no-repeat, linear-gradient(135deg, ${hexA(SEM.static.white, 0.22)} 0%, ${hexA(SEM.static.white, 0.04)} 60%)` }} />
+          {/* look glass — 왼쪽 빨간 빛줄(2px · 위아래 여백 · 빛 번짐). 열면 흐려집니다. */}
+          {look === 'glass' && hot && (
+            <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: SP[12], bottom: SP[12], width: '2px', borderRadius: R.full, background: sev.token, boxShadow: glow(sev.token, 8),
+              pointerEvents: 'none', opacity: open ? 0 : 1, transition: `opacity ${MO.normal} ${MO.standard}` }} />
+          )}
           {/* 건수 · 세로 글자 · 알림 글리프(위에서부터) — 줄어들 때 먼저 흐려져 작아지고(MO.normal), 자랄 때는 앞 절반(MO.layout)이 지난 뒤 나타납니다. */}
           <span ref={tabInner} aria-hidden="true" style={{ position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SPACE.item,
             opacity: open ? 0 : 1, transform: open ? 'scale(0.7)' : 'none', transition: `opacity ${MO.normal} ${MO.standard} ${open ? '0ms' : MO.layout}, transform ${MO.normal} ${MO.standard} ${open ? '0ms' : MO.layout}` }}>
@@ -16698,16 +18075,29 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
                 0 이면 원을 그리지 않습니다(PushBadge 규칙과 같음). 원 22 는 크기라 간격 축이 아닙니다. */}
             {count > 0 && (() => {
               const shown = count > 99 ? '99+' : String(count);
+              const digits = { ...(shown.length > 2 ? TYPE.caption1 : TYPE.label1), fontWeight: W.bold, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
+              // glass — 원 없이 빨간 숫자(빛 번짐) · beacon — 빨간 고리(숨 쉼) 안 흰 숫자 · line — 위 빨간 점 + 흰 숫자.
+              if (look === 'glass') return <span style={{ ...digits, ...(shown.length > 2 ? null : TYPE.body1), fontWeight: W.bold, lineHeight: 1, color: sev.token, textShadow: glow(sev.token, 6) }}>{shown}</span>;
+              if (look === 'beacon') return (
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', minWidth: '26px', height: '26px', padding: `0 ${SP[4]}`,
+                  borderRadius: R.full, border: `1.5px solid ${sev.token}`, background: hexA(sev.token, 0.16), color: SEM.static.white, animation: 'gis-live-pulse 2s ease-out infinite', ...digits }}>{shown}</span>
+              );
+              if (look === 'line') return (
+                <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: SP[4] }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: R.full, background: sev.token, boxShadow: glow(sev.token, 6) }} />
+                  <span style={{ ...digits, color: SEM.label.strong }}>{shown}</span>
+                </span>
+              );
               return (
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', minWidth: '22px', height: '22px', padding: `0 ${SP[4]}`,
                   borderRadius: R.full, background: sev.tx, color: SEM.static.white, ...(shown.length > 2 ? TYPE.caption1 : TYPE.label1), fontWeight: W.bold, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{shown}</span>
               );
             })()}
-            <span style={{ writingMode: 'vertical-rl', textOrientation: 'upright', ...TYPE.label2, fontWeight: W.bold, letterSpacing: '0.1em' }}>{label}</span>
+            <span style={{ writingMode: 'vertical-rl', textOrientation: 'upright', ...TYPE.label2, fontWeight: dark ? W.semibold : W.bold, letterSpacing: '0.1em', color: dark ? SEM.label.alternative : undefined }}>{label}</span>
             {/* 알림 글리프 — **맨 아래**(「미확인」 아래) · 오너 2026-10-27 「7과 미확인 중간에 알림 아이콘 하나 넣어 줘」 → 「7 위로 아이콘 옮겨 줘」 →
                 「아이콘을 미확인 아래로 내려 줘」(같은 날 세 자리를 거쳐 지금 자리). 세트에 종이 없어 notifications 를 더함(src/data/icons.js · tokens.js ICONS).
                 색은 탭 글자색(currentColor — 유리 위 흰색 · 건수 0 이면 중립) · 크기 16(Seed 최소 12 위) · 읽기 이름은 탭 aria-label 「미확인 N건」이 말함(이 묶음은 aria-hidden). */}
-            <Icon name="notifications" size={16} color="currentColor" />
+            <Icon name="notifications" size={16} color={look === 'glass' && hot ? sev.token : (dark ? SEM.label.assistive : 'currentColor')} />
           </span>
           {/* 꺾쇠 — 바 버튼과 같은 자리 · 같은 글리프(갈아 끼울 때 이음매가 안 보이게). 줄어드는 뒤쪽 절반(MO.layout 뒤)에 나타납니다. */}
           <span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: bar.fg,
@@ -16724,12 +18114,14 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
           </span>
         )}
       </div>
-      <div style={{ width: open ? `calc(${width}px + ${SP[8]})` : 0, overflow: 'hidden', transition: `width ${ease}`, display: 'flex' }}>
+      {/* 열 폭 = 판 + 양옆 틈 8 — 2026-11-19 사이드바가 관제 화면 위에 떠(덮는 열) 밴드 여백(SP[8])에 기대던 왼쪽 틈을 스스로 둡니다.
+          바탕은 창 바탕(normalNormal) 불투명 + 왼쪽 테 한 줄 — 덮은 뒤 유리 판 너머로 제목 막대 시계 · 밴드 카드가 비쳐 어지러웠습니다(CDP 캡처). 다크라 그림자 대신 표면 · 테로 나눕니다. */}
+      <div style={{ width: open ? `calc(${width}px + 2 * ${SP[8]})` : 0, overflow: 'hidden', transition: `width ${ease}, border-color ${ease}`, display: 'flex', background: SEM.background.normalNormal, borderLeft: `1px solid ${open ? SEM.line.border : 'transparent'}` }}>
         <aside ref={asideRef} aria-label={title} inert={!open || undefined}
           // 닫히면 visibility hidden — 닫는 움직임(MO.settle)이 끝난 뒤에 숨깁니다(열 때는 바로 보임). 폭 0 클립 안에 남은 상자가 화면 검사(verify-screen)에서
           //   「잘려 나감」으로 잡혔고, 보조기술에서도 닫힌 열은 없는 것이 맞습니다(inert 와 함께).
           // 유리 — npuGlass(카드 색 elevatedNormal 72% · 흐림 없음 — 뒤에 비칠 것이 없음) · 오너 2026-10-26 「오른쪽 사이드바도 글래스모피즘 적용해 줘」(전에는 불투명 카드 + 흰 8% 테두리).
-          style={{ flexShrink: 0, width: `${width}px`, boxSizing: 'border-box', margin: `${SP[8]} ${SP[8]} ${SP[8]} 0`,
+          style={{ flexShrink: 0, width: `${width}px`, boxSizing: 'border-box', margin: SP[8],
             display: 'flex', flexDirection: 'column', gap: SP[8], minHeight: 0,
             visibility: open ? 'visible' : 'hidden', transition: `visibility 0s linear ${open ? '0s' : MO.settle}` }}>
           {children}
@@ -16744,6 +18136,37 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
 //   ② 요약 줄: 큰 건수 + 「미조치 N건」(「6 hr 56 min · 372 mi」 줄)
 //   ③ 목록: 왼쪽 **핀**(등급 색 · 조치완료는 회색 — 테슬라의 마지막 회색 핀)과 핀을 잇는 **세로선** · 가운데 유형(굵게) / 조치 상태 · 오른쪽 시각 / 경과.
 //   원본 GIS 관제는 그대로(Badge 칩 + 행) — 시안 그림이라 PrevaxGisScreen 밖 모듈 함수(원본 include 밖).
+/**
+ * GIS 3D 시안 장면 상자 「발생영상」의 재생 진행 — 사진 아래 안쪽 8px 에 뜬 3px 알약 막대(오너 2026-11-16 영상 모드).
+ * 공용 LinearLoading(xs 3)에 값만 10초 동안 0 → 100 으로 넘깁니다(1회 재생 · 끝에서 멈춤).
+ *   색 = **흰(status 'neutral')** — iOS 플레이어의 진행 막대 결(같은 날 「더 IOS를 반영」). 처음엔 가장자리에 붙은 청록(media) 선이었습니다.
+ *   T.info 로 칠하지 않습니다 — info 는 상태 라벨의 색이고 진행은 뜻이 없습니다(Loading.jsx 머리말 · 코치 K-34).
+ *   가장자리에서 띄운 이유 — 사진 테(R[8])에 붙은 직선은 모서리에서 잘려 보였고, iOS 는 진행 막대를 화면 안쪽에 띄웁니다.
+ *   이벤트가 바뀌면 부르는 쪽이 key 로 새로 그려 처음부터 돕니다.
+ *   → **유리 알약 + 양 끝 시각**(같은 날 「조금만 더 다듬어줘」 · iOS 26 사진 앱의 영상 진행 결): 맨 사진 위의 흰 막대는 밝은 장면에서 묻히고 검지 박스 아래 끝을 그었습니다.
+ *     어두운 유리(normalNormal 60% · 뒤 흐림 12) 알약 안에 「지나간 시각 · 막대 · 전체 길이」 — 막대가 어떤 장면 위에서도 같은 바탕 위에 있고, 몇 초짜리인지 읽힙니다.
+ *     시각 글자는 caption2 · 숫자 폭 고정(흔들리지 않게) · label.normal. 나올 때 살짝 떠오릅니다(fadeIn).
+ */
+function GisClipProgress({ seconds = 10 }) {
+  // 시각 — 「0:04」(분:초 · iOS 플레이어 표기). 함수 안에 둡니다(0열 const 는 MCP 코드에 안 실림 — DESIGN.md).
+  const clipClock = (sec) => { const n = Math.floor(sec); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const step = 100 / (seconds * 5);
+    const t = setInterval(() => setV((x) => { const n = Math.min(100, x + step); if (n >= 100) clearInterval(t); return n; }), 200);
+    return () => clearInterval(t);
+  }, [seconds]);
+  return (
+    <div style={{ position: 'absolute', left: SP[8], right: SP[8], bottom: SP[8], display: 'flex', alignItems: 'center', gap: SP[8], height: '20px', padding: `0 ${SP[10]}`, borderRadius: R.full, background: hexA(SEM.background.normalNormal, 0.6), backdropFilter: 'blur(12px) saturate(1.4)', WebkitBackdropFilter: 'blur(12px) saturate(1.4)', ...TYPE.caption2, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums', animation: `fadeIn ${MO.normal} ${MO.enter} both` }}>
+      <span aria-hidden="true">{clipClock((v / 100) * seconds)}</span>
+      <div role="progressbar" aria-label="발생영상 재생 진행" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} aria-valuetext={`${clipClock((v / 100) * seconds)} / ${clipClock(seconds)}`} style={{ flex: 1, minWidth: 0 }}>
+        <LinearLoading value={v} status="neutral" size="xs" track="strong" />
+      </div>
+      <span aria-hidden="true">{clipClock(seconds)}</span>
+    </div>
+  );
+}
+
 function GisEventTimeline({ events, filtered, counts, filter, onFilter, shownTs, onPick, isDone, verdictOf, bandOf, glassTop = 0.14 }) {
   const [hover, setHover] = useState(null);
   const openN = events.filter((e) => !isDone(e)).length;
@@ -16774,30 +18197,46 @@ function GisEventTimeline({ events, filtered, counts, filter, onFilter, shownTs,
         <span style={{ ...TYPE.caption1, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>미조치 {filtered.filter((e) => !isDone(e)).length}건{filter ? ` · 전체 ${events.length}건 · 미조치 ${openN}건` : ''}</span>
       </div>
       {/* ③ 목록 */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} className="prevax-scroll">
+      {/* 미래적인 결(오너 2026-11-12 「여기 부분에도 그라데이션을 넣고 좀 미래적인 느낌으로 만들어줘」 — 6건 · 미조치 목록 그림):
+          ① 목록 바탕 = 위에서 옅은 흰빛이 내려와 사라지는 그라데이션(흰 4% → 0 · 40%)
+          ② 고른 행 = 왼쪽에서 **흰빛**(15%)이 번져 오른쪽으로 사라짐(→ 4% → 0) · hover = STATE.hoverOverlay(흰 6%) → 0 — 왼쪽 끝 L* 고른 행 31.0 · hover 20.8 · 그냥 행 15.2(11-13 실측)
+             (처음엔 등급 색 → 위험 행을 고르면 「선택」이 빨강으로 말해져 선택 파랑(STATE.selectedTint · 코치 K-32)으로 바꿈 →
+             11-13 오너 「이거 파란색 계열 말고 다른색으로 해줘」 — 등급 색과도 파랑과도 겹치지 않는 무채색 흰빛. 이 목록 밖의 선택 파랑은 그대로)
+          ③ 핀 = 위가 밝은 세로 그라데이션 + 미조치는 등급 색 은은한 빛(drop-shadow 4px) — 조치완료는 회색 그대로(빛 없음)
+          ④ 잇는 선 = **점선은 그대로**(10-23 오너 「이런 느낌으로 다시」 — 테슬라 경로 점선) · 점 색이 이 핀 색에서 아래로 옅어지는 그라데이션(마스크로 점).
+          테 선은 두르지 않음(리뷰 경향 T16). */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: `linear-gradient(180deg, ${hexA(SEM.static.white, 0.04)}, ${hexA(SEM.static.white, 0)} 40%)` }} className="prevax-scroll">
         {filtered.map((e, i) => {
           const done = isDone(e);
           const on = shownTs === e.ts;
           const color = done ? N.neutral70 : bandOf[e.evt].color;   // 조치완료 = 밝은 회색 몸통 + 가운데 구멍(테슬라 경로의 마지막 핀처럼 · 2026-10-23)
           const v = done ? verdictOf(e.ts) : null;
           const last = i === filtered.length - 1;
+          const gid = `evtpin-${String(e.ts).replace(/\W/g, '')}`;
           return (
             <div key={e.ts} role="button" tabIndex={0} aria-pressed={on} className="pds-focus"
               onClick={() => onPick(e)} onKeyDown={key(() => onPick(e))}
               onMouseEnter={() => setHover(e.ts)} onMouseLeave={() => setHover((h) => (h === e.ts ? null : h))}
-              style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: SP[12], padding: `${SP[10]} ${SP[16]}`, cursor: 'pointer', background: on ? hexA(SEM.static.white, 0.06) : hover === e.ts ? STATE.hoverOverlay : 'transparent', transition: `background ${MO.fast} ${MO.standard}` }}>
+              style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: SP[12], padding: `${SP[10]} ${SP[16]}`, cursor: 'pointer', background: on ? `linear-gradient(90deg, ${hexA(SEM.static.white, 0.15)}, ${hexA(SEM.static.white, 0.04)} 60%, ${hexA(SEM.static.white, 0)})` : hover === e.ts ? `linear-gradient(90deg, ${STATE.hoverOverlay}, ${hexA(SEM.static.white, 0)} 75%)` : 'transparent', transition: `background ${MO.fast} ${MO.standard}` }}>
               {/* 핀을 잇는 세로선 — 이 핀 아래에서 다음 행 핀 위까지(행 높이 + 위 여백). **점선**(오너 2026-10-23 테슬라 경로 그림 「이런 느낌으로 다시」 — 전에는 2px 실선).
-                  border dotted 2px = 지름 2 점 · 간격 2(브라우저 둥근 점). 선은 핀 아래에서 시작해 핀과 겹치지 않습니다. */}
-              {!last && <span aria-hidden="true" style={{ position: 'absolute', left: `calc(${SP[16]} + ${PIN_W / 2 - 1}px)`, top: `calc(${SP[10]} + 18px)`, height: 'calc(100% - 16px)', width: 0, borderLeft: `2px dotted ${hexA(N.neutral50, 0.7)}` }} />}
+                  점 = 둥근 마스크(지름 2 · 간격 2 — 전의 border dotted 와 같은 리듬) · 색은 이 핀 색 70% → 아래로 회색 25%(11-12 그라데이션). 선은 핀 아래에서 시작해 핀과 겹치지 않습니다. */}
+              {!last && <span aria-hidden="true" style={{ position: 'absolute', left: `calc(${SP[16]} + ${PIN_W / 2 - 1}px)`, top: `calc(${SP[10]} + 18px)`, height: 'calc(100% - 16px)', width: '2px', background: `linear-gradient(180deg, ${hexA(color, 0.7)}, ${hexA(N.neutral50, 0.25)})`, WebkitMaskImage: 'radial-gradient(circle at 1px 1px, #000 1px, transparent 1.2px)', maskImage: 'radial-gradient(circle at 1px 1px, #000 1px, transparent 1.2px)', WebkitMaskSize: '2px 4px', maskSize: '2px 4px' }} />}
               {/* 핀 가운데 — 같은 그림에 맞춰 다시(오너 2026-10-23 「이런 느낌으로 다시」):
                   미조치 = 등급 색 몸통 + **작은 흰 점**(반지름 1.8 · 처음 흰 원 2.3 보다 작게 — 처음 것은 「흰색원 없애 줘」로 뺐음) ·
                   조치완료 = **밝은 회색 몸통 + 뚫린 구멍**(evenodd · 그 행 바탕이 비쳐 어두운 가운데 — 고른 행 · hover 에서도 바탕과 같음). */}
-              <svg aria-hidden="true" width={PIN_W} height="18" viewBox="0 0 14 18" style={{ flexShrink: 0, marginTop: '1px' }}>
+              <svg aria-hidden="true" width={PIN_W} height="18" viewBox="0 0 14 18" style={{ flexShrink: 0, marginTop: '1px', overflow: 'visible', filter: done ? 'none' : `drop-shadow(0 0 4px ${hexA(color, 0.55)})` }}>
+                <defs>
+                  <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={`color-mix(in srgb, ${color} 55%, ${SEM.static.white})`} />
+                    <stop offset="0.6" stopColor={color} />
+                    <stop offset="1" stopColor={`color-mix(in srgb, ${color} 75%, ${SEM.static.black})`} />
+                  </linearGradient>
+                </defs>
                 {done ? (
-                  <path fillRule="evenodd" d="M7 17.2C7 17.2 1 10.6 1 6.6A6 6 0 1 1 13 6.6C13 10.6 7 17.2 7 17.2Z M9.1 6.6A2.1 2.1 0 1 0 4.9 6.6A2.1 2.1 0 1 0 9.1 6.6Z" fill={color} />
+                  <path fillRule="evenodd" d="M7 17.2C7 17.2 1 10.6 1 6.6A6 6 0 1 1 13 6.6C13 10.6 7 17.2 7 17.2Z M9.1 6.6A2.1 2.1 0 1 0 4.9 6.6A2.1 2.1 0 1 0 9.1 6.6Z" fill={`url(#${gid})`} />
                 ) : (
                   <>
-                    <path d="M7 17.2C7 17.2 1 10.6 1 6.6A6 6 0 1 1 13 6.6C13 10.6 7 17.2 7 17.2Z" fill={color} />
+                    <path d="M7 17.2C7 17.2 1 10.6 1 6.6A6 6 0 1 1 13 6.6C13 10.6 7 17.2 7 17.2Z" fill={`url(#${gid})`} />
                     <circle cx="7" cy="6.6" r="1.8" fill={hexA(SEM.static.white, 0.95)} />
                   </>
                 )}
@@ -16949,6 +18388,15 @@ function gisCamAim(n, box, t, tilt, off = 0, drop = 0) {
   return { flip: Math.cos((th * Math.PI) / 180) < 0, deg: HEAD_DEG };
 }
 //   tiltDeg — 숙임 각(기본 30° · 웹 GIS 그대로). 눕혀 보기 시안은 gisCamAim 이 핀마다 정합니다.
+// 카메라 그림을 「받은 값이 같으면 다시 그리지 않는」 판으로(React memo · 눕혀 보기 시안 · 오너 2026-11-18 「너무 렉 먹어」).
+//   이벤트가 들어오거나 하나를 고를 때마다 화면 전체가 다시 그려지는데, 카메라 34대 그림(지도 요소 ≈ 2,400 · 그라데이션 · 필터 포함)은 대부분 그대로라 건너뜁니다.
+//   받는 값이 모두 글자 · 숫자 · 참거짓이라 얕은 비교로 충분합니다. 같은 함수에 한 번만 만들어 둡니다(그릴 때마다 새로 만들면 매번 다시 그림).
+//   ⚠ Camera3DClay · Camera3DArt 를 고쳐도 이 판은 그대로 따라갑니다(감싼 것뿐).
+function gisMemoArt(C) {
+  if (!C.memoArt) C.memoArt = memo(C);
+  return C.memoArt;
+}
+
 function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg }) {
   const B = finish === 'black';
   const pick = (w, wd, b, bd) => (B ? (dim ? bd : b) : (dim ? wd : w));   // 흰 · 흰(어둡게) · 검정 · 검정(어둡게)
@@ -17038,6 +18486,129 @@ function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = fals
           <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
         </g>
       )}
+    </g>
+  );
+}
+
+// 클레이 카메라 — 눕혀 보기 시안 전용(오너 2026-11-12 클레이 요청 · 내력은 changelog — 다른 회사 이름은 코드 주석에 쓰지 않음: 주석은 MCP 코드로 나감).
+//   원리만 따릅니다(특정 회사 아이콘을 옮기지 않음 · 상표 X).
+//   → 2판(같은 날 오너가 클레이 3D 아이콘 그림 셋 · 「카메라 아이콘 이런식의 클레이 느낌이야」): 첫 판은 회색 그늘이 무겁고 가장자리가 어두워 탁했음.
+//     그림 셋의 공통 — ① **가장자리 역광(림 라이트)**: 실루엣 둘레가 안쪽보다 밝게 빛남 ② 넓게 밝은 면 · 그늘은 맑게(탁한 회색 아님)
+//     ③ 짧고 통통한 비율 · 큰 모서리 ④ 렌즈 같은 부분만 매끈한 유리 + 넓은 반사 하나.
+//   그래서: 몸통을 짧게(뒤끝 +3) · 반지름 1.28배 · 흰 점토 그늘을 neutral50 → 60 으로 맑게 · 몸통 · 가리개 · 앞 테마다 **가장자리 역광 겹**(가운데 투명 → 둘레 흰 40% · 검은 점토 25%) ·
+//     가리개 위 넓게 번진 밝음 · 렌즈는 짙은 유리 + 넓은 반사 한 덩이. 테 선 · 동심 고리 · 날카로운 반사점은 여전히 없음(T15 · T16).
+//   치수(렌즈 자리 FX · CY)와 숙임 · 받침 · 기둥 · 건수 배지는 Camera3DArt 와 같습니다 — 화각 「빛줄기」가 렌즈 자리를 그대로 읽습니다.
+//   상태: LED 는 렌즈 뒤 옅은 번짐(hot 일 때만) · tint(위험 · 방금 · 고른 것)는 몸통을 그 색 점토로 · dim 은 한 단 어둡게.
+//   ⚠ 재질 · 비율 · 역광 세기는 에이전트 선택(오너 확인 전).
+// part — 'all'(기둥 + 머리) · 'head'(기둥 없이) · 'pole'(기둥만). 화각 빛 겹을 사이에 두고 **기둥은 빛 아래 · 머리는 빛 위**로 나눠 그릴 때 씁니다
+//   (오너 2026-11-16 「빛이 저 카메라 다리보다 앞에있게 바꿔주세요」 — 빛 원뿔이 자기 기둥 뒤에 깔려 기둥이 빛을 가로질렀음).
+function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all' }) {
+  const B = finish === 'black';
+  const pick = (w, wd, b, bd) => (B ? (dim ? bd : b) : (dim ? wd : w));
+  const { RB, CY, FX, BX, TILT_DEG } = cam3dDims();
+  const R2 = RB * 1.28, BX2 = BX + 3;   // 짧고 통통하게(렌즈 자리 FX · CY 는 그대로)
+  const RH = R2 * 1.2, HX = FX + 0.2, FK = 0.84;
+  const PV = [20, CY + RB + 0.5];
+  const tiltA = tiltDeg ?? TILT_DEG;
+  const bk = cam3dRot([BX2 + 3, CY - RH + 0.6], tiltA);
+  const ring = (k) => ({ rx: R2 * FK * k, ry: R2 * k });
+  const tc = (c) => (tint ? `color-mix(in srgb, ${tone} 66%, ${c})` : c);
+  const t = `translate(${cx.toFixed(2)} ${top}) scale(${(flip ? -sc : sc).toFixed(4)} ${sc.toFixed(4)}) translate(-20 0)`;
+  const poleTop = top + 27 * sc;
+  const bx = cx + (flip ? -1 : 1) * (bk[0] - 20) * sc, by = top + bk[1] * sc;
+  const id = (k) => `${gid}-${k}`;
+  const u = (k) => `url(#${gid}-${k})`;
+  // 점토 세 단 — 흰 점토는 맑게(그늘도 neutral60 · 탁한 회색으로 내리지 않음), 검은 점토는 가운데를 한 단 들어 형태가 보이게.
+  const hi = tc(pick(N.neutral99, N.neutral90, N.neutral50, N.neutral40));
+  const md = tc(pick(N.neutral90, N.neutral70, N.neutral30, N.neutral22));
+  const lo = tc(pick(N.neutral60, N.neutral50, N.neutral15, N.neutral10));
+  const rimA = B ? 0.25 : 0.4;   // 가장자리 역광 세기 — 0.55 는 3배 캡처에서 둘레가 흰 테처럼 읽혀 낮춤 · 렌즈 앞 테에는 역광을 걸지 않음(흰 고리 = 테 · T16)
+  return (
+    <g filter={u('sep')}>
+      <defs>
+        {/* 떼어 보이는 그림자(오너 2026-11-12 「겉 테두리를 범위가 안넓은 쉐도우효과를 줘서 뒤의 글씨와 안겹치고 떨어져보이게」) —
+            실루엣 둘레에 바짝 붙는 검정 두 겹(1px 안팎 진하게(0.9 · 100% — 첫 값 0.7 · 85% 는 3배 캡처에서 약했음) · 2px 안팎 옅게). 선(테)이 아니라 그림자라 T16(테 지움)과 부딪히지 않음 ·
+            지도 글자 · 길 선 위에서 카메라 · 기둥 · 건수 배지가 떠 보이게. 필터 칸은 넉넉히(-25%) — CSS drop-shadow 를 SVG 묶음에 걸면 칸이 사각형으로 잘렸음(폴 머리 호버). */}
+        <filter id={id('sep')} x="-25%" y="-25%" width="150%" height="150%">
+          {/* 지도 색 「빛」(glow)에서는 옅게 — 흰 클레이가 어두운 지도와 이미 갈려 검정 두 겹이 카메라 둘레에 진한 테처럼 남았음(오너 2026-11-17 「여기 검정 그림자들이 너무 강해 수정해줘」 · 100% · 45% → 40% · 20% · 값은 에이전트 선택). 「이전」 판은 11-12 값 그대로. */}
+          <feDropShadow dx="0" dy="0" stdDeviation="0.9" floodColor={SEM.static.black} floodOpacity={glow ? 0.4 : 1} />
+          <feDropShadow dx="0" dy="0.4" stdDeviation="1.4" floodColor={SEM.static.black} floodOpacity={glow ? 0.2 : 0.45} />
+        </filter>
+        {/* 형태 음영 — 왼쪽 위가 넓게 밝고 오른쪽 아래로 맑게. ⚠ color-mix 문자열이라 stop 색은 style 로. */}
+        {[['kb', '30%', '18%', '95%'], ['kh', '28%', '14%', '100%'], ['kz', '36%', '28%', '85%']].map(([k, gx, gy, r]) => (
+          <radialGradient key={k} id={id(k)} cx={gx} cy={gy} r={r}>
+            <stop offset="0" style={{ stopColor: hi }} />
+            <stop offset="0.5" style={{ stopColor: md }} />
+            <stop offset="1" style={{ stopColor: lo }} />
+          </radialGradient>
+        ))}
+        {/* 가장자리 역광(림 라이트) — 가운데 투명 · 둘레만 흰빛. 그림 셋 모두 실루엣 둘레가 안쪽보다 밝았음(테 선이 아니라 면의 끝이 빛남). */}
+        <radialGradient id={id('krim')} cx="42%" cy="40%" r="62%">
+          <stop offset="0" stopColor={SEM.static.white} stopOpacity="0" />
+          <stop offset="0.72" stopColor={SEM.static.white} stopOpacity="0" />
+          <stop offset="1" stopColor={SEM.static.white} stopOpacity={rimA} />
+        </radialGradient>
+        {/* 렌즈 유리 — 지도 색 「빛」(glow)이고 켜진 카메라(hot — 위험 · 10건↑ · 고름 · 가리킴)면 **렌즈 안이 그 색으로 빛납니다**(가운데 흰빛 쪽 35% → 그 색 → 가장자리 어둡게 · 유리 눈).
+            오너 2026-11-16 「렌즈가 색이 안변하는게 아쉬워」 — 몸통을 흰 클레이로 되돌린 뒤 색이 배지 · LED 고리에만 남아, 카메라 자체(눈)는 상태와 상관없이 늘 같은 검은 유리였습니다. 쉬는 카메라 · 이전 판은 그대로. */}
+        <radialGradient id={id('kl')} cx="38%" cy="34%" r="72%">
+          {/* 채도는 회색 쪽으로 40% 낮춤(gisMute — 오너 같은 날 「렌즈 색의 채도를 좀만 죽여줘」 · 처음엔 상태 색 그대로라 렌즈가 LED 처럼 튀었음). LED 고리 · 배지는 그대로. */}
+          {/* 쉬는 렌즈 — 지도 색 「빛」이면 **짙은 회색 유리**(가운데 neutral60 → neutral30 → 가장자리 neutral20 · 오너 2026-11-17 「아직도 너무 검정이야 그레이톤으로 바꿔봐」 → 80 · 50 · 30 을 보고 「조금 검정에 가깝게」로 한 단 내림 —
+              전에는 neutral40 → 15 → 5 의 거의 검은 구멍이라 흰 클레이 몸에서 렌즈만 뚫린 듯 튀었음). 켜진 렌즈 가장자리도 같은 neutral20. 이전 판은 그대로. */}
+          <stop offset="0" stopColor={glow && hot && /^#/.test(led) ? gisLift(gisMute(led, 0.4), 0.35) : (glow ? N.neutral60 : N.neutral40)} />
+          <stop offset="0.55" stopColor={glow && hot && /^#/.test(led) ? gisMute(led, 0.4) : (glow ? N.neutral30 : N.neutral15)} />
+          <stop offset="1" stopColor={glow ? N.neutral20 : N.neutral5} />
+        </radialGradient>
+        <linearGradient id={id('kp')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={N.neutral70} />
+          <stop offset="0.45" stopColor={N.neutral50} />
+          <stop offset="1" stopColor={N.neutral30} />
+        </linearGradient>
+        <filter id={id('ao')} x="-30%" y="-150%" width="160%" height="400%"><feGaussianBlur stdDeviation="0.9" /></filter>
+        <filter id={id('glow')} x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.3" /></filter>
+        <clipPath id={id('kbody')}><rect x={BX2} y={CY - R2} width={FX - BX2} height={R2 * 2} rx={R2} ry={R2} /></clipPath>
+      </defs>
+      {/* 기둥(둥근 막대) → 받침(통통한 둥근 블록) → 숙인 묶음: 그늘 → 몸통 → 몸통 역광 → 가리개 밑 그늘 → 가리개 → 가리개 역광 · 윗면 밝음 → 앞 테 → LED 번짐 → 유리 렌즈 → 넓은 반사 → 건수 배지 */}
+      {part !== 'head' && <rect x={cx - 1.6} y={poleTop} width="3.2" height={Math.max(0, bottom - poleTop)} rx="1.6" fill={u('kp')} />}
+      {part !== 'pole' && (<>
+      <g transform={t}>
+        <rect x="16.4" y={CY + RB - 1.4} width="7.2" height="6.8" rx="3.4" fill={u('kh')} />
+        <g transform={`rotate(${tiltA} ${PV[0]} ${PV[1]})`}>
+          <ellipse cx="21" cy={CY + R2 + 0.8} rx="8.5" ry="1.5" fill={SEM.static.black} fillOpacity={0.3} filter={u('ao')} />
+          <rect x={BX2} y={CY - R2} width={FX - BX2} height={R2 * 2} rx={R2} ry={R2} fill={u('kb')} />
+          <rect x={BX2} y={CY - R2} width={FX - BX2} height={R2 * 2} rx={R2} ry={R2} fill={u('krim')} />
+          <g clipPath={u('kbody')}>
+            <rect x={BX2} y={CY - R2 + RH * 0.62} width={FX - BX2} height="2.4" fill={SEM.static.black} fillOpacity={B ? 0.4 : 0.22} filter={u('ao')} />
+          </g>
+          <rect x={BX2 - 1.2} y={CY - RH} width={HX - BX2 + 1.2} height={RH * 0.98} rx={RH * 0.5} fill={u('kh')} />
+          <rect x={BX2 - 1.2} y={CY - RH} width={HX - BX2 + 1.2} height={RH * 0.98} rx={RH * 0.5} fill={u('krim')} />
+          {/* 가리개 위 넓게 번진 밝음 한 덩이 — 날카로운 반사점이 아니라 넓은 밝음(그림 셋의 윗면) */}
+          <ellipse cx={(BX2 + HX) / 2 - 1.5} cy={CY - RH + 1.5} rx={(HX - BX2) * 0.3} ry="1.2" fill={SEM.static.white} fillOpacity={B ? 0.25 : 0.7} filter={u('ao')} />
+          <ellipse cx={FX} cy={CY} {...ring(1.08)} fill={u('kz')} />
+          {hot && <ellipse cx={FX + 0.3} cy={CY} {...ring(0.92)} fill={led} fillOpacity={0.55} filter={u('glow')} />}
+          <ellipse cx={FX + 0.3} cy={CY} {...ring(0.66)} fill={u('kl')} />
+          {/* 유리 렌즈의 넓은 반사 하나(흐리게) */}
+          <ellipse cx={FX - R2 * FK * 0.1} cy={CY - R2 * 0.26} rx="1.4" ry="1" fill={SEM.static.white} fillOpacity={0.7} filter={u('ao')} />
+        </g>
+      </g>
+      {/* 건수 배지 — 지도 색 「빛」(glow)이면 알약 + 위가 밝은 세로 그라데이션(등급 색 → 흰빛 40%) + 등급 색 빛 번짐(LED 처럼 켜진 면 · 2026-11-16).
+          회색 배지(미처리 · 위험 아님)는 번짐 없이 그라데이션만(색 아끼기). 이전(glow 끔)은 모서리 8 · 단색. */}
+      {count != null && glow && (
+        <defs>
+          <linearGradient id={`${gid}-bdg`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={gisLift(badge, 0.4)} />
+            <stop offset="100%" stopColor={badge} />
+          </linearGradient>
+          <filter id={`${gid}-bdgglow`} x="-60%" y="-80%" width="220%" height="260%"><feGaussianBlur stdDeviation="3" /></filter>
+        </defs>
+      )}
+      {count != null && (
+        <g>
+          {glow && badgeTx !== SEM.static.white && <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
+          <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx={glow ? 10 : parseFloat(R[8])} fill={glow ? `url(#${gid}-bdg)` : badge} />
+          <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
+        </g>
+      )}
+      </>)}
     </g>
   );
 }
@@ -17141,7 +18712,7 @@ function GisStripPager({ page, pages, arrows, onGo, onStep }) {
 // 액자 카드의 겹 둘(눕혀 보기 시안 · 옵션 「카드: 액자」 · 2026-10-27) — GisMiniCard 는 원본 include 에 실려 있어 시안 그림을 이 함수로 뺐습니다(DESIGN.md 「Library 시안 옵션」 · 이 시안 include 에만 넣음).
 //   part 'photo' — 사진 가장자리 머리카락 선(흰 8%) · 밝은 사진이 카드 면으로 번져 보이지 않게 끝을 세웁니다.
 //   part 'card' — 카드 유리 모서리(edge = gisFrost framed) · 1px 고리(투명 테두리 칸에만 그라데이션 · 마스크로 안쪽을 뺌).
-//   둘 다 맨 위 겹 · 누름을 막지 않습니다. 부르는 자리는 framed 게이트 안(원본에서는 불리지 않음).
+//   둘 다 맨 위 겹 · 누름을 막지 않습니다. 부르는 자리는 framed 게이트 안(원본에서는 불리지 않음) · NVR 프리셋 판(library-nvr include)에서도 부릅니다(2026-11-04).
 function GisCardFrameEdge({ part, edge }) {
   if (part === 'photo') return <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', border: `1px solid ${hexA(SEM.static.white, 0.08)}`, pointerEvents: 'none' }} />;
   const ring = `linear-gradient(${SEM.static.black} 0 0)`;
@@ -19058,6 +20629,127 @@ function PrevaxGisWebScreen({ mapView = 'flat', markStyle = 'base' } = {}) {
   );
 }
 
+// NVR 다섯 화면(UI · 설정 · 재생 · 상태 · 로그)은 한 창이라 맨 위 탭 줄도 같은 목록입니다 — 한 곳에 둡니다(전에는 두 화면이 배열을 따로 적음).
+//   여러 줄 함수인 이유는 twoDigits 와 같음(0열 const 는 MCP 코드에 안 실려 받은 코드가 첫 렌더에 죽음 — 2026-11-10 처음 NVR_TABS 상수로 냈다가 코치가 잡음).
+function nvrTabs() {
+  return ['설정', '라이브 1', '라이브 2', '재생', '검색+', '상태', '로그'];
+}
+// 같은 창 안 탭 전환에서 새 본문이 들어오는 움직임(DESIGN.md 「같은 창 안 탭 전환의 움직임」 · 오너 2026-11-10 「넘어갈 때도 인터렉션」) —
+//   고른 탭 쪽에서 SP[16] 옅게(index.css pds-page-in). 고른 탭이 직전 탭보다 왼쪽이면 왼쪽에서, 오른쪽이면 오른쪽에서 — 밑줄과는 반대로 움직입니다.
+//   from 이 없으면(처음 열림 · Library id 로 따로 연 화면) 움직이지 않습니다.
+function nvrPageIn(from, to) {
+  if (!from || from === to) return null;
+  const tabs = nvrTabs();
+  const left = tabs.indexOf(to) < tabs.indexOf(from);
+  return { '--pds-page-dx': left ? `-${SP[16]}` : SP[16], animation: `pds-page-in ${MO.layout} ${MO.enter} backwards` };
+}
+// 형제 화면(설정 · 재생 · 상태 · 로그)의 맨 위 탭 — 같은 창 콜백 onGo(탭, { keyboard })가 있으면 그것으로, 없으면(따로 연 화면) Library 주소로 갑니다
+//   (DESIGN.md 「Library 화면 사이 이동 목업」 — 콜백이 없을 때만 hash). 나머지 탭(라이브 2 · 검색+)은 밑줄만 옮겨 갑니다(재생은 2026-11-11 이음).
+function nvrTabScreen(t) {
+  return { '라이브 1': 'library-nvr', '설정': 'library-nvr-settings', '재생': 'library-nvr-playback', '상태': 'library-nvr-status', '로그': 'library-nvr-log' }[t];
+}
+function nvrTabGo(onGo, self) {
+  return (t, how) => {
+    if (t === self || !nvrTabScreen(t)) return;
+    if (onGo) onGo(t, how); else window.location.hash = `#library/${nvrTabScreen(t)}`;
+  };
+}
+
+// NVR 표의 숫자 칸 — 고정폭 숫자 · neutral(NVR 설정 · 상태가 같이 씀 — 두 화면이 같은 인라인 num 을 따로 적어 check:pattern 이 잡음 · 2026-11-11 모듈로 올림).
+//   여러 줄 함수인 이유는 nvrTabs 와 같음(MCP 코드에 실리게 · include).
+function nvrNum(v) {
+  return <span style={{ fontVariantNumeric: 'tabular-nums', color: SEM.label.neutral }}>{v}</span>;
+}
+
+// NVR 화면(UI · 설정 · 재생)의 아이콘 도구 — 공용 Button icon-xs ghost(24) + 공용 Tooltip(아이콘만이라 이름을 붙임 · aria-label 도 같은 이름).
+//   pressed 가 있으면 켜고 끄는 도구(켜진 것은 글리프 파랑 + aria-pressed) · disabled 는 켜짐 조건이 있는 도구(NVR 설정 편집 · 삭제).
+//   두 화면이 같은 헬퍼를 따로 적어 check:pattern 이 중복으로 잡아 파일 최상위로 올렸습니다(2026-11-04 · 전에는 NVR UI 가 title 툴팁).
+function nvrTool(icon, label, pressed, onClick, disabled = false) {
+  return (
+    <DsTooltip key={label} content={label}>
+      <Button variant="ghost" size="icon-xs" ariaLabel={label} ariaPressed={pressed == null ? undefined : pressed} disabled={disabled} onClick={onClick}>
+        <Icon name={icon} size={16} color={pressed ? T.primaryStrong : SEM.label.neutral} />
+      </Button>
+    </DsTooltip>
+  );
+}
+
+// NVR 화면(설정 · 로그 · UI 장치 목록)의 **꺼진 우물** 테(오너 2026-11-04 「다른 화면보다 아래에 있는 듯한 깊이감」 — NVR UI 장치 목록 · NVR 설정 장치 표).
+//   우물 상자(position relative · overflow hidden · 둥근 모서리 · 페이지보다 어두운 바탕) 안 맨 끝에 둡니다 —
+//   안쪽 위 그늘 띠(높이 12 · 검정 28 → 0 — 테 아래로 빛이 못 듦 · 처음 45 → 오너 2026-11-05 「상단의 쉐도우 강도를 조금 약하게」) + 위가 어둡고(50 → 35) 아래가 밝은 1px 고리(유리 · 판의 위 밝은 테와 반대 = 들어감 · GisCardFrameEdge 에 꺼진 쪽 그라데이션).
+//   빛은 위 하나(DESIGN.md 「한 구역 안에서는 빛 방향 하나」) · 그림자 축(SEM.shadow)이 아니라 면의 그늘입니다. z 는 머리 고정 줄(Z.sticky) 위.
+function NvrWellEdge() {
+  return (
+    <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none', zIndex: Z.sticky + 1 }}>
+      <span style={{ position: 'absolute', left: 0, right: 0, top: 0, height: SP[12], borderRadius: 'inherit', background: `linear-gradient(180deg, ${hexA(SEM.static.black, 0.28)}, ${hexA(SEM.static.black, 0)})` }} />
+      <GisCardFrameEdge part="card" edge={`linear-gradient(180deg, ${hexA(SEM.static.black, 0.35)} 0%, ${hexA(SEM.static.black, 0.1)} 40%, ${hexA(SEM.static.white, 0.07)} 100%)`} />
+    </span>
+  );
+}
+
+// 우물 빛(오너 2026-11-05 「그라데이션이나 이런 건 안 넣어?」 NVR 설정 표 → 「NVR UI 여기도 적용해 줘」) — 꺼진 우물 바닥에 얹는 겹 한 벌.
+//   ① 왼쪽 위에서 번지는 파랑 비침(8% → 2.5% → 0 · 2026-11-09 「여기에서도 파랑기도 좀 빼 줘」로 16 · 5 에서 반) ② 아래로 가라앉는 검정(아래 절반 0 → 40%) ③ (line 을 주면) 그 높이에 가운데가 빛나고 양 끝이 사라지는 파랑 1px 선(가운데 50% · 끝쪽 25% — 같은 지시로 85 · 45 에서) — 머리 줄 아래 경계.
+//   색은 이 빛과 선뿐이고 글자 · 면은 무채. 빛은 위 하나(우물 위 그늘 NvrWellEdge 와 같은 방향). NvrWellEdge 바로 앞에 둡니다(같은 겹 순서 · 머리 고정 위).
+//   쓰는 화면: library-nvr-settings(표 · line = 머리 줄 아래) · library-nvr(장치 목록 · 선 없음 — 머리 줄이 없음). 값은 이 한 곳. ⚠ 에이전트 해석 · 오너 세기 확인 전.
+// 액체 유리 테(오너 2026-11-05 「테두리들이 이렇게 굵으면서 그라데이션이 들어가는데 애플 글래스모피즘을 잘 조사하고 활용해서 적용해 줘 · 우리 껀 너무 올드해 · 라운드값도」 + 유리 아이콘 모서리 그림).
+//   애플 Liquid Glass 의 테는(애플 공식 수치는 못 찾음 — 커뮤니티 재현 자료 기준 · 에이전트 해석) **폭이 고른 선이 아니라 빛**입니다 — 빛 받는 모서리(왼쪽 위)에서 굵고 밝고, 옆으로 가며 거의 사라지고, 맞은편 모서리(오른쪽 아래)에 되비침이 한 번 더 맺힙니다.
+//   그래서 둘레를 도는 원뿔 그라데이션(conic)을 고리(마스크 · 두께 이력은 아래 「두께」 줄)로 그립니다 — border-image 는 모서리 둥글기와 같이 못 쓰고, box-shadow 링은 고르게 둘러 「선」이 됩니다.
+//   k = 세기 배율(큰 판 0.7 · 장치 목록 판 1 · 작은 칸 0.6 · 고른 알약 0.9). 빛은 왼쪽 위(유리 아이콘 그림) — 이 테만의 방향이고 면 결(위)과는 같은 쪽입니다.
+//   쓰는 곳: NVR UI 왼쪽 패널 · 장치 목록 판(k=1) / NVR 설정 머리 줄 · 고른 하위 탭 알약. 값은 이 한 곳.
+//     (2026-11-05 「유리 위 유리 정리」로 줌 캡슐 · 프리셋 판 · 도구 받침 · 수 읽개는 걷음 — 바깥 판만 유리 · docs/liquid-glass-reference.md ③)
+//   className pds-liquid-rim — 투명도 줄이기(prefers-reduced-transparency)에서 전역 CSS 가 끕니다.
+// 두께 1(1.5 → 2.5 → 3 → 오너 「테두리 줄여 줘」 2 → 2026-11-09 장치 목록 그림 「테두리 스트로크 좀 얇게」 1 — 쓰는 곳 모두 같은 값 · 1.5 는 배율 1 화면에서 Chrome 이 1 로 내려 그려 고르지 않음) · 세기(2026-11-05 「테두리 두껍고 좀 더 안 튀고 연하게」) — 빛을 반쯤 낮추고(왼쪽 위 95 → 48% × k) 둘레 낙차를 줄임(사라지는 쪽 4 → 5 ~ 6%) — 굵은 빛 띠가 「선」으로 튀지 않게.
+// sheen(오너 2026-11-09 장치 목록 그림 「스트로크가 좀 눈에 안 띄게 유리같게 그라데이션을 넣어 줘」) — 원뿔 대신 비스듬한 선형(160deg): 빛은 왼쪽 위 모서리에만 맺히고(24%)
+//   옆 변은 위 1/3 안에서 판 면 밝기 아래(3 → 2%)로 사라지고, 오른쪽 아래 모서리에 옅은 되비침(7%) 한 번. 원뿔은 **세로로 긴 판**에서 왼쪽 변 · 위 변 전체가 고르게 밝아
+//   「테두리 선」으로 읽혔습니다(실측 L* 위 37 ~ 57 · 왼쪽 15 ~ 57 · 판 안 11). 쓰는 곳: 장치 목록 판만 — 나머지 셋(왼쪽 패널 · NVR 설정 머리 줄 · 고른 알약)은 원뿔 그대로(오너 확인 전).
+// iPadOS 결 큰 제목 줄 — 본문 위 큰 제목(title3 bold strong) + 요약 한 줄(caption1 alternative · tabular) · 오른쪽 조작은 children.
+//   DESIGN 「NVR 화면 결(iPadOS)」의 「네 번째 화면 전에 모듈 함수로」 — 라이브 1 · 로그 · 상태 세 곳에 인라인이던 것을 관제 대시보드 2(네 번째 · 2026-11-23)에서 올렸습니다.
+//   pad — 줄 좌우 안쪽 여백(판 글자 시작선에 맞출 때) · live — 요약이 바뀌는 값이면 role=status(고정 문구면 false) · nowrap — 요약을 한 줄로.
+function PadLargeTitle({ title, summary, pad = null, live = true, nowrap = false, children = null }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: SP[12], flexShrink: 0, ...(pad ? { padding: `0 ${pad}` } : null) }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: SP[2], minWidth: 0 }}>
+        <span role="heading" aria-level={2} style={{ ...TYPE.title3, fontWeight: W.bold, color: SEM.label.strong }}>{title}</span>
+        <span role={live ? 'status' : undefined} style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums', ...(nowrap ? { whiteSpace: 'nowrap' } : null) }}>{summary}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function LiquidRim({ k = 0.7, w = 1, sheen = false }) {
+  const a = (v) => hexA(SEM.static.white, Math.min(1, v * k));
+  const ring = `linear-gradient(${SEM.static.black} 0 0)`;
+  const light = sheen
+    ? `linear-gradient(160deg, ${a(0.24)} 0%, ${a(0.1)} 12%, ${a(0.03)} 30%, ${a(0.02)} 70%, ${a(0.07)} 100%)`
+    : `conic-gradient(from 0deg, ${a(0.3)} 0deg, ${a(0.14)} 50deg, ${a(0.06)} 100deg, ${a(0.16)} 140deg, ${a(0.06)} 190deg, ${a(0.05)} 230deg, ${a(0.18)} 275deg, ${a(0.48)} 318deg, ${a(0.3)} 360deg)`;
+  return (
+    <span aria-hidden="true" className="pds-liquid-rim" style={{
+      position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none', zIndex: 1,
+      border: `${w}px solid transparent`,
+      background: `${light} border-box`,
+      WebkitMask: `${ring} padding-box, ${ring}`, WebkitMaskComposite: 'xor', mask: `${ring} padding-box exclude, ${ring}`,
+    }} />
+  );
+}
+
+// shade — 아래로 가라앉는 검정(0 → 40%). 이 겹은 표 글자 **위**(Z.sticky + 1)라 색 글자가 아래쪽에서 어두워집니다 —
+//   NVR 로그는 장애 빨강이 표 맨 아래에서 3.08:1(AA 미달 · uiux-evaluator 2026-11-10)이라 끕니다(기본 true — 설정 · 장치 목록은 그대로).
+function NvrWellLight({ line = null, shade = true }) {
+  return (
+    <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none', zIndex: Z.sticky + 1 }}>
+      <span style={{ position: 'absolute', inset: 0, borderRadius: 'inherit',
+        // 파랑 비침 16 → 8% · 5 → 2.5%(오너 2026-11-09 NVR 설정 표 그림 「여기에서도 파랑기도 좀 빼 줘」 — 「여기에서도」 = 11-05 장치 목록 「블루끼 좀 빼 줘」와 같은 말 · 값 한 곳이라 장치 목록 바닥도 같이 옅어짐)
+        background: `radial-gradient(110% 85% at 18% 0%, ${hexA(T.primary, 0.08)} 0%, ${hexA(T.primary, 0.025)} 45%, ${hexA(T.primary, 0)} 80%)${shade ? `, linear-gradient(180deg, ${hexA(SEM.static.black, 0)} 50%, ${hexA(SEM.static.black, 0.4)} 100%)` : ''}` }} />
+      {line != null && (
+        // 머리 줄 아래 파랑 선 85 → 50% · 45 → 25%(같은 지시)
+        <span style={{ position: 'absolute', left: 0, right: 0, top: `${line}px`, height: '1px',
+          background: `linear-gradient(90deg, ${hexA(T.primaryStrong, 0)} 0%, ${hexA(T.primaryStrong, 0.5)} 22%, ${hexA(T.primaryStrong, 0.25)} 60%, ${hexA(T.primaryStrong, 0)} 100%)` }} />
+      )}
+    </span>
+  );
+}
+
 /**
  * NVR UI
  * TODO: 공용을 보고 본문을 채우세요 — MCP get_component(<기준 화면 id>) 로 구조·간격을 그대로 따릅니다.
@@ -19070,7 +20762,26 @@ function PrevaxGisWebScreen({ mapView = 'flat', markStyle = 'base' } = {}) {
 //   칸 = 실시간 영상(library-live)의 영상 칸 계열(어두운 면 · 연결중 = 공용 Spinner)이고, 칸 위 글자는 캡처처럼 왼쪽 위 두 줄(녹화 점 · 채널명 / 스트림 정보)입니다.
 //   영상 파일 채널 아이콘은 replace_video — play(▶)는 트리의 접힘 삼각형과 같은 모양이라 「접힌 노드」로 읽혔습니다(2026-11-04 캡처).
 //   ⚠ 채널 목록 · 스트림 수치 · 녹화 여부 · PTZ 여부는 목업입니다(NVR 기획 문서 없음). 녹화 점의 뜻(녹화 중)은 캡처의 빨간 사각에서 가정했습니다.
-function PrevaxNvrScreen() {
+// layoutLook — 화면 결(오너 2026-11-11 「라이브 1도 다시 개선 좀 해줘」 → 선택 「로그·상태와 iPadOS 결 통일」). 'ios'(기본) = NVR 로그 · 상태와 같은 iPadOS 결: 그리드 위 큰 제목 「라이브 1」 + 요약(NVR · 채널 · 녹화 중 · 연결 끊김 —
+//   전에는 아래 막대 안) · 그리드를 둥근 판(R[16])에 담고 둘레 8 띄움 · 아래 도구 막대는 떠 있는 유리 막대(VideoGridBar look glass) · 장치 검색은 알약 + 옅은 칸(SearchField pill subtle —
+//   설정 · 로그와 같은 값 · K-15 「라이브 1 검색도 맞출지」가 이 선택으로 정해짐). 'prev' = 직전(그리드가 탭 줄 바로 아래 · 막대 붙음 · 각진 검색).
+//   PTZ 조작부 · 영상 칸 · 장치 목록 행 · 토글은 직접 정하신 모양 그대로(바꾸지 않음).
+function PrevaxNvrScreen({ surface = 'grad', ptzLook = 'mini', listLook = 'glass', panelBg = 'black', lostLook = 'mini', rowLook = 'glass', layoutLook = 'ios' } = {}) {
+  const iosL = layoutLook !== 'prev';
+  // 표면(오너 2026-11-05 「NVR UI 여기도 적용해 줘」 — NVR 설정 표면 그라데이션과 같은 말) — 시안 옵션 「표면」 그라데이션(기본) · 이전(직전 평면).
+  //   왼쪽 패널 = 위 밝고 아래 가라앉는 세로 결(gisBackdrop 인자 — NVR 설정 본문과 같은 값) · 장치 목록 우물 = 바닥 빛(NvrWellLight · 머리 줄이 없어 선 없음). 영상 칸(1차)에는 얹지 않습니다.
+  const grad = surface !== 'flat';
+  // 장치 목록 판(오너 2026-11-05 「이 부분이 들어가 있는 느낌 말고 iOS 의 유리판이 떠 있는 느낌을 말한 거야」) — 시안 옵션 「목록: 떠 있는 판」(직전 기본 · 지금은 옵션 — 기본은 아래 유리 판).
+  //   iOS 설정 앱의 묶음 목록(inset grouped)처럼: 패널보다 한 단 밝은 면(흰 7 → 3% 위가 밝음) · 위가 밝은 1px 빛 테 · 작은 부양 그림자(SEM.shadow.raised — 패널 바탕이 검정일 때는 뺌: 검정 위에서 실측 L* 0 → 0, 안 보임 · CLAUDE.md 그림자 절).
+  //   (옵션 「떠 있는 판」에서만) Liquid Glass(빛 테 LiquidRim · 흐림)는 얹지 않습니다 — 그때는 바깥 패널이 유리라 「유리 위 유리」(애플 ③ · 같은 날 오너 「유리 위 유리 정리」)가 됩니다. 떠 보이는 건 면 밝기 · 위 빛 테 · 그림자 셋이 맡습니다.
+  const floatList = listLook !== 'well';
+  // 유리 판(오너 2026-11-05 「이 영역 매우 수준 높게 글라스모피즘 적용해 줘」 · 장치 목록 그림) — 시안 옵션 「목록: 유리(기본) · 떠 있는 판 · 우물」.
+  //   패널 바탕이 이제 유리가 아니라 검정 + 파랑 번짐이라 이 판이 패널 안의 **유일한 유리**입니다(애플 ③ 유리 위 유리 아님).
+  //   애플 Liquid Glass regular(글자가 많은 사이드바 · 목록용 — docs/liquid-glass-reference.md ④)의 겹을 한 판에:
+  //   ① (흐림 · 채도는 실측으로 효과가 없어 뺌 — 아래 주석) — 뒤의 파랑 번짐(판 뒤 왼쪽 위 8% · 오른쪽 가운데 primary 5% — 34 · 22% → 「파랑끼를 조금 빼 줘」 20 · 12% → 「장치 리스트에서도 블루끼 좀 빼 줘」 8 · 5%)이 판에 아주 옅게 번져 들어옴 · 유리는 이제 색보다 반사 · 빛 테 · 그늘로 읽힘 ② 반투명 면(카드 면 26% 위 흰 10 → 3 → 6% — 아래 되비침) ③ 위에서 맺히는 반사(왼쪽 위 타원 · 흰 15%) + 대각 반사 띠(118° · 흰 6%)
+  //   ④ 안쪽 가장자리 그늘(가장자리로 갈수록 검정 18% — 렌즈처럼 두께가 읽힘) ⑤ 가장자리 빛 테(LiquidRim · 세기 1). 1차(뒤 18% · 면 38% · 반사 10% · 테 0.85)는 은은해 「수준 높게」에 못 미쳐 두 번째 바퀴에서 올림.
+  //   반사 · 그늘은 판의 바탕 겹(background 여러 장)에 넣습니다 — 덮개 span 으로 얹으면 positioned 라 행 글자 위로 올라옵니다.
+  const glassList = floatList && listLook !== 'float';
   const CH_LIST = [
     { n: 1, name: '정문', kind: 'cam', img: '/scenes/intrusion-shopfront.jpg', codec: 'H264', res: '2048×1536', fps: 30, mbps: 5.46, rec: true, ptz: true },
     { n: 2, name: '복도', kind: 'cam', img: '/scenes/plaza-alley.jpg', codec: 'H264', res: '1920×1080', fps: 29, mbps: 2.43, rec: true, ptz: true },
@@ -19109,7 +20820,14 @@ function PrevaxNvrScreen() {
   const [ptzLast, setPtzLast] = useState('');
   const [ptzDir, setPtzDir] = useState(null);   // 마지막으로 누른 방향(허브 눈금 점을 파랑으로)
   const [joy, setJoy] = useState(null);   // 조이스틱을 끄는 중 { deg, level } · 안 끌면 null
-  const joyBox = useRef(null), joyKnob = useRef(null), joyLine = useRef(null), joyCur = useRef(null);   // 끄는 동안의 화면 상자 · 손잡이 · 선 · 지금 방향(놓을 때 읽음)
+  const [petalDown, setPetalDown] = useState(null);   // 누르고 있는 꽃잎 각도 — 그 키만 옆면이 줄며 가라앉음(오너 2026-11-04 「이 컨트롤러는 깊이감이 있는 듯한 입체감」)
+  const [joyHover, setJoyHover] = useState(false);   // 허브(잡는 자리)에 마우스가 올라감 — 가운데 점에 파란불(오너 2026-11-04 「호버하면 가운데 점에 파란불 들어오게」)
+  const joyBox = useRef(null), joyKnob = useRef(null), joyLine = useRef(null), joyCur = useRef(null);
+  const treeBox = useRef(null);
+  const [treeFar, setTreeFar] = useState(false);   // 장치 목록을 멀리 내렸나 — 맨 위로 버튼(오너 2026-11-05)
+  const tapTimer = useRef(0);   // 키보드 꽃잎 「한 번 툭」 복귀 타이머 — 연달아 누르면 앞 타이머가 손잡이를 도중에 되돌려 떨렸음 · 언마운트에 정리(코치 2026-11-04)
+  useEffect(() => () => clearTimeout(tapTimer.current), []);   // 끄는 동안의 화면 상자 · 손잡이 · 선 · 지금 방향(놓을 때 읽음)
+  const joyGlow = `joyglow-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;   // 손잡이 빛 퍼짐 그라데이션 id
   const [page, setPage] = useState(1);
   const [viewMode, setViewMode] = useState('list');   // 장치 보기 — 목록 · 모니터 · 태그 · 위치(목록 말고는 목업: 고른 표시만 바뀜)
   const [manualRec, setManualRec] = useState(false);
@@ -19119,6 +20837,22 @@ function PrevaxNvrScreen() {
   const [preset, setPreset] = useState('프리셋 1');
   const [tour, setTour] = useState('전체 장치');
   const [aux, setAux] = useState('IR');
+  const [tourOn, setTourOn] = useState(false);   // 투어 도는 중 — 시작 · 중지 쌍에서 지금 상태 쪽이 채워짐
+  const [auxOn, setAuxOn] = useState({});   // AUX 항목별 켜짐(IR · 와이퍼 · 조명)
+  // 상단 탭 「설정」 · 「로그」 → 같은 창이 NVR 설정 · NVR 로그 화면으로 바뀜 · 거기서 「라이브 1」 → 다시 이 화면(오너 2026-11-09 「설정 누르면 설정 페이지 보여지게」 ·
+  //   2026-11-10 「로그 영역도 만들어줘」). 한 화면 안의 전환이라 고른 칸 · 분할 · PTZ 상태가 그대로 남습니다(문서 사이트 주소를 바꾸면 시안 옵션도 처음으로 돌아갑니다).
+  const [nvrPage, setNvrPage] = useState('live');
+  // 넘어가는 움직임(오너 2026-11-10 「라이브1에서 설정 눌러서 넘어갈 때도 인터렉션을 넣어줘」) — 직전 탭 · 키보드로 골랐는지.
+  //   밑줄은 직전 탭에서 미끄러지고(PrevaxTabBar from), 본문은 고른 탭 쪽에서 옅게 밀려 들어옵니다(nvrPageIn · 밑줄과는 반대로 움직임).
+  //   처음 열 때는 움직이지 않습니다(null).
+  const [nvrFrom, setNvrFrom] = useState(null);
+  const NVR_CLOCK = '2026.11.04 09:28:37';   // 세 화면이 같은 창이라 타이틀바 시계도 같게(전에는 설정으로 넘어가면 15:31:36 으로 여섯 시간 뛰었음)
+  const NVR_PAGE = { '라이브 1': 'live', '설정': 'settings', '재생': 'playback', '상태': 'status', '로그': 'log' };
+  const goNvr = (from) => (t, how) => {
+    if (!NVR_PAGE[t] || t === from) return;
+    setNvrFrom({ tab: from, keyboard: Boolean(how?.keyboard) });
+    setNvrPage(NVR_PAGE[t]);
+  };
 
   const pickedCh = CH_LIST.find((c) => c.n === picked);
   // 분할 1 은 고른 채널 한 칸 · 나머지는 페이지마다 split 개씩 채우고 모자라면 빈 칸(null) — 칸 번호는 그 페이지 안 순서입니다.
@@ -19127,15 +20861,15 @@ function PrevaxNvrScreen() {
   const onGrid = split === 1 ? [pickedCh] : Array.from({ length: split }, (_, i) => CH_LIST[(pg - 1) * split + i] || null);
   const cols = Math.round(Math.sqrt(split));
   const slotOf = (n) => { const i = onGrid.findIndex((c) => c && c.n === n); return i < 0 ? null : i + 1; };
-  // 도구 막대 · 장치 머리의 아이콘 버튼 — 공용 Button icon-xs ghost(24) · 켜진 것은 아이콘 파랑 + aria-pressed
-  const tool = (icon, label, pressed, onClick) => (
-    <Button variant="ghost" size="icon-xs" ariaLabel={label} title={label} ariaPressed={pressed == null ? undefined : pressed} onClick={onClick}>
-      <Icon name={icon} size={16} color={pressed ? T.primaryStrong : SEM.label.neutral} />
-    </Button>
-  );
   const q = query.trim().toLowerCase();
   const shown = q ? CH_LIST.filter((c) => c.name.toLowerCase().includes(q)) : CH_LIST;
   const recN = CH_LIST.filter((c) => c.rec).length, lostN = CH_LIST.filter((c) => c.status === 'lost').length;
+  // 연결 끊김 칸의 기호(오너 2026-11-09 「연결 끊김도 조금 미래지향적으로」 → 「iOS 같이 미니멀하게」) — 시안 옵션 「끊김 표시」 미니멀(기본) · 이전(직전 — 빨간 원 느낌표 error 20).
+  //   iOS 홈 앱의 응답 없는 카메라처럼 무채 기호 하나: Foundation 아이콘 videocam_off(흰 50% · SF Symbols 「video.slash」 결).
+  //   빨강은 칸에서 뺍니다 — 칸 왼쪽 위 빨간 점이 「녹화 중」이라 같은 색이 다른 뜻으로 겹치고, 끊김은 그리드 위 요약 「연결 끊김 N」(빨강 · 화면 결 「이전」은 아래 막대 안) · 장치 트리 아이콘(빨강)이 이미 말합니다.
+  //   ⚠ 같은 「연결 끊김」이 지금 네 모양입니다(GIS 노랑 느낌표 · 이 칸 무채 · 장치 트리 빨강 · library-live 빨강) — DESIGN.md 「영상 그리드」 절 · 명세 6절.
+  //   (첫 판은 videocam 위에 선 두 줄을 그렸습니다 — 2색 합성이라 XAML 로 못 내 같은 날 아이콘으로 옮김 · 프로덕션 3258744e 는 그 첫 판)
+  const lostGlyph = lostLook === 'prev' ? <Icon name="error" size={20} color={T.error} /> : <Icon name="videocam_off" size={22} color={hexA(SEM.static.white, 0.5)} />;
   const press = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
   const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -19151,12 +20885,22 @@ function PrevaxNvrScreen() {
 
   // PTZ 방향 8개 — 0° = 오른쪽 · 시계 방향(화면 좌표라 -90 = 위).
   const DIRS = [['위', -90], ['오른쪽 위', -45], ['오른쪽', 0], ['오른쪽 아래', 45], ['아래', 90], ['왼쪽 아래', 135], ['왼쪽', 180], ['왼쪽 위', -135]];
+  const ro = (w) => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return `${w}${c > 0 && c !== 8 ? '으로' : '로'}`; };   // 받침 따라 「로 · 으로」 — 「오른쪽로」가 나가고 있었습니다(2026-11-04 CDP)
   // 꽃잎 링(오너 2026-11-04 접근성 컨트롤러 그림 「방향키 컨트롤러를 이런 식으로」) — 고리를 8조각 낸 **모서리 둥근 꽃잎**이 방향 버튼이고 가운데 원은 조이스틱입니다(줌은 링 오른쪽).
   //   전에는 원판 위 24 원 버튼 8개였는데 대각선 꺾쇠가 모서리 괄호(⌐ ┐)로 읽혔습니다(uiux-evaluator 2026-11-04) — 꽃잎은 누를 자리 자체가 방향 모양입니다.
   //   조각 틈은 각도가 아니라 **폭 일정**(반지름마다 g/2r 라디안) — 각도로 자르면 바깥쪽 틈이 벌어집니다. 모서리는 k 만큼 2차 곡선으로 둥글립니다.
-  //   선 = 꽃잎 테두리 1.5px(label.assistive — panel 위 6.46:1 · 경계 3:1 넘김) · 채움은 없고 hover · 눌림 · 포커스는 공용 CSS .pds-petal 이 상태 토큰(STATE)으로.
-  //   허브 둘레의 점 = 그 꽃잎의 방향 표식 — 마지막으로 누른 방향만 파랑(참고 그림의 허브 눈금 자리).
-  const PTZ_S = 176, PC = PTZ_S / 2, PRo = 84, PRi = 46, PGAP = 4, PK = 5, PHUB = 38;   // 링 지름 · 바깥 · 안 반지름 · 조각 틈 · 모서리 · 허브 반지름(px)
+  //   재질(오너 2026-11-04 「전체적인 모습이 고급스러워지게」) — 선만 있던 꽃잎을 **위에서 빛을 받는 금속판 한 장을 8조각 낸 것**으로: 링 뒤 받침 테(가장 깊은 색 + 위 밝은 테두리) ·
+  //   꽃잎 = 떠 있는 표면색 + 링 전체에 걸친 세로 그라데이션 한 벌(조각마다 따로 칠하면 빛 방향이 조각마다 달라집니다) + 가장자리 빛 선(위 α .24 → 아래 .08).
+  //   경계 대비는 선이 아니라 **삼각형**(label.alternative · 가장 밝은 위 꽃잎에서도 6.86:1 — CDP 픽셀)이 맡습니다 — 아래쪽 꽃잎 가장자리는 일부러 흐립니다(빛이 위에서 오므로).
+  //   hover · 눌림 · 포커스는 공용 CSS .pds-petal 이 상태 토큰(STATE)으로 — 재질은 그 아래 장식 path 가 그리고, 누르는 path 는 투명 그대로입니다.
+  //   허브 둘레의 눈금 = 그 꽃잎의 방향 표식 — 마지막으로 누른 방향만 파랑(참고 그림의 허브 눈금 자리 · 처음 점 → 2026-11-04 시계 눈금 같은 짧은 선).
+  // 꽃잎 모서리 · 틈 — 흰 유리에서 둥글게(5 → 9 · 틈 4 → 5 · 오너 2026-11-05 「라운드값도 잘 조절하고」 — 애플 유리는 작은 조각도 모서리가 큼) · 이전은 그대로
+  //   미니멀은 9 → 13(오너 2026-11-09 오른쪽 꽃잎 그림 「이거 좀 더 라운드값을 키워 줘」 · 흰 유리 옵션은 11-05 값 그대로).
+  //   상한 ≈ 15 — 안쪽 호 반 길이가 15.6(반지름 46 · 틈 5)이라 그 위로는 안쪽 두 모서리가 맞닿습니다.
+  const WG_PK = ptzLook === 'mini' ? 13 : ptzLook !== 'prev' ? 9 : 5, WG_GAP = ptzLook !== 'prev' ? 5 : 4;
+  const PTZ_S = 176, PC = PTZ_S / 2, PRo = 84, PRi = 46, PGAP = WG_GAP, PK = WG_PK, PHUB = 38;   // 링 지름 · 바깥 · 안 반지름 · 조각 틈 · 모서리 · 허브 반지름(px)
+  // 모서리 상한 — 안쪽 호 반 길이(틈 · 안 반지름에서 계산) 이상이면 안쪽 두 모서리가 맞닿습니다. 틈 · 반지름을 바꾸면 13 이 조용히 겹칠 수 있어 개발 중 경고(gisFrost 와 같은 방식 · 코치 2026-11-09).
+  if (import.meta.env?.DEV && PK >= (Math.PI / 8 - PGAP / 2 / PRi) * PRi) console.warn('PTZ 꽃잎: 모서리 PK 가 안쪽 호 반 길이 이상 — 안쪽 두 모서리가 맞닿습니다', PK);
   const petal = (deg) => {
     const at = (r, a) => [PC + r * Math.cos(a), PC + r * Math.sin(a)];
     const toward = (p, q, d) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); return [p[0] + (dx / L) * d, p[1] + (dy / L) * d]; };
@@ -19167,16 +20911,46 @@ function PrevaxNvrScreen() {
     return `M ${f(at(PRo, a0 + go + PK / PRo))} A ${PRo} ${PRo} 0 0 1 ${f(at(PRo, a1 - go - PK / PRo))} Q ${f(O1)} ${f(toward(O1, I1, PK))} L ${f(toward(I1, O1, PK))} Q ${f(I1)} ${f(at(PRi, a1 - gi - PK / PRi))}`
       + ` A ${PRi} ${PRi} 0 0 0 ${f(at(PRi, a0 + gi + PK / PRi))} Q ${f(I0)} ${f(toward(I0, O0, PK))} L ${f(toward(O0, I0, PK))} Q ${f(O0)} ${f(at(PRo, a0 + go + PK / PRo))} Z`;
   };
-  // 줌 — 링 **오른쪽**에 32 원(공용 Button icon-sm outline circle) 두 개 + 라벨, 링 가운데 높이에 위아래로(틈 8).
+  // 줌 — 링 **오른쪽**에 32 원(공용 Button icon-sm ghost circle) 두 개를 세로 캡슐에, 링 가운데 높이에 위아래로(틈 8) · 라벨 「확대」는 캡슐 위 · 「축소」는 캡슐 아래(오너 2026-11-04 「확대 축소 글씨는 위아래로 배치해 줘」 — 전에는 버튼 오른쪽).
   //   ① 허브 안 「줌 − +」 → 「이상하다」 ② 링 밖 위성 + 꺾인 선(컨트롤러 그림 E1 · E2) → 「컨트롤러와 이어지는 느낌은 빼 줘」 ③ 「확대 축소가 오른쪽에 있는 게 낫지 않아?」(오너 2026-11-04)
   //   오른쪽인 이유: 읽는 순서상 주 조작(방향 링)이 먼저 · 링이 패널 왼쪽 끝에서 시작해 「PTZ」 머리 · 트리와 왼쪽 줄이 맞음 · 줌은 영상 그리드 쪽에 가까움.
-  const PTZ_W = 254, RING_X = 0, ZOOM_X = PTZ_S + 12;   // 패널 안쪽 폭(278 − 12 × 2) · 링 왼쪽 x · 줌 버튼 왼쪽 x
+  const PTZ_W = 254, RING_X = 0, ZOOM_X = (PTZ_S + PTZ_W) / 2 - CH.sm / 2;   // 패널 안쪽 폭(278 − 12 × 2) · 링 왼쪽 x · 줌 버튼 왼쪽 x(링 오른쪽 남는 폭의 가운데 — 라벨이 위아래로 가 옆 자리가 빔)
+  const PTZ_MAT = { face: [0.1, 0.015], edge: [0.24, 0.08] };   // 꽃잎 판 · 줌 캡슐이 함께 읽는 재질(흰 α 위 → 아래) — 「같은 재질」을 글이 아니라 값 하나로(DESIGN.md 「기준값 하나와 그 비율」 · 코치 지적 2026-11-04)
+  const ptzGlass = gisFrost({ framed: true, soft: 2, light: 'top', edge: 0.35 });   // 프리셋 · 투어 · AUX 유리 판(soft — 오너 2026-11-04 「배경색 농도를 많이 낮춰 줘」 · 면 흰 12 → 5 · 4 → 2 · 모서리 빛 30 → 12 / soft 2 — 같은 날 「여기 배경은 더 흐리게」 · 면 5 → 2 · 2 → 0.8) — GIS 눕혀 보기 시안 함수(에이전트 해석 · 오너 확인 전 — DESIGN.md 「그 자리에 재질을 요청」) · 빛은 링 · 줌과 같은 위(light 'top' — 같은 PTZ 구역에서 왼쪽 위 · 위가 갈려 있었음)
+  // 흰 유리 컨트롤러(오너 2026-11-05 「블랙 위의 화이트톤으로 이런 느낌으로 디자인 안 될까」 + 겹친 반투명 유리 아이콘 그림 · 「컨트롤러 부분을 특히 많이 반복하고 생각해서」) — 시안 옵션 「컨트롤러: 흰 유리 · 이전」(2026-11-09 부터 기본은 미니멀 — 아래 MINI).
+  //   그림에서 가져온 것: ① 젖빛 흰 유리 판이 **겹겹이** 쌓임(받침 원판 → 꽃잎 → 허브의 동심 고리 둘 → 손잡이) ② 판마다 위가 밝은 **빛 받는 테** ③ 가장 위 손잡이는 **흰 구슬**(왼쪽 위 반사 · 아래로 갈수록 회색 · 아래 접지 그늘)
+  //   ④ 색은 흰 하나(검정 위) — 파랑은 끄는 중 손잡이 불(가운데 점) 한 곳만 남기고, 고른 꽃잎 · 받침 테 호 · 눈금은 흰 빛으로.
+  //   가져오지 않은 것: 그림의 파랑 바탕(우리는 검정 위) · 흐림(backdrop — svg 안이라 비칠 사진 없음).
+  //   ⚠ 손잡이 구슬이 이 패널에서 가장 밝은 점이 됩니다(DESIGN.md 「조작 · 장식은 화면에서 가장 밝은 점이 되지 않는다」의 예외 — 오너 지시 · 영상 칸보다는 낮게 두려 반사 꼭대기도 흰 92%).
+  const WG = ptzLook !== 'prev';
+  // iOS 미니멀(오너 2026-11-09 「이거 너무 실제 같은 UI 인데 이런 방향성 말고 좀 최신 iOS UI 같이 미니멀하게 해 줘」 + 흰 유리 컨트롤러 그림) — 시안 옵션 「컨트롤러: 미니멀(기본) · 흰 유리 · 이전」.
+  //   뺀 것: 꽃잎 조각의 면 · 옆면(높이) · 빛 테 · 반사 · 구슬 반사 · 허브 동심 고리 · 눈금 · 받침 테 호 — 「물체」로 읽히게 하던 것 전부(흰 유리는 11-05 그림 지시로 겹겹이 쌓은 재질이었음).
+  //   남긴 것: 평평한 조각 실루엣 8(바탕 원판 흰 3% 위 조각 흰 6% · 틈 5 · 테 없음 — 같은 날 「이런 식의 실루엣으로 나눠 줘」 · 값은 아래 MINI_FACE 한 벌 · 근거 docs/liquid-glass-reference.md ① 조작하는 순간에만 재질 · ② 아껴 씀 · ③ 패널 유리 위 두 번째 유리 없음) · 방향은 가는 꺾쇠(위 · 아래 · 좌 · 우)와 점(대각) · 가운데 한 단 어두운 자리(검정 24%) · 손잡이는 평평한 흰 원.
+  //   누르는 자리 · 크기 · 동작(꽃잎 8 · 끌기 · 키보드 · 손잡이 기울기)은 그대로 — 모양만 바뀝니다. 올림 · 누름은 같은 pds-petal 이 그 조각 위에 한 단 더 칠합니다(STATE.hoverOverlay 6 · pressedOverlay 12) · 손잡이도 올림 · 끄는 중 한 단 밝게(50 → 62%).
+  //   흰 유리 값(WG) 중 패널 쪽(줌 캡슐 · 프리셋 판 걷음 · 흰 아이콘)은 미니멀도 같이 씁니다 — svg 안 재질만 MINI 로 갈립니다.
+  //   ⚠ 손잡이는 흰 50%(올림 · 끄는 중 62%)입니다 — 처음 92% 는 L* 93.4 로 영상 99백분위 93.1 이상이라 85%(L* 88)로 낮췄고(코치 2026-11-09), 같은 날 오너 「가운데 원도 채도를 낮추거나 좀 해 줘」로 50% 회색까지 내렸습니다. 올리면 한 단 밝아짐은 조각과 같은 말(올림 = 밝게). 「가장 밝은 점」 예외는 쓰지 않습니다(값은 에이전트 선택 · 오너 확인 전).
+  // 미니멀 첫 안(옵션 「미니멀 첫 안」 · 오너 2026-11-09 「전에 있던 컨트롤러도 볼 수 있게 선택할 수 있는 옵션 위에 만들어 줘」 → 선택 「미니멀 첫 안(실루엣 전)」) —
+  //   「이런 식의 실루엣으로 나눠 줘」 전 모양: 원판 한 장 흰 8%(조각 면 없음 — 조각 모양은 올림 · 누름 때만 pds-petal 이 칠함) · 손잡이 흰 85% 고정(올림에 안 밝아짐) · 모서리 9(「라운드값 키워 줘」 전).
+  //   셔터 · 줌 올림 같은 뒤에 넣은 동작은 미니멀과 같이 씁니다 — 모양만 그때 것입니다. 값은 오전 패치 기록(코치 반영 뒤 · 오너가 처음 본 값)에서 되살림.
+  const MINI_FIRST = ptzLook === 'miniFirst';
+  const MINI = ptzLook === 'mini' || MINI_FIRST;
+  // 미니멀 면 한 벌 — 바탕 원판 · 조각(흰 α). 줌 캡슐은 조각 면(원판 위 조각)과 같은 밝기를 여기서 계산합니다(값을 두 곳에 적으면 한쪽만 바뀝니다 · DESIGN.md 「기준값 하나와 그 비율」).
+  const MINI_FACE = MINI_FIRST ? { plate: 0.08, petal: 0 } : { plate: 0.03, petal: 0.06 };
+  const MINI_CAPSULE = 1 - (1 - MINI_FACE.plate) * (1 - MINI_FACE.petal);   // ≈ 0.088
+  // 꺾쇠 — 꽃잎 가운데에서 바깥을 가리키는 열린 ‹ 모양(선 1.8 · 둥근 끝). 삼각형(채운 ▲)보다 가볍고 iOS 기호(chevron)와 같은 말.
+  const petalChev = (deg) => {
+    const a = (deg * Math.PI) / 180, m = (PRo + PRi) / 2, ux = Math.cos(a), uy = Math.sin(a);
+    const tx = PC + (m + 2.4) * ux, ty = PC + (m + 2.4) * uy, bx = PC + (m - 1.8) * ux, by = PC + (m - 1.8) * uy;
+    const f = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+    return `M ${f(bx - uy * 4.4, by + ux * 4.4)} L ${f(tx, ty)} L ${f(bx + uy * 4.4, by - ux * 4.4)}`;
+  };
+  const PTZ_PLATE_BG = `linear-gradient(180deg, ${hexA(SEM.static.white, PTZ_MAT.face[0])}, ${hexA(SEM.static.white, PTZ_MAT.face[1])}) padding-box, linear-gradient(${SEM.background.elevatedNormal}, ${SEM.background.elevatedNormal}) padding-box, linear-gradient(180deg, ${hexA(SEM.static.white, PTZ_MAT.edge[0])}, ${hexA(SEM.static.white, PTZ_MAT.edge[1])}) border-box`;   // 줌 캡슐이 쓰는 판(border 1px transparent 와 함께 · 프리셋 판은 2026-11-04 유리로)
   const ZOOMS = [{ key: 'in', label: '확대', aria: '줌 인', icon: 'add', cy: PC - CH.sm / 2 - 4 }, { key: 'out', label: '축소', aria: '줌 아웃', icon: 'remove', cy: PC + CH.sm / 2 + 4 }];
   // 가운데 조이스틱(오너 2026-11-04 「여기 가운데에 조이스틱 UIUX 넣어줘」) — **꽃잎 = 한 칸 · 손잡이 = 끄는 동안 계속**으로 역할을 나눕니다(같은 일을 두 번 만들지 않게).
   //   끄는 거리 = 속도 3단(느림 · 중간 · 빠름 — 허브가 작아 이동 폭이 20px 뿐이라 더 잘게 나누지 않음) · 방향 = 가장 가까운 꽃잎(그 꽃잎이 밝아짐) · 놓으면 가운데로 돌아오며 멈춤.
   //   손잡이 위치는 끄는 동안 ref 로 직접 옮기고(화면 전체를 다시 그리지 않게) 방향 · 속도가 바뀔 때만 상태를 바꿉니다.
   //   ⚠ 키보드로는 끌 수 없습니다 — 손잡이는 aria-hidden 이고 같은 일은 꽃잎 8개(Tab · Enter)로 합니다.
-  const JOY_R = 14, JOY_MAX = PHUB - JOY_R - 4, JOY_DEAD = 4;   // 손잡이 반지름 · 최대 이동 · 가운데 무반응 폭(px)
+  const JOY_R = 18, JOY_MAX = PHUB - JOY_R - 4, JOY_DEAD = 4;   // 손잡이 반지름 · 최대 이동 · 가운데 무반응 폭(px) — 손잡이 부품은 JOY_R 하나의 비율로 냅니다(DESIGN.md 「svg 입체 부품 치수는 기준값 하나와 그 비율」)
   const JOY_SPEED = ['느림', '중간', '빠름'];
   const joyMove = (e) => {
     const box = joyBox.current;
@@ -19190,26 +20964,47 @@ function PrevaxNvrScreen() {
     if (d < JOY_DEAD) { joyCur.current = { deg: null, level: null }; setJoy((j) => (j && j.deg == null ? j : joyCur.current)); return; }
     const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
     const deg = DIRS.map(([, g]) => g).reduce((b, g) => (Math.abs(((ang - g + 540) % 360) - 180) < Math.abs(((ang - b + 540) % 360) - 180) ? g : b));
-    const level = Math.min(2, Math.floor((Math.min(d, JOY_MAX) / JOY_MAX) * 3));
+    // 속도 3단은 무반응 폭 밖에서 셉니다 — 0 부터 세면 「느림」이 무반응 폭에 먹혀 2px 만 남았습니다(코치 지적 2026-11-04 · JOY_R 16 에서 4–6).
+    const level = Math.min(2, Math.floor(((Math.min(d, JOY_MAX) - JOY_DEAD) / (JOY_MAX - JOY_DEAD)) * 3));
     joyCur.current = { deg, level };
     setJoy((j) => (j && j.deg === deg && j.level === level ? j : joyCur.current));
   };
   const joyEnd = () => {
     joyBox.current = null;
-    if (joyKnob.current) { joyKnob.current.style.transition = `transform ${MO.base} ${MO.standard}`; joyKnob.current.style.transform = 'translate(0px, 0px)'; }
+    if (joyKnob.current) { joyKnob.current.style.transition = prefersReducedMotion() ? 'none' : `transform ${MO.base} ${MO.standard}`; joyKnob.current.style.transform = 'translate(0px, 0px)'; }
     const j = joyCur.current;
     joyCur.current = null;
     setJoy(null);
-    if (j?.deg != null) { setPtzDir(j.deg); setPtzLast(`${DIRS.find(([, g]) => g === j.deg)[0]}로 돌린 뒤 멈춤`); }
+    if (j?.deg != null) { setPtzDir(j.deg); setPtzLast(`${ro(DIRS.find(([, g]) => g === j.deg)[0])} 돌린 뒤 멈춤`); }
   };
-  const joyLabel = joy?.deg != null ? `${DIRS.find(([, g]) => g === joy.deg)[0]}로 계속 돌리는 중 · ${JOY_SPEED[joy.level]}` : null;
-  // 꽃잎 가운데의 바깥을 가리키는 삼각형(참고 그림의 ▲) — 높이 7 · 밑변 6.4(꼭지각 약 49°). 정삼각형에 가까우면(66°) 45° 돌린 대각선에서 방향이 안 읽혔습니다(2026-11-04 캡처) · 처음 높이 10 · 밑변 9 는 오너 「안에 삼각형 크기 좀 줄여줘」로 0.7배.
+  // 꽃잎 → 손잡이 반응(오너 2026-11-04 「방향키를 누르면 조이스틱도 반응하는 인터렉션을 넣어 줘」) — 꽃잎을 누르는 동안 손잡이가 그 방향으로 기울고(최대 이동의 60%) 떼면 가운데로 돌아옵니다.
+  //   키보드(Enter · Space)는 한 번 툭(MO.fast 뒤 복귀). 끄는 중(joyBox)에는 손대지 않습니다 — 손잡이 위치는 끌기가 소유. 끌기와 같은 ref 를 직접 옮겨 화면 전체를 다시 그리지 않습니다.
+  //   동작 줄이기 설정이면 미끄러지지 않고 바로 놓입니다(prefersReducedMotion).
+  const knobTo = (deg, dur) => {
+    const k = joyKnob.current;
+    if (!k || joyBox.current) return;
+    const r = deg == null ? 0 : JOY_MAX * 0.6, a = ((deg ?? 0) * Math.PI) / 180;
+    k.style.transition = prefersReducedMotion() ? 'none' : `transform ${dur} ${MO.standard}`;
+    k.style.transform = `translate(${(Math.cos(a) * r).toFixed(1)}px, ${(Math.sin(a) * r).toFixed(1)}px)`;
+  };
+  // 동작 줄이기면 툭 자체를 건너뜁니다(결과 상태만 — DESIGN.md 「저감일 때는 연출을 건너뛰고 결과 상태로」) · 끌기를 놓을 때의 복귀(joyEnd)도 같은 설정을 봅니다.
+  const knobTap = (deg) => { if (prefersReducedMotion()) return; clearTimeout(tapTimer.current); knobTo(deg, MO.fast); tapTimer.current = setTimeout(() => knobTo(null, MO.base), MO_MS.fast); };
+  const joyLabel = joy?.deg != null ? `${ro(DIRS.find(([, g]) => g === joy.deg)[0])} 계속 돌리는 중 · ${JOY_SPEED[joy.level]}` : null;
+  // 꽃잎 가운데의 바깥을 가리키는 삼각형(참고 그림의 ▲) — 높이 5.2 · 밑변 4.8(꼭지각 약 49°). 정삼각형에 가까우면(66°) 45° 돌린 대각선에서 방향이 안 읽혔습니다(2026-11-04 캡처) · 처음 높이 10 → 7 → 5.2 는 오너 「삼각형 크기 줄여줘」 두 번(같은 날).
   const petalTri = (deg) => {
     const a = (deg * Math.PI) / 180, m = (PRo + PRi) / 2, ux = Math.cos(a), uy = Math.sin(a);
     const cx = PC + m * ux, cy = PC + m * uy;
-    return [[cx + ux * 4.2, cy + uy * 4.2], [cx - ux * 2.8 - uy * 3.2, cy - uy * 2.8 + ux * 3.2], [cx - ux * 2.8 + uy * 3.2, cy - uy * 2.8 - ux * 3.2]].map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
+    return [[cx + ux * 3.1, cy + uy * 3.1], [cx - ux * 2.1 - uy * 2.4, cy - uy * 2.1 + ux * 2.4], [cx - ux * 2.1 + uy * 2.4, cy - uy * 2.1 - ux * 2.4]].map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
   };
+  const polar = (deg, r) => [PC + r * Math.cos((deg * Math.PI) / 180), PC + r * Math.sin((deg * Math.PI) / 180)];   // 링 중심 기준 각도 · 반지름 → 좌표(눈금 · 손잡이 결)
   const ptzOn = Boolean(pickedCh?.ptz) && pickedCh.status !== 'lost';
+
+  // 「설정」 · 「로그」 탭 — 훅을 다 부른 뒤라 여기서 갈라도 훅 순서가 안 바뀝니다(위 nvrPage).
+  if (nvrPage === 'settings') return <PrevaxNvrSettingsScreen surface={surface} datetime={NVR_CLOCK} enterFrom={nvrFrom} onGo={goNvr('설정')} ctlLook={rowLook === 'prev' ? 'prev' : 'ios'} />;
+  if (nvrPage === 'status') return <PrevaxNvrStatusScreen surface={surface} datetime={NVR_CLOCK} enterFrom={nvrFrom} onGo={goNvr('상태')} />;
+  if (nvrPage === 'playback') return <PrevaxNvrPlaybackScreen surface={surface} datetime={NVR_CLOCK} enterFrom={nvrFrom} onGo={goNvr('재생')} />;
+  if (nvrPage === 'log') return <PrevaxNvrLogScreen surface={surface} datetime={NVR_CLOCK} enterFrom={nvrFrom} onGo={goNvr('로그')} ctlLook={rowLook === 'prev' ? 'prev' : 'ios'} />;
+  const backIn = nvrFrom && nvrFrom.tab !== '라이브 1' ? nvrFrom : null;   // 설정 · 로그에서 돌아옴 — 본문이 그 반대쪽에서
 
   return (
     <div style={{
@@ -19218,50 +21013,104 @@ function PrevaxNvrScreen() {
       background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
       overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
     }}>
-      <PrevaxTitleBar datetime="2026.11.04 09:28:37" />
-      <PrevaxTabBar active="라이브 1" tabs={['설정', '라이브 1', '라이브 2', '재생', '검색+', '상태', '로그']} />
+      <PrevaxTitleBar datetime={NVR_CLOCK} />
+      <PrevaxTabBar active="라이브 1" tabs={nvrTabs()} from={backIn?.tab ?? null} autoFocus={Boolean(backIn?.keyboard)} onSelect={goNvr('라이브 1')} />
 
-      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, ...nvrPageIn(backIn?.tab, '라이브 1') }}>
         {/* 왼쪽 — 장치 트리 · 이벤트 리스트 · PTZ (폭 = 실시간 영상 트리 패널과 같은 278) */}
-        <aside aria-label="장치" style={{ width: '278px', flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0, background: SEM.background.panel, borderRight: `1px solid ${SEM.line.border}` }}>
+        {/* 겉 유리(오너 2026-11-05 「여기의 겉부분도 글래스모피즘 적용해 줘」 · 왼쪽 패널 그림) — 창 가장자리에 붙은 판(panel + 오른쪽 선)을 **떠 있는 유리 판**으로:
+            둘레 8 띄움(창 바탕이 틈으로 보여 판이 뜸) · R[16](2026-11-05 12 → 16) · npuGlass(카드 면 elevatedNormal 72% · 흐림 0 — 뒤가 고른 창 바탕 · 빛 위) · 그 위 세로 결(gisBackdrop — 맨 위 겹).
+            NVR 설정 머리 줄 유리 판과 같은 값. 「이전」(옵션)은 직전 붙은 판 그대로. 지금 기본 바탕은 아래 「패널 바탕: 검정 그라데이션」(유리 면은 옵션 「패널 바탕: 유리」). */}
+        <aside aria-label="장치" className={grad ? 'pds-glass' : undefined} style={{ width: '278px', flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0, boxSizing: 'border-box',
+          ...(grad
+            ? (() => {
+              /* 패널 바탕(오너 2026-11-05 「맨 아래 즉 뒤 배경이 어둡게 이런 느낌」 → 「검정색이 베이스에 그라데이션」 → 「내가 말한 건 장치를 가지고 있는 영역이야」) — 기본 = **검정 + 왼쪽 아래에서 번지는 짙은 파랑**(22 → 14% · 오른쪽 위 7 → 4% — 「파랑끼를 조금 빼 줘」) + 장치 목록 유리 판 뒤 옅은 파랑 둘(8% · 5% — 「장치 리스트에서도 블루끼 좀 빼 줘」).
+                 iOS 다크 모드 설정 화면과 같은 짜임: 바탕은 검정, 그 위 묶음(장치 목록 판)은 한 단 밝은 회색 판으로 뜸. 패널 가장자리 빛 테(LiquidRim)는 그대로. 「바탕: 유리」는 직전(카드 면 72% 유리 · 위 밝은 결). */
+              const g = npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0);
+              const bg = panelBg === 'black'
+                ? `radial-gradient(70% 26% at 12% 24%, ${hexA(T.primaryStrong, 0.08)} 0%, ${hexA(T.primaryStrong, 0.02)} 55%, ${hexA(T.primaryStrong, 0)} 80%), radial-gradient(60% 20% at 95% 52%, ${hexA(T.primary, 0.05)} 0%, ${hexA(T.primary, 0)} 75%), radial-gradient(110% 55% at 0% 100%, ${hexA(T.primaryStrong, 0.14)} 0%, ${hexA(T.primaryStrong, 0.04)} 50%, ${hexA(T.primaryStrong, 0)} 80%), radial-gradient(90% 35% at 100% 0%, ${hexA(T.primaryStrong, 0.04)} 0%, ${hexA(T.primaryStrong, 0)} 70%), ${SEM.static.black}`
+                : `${gisBackdrop({ top: 0.06, bottom: 0.4 })}, ${g.background}`;
+              return { '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border, position: 'relative', margin: SP[8], borderRadius: R[16], overflow: 'hidden', background: bg };
+            })()
+            : { background: SEM.background.panel, borderRight: `1px solid ${SEM.line.border}` }) }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], padding: `${SP[12]} ${SP[12]} ${SP[8]}` }}>
             <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>장치</span>
-            <span style={{ ...TYPE.caption1, color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>채널 {CH_LIST.length}</span>
+            {/* 유리 위 작은 글자는 alternative 이상(DESIGN.md 「밝아지는 바탕 · 유리 위의 작은 글자」 — 2026-11-05 비치는 바탕 시안에서 assistive 4.44 미달 · 패널 바탕 검정 + 파랑 번짐 위에서 assistive 를 다시 재기 전까지 alternative 유지 · probe:contrast 2026-11-05) */}
+            <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>채널 {CH_LIST.length}</span>
             {/* 장치 보기 방식 — NVR 캡처의 장치 머리 아이콘 넷(목록 · 모니터 · 태그 · 위치). 목록만 실제로 그립니다(나머지는 목업). */}
             <div role="group" aria-label="장치 보기" style={{ marginLeft: 'auto', display: 'flex', gap: SP[2] }}>
-              {[['list', 'menu', '목록 보기'], ['monitor', 'desktop_windows', '모니터별 보기'], ['tag', 'label', '태그별 보기'], ['place', 'place', '위치별 보기']].map(([k, icon, label]) => <span key={k}>{tool(icon, label, viewMode === k, () => setViewMode(k))}</span>)}
+              {[['list', 'menu', '목록 보기'], ['monitor', 'desktop_windows', '모니터별 보기'], ['tag', 'label', '태그별 보기'], ['place', 'place', '위치별 보기']].map(([k, icon, label]) => <span key={k}>{nvrTool(icon, label, viewMode === k, () => setViewMode(k))}</span>)}
             </div>
           </div>
           <div style={{ padding: `0 ${SP[12]} ${SP[8]}` }}>
-            <SearchField size="sm" value={query} onChange={setQuery} placeholder="장치 검색" ariaLabel="장치 검색" />
+            <SearchField size="sm" shape={iosL ? 'pill' : 'default'} variant={iosL ? 'subtle' : 'default'} value={query} onChange={setQuery} placeholder="장치 검색" ariaLabel="장치 검색" />
           </div>
-          <div role="tree" aria-label="NVR 채널" className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: SP[8] }}>
+          {/* ⚠ 기본 = 유리 판(glassList · 2026-11-05 「이 영역 매우 수준 높게 글라스모피즘」) · 떠 있는 판(floatList)은 옵션 — 아래는 옵션 「목록: 우물」의 설명입니다.
+              깊이(오너 2026-11-04 「여기도 다른 화면보다 아래에 있는 듯한 깊이감을 넣어 줘」 · 장치 목록) — 목록을 패널보다 **한 단 꺼진 우물**에 담음:
+              바탕 검정 22%(패널보다 어두움) · 안쪽 위 그늘 띠(높이 12 · 검정 45 → 0 — 우물 테 아래로 빛이 못 듦) · 테는 **위가 어둡고 아래가 밝은** 1px 고리(PTZ 판 · 유리의 위 밝은 테와 반대 = 들어감).
+              테 · 그늘은 NVR 설정 표와 같은 최상위 헬퍼 NvrWellEdge(빛은 위 하나 · 그림자 축이 아니라 면의 그늘).
+              우물이 좌우 8 들어와 머리 줄 들임 12 → 4 · 행 좌우 8 → 4 · 들임 선 20 → 12(화면 위 x 는 그대로 12 · 거의 그대로). */}
+          <div className={glassList ? 'pds-glass' : undefined} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', margin: `0 ${SP[8]} ${SP[8]}`, borderRadius: grad ? R[8] : R[10], overflow: 'hidden',
+            ...(glassList ? {
+              '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border,
+              background: `radial-gradient(90% 34% at 22% 0%, ${hexA(SEM.static.white, 0.15)} 0%, ${hexA(SEM.static.white, 0)} 70%), linear-gradient(118deg, ${hexA(SEM.static.white, 0)} 18%, ${hexA(SEM.static.white, 0.06)} 26%, ${hexA(SEM.static.white, 0)} 34%), radial-gradient(130% 115% at 50% 45%, ${hexA(SEM.static.black, 0)} 62%, ${hexA(SEM.static.black, 0.18)} 100%), linear-gradient(180deg, ${hexA(SEM.static.white, 0.1)} 0%, ${hexA(SEM.static.white, 0.03)} 55%, ${hexA(SEM.static.white, 0.06)} 100%), ${hexA(SEM.background.elevatedNormal, 0.26)}`,
+              /* 흐림 없음 — 판 뒤가 매끈한 그라데이션뿐이라 blur 18 을 켜도 꺼도 판 안이 같았음(CDP 켬/끔 비교: 달라진 픽셀은 글자 가장자리 그리기 차이뿐 · 2026-11-05 · DESIGN.md 「흐림은 뒤에 비칠 것이 있을 때만」) · 채도 올림도 뺌(160 → 130 → 「장치 리스트에서도 블루끼 좀 빼 줘」) */
+            } : floatList ? { background: `linear-gradient(180deg, ${hexA(SEM.static.white, 0.07)}, ${hexA(SEM.static.white, 0.03)}), ${hexA(SEM.background.elevatedNormal, panelBg === 'black' ? 0.82 : 0)}`, ...(panelBg === 'black' ? null : { boxShadow: SEM.shadow.raised }) } : { background: hexA(SEM.static.black, 0.22) }) }}>
+          <div ref={treeBox} onScroll={(e) => setTreeFar(e.currentTarget.scrollTop > 200)} role="tree" aria-label="NVR 채널" className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: `${SP[4]} 0 ${SP[8]}` }}>
+            {/* NVR 머리 굵기 regular(오너 2026-11-09 장치 목록 그림 「여기 웨이트 regular 로 수정해 줘」 · 전에는 semibold) — 채널 행은 처음부터 regular(Pretendard JP Regular 실측).
+                부모 줄은 굵기가 아니라 크기(label2 13 · 행 caption1 12) · 밝기(strong · 행 normal) · 채움 타일 아이콘으로 구분합니다. */}
             <div role="treeitem" aria-expanded={nvrOpen} tabIndex={0} className="pds-focus" onClick={() => setNvrOpen(!nvrOpen)} onKeyDown={press(() => setNvrOpen(!nvrOpen))}
-              style={{ display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[12]}`, cursor: 'pointer', userSelect: 'none', ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal }}>
+              style={{ display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[4]}`, cursor: 'pointer', userSelect: 'none', ...TYPE.label2, fontWeight: W.regular, color: SEM.label.strong }}>
               <Icon name="arrow_drop_down" size={16} color={SEM.label.alternative} style={{ transform: nvrOpen ? 'none' : 'rotate(-90deg)' }} />
-              <Icon name="analyzer" size={14} color={SEM.label.alternative} />
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '20px', height: '20px', flexShrink: 0, borderRadius: R[6], background: SEM.fill.alternative }}>
+                <Icon name="analyzer" size={14} color={SEM.label.normal} />
+              </span>
               NVR-01
-              <span style={{ ...TYPE.caption2, color: SEM.label.assistive, fontWeight: W.regular }}>192.168.10.21</span>
+              <span style={{ ...TYPE.caption2, color: SEM.label.alternative, fontWeight: W.regular, fontVariantNumeric: 'tabular-nums' }}>192.168.10.21</span>
             </div>
-            {nvrOpen && shown.map((c) => {
+            {/* 재질(오너 2026-11-04 「여기도 좀 고급지고 미래지향적인 느낌」 · 장치 목록) — 화면 끝까지 칠하던 네모 행을 **안으로 들인 둥근 행**(좌우 8 · R[6])으로 ·
+                고른 행은 선택 틴트 축 두 단을 잇는 가로 쓸림(selectedTint 22% → selectedTintSurface 10% — 새 알파 없음 · 색 채널은 이 면 하나) ·
+                올림은 hover 토큰 --pintel-hover-overlay(화면 전용 클래스 .pds-tree-row — 공용 아님 · 승격 후보) · NVR 아래 채널을 잇는 가는 들임 선(line.normalAlternative) · NVR 머리 아이콘은 옅은 채움 타일. 번짐 · 네온 없음(DESIGN.md 「미래지향 = 단단한 입체 + 색 절제」). */}
+            {nvrOpen && (
+              <div style={{ position: 'relative' }}>
+                <span aria-hidden="true" style={{ position: 'absolute', left: `calc(${SP[4]} + ${SP[8]})`, top: 0, bottom: SP[4], width: '1px', background: SEM.line.normalAlternative, pointerEvents: 'none' }} />
+            {shown.map((c) => {
               const on = c.n === picked, slot = slotOf(c.n);
               return (
-                <div key={c.n} role="treeitem" aria-selected={on} tabIndex={0} className="pds-focus" title={c.name}
+                <div key={c.n} role="treeitem" aria-selected={on} tabIndex={0} className={grad ? 'pds-focus pds-tree-row pds-row-sweep' : 'pds-focus pds-tree-row'} title={c.name}
                   onClick={() => setPicked(c.n)} onKeyDown={press(() => setPicked(c.n))}
                   style={{
-                    display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[12]} 0 ${SP[32]}`, cursor: 'pointer', userSelect: 'none',
-                    ...TYPE.caption1, color: on ? SEM.label.strong : SEM.label.neutral, background: on ? STATE.selectedTint : 'transparent',
+                    position: 'relative', display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, margin: `0 ${SP[4]}`, padding: `0 ${SP[4]} 0 ${SP[24]}`, borderRadius: R[6], cursor: 'pointer', userSelect: 'none',
+                    ...TYPE.caption1, color: on ? SEM.label.strong : SEM.label.normal, ...(on ? { background: `linear-gradient(90deg, ${STATE.selectedTint}, ${STATE.selectedTintSurface})` } : null),
                   }}>
                   {/* 끊긴 채널은 모양도 바꿉니다(영상 칸의 끊김 아이콘과 같은 error) — 색만 빨갛게 하면 색-단독 의미입니다(uiux-evaluator 2026-11-04). */}
-                  <Icon name={c.status === 'lost' ? 'error' : c.kind === 'cam' ? 'nest_cam_outdoor' : 'replace_video'} size={14} color={c.status === 'lost' ? T.error : SEM.label.alternative} />
+                  {/* 글자 밝기(오너 2026-11-05 「장치 리스트의 폰트들 흰색 농도 높여 줘」) — 한 단씩 올림: 채널 이름 neutral → normal · 칸 번호 assistive → alternative · 글리프 alternative → neutral · NVR 머리 normal → strong · IP assistive → alternative(고른 행은 strong 그대로 — 고른 표시는 바탕 틴트 · 칸 번호 strong). */}
+                  <Icon name={c.status === 'lost' ? 'error' : c.kind === 'cam' ? 'nest_cam_outdoor' : 'replace_video'} size={14} color={c.status === 'lost' ? T.error : SEM.label.neutral} />
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
-                  {slot != null && <span aria-label={`${slot}번 칸`} style={{ ...TYPE.caption2, color: on ? SEM.label.normal : SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>{pad2(slot)}</span>}
+                  {/* PTZ 카메라 표식 — 목록에서 돌릴 수 있는 카메라를 바로 찾게(오너 2026-11-04 「카메라 리스트에서 ptz 표시가 좀 더 잘 보이게」 · 전에는 목록에 표식이 없고 칸 위 글자뿐).
+                      공용 Badge tone 청록 · xs(높이 16 — 행 24 안에 위아래 4 여유 · 처음 sm 20 은 행을 꽉 채운 덩어리 → 오너 「좀 깔끔하고 이쁘게」 → 「작은 알약」 · 공용에 xs 축을 넓힘) · 알약(기본 shape pill — 처음 rounded → 「알약 모양 배지로 한번 만들어 줘 볼래」). 영상 칸 위 표식도 같은 배지입니다. */}
+                  {c.ptz && <Badge tone={ACCENT.accentCyan} size="xs">PTZ</Badge>}
+                  {slot != null && <span aria-label={`${slot}번 칸`} style={{ ...TYPE.caption2, color: on ? SEM.label.strong : SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>{pad2(slot)}</span>}
                 </div>
               );
             })}
+              </div>
+            )}
             {nvrOpen && q && shown.length === 0 && (
               <div style={{ padding: `${SP[12]} ${SP[32]}`, ...TYPE.caption1, color: SEM.label.assistive }}>「{query}」 채널이 없습니다</div>
             )}
+          </div>
+            {!floatList && grad && <NvrWellLight />}
+            {glassList ? <LiquidRim k={1} sheen /> : floatList ? <GisCardFrameEdge part="card" edge={`linear-gradient(180deg, ${hexA(SEM.static.white, 0.2)} 0%, ${hexA(SEM.static.white, 0.05)} 35%, ${hexA(SEM.static.white, 0.03)} 100%)`} /> : <NvrWellEdge />}
+            {/* 맨 위로(오너 2026-11-05 「여기도 위쪽으로 올려 줘」 → 선택 「맨 위로 버튼」 — NVR 설정 표와 같은 동작) — 약 8줄(200px) 넘게 내리면 목록 오른쪽 아래에 떠오름 · 패널이 좁아 icon-sm(32) 원 · 누르면 처음으로 올라가고 포커스는 NVR 머리 줄. */}
+            <div style={{ position: 'absolute', right: SP[12], bottom: SP[8], zIndex: Z.sticky + 2, opacity: treeFar ? 1 : 0, transform: treeFar ? 'none' : `translateY(${SP[4]})`,
+              pointerEvents: treeFar ? 'auto' : 'none', transition: `opacity ${MO.base} ${MO.standard}, transform ${MO.base} ${MO.standard}` }}>
+              <DsTooltip content="맨 위로">
+                <Button variant="secondary" size="icon-sm" shape="circle" ariaLabel="채널 목록 맨 위로" disabled={!treeFar} onClick={() => { const t = treeBox.current; if (!t) return; t.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); t.querySelector('[role="treeitem"]')?.focus({ preventScroll: true }); }}>
+                  <Icon name="vertical_align_top" size={16} color={SEM.label.normal} />
+                </Button>
+              </DsTooltip>
+            </div>
           </div>
 
           {foldHead('이벤트 리스트', evOpen, setEvOpen, <Badge variant="secondary" size="sm" ariaLabel={`이벤트 ${EVENTS.length}건`}>{EVENTS.length}</Badge>)}
@@ -19286,30 +21135,255 @@ function PrevaxNvrScreen() {
               <span aria-live="polite" style={{ alignSelf: 'stretch', ...TYPE.caption1, color: SEM.label.assistive }}>
                 {ptzOn ? (joyLabel || ptzLast || '컨트롤러를 이용해 설정해보세요') : (pickedCh?.status === 'lost' ? '연결이 끊겨 돌릴 수 없습니다' : 'PTZ 가 없는 채널입니다')}
               </span>
-              <div role="group" aria-label={`PTZ — ${pickedCh?.name}`} style={{ position: 'relative', width: `${PTZ_W}px`, height: `${PTZ_S}px`, opacity: ptzOn ? 1 : STATE.disabledOpacity }}>
-                {/* 줌 = 링 밖 버튼 둘(오너 2026-11-04 「2번째 사진처럼 빼거나」 → 「너무 컨트롤러와 이어지는 느낌은 빼주고」 — 잇는 선 없이 링 옆 가운데에 세움) */}
+              {/* 조작부 묶음(링 · 줌 · 프리셋 판) — 꺼질 때 맨 위에 검정 유리막 한 장을 덮으려고 감쌌습니다(아래 끝). 열 · 틈은 바깥과 같아 배치는 그대로입니다.
+                  막이 조작부 둘레 6 바깥까지 오도록 묶음을 좌우 · 아래로 6 넓히고(음수 margin) 같은 만큼 안쪽 여백으로 되돌립니다 — 막을 음수 inset 으로 밖에 내면 verify:screen 이 「잘림 6px」로 잡습니다. */}
+              <div style={{ position: 'relative', alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP[8], margin: `0 calc(${SP[6]} * -1) calc(${SP[6]} * -1)`, padding: `0 ${SP[6]} ${SP[6]}` }}>
+              {/* 링 위아래 간격 — 열 gap 8 에 margin 16 을 더해 24(오너 2026-11-04 「컨트롤러 상하의 간격을 넓혀 줘」 → 16 → 「간격을 넓혀 줘 NVR 리스트 스크롤되는 영역을 줄이고」 · 늘어난 높이는 장치 트리(flex 1 · 스크롤)가 내줍니다) */}
+              <div role="group" aria-label={`PTZ — ${pickedCh?.name}`} style={{ position: 'relative', width: `${PTZ_W}px`, height: `${PTZ_S}px`, margin: `${SP[16]} 0`, opacity: ptzOn ? 1 : STATE.disabledOpacity, transition: `opacity ${MO.base} ${MO.standard}` }}>
+                {/* 줌 = 링 밖 버튼 둘(오너 2026-11-04 「2번째 사진처럼 빼거나」 → 「너무 컨트롤러와 이어지는 느낌은 빼주고」 — 잇는 선 없이 링 옆 가운데에 세움).
+                    재질(같은 날 「확대 축소 쪽이랑 가운데 조이스틱 부분도 조금 더 고급스러워질 수 없나」) — 하드웨어 줌 로커처럼 **세로 캡슐 한 몸** 안에 공용 Button ghost 둘 · 가운데 가는 칸막이.
+                    캡슐 재질은 꽃잎 판과 같은 값(PTZ_MAT — 표면색 + 위가 밝은 세로 그라데이션 · 위가 밝은 1px 테). 테는 boxShadow 가 아니라 border-box 그라데이션이라 그림자 축을 늘리지 않습니다. */}
+                <div aria-hidden="true" style={{
+                  position: 'absolute', left: `${ZOOM_X - 4}px`, top: `${PC - CH.sm - 8}px`, width: `${CH.sm + 8}px`, height: `${CH.sm * 2 + 16}px`, boxSizing: 'border-box',
+                  border: '1px solid transparent', borderRadius: R.full,
+                  // 유리 위 유리 정리(오너 2026-11-05 「유리 위 유리 정리」 · 애플 「Liquid Glass 요소를 서로 겹쳐 쌓지 않는다」 — docs/liquid-glass-reference.md ③): 패널이 이미 유리라 캡슐은 **유리 없이** +/− 를 한 몸으로 묶는 평평한 바탕(흰 6% · 빛 테 없음)
+                  background: WG ? hexA(SEM.static.white, MINI ? MINI_CAPSULE : 0.06) : PTZ_PLATE_BG,   // 미니멀은 조각 면(원판 3 + 조각 6 ≈ 흰 8.8%)과 같은 밝기 — MINI_FACE 한 벌에서
+                }}>
+                  <span style={{ position: 'absolute', left: '50%', top: '50%', width: '14px', height: '1px', transform: 'translate(-50%, -50%)', background: hexA(SEM.static.white, 0.1) }} />
+                </div>
+                {/* 줌 올림(오너 2026-11-09 「확대 축소에도 호버할 때 인터랙션을 넣어 줘」) — 공용 ghost 의 hover 는 불투명 면(elevatedAlternative)이라 반투명 캡슐(흰 8.8%) 위에서
+                    L* +0.1 로 안 보였습니다(결과물 리뷰어 예측 ① 2026-11-09). 꽃잎과 같은 말로 — 올리면 흰 6% 한 단 밝게(STATE.hoverOverlay = --pintel-hover-overlay · 꽃잎 --petal-hover 와 같은 값).
+                    반투명 캡슐인 미니멀 · 흰 유리(WG)에서만 — 「이전」 캡슐은 불투명 판이라 공용 그대로. ⚠ 호출부에서 공용 변수를 덮은 자리입니다(docs/design-guide-compliance.md 기록) — 공용 ghost hover 를 오버레이로 바꿀지는 오너 확인 전이라 이 화면만. */}
                 {ZOOMS.map((z) => (
-                  <div key={z.key} style={{ position: 'absolute', left: `${ZOOM_X}px`, top: `${z.cy - CH.sm / 2}px`, display: 'flex', alignItems: 'center', gap: SP[4] }}>
-                    <Button variant="outline" size="icon-sm" shape="circle" ariaLabel={z.aria} disabled={!ptzOn} onClick={() => setPtzLast(z.aria)}><Icon name={z.icon} size={16} color={SEM.label.normal} /></Button>
-                    <span style={{ ...TYPE.caption2, fontWeight: W.semibold, color: SEM.label.alternative }}>{z.label}</span>
+                  <div key={z.key} style={{ position: 'absolute', left: `${ZOOM_X}px`, top: `${z.cy - CH.sm / 2}px` }}>
+                    <Button variant="ghost" size="icon-sm" shape="circle" ariaLabel={z.aria} disabled={!ptzOn} onClick={() => setPtzLast(z.aria)} style={WG ? { '--pds-btn-bg-hover': 'var(--pintel-hover-overlay)' } : undefined}><Icon name={z.icon} size={16} color={WG ? SEM.static.white : SEM.label.normal} /></Button>
                   </div>
                 ))}
-                <svg width={PTZ_S} height={PTZ_S} viewBox={`0 0 ${PTZ_S} ${PTZ_S}`} style={{ position: 'absolute', left: `${RING_X}px`, top: 0, display: 'block', overflow: 'visible', '--petal-line': SEM.label.assistive, '--petal-hover': STATE.hoverOverlay, '--petal-press': STATE.pressedOverlay, '--petal-ring': T.primaryStrong }}>
-                  {DIRS.map(([label, deg]) => (
-                    <g key={label}>
-                      <path d={petal(deg)} role="button" tabIndex={ptzOn ? 0 : -1} aria-label={`${label}로 돌리기`} aria-disabled={!ptzOn} className="pds-petal"
-                        onClick={() => { setPtzDir(deg); setPtzLast(`${label}로 돌림`); }} onKeyDown={press(() => { setPtzDir(deg); setPtzLast(`${label}로 돌림`); })}
-                        style={{ transition: `fill ${MO.fast} ${MO.standard}`, pointerEvents: ptzOn ? 'auto' : 'none', ...(joy?.deg === deg ? { fill: STATE.selectedTint, stroke: T.primaryStrong } : null) }} />
-                      <polygon points={petalTri(deg)} pointerEvents="none" style={{ fill: SEM.label.normal }} />
-                      <circle cx={PC + (PHUB + 4) * Math.cos((deg * Math.PI) / 180)} cy={PC + (PHUB + 4) * Math.sin((deg * Math.PI) / 180)} r={1.5} pointerEvents="none" style={{ fill: (joy ? joy.deg === deg : ptzDir === deg) ? T.primaryStrong : SEM.label.assistive }} />
-                    </g>
-                  ))}
-                  {/* 허브 = 조이스틱 — 허브 어디를 잡아도 끌기 시작(잡는 자리 = 허브 원 전체) · 끄는 동안 가운데 → 손잡이 파란 선 */}
-                  <circle cx={PC} cy={PC} r={PHUB} style={{ fill: SEM.background.elevatedAlternative, stroke: joy ? T.primaryStrong : SEM.label.assistive, transition: `stroke ${MO.fast} ${MO.standard}` }} strokeWidth="1.5" />
-                  <line ref={joyLine} x1={PC} y1={PC} x2={PC} y2={PC} strokeLinecap="round" strokeWidth="2" pointerEvents="none" style={{ stroke: T.primaryStrong, opacity: joy ? 0.6 : 0 }} />
+                {/* 라벨 — 캡슐 위(확대) · 아래(축소) 가운데 · 캡슐과 틈 SP[4]. 위 라벨은 아래 끝을 캡슐 위 끝에 맞춰(bottom) 글자 줄 높이를 가정하지 않습니다. */}
+                {ZOOMS.map((z, k) => (
+                  <span key={z.key} style={{
+                    position: 'absolute', left: `${ZOOM_X - 4}px`, width: `${CH.sm + 8}px`, textAlign: 'center',
+                    ...(k === 0 ? { bottom: `calc(${PTZ_S - (PC - CH.sm - 8)}px + ${SP[4]})` } : { top: `calc(${PC + CH.sm + 8}px + ${SP[4]})` }),
+                    ...TYPE.caption2, fontWeight: W.semibold, color: SEM.label.alternative,
+                  }}>{z.label}</span>
+                ))}
+                <svg width={PTZ_S} height={PTZ_S} viewBox={`0 0 ${PTZ_S} ${PTZ_S}`} style={{ position: 'absolute', left: `${RING_X}px`, top: 0, display: 'block', overflow: 'visible', '--petal-line': 'transparent', '--petal-hover': STATE.hoverOverlay, '--petal-press': STATE.pressedOverlay, '--petal-ring': T.primaryStrong }}>
+                  {/* 받침 테 — 꽃잎 틈으로 비치는 가장 깊은 색 + 위가 밝은 테두리(링 전체가 한 덩이로 앉은 느낌) */}
+                  {WG && !MINI && <circle cx={PC} cy={PC} r={PRo + 4} style={{ fill: SEM.static.black }} fillOpacity={0.32} pointerEvents="none" />}
+                  {MINI
+                    ? <circle cx={PC} cy={PC} r={PRo + 4} style={{ fill: SEM.static.white }} fillOpacity={MINI_FACE.plate} pointerEvents="none" />
+                    : <circle cx={PC} cy={PC} r={PRo + 4} fill={WG ? `url(#${joyGlow}-gBase)` : SEM.background.elevatedAlternative} stroke={WG ? `url(#${joyGlow}-gLiq)` : `url(#${joyGlow}-ring)`} strokeWidth={WG ? 1.8 : 1} pointerEvents="none" />}
+                  {/* 깊이(오너 2026-11-04 「이 컨트롤러는 깊이감이 있는 듯한 입체감을 넣어 줘」) — ① 받침은 **우묵한 자리**: 안쪽 위가 그늘(테 아래로 빛이 못 듦) · 아래가 살짝 밝음(되비침) — 허브 우물과 같은 말.
+                      ② 꽃잎은 **높이가 있는 키**: 면 아래 2.2px 내린 검정 옆면(빛이 위에서 오니 옆면은 아래로만 보임) · 누르는 동안 그 키만 면이 1.4px 내려가고 옆면이 0.8 로 줄어 가라앉음.
+                      그림자 축(SEM.shadow)이 아니라 물체의 옆면 · 그늘이라 그 축에 넣지 않습니다(손잡이 접지 그늘과 같은 판단). 흰 · 검정 알파는 SEM.static 에서만. */}
+                  {!MINI && <circle cx={PC} cy={PC} r={PRo + 3.5} fill={`url(#${joyGlow}-sink)`} pointerEvents="none" />}
+                  {/* 고른 방향(끄는 중) — 선이 아니라 **푸른 기가 도는 흑연 면**(오너 2026-11-04 「선택됐을 때도 라인만 생기는 게 아니라 좀 더 미래지향적인 느낌」 →
+                      채운 원색 파랑은 「컬러도 좀 촌스러운데」로 낮춤 — 면은 선택 틴트 축(STATE.selectedTint 22% → selectedTintSurface 10% · 새 알파를 만들지 않음), 색은 가는 곳(위 빛 선 · 받침 테 호 · 눈금)에만).
+                      DESIGN.md 「미래지향 = 빛 효과가 아니라 단단한 입체 + 색 절제」 — 번짐 · 네온 없이: 그 꽃잎만 위가 밝은 푸른 흑연 면 + 위 파란 빛 선 ·
+                      삼각형은 그대로 하나 · label.neutral 로 한 단 밝게(파랑이면 푸른 면 위 2.92:1 로 3:1 미달 · label.normal 은 L* 92 로 영상 99백분위 91.5 와 같아져 한 단 내림 · neutral 6.97:1 — 속도 꺾쇠 셋은 오너 「화살표 3개는 너무 과해」로 뺌 — 속도는 위 안내 문구가 말함) · 받침 테의 그 방향에 짧은 파란 호.
+                      허브의 파란 테두리 · 손잡이 둘레 흰 빛 퍼짐은 뺐습니다(신호가 넷 겹쳤고 빛 효과였음) — 손잡이는 가운데 오목점이 파랗게 바뀝니다. */}
+                  {DIRS.map(([label, deg]) => {
+                    const on = joy?.deg === deg;
+                    return (
+                      <g key={label}>
+                        {!MINI && <path d={petal(deg)} pointerEvents="none" fill={SEM.static.black} fillOpacity={WG ? 0.5 : 0.6} style={{ transform: `translateY(${petalDown === deg ? 0.8 : 2.2}px)`, transition: `transform ${MO.fast} ${MO.standard}` }} />}
+                        <g style={{ transform: !MINI && petalDown === deg ? 'translateY(1.4px)' : 'none', transition: `transform ${MO.fast} ${MO.standard}` }}>
+                        {!MINI && <path d={petal(deg)} pointerEvents="none" fill={WG ? hexA(SEM.static.black, 0.18) : SEM.background.elevatedNormal} />}
+                        {/* 미니멀 조각 실루엣(오너 2026-11-09 올림 상태 그림 · 「이런 식의 실루엣으로 나눠 줘」) — 올렸을 때만 보이던 조각 모양을 평소에도 평평한 면(흰 6%)으로. 바탕 원판은 흰 3% 로 낮춰 조각 사이 틈(5)이 가는 선처럼 읽힙니다 · 테 · 반사 없음 · 올림은 그 위에 흰 6% 를 더함 */}
+                        {MINI && MINI_FACE.petal > 0 && <path d={petal(deg)} pointerEvents="none" style={{ fill: SEM.static.white }} fillOpacity={MINI_FACE.petal} />}
+                        {!MINI && <path d={petal(deg)} pointerEvents="none" fill={`url(#${joyGlow}-${WG ? 'gPetal' : 'plate'})`} stroke={`url(#${joyGlow}-${WG ? 'gLiq' : 'edge'})`} strokeWidth={WG ? 1.8 : 1} />}
+                        {on && (MINI
+                          ? <path d={petal(deg)} pointerEvents="none" style={{ fill: SEM.static.white }} fillOpacity={0.1} />
+                          : <path d={petal(deg)} pointerEvents="none" fill={`url(#${joyGlow}-${WG ? 'gKey' : 'key'})`} stroke={`url(#${joyGlow}-${WG ? 'gKeyEdge' : 'keyEdge'})`} strokeWidth="1" />)}
+                        <path d={petal(deg)} role="button" tabIndex={ptzOn ? 0 : -1} aria-label={`${ro(label)} 돌리기`} aria-disabled={!ptzOn} className="pds-petal"
+                          onClick={() => { setPtzDir(deg); setPtzLast(`${ro(label)} 돌림`); }} onKeyDown={press(() => { setPtzDir(deg); setPtzLast(`${ro(label)} 돌림`); knobTap(deg); })}
+                          onPointerDown={() => { setPetalDown(deg); knobTo(deg, MO.fast); }} onPointerUp={() => { setPetalDown(null); knobTo(null, MO.base); }} onPointerLeave={() => { setPetalDown(null); knobTo(null, MO.base); }} onPointerCancel={() => { setPetalDown(null); knobTo(null, MO.base); }}
+                          style={{ transition: `fill ${MO.fast} ${MO.standard}`, pointerEvents: ptzOn ? 'auto' : 'none' }} />
+                        {MINI
+                          ? (deg % 90 === 0
+                            ? <path d={petalChev(deg)} fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" style={{ stroke: on ? SEM.static.white : hexA(SEM.static.white, 0.6), transition: `stroke ${MO.fast} ${MO.standard}` }} />
+                            : <circle cx={polar(deg, (PRo + PRi) / 2)[0]} cy={polar(deg, (PRo + PRi) / 2)[1]} r="1.6" pointerEvents="none" style={{ fill: on ? SEM.static.white : hexA(SEM.static.white, 0.45), transition: `fill ${MO.fast} ${MO.standard}` }} />)
+                          : <polygon points={petalTri(deg)} pointerEvents="none" style={{ fill: WG ? (on ? SEM.static.white : hexA(SEM.static.white, 0.62)) : (on ? SEM.label.neutral : SEM.label.alternative) }} />}
+                        </g>
+                        {!MINI && <line x1={polar(deg, PHUB + 2.5)[0]} y1={polar(deg, PHUB + 2.5)[1]} x2={polar(deg, PHUB + 5.5)[0]} y2={polar(deg, PHUB + 5.5)[1]} strokeWidth="1.5" strokeLinecap="round" pointerEvents="none" style={{ stroke: (joy ? on : ptzDir === deg) ? (WG ? SEM.static.white : T.primaryStrong) : (WG ? hexA(SEM.static.white, 0.28) : SEM.label.assistive) }} />}
+                      </g>
+                    );
+                  })}
+                  {WG && !MINI && <circle cx={PC} cy={PC} r={PRo + 4} clipPath={`url(#${joyGlow}-petals)`} fill={`url(#${joyGlow}-gSheen)`} pointerEvents="none" />}
+                  {WG && !MINI && <circle cx={PC} cy={PC} r={PRo + 4} clipPath={`url(#${joyGlow}-petals)`} fill={`url(#${joyGlow}-gSheenLow)`} pointerEvents="none" />}
+                  {joy?.deg != null && !MINI && (
+                    <path d={`M ${polar(joy.deg - 17, PRo + 4).map((v) => v.toFixed(2)).join(' ')} A ${PRo + 4} ${PRo + 4} 0 0 1 ${polar(joy.deg + 17, PRo + 4).map((v) => v.toFixed(2)).join(' ')}`}
+                      fill="none" strokeWidth="2" strokeLinecap="round" pointerEvents="none" style={{ stroke: WG ? hexA(SEM.static.white, 0.85) : T.primaryStrong }} />
+                  )}
+                  {/* 허브 = 조이스틱 — 허브 어디를 잡아도 끌기 시작(잡는 자리 = 허브 원 전체) · 끄는 동안 가운데 → 손잡이 파란 선.
+                      입체(오너 2026-11-04 「가운데 경첩에 이렇게 넣어줘」(빛 점) → 「입체감 줄 수 없나?」 → 「너무 밝아」 → 「크기 조금 더 키워 주고 고급스러운 느낌」) — 빛은 위 한 곳:
+                      허브는 오목한 자리(위 가장자리 어둡게 · 아래 밝게). 손잡이는 **깎은 금속 노브**(지름 36) — 볼록한 테(위 밝게) 안에 오목한 윗면(위 어둡게 · 아래 밝게 = 빛 방향이 테와 반대) ·
+                      가는 동심원 결 넷(α .05 — 둘을 진하게 두면 과녁으로 읽혔음) · 테 위쪽에만 가는 빛 선 · 테에 **널링**(10° 마다 짧은 홈 36개 — 손에 잡히는 금속 노브의 표식) · 가운데 작은 오목점.
+                      허브 안쪽에 깎은 단 하나(흰 α .05) · 허브 둘레 방향 표식은 점 → **시계 눈금**(짧은 선 — 같은 날 「조이스틱 부분도 조금 더 고급스러워질 수 없나」). 광택 구슬(번진 빛 점)은 플라스틱으로 읽혀 버렸습니다.
+                      불투명 바닥(elevatedNormal)을 깔아 손잡이 밑의 파란 선이 비치지 않습니다. 가장 밝은 곳은 위 빛 선뿐입니다(DESIGN.md 「조작 · 장식은 화면에서 가장 밝은 점이 되지 않는다」).
+                      흰 · 검정 알파는 SEM.static 에서만 냅니다 · 그늘은 부양 그림자(SEM.shadow)가 아니라 손잡이 아래 접지면이라 그 축이 아닙니다.
+                      끄는 중 신호는 고른 꽃잎(푸른 흑연 면 · 위 파란 선 · 밝은 삼각형) · 허브 눈금 파랑 · 받침 테 파란 호 · 가운데 오목점 파랑 · 가운데 → 손잡이 선 + 안내 문구입니다(흰 빛 퍼짐은 같은 날 뺌 — 빛 효과 · 파랑 6곳을 줄일지는 오너 확인 전). */}
+                  <defs>
+                    <linearGradient id={`${joyGlow}-well`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.black} stopOpacity="0.5" />
+                      <stop offset="55%" stopColor={SEM.static.black} stopOpacity="0" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.07" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-plate`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo} x2="0" y2={PC + PRo}>
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity={PTZ_MAT.face[0]} />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity={PTZ_MAT.face[1]} />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-edge`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo} x2="0" y2={PC + PRo}>
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity={PTZ_MAT.edge[0]} />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity={PTZ_MAT.edge[1]} />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-sink`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo - 4} x2="0" y2={PC + PRo + 4}>
+                      <stop offset="0%" stopColor={SEM.static.black} stopOpacity="0.55" />
+                      <stop offset="22%" stopColor={SEM.static.black} stopOpacity="0" />
+                      <stop offset="88%" stopColor={SEM.static.white} stopOpacity="0" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.06" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-ring`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo - 4} x2="0" y2={PC + PRo + 4}>
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.16" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.03" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-bevel`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.3" />
+                      <stop offset="50%" stopColor={SEM.static.white} stopOpacity="0.12" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.03" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-face`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.black} stopOpacity="0.3" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.1" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-rim`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.55" />
+                      <stop offset="40%" stopColor={SEM.static.white} stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-lip`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.black} stopOpacity="0.55" />
+                      <stop offset="60%" stopColor={SEM.static.black} stopOpacity="0" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.22" />
+                    </linearGradient>
+                    <radialGradient id={`${joyGlow}-shade`}>
+                      <stop offset="0%" stopColor={SEM.static.black} stopOpacity="0.6" />
+                      <stop offset="100%" stopColor={SEM.static.black} stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id={`${joyGlow}-key`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={STATE.selectedTint} />
+                      <stop offset="100%" stopColor={STATE.selectedTintSurface} />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-keyEdge`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={T.primaryStrong} stopOpacity="0.75" />
+                      <stop offset="100%" stopColor={T.primaryStrong} stopOpacity="0.2" />
+                    </linearGradient>
+                    {/* 흰 유리 재질(WG) — 판마다 면은 위가 밝은 흰 α(옅게) · 테는 위가 밝은 흰 α(진하게 — 그림의 빛 받는 가장자리) · 값은 이 defs 한 곳 */}
+                    <radialGradient id={`${joyGlow}-gBase`} cx="50%" cy="18%" r="85%">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.18" />
+                      <stop offset="60%" stopColor={SEM.static.white} stopOpacity="0.04" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.07" />
+                    </radialGradient>
+                    <linearGradient id={`${joyGlow}-gRim`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo - 4} x2="0" y2={PC + PRo + 4}>
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.5" />
+                      <stop offset="55%" stopColor={SEM.static.white} stopOpacity="0.1" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.18" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-gPetal`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo} x2="0" y2={PC + PRo}>
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.2" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.09" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-gEdge`} gradientUnits="userSpaceOnUse" x1="0" y1={PC - PRo} x2="0" y2={PC + PRo}>
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.78" />
+                      <stop offset="50%" stopColor={SEM.static.white} stopOpacity="0.12" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.34" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-gKey`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.38" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.14" />
+                    </linearGradient>
+                    <linearGradient id={`${joyGlow}-gKeyEdge`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.95" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.3" />
+                    </linearGradient>
+                    <radialGradient id={`${joyGlow}-gHub`} cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.2" />
+                      <stop offset="55%" stopColor={SEM.static.white} stopOpacity="0.05" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.1" />
+                    </radialGradient>
+                    <linearGradient id={`${joyGlow}-gRing`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.65" />
+                      <stop offset="50%" stopColor={SEM.static.white} stopOpacity="0.1" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.3" />
+                    </linearGradient>
+                    <radialGradient id={`${joyGlow}-gKnob`} cx="38%" cy="28%" r="78%">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.82" />
+                      <stop offset="45%" stopColor={SEM.static.white} stopOpacity="0.7" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.38" />
+                    </radialGradient>
+                    {/* 꽃잎 위 반사 — 위 가운데에서 번져 링 가운데쯤 사라지는 흰 빛 한 장(꽃잎 모양으로 자름 · 빛은 위 하나) */}
+                    {/* 액체 유리 테(svg) — conic 이 없어 원소마다 대각(objectBoundingBox) 빛으로: 왼쪽 위 밝고 · 가운데 사라지고 · 오른쪽 아래 되비침 — LiquidRim 과 같은 말 */}
+                    <linearGradient id={`${joyGlow}-gLiq`} x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.5" />
+                      <stop offset="32%" stopColor={SEM.static.white} stopOpacity="0.12" />
+                      <stop offset="68%" stopColor={SEM.static.white} stopOpacity="0.05" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.22" />
+                    </linearGradient>
+                    <clipPath id={`${joyGlow}-petals`}>{DIRS.map(([l, d]) => <path key={l} d={petal(d)} />)}</clipPath>
+                    <radialGradient id={`${joyGlow}-gSheen`} cx="50%" cy="0%" r="72%">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.2" />
+                      <stop offset="55%" stopColor={SEM.static.white} stopOpacity="0.05" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0" />
+                    </radialGradient>
+                    {/* 아래 되비침 — 유리 바닥에서 올라오는 옅은 빛(그림의 아래 가장자리 밝음) · 위 반사의 절반 이하 */}
+                    <radialGradient id={`${joyGlow}-gSheenLow`} cx="50%" cy="100%" r="60%">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.08" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id={`${joyGlow}-gKnobRim`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={SEM.static.white} stopOpacity="0.3" />
+                      <stop offset="60%" stopColor={SEM.static.white} stopOpacity="0.1" />
+                      <stop offset="100%" stopColor={SEM.static.white} stopOpacity="0.35" />
+                    </linearGradient>
+                  </defs>
+                  {/* 미니멀 허브 — 원판보다 한 단 어두운 평평한 원 하나(테 · 우물 그늘 · 동심 고리 없음). 손잡이가 움직이는 자리라는 것만 말합니다. */}
+                  {MINI ? <circle cx={PC} cy={PC} r={PHUB} style={{ fill: SEM.static.black }} fillOpacity={0.24} pointerEvents="none" /> : <>
+                  <circle cx={PC} cy={PC} r={PHUB} style={{ fill: WG ? hexA(SEM.static.black, 0.3) : SEM.background.elevatedAlternative, stroke: `url(#${joyGlow}-${WG ? 'gLiq' : 'edge'})` }} strokeWidth={WG ? 1.8 : 1.5} />
+                  {WG && <circle cx={PC} cy={PC} r={PHUB} fill={`url(#${joyGlow}-gHub)`} pointerEvents="none" />}
+                  <circle cx={PC} cy={PC} r={PHUB - 1} fill={`url(#${joyGlow}-well)`} pointerEvents="none" />
+                  </>}
+                  {MINI ? null : WG ? (
+                    <>
+                      {/* 겹친 우윳빛 원판 둘 — 그림의 동심 유리처럼 안으로 갈수록 한 겹씩 하얘짐(흰 9% → 14%) · 판마다 위가 밝고 아래 되비치는 테 */}
+                      <circle cx={PC} cy={PC} r={PHUB - 5} style={{ fill: SEM.static.white }} fillOpacity={0.09} stroke={`url(#${joyGlow}-gLiq)`} strokeWidth="1.4" pointerEvents="none" />
+                      <circle cx={PC} cy={PC} r={PHUB - 11.5} style={{ fill: SEM.static.white }} fillOpacity={0.14} stroke={`url(#${joyGlow}-gLiq)`} strokeWidth="1.4" pointerEvents="none" />
+                    </>
+                  ) : <circle cx={PC} cy={PC} r={PHUB - 5} fill="none" style={{ stroke: SEM.static.white }} strokeOpacity={0.05} strokeWidth="1" pointerEvents="none" />}
+                  <line ref={joyLine} x1={PC} y1={PC} x2={PC} y2={PC} strokeLinecap="round" strokeWidth="2" pointerEvents="none" style={{ stroke: WG ? SEM.static.white : T.primaryStrong, opacity: joy ? 0.6 : 0 }} />
                   <g ref={joyKnob} aria-hidden="true" pointerEvents="none">
-                    <circle cx={PC} cy={PC} r={JOY_R} style={{ fill: SEM.background.elevatedNormal, stroke: joy ? T.primaryStrong : SEM.label.alternative }} strokeWidth="1.5" />
-                    <circle cx={PC} cy={PC} r={JOY_R - 6} fill="none" style={{ stroke: joy ? T.primaryStrong : SEM.label.assistive }} strokeWidth="1" />
+                    {!MINI && <ellipse cx={PC} cy={PC + JOY_R * 0.25} rx={JOY_R * 1.13} ry={JOY_R} fill={`url(#${joyGlow}-shade)`} />}
+                    {/* 미니멀 손잡이 — 평평한 흰 원(반사 · 테 · 접지 그늘 없음 · docs/liquid-glass-reference.md ① 조작하는 순간 외에는 재질 없음) · 지름은 2 줄여 허브 테두리와 틈을 둠 · 흰 50% 회색(올림 · 끄는 중 62% — 오너 「가운데 원도 채도를 낮추거나」) */}
+                    {MINI ? <circle cx={PC} cy={PC} r={JOY_R - 2} style={{ fill: SEM.static.white, transition: `fill-opacity ${MO.fast} ${MO.standard}` }} fillOpacity={MINI_FIRST ? 0.85 : joy || joyHover ? 0.62 : 0.5} /> : WG ? (
+                      <>
+                        {/* 흰 구슬 — 불투명 바닥(아래 선이 비치지 않게) 위 흰 방사(왼쪽 위 반사 92% → 가장자리 42%) · 위가 밝은 테 · 왼쪽 위 작은 반사 점(타원) */}
+                        <circle cx={PC} cy={PC} r={JOY_R} style={{ fill: SEM.background.normalNormal }} />
+                        <circle cx={PC} cy={PC} r={JOY_R} fill={`url(#${joyGlow}-gKnob)`} stroke={`url(#${joyGlow}-gKnobRim)`} strokeWidth="1" />
+                        <ellipse cx={PC - JOY_R * 0.32} cy={PC - JOY_R * 0.42} rx={JOY_R * 0.34} ry={JOY_R * 0.2} transform={`rotate(-28 ${PC - JOY_R * 0.32} ${PC - JOY_R * 0.42})`} style={{ fill: SEM.static.white }} fillOpacity={0.32} />
+                      </>
+                    ) : (
+                      <>
+                        <circle cx={PC} cy={PC} r={JOY_R} style={{ fill: SEM.background.elevatedNormal }} />
+                        <circle cx={PC} cy={PC} r={JOY_R} fill={`url(#${joyGlow}-bevel)`} style={{ stroke: SEM.static.black }} strokeOpacity={0.55} strokeWidth="1" />
+                        <circle cx={PC} cy={PC} r={JOY_R - 0.9} fill="none" stroke={`url(#${joyGlow}-rim)`} strokeWidth="1" />
+                        {Array.from({ length: 36 }, (_, i) => {
+                          const [x1, y1] = polar(i * 10, JOY_R * 0.8), [x2, y2] = polar(i * 10, JOY_R * 0.94);
+                          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} style={{ stroke: SEM.static.black }} strokeOpacity={0.32} strokeWidth="0.6" />;
+                        })}
+                        <circle cx={PC} cy={PC} r={JOY_R * 0.76} fill={`url(#${joyGlow}-face)`} stroke={`url(#${joyGlow}-lip)`} strokeWidth="0.8" />
+                        {[0.64, 0.52, 0.4, 0.28].map((f) => <circle key={f} cx={PC} cy={PC} r={JOY_R * f} fill="none" style={{ stroke: SEM.static.white }} strokeOpacity={0.05} strokeWidth="0.5" />)}
+                      </>
+                    )}
+                    {/* 가운데 점 = 손잡이의 불 — 가만히(검정 오목점) · 올림(파란불 · 같은 크기) · 끄는 중(파란불 · 한 단 크게) */}
+                    <circle cx={PC} cy={PC} r={JOY_R * (joy ? 0.15 : 0.09)} style={{ fill: joy || joyHover ? T.primaryStrong : SEM.static.black, transition: `fill ${MO.fast} ${MO.standard}` }} fillOpacity={joy || joyHover ? 1 : (MINI ? 0 : 0.45)} />
                   </g>
                   <circle cx={PC} cy={PC} r={PHUB} aria-hidden="true" fill="transparent"
                     style={{ cursor: joy ? 'grabbing' : 'grab', touchAction: 'none', pointerEvents: ptzOn ? 'auto' : 'none' }}
@@ -19320,42 +21394,107 @@ function PrevaxNvrScreen() {
                       setJoy({ deg: null, level: null });
                       joyMove(e);
                     }}
+                    onPointerEnter={() => setJoyHover(true)} onPointerLeave={() => setJoyHover(false)}
                     onPointerMove={joyMove} onPointerUp={joyEnd} onPointerCancel={joyEnd} />
                 </svg>
               </div>
-              {/* 프리셋 · 투어 · AUX — NVR 캡처의 PTZ 아래 세 줄(이름 · 고르기 · 버튼 둘). 높이는 공용 Select default · Button sm 의 32 로 한 줄에 맞추고, 버튼 폭은 52 로 같게(ON · OFF 가 이동 · 저장보다 좁아 줄마다 고르기 폭이 달랐음). 목록 값은 목업. */}
-              <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+              {/* 프리셋 · 투어 · AUX — NVR 캡처의 PTZ 아래 세 줄(이름 · 고르기 · 버튼 둘). 높이는 공용 Select sm 26 ≈ 버튼 홈 28(안에 Button xs 24 · 들임 2)로 한 줄에 맞추고, 버튼 폭은 40 으로 같게(ON · OFF 가 이동 · 저장보다 좁아 줄마다 고르기 폭이 달랐음 — 처음 sm · 52 → xs · 42 → 40). 목록 값은 목업. */}
+              {/* 재질(오너 2026-11-04 「여기도 좀 미래지향적이고 고급스러운 느낌이 나게」) — 세 줄을 PTZ 와 같은 판 한 장(PTZ_PLATE_BG)에 얹고 줄 사이 가는 선 ·
+                  버튼 쌍은 오목한 홈(가장 깊은 색 + 약한 테) 안에 공용 Button xs 둘 — 줌 캡슐과 같은 「한 몸」 말. 홈 모서리 R[8] = 버튼 6 + 들임 2(동심).
+                  시작 · 중지 / ON · OFF 는 **지금 상태 쪽이 채워집니다**(secondary · 다른 쪽 quiet · ariaPressed) — 고르는 쌍의 기존 문법(button.js quiet 주석 · 선별관제 정탐 · 오탐 — 처음 ghost 로 했다가 코치 지적으로 맞춤).
+                  프리셋 이동 · 저장은 상태가 아니라 동작이라 **홈 없이 outline 둘**(틈 6) — 홈 = 「둘 중 하나 고르기」라서, 홈 안의 ghost 둘은 아무것도 안 고른 고르기 칸 · 꺼진 버튼으로 읽혔습니다(2026-11-04 다시 보기 · DESIGN.md 「둘 중 하나를 고르는 버튼 쌍」).
+                  이어서 색도 가름(오너 같은 날 「첫 줄은 저장이 있는데 조금 다르게 표현돼야 하지 않을까?」 → 「버튼 컬러를 말한 건데 저 저장이랑 이동」 → 선택 「저장만 파랑」) — 저장 = 확정하는 일이라 공용 default(파랑 채움) · 이동 = outline 그대로.
+                    투어 · AUX 의 회색 채움(지금 상태)과 겹치지 않게 파랑은 「확정」에만 — 덮어쓰기라 가장 눈에 띄는 대가(잘못 누름)는 오너가 받음.
+                  폭은 홈 줄과 같게(40 + 6 + 40 = 홈 2 + 40 + 2 + 40 + 2) — 세 줄의 고르기 폭이 그대로입니다. 상태를 말하는 채널은 채움 하나뿐입니다(점 · 색 글자를 겹치지 않음 — DESIGN.md 「채널 수」).
+                  유리 · 크기(같은 날 「사이즈를 조금 줄여 주고 유리 재질 느낌을 줄 수 있나?」) — 판은 금속(PTZ_PLATE_BG) → **유리**: GIS 눕혀 보기 숫자판의 시안 함수 gisFrost({ framed }) +
+                  GisCardFrameEdge(대각 흰 그라데이션 면 + 빛 받는 쪽이 밝은 테 · 마스크 고리라 반투명 면이 테 색에 물들지 않음 — 다시 그리지 않고 가져다 씀).
+                  위 가운데 비침(흰 α .07 → .03 → .015 방사 — 「배경색 농도를 많이 낮춰 줘」 · 「배경은 더 흐리게」 — 유리라고 읽히는 반사 한 점 · 가장 밝은 점이 되지 않게 낮게 · 처음 왼쪽 위 → 링 · 줌과 같은 위로) · 유리 위 작은 글자는 label.alternative 이상(DESIGN.md 「밝아지는 바탕 · 유리 위의 작은 글자」) · 버튼 홈은 짙은 유리(검정 α .28 → .12 — 같은 날 「여기 배경색 농도 더 연하게」) · 줄 높이 44 → 34(고르기 sm 26 · 버튼 xs 24) · 고르기는 공용 Select variant subtle(같은 날 「여기 더 연하게 해 줘」 — 불투명 깊은 칸이 판에서 가장 짙었음 · 축을 넓힘). */}
+              <div style={{ position: 'relative', alignSelf: 'stretch', display: 'flex', flexDirection: 'column', padding: `${SP[2]} ${SP[10]}`, boxSizing: 'border-box', borderRadius: WG ? 0 : R[12], ...(WG ? { borderTop: `1px solid ${SEM.line.normalAlternative}` } : { background: ptzGlass.background, border: ptzGlass.border }) }}>
+                {/* 흰 유리(WG)에서는 판을 걷음 — 패널 유리 위 두 번째 유리였음(애플 ③) · 컨트롤러와는 위 가는 선 하나로 가름 · 세 줄 사이 선은 그대로 */}
+                {!WG && <GisCardFrameEdge part="card" edge={ptzGlass.edge} />}
+                {!WG && <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none', background: `radial-gradient(120% 70% at 50% 0%, ${hexA(SEM.static.white, 0.015)}, ${hexA(SEM.static.white, 0)} 60%)` }} />}
                 {[
-                  { key: 'preset', label: '프리셋', value: preset, set: setPreset, options: ['프리셋 1', '프리셋 2', '프리셋 3'], acts: [['이동', () => setPtzLast(`${preset}로 이동`)], ['저장', () => setPtzLast(`${preset} 저장`)]] },
-                  { key: 'tour', label: '투어', value: tour, set: setTour, options: ['전체 장치', '정문 · 복도', '국도 21'], acts: [['시작', () => setPtzLast(`투어 「${tour}」 시작`)], ['중지', () => setPtzLast('투어 중지')]] },
-                  { key: 'aux', label: 'AUX', value: aux, set: setAux, options: ['IR', '와이퍼', '조명'], acts: [['ON', () => setPtzLast(`${aux} 켬`)], ['OFF', () => setPtzLast(`${aux} 끔`)]] },
-                ].map((r) => (
-                  <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
-                    <span style={{ width: '40px', flexShrink: 0, ...TYPE.caption1, color: SEM.label.alternative }}>{r.label}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}><Select value={r.value} onChange={r.set} options={r.options.map((o) => ({ value: o, label: o }))} ariaLabel={r.label} disabled={!ptzOn} width="100%" /></div>
-                    {r.acts.map(([t, fn]) => <Button key={t} variant="secondary" size="sm" disabled={!ptzOn} onClick={fn} style={{ width: '52px' }}>{t}</Button>)}
+                  { key: 'preset', label: '프리셋', value: preset, set: setPreset, options: ['프리셋 1', '프리셋 2', '프리셋 3'], acts: [['이동', () => setPtzLast(`${ro(preset)} 이동`)], ['저장', () => setPtzLast(`${preset} 저장`), undefined, 'default']] },
+                  // 투어 고르기 — 켠 채 바꾸면 새 투어로 다시 시작(켜짐 = 지금 고른 투어가 도는 중 · 스위치는 「다시 시작」을 말하지 못함 — DESIGN.md 「켠 채 고르기를 바꾸면」 · 2026-11-10 코치 · 오너 확인 전)
+                  { key: 'tour', label: '투어', value: tour, set: (v) => { setTour(v); if (tourOn) setPtzLast(`투어 「${v}」 시작`); }, options: ['전체 장치', '정문 · 복도', '국도 21'], toggle: true,
+                    acts: [['시작', () => { setTourOn(true); setPtzLast(`투어 「${tour}」 시작`); }, tourOn], ['중지', () => { setTourOn(false); setPtzLast('투어 중지'); }, !tourOn]] },
+                  { key: 'aux', label: 'AUX', value: aux, set: setAux, options: ['IR', '와이퍼', '조명'], toggle: true,
+                    acts: [['ON', () => { setAuxOn((m) => ({ ...m, [aux]: true })); setPtzLast(`${aux} 켬`); }, Boolean(auxOn[aux])], ['OFF', () => { setAuxOn((m) => ({ ...m, [aux]: false })); setPtzLast(`${aux} 끔`); }, !auxOn[aux]]] },
+                ].map((r, i) => {
+                  // iOS 결(오너 2026-11-10 「여기 밑에도 iOS 형식을 반영해서 만들어 줘」 · 시안 옵션 「프리셋 줄」 새 토글(기본 · iOS 26 결 Switch look glass) · 옛 토글 · 버튼 쌍) —
+                  //   켜고 끄는 쌍(투어 시작 · 중지 / AUX ON · OFF)은 홈 안 버튼 둘 → 공용 Switch 하나(iOS 설정 앱의 토글 · 켜짐 = 지금 도는 중)로,
+                  //   동작 둘(프리셋 이동 · 저장)은 홈 없이 알약 버튼(공용 Button shape 'pill' — 축을 넓힘) · 저장만 파랑은 그대로(오너 11-04 「저장만 파랑」) · 이동은 테 버튼(outline) → 회색 채움(secondary — iOS 회색 알약).
+                  //     전에는 회색 채움이 투어 · AUX 쌍의 「지금 상태」였지만 iOS 판에서는 그 쌍이 스위치라 회색 채움이 다른 뜻과 겹치지 않습니다.
+                  //   이름은 굵기 regular(iOS 목록 이름 · 11-09 장치 목록 「웨이트 regular」와 같은 말) · 오른쪽 칸 폭은 세 줄 같게(86 = 알약 40 + 6 + 40) — 스위치는 그 칸 오른쪽 끝이라 고르기 폭이 줄마다 같음.
+                  const ios = rowLook !== 'prev';
+                  return (
+                  <div key={r.key} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[4]} 0`, borderTop: i ? `1px solid ${SEM.line.normalAlternative}` : 'none' }}>
+                    <span style={{ width: '36px', flexShrink: 0, ...TYPE.caption1, fontWeight: ios ? W.regular : W.semibold, color: SEM.label.alternative }}>{r.label}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}><Select size="sm" variant="subtle" value={r.value} onChange={r.set} options={r.options.map((o) => ({ value: o, label: o }))} ariaLabel={r.label} disabled={!ptzOn} width="100%" /></div>
+                    {ios && r.toggle ? (
+                      <div style={{ width: '86px', flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}>
+                        {/* 토글 모양 — 기본 glass(iOS 26 결 · 오너 2026-11-10 「최근 바뀐 토글로 적용해줘」 · 「애니메이션도 적용해줘」 — 누르는 동안 유리 렌즈) · 옵션 「프리셋 줄: 옛 토글」은 원 손잡이 */}
+                        {/* 크기 — 새 토글은 sm(40×18 · 손잡이 22×14 · 오너 같은 날 「크기 좀 줄여줘」 — 처음 default 50×22). 공용 축의 칸이라 새 값 없음. 옛 토글은 직전 그대로 default. */}
+                        <Switch look={rowLook === 'ios' ? 'default' : 'glass'} size={rowLook === 'ios' ? 'default' : 'sm'} checked={r.key === 'tour' ? tourOn : Boolean(auxOn[aux])} disabled={!ptzOn} ariaLabel={r.key === 'tour' ? `투어 「${tour}」` : `AUX ${aux}`}
+                          onChange={(on) => (on ? r.acts[0][1]() : r.acts[1][1]())} />
+                      </div>
+                    ) : (
+                    <div role="group" aria-label={`${r.label} 조작`} style={{ display: 'flex', alignItems: 'center', gap: r.toggle ? SP[2] : SP[6], flexShrink: 0, padding: r.toggle ? SP[2] : `${SP[2]} 0`, borderRadius: R[8], background: r.toggle ? hexA(SEM.static.black, 0.12) : 'transparent' }}>
+                      {r.acts.map(([t, fn, on, v]) => <Button key={t} variant={r.toggle ? (on ? 'secondary' : 'quiet') : (v || (ios ? 'secondary' : 'outline'))} size="xs" shape={ios ? 'pill' : 'default'} ariaPressed={r.toggle ? on : undefined} disabled={!ptzOn} onClick={fn} style={{ width: '40px' }}>{t}</Button>)}
+                    </div>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
+              </div>
+              {/* 꺼짐 = 흐린 조작부 위 **검정 유리막**(오너 2026-11-04 「컨트롤이 흐려질 때 위에 검정색 유리막이 있는 듯한 느낌을 줘」 — 숨김 · 둠 질문에 「둔다」 + 막).
+                  재질은 다시 그리지 않고 공군NPU 유리 npuGlass(검정 30% · 흐림 1.5 · 흰 겹 soft — 같은 날 「너무 밝아 보여요 좀 있는 듯 없는 듯」 · 빛 위 — 같은 PTZ 구역의 링 · 줌 · 판과 같은 빛)를 가져다 씀(DESIGN.md 「그 자리에 재질을 요청」).
+                  막 = 조작부 둘레 6 바깥 · 위는 문구 바로 아래(열 틈 8 · 링 위 16 을 다 덮음 — 처음 링 위 6 → 오너 같은 날 「유리를 위로 좀 더 크게 키워 줘」) · 모서리 R[16](판 12 바깥 · 「바깥 > 안」) · 고른 채널이 바뀌면 MO.base 로 서서히. 누름은 막이 받아 아래로 안 내려가고,
+                  키보드 · 낭독은 아래 조작부가 이미 disabled · tabIndex -1 이라 막은 aria-hidden 장식입니다(꺼진 이유는 위 문구가 말함).
+                  덮임 · 걷힘(오너 2026-11-09 「PTZ 와 아닌 것 컨트롤러 가려질 때 인터랙션을 넣어 줘」) — 서서히 나타나던 막을 **위에서 내려오는 셔터**로:
+                  PTZ 없는 · 끊긴 채널을 고르면 막이 위에서 내려와 덮고(MO.settle 600 · MO.enter — 처음에 빨리 내려와 끝에서 가라앉음 · 움직임을 보여 줘야 하는 자리라 settle 칸),
+                  PTZ 채널로 돌아오면 위로 걷힙니다(MO.layout 300 · MO.exit — 퇴장은 등장보다 빠르게). 바깥 span 이 둥근 모서리로 자르고 안쪽 막이 미끄러집니다.
+                  막의 아래 끝도 둥글어(R[16]) 내려오는 동안 앞선 가장자리가 읽힙니다 · 따로 선을 긋지 않음(「테두리도 거의 없는 듯이」 2026-11-04).
+                  모션 저감에서는 전역 규칙이 1ms 로 눌러 즉시 덮입니다 · 누름 막기는 바깥 span 이 맡아 움직이는 동안에도 같습니다. */}
+              <span aria-hidden="true" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: R[16], overflow: 'hidden', pointerEvents: ptzOn ? 'none' : 'auto' }}>
+                <span className="pds-glass" style={{
+                  position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: R[16],
+                  ...npuGlass(SEM.static.black, 0.3, 1.5, 'top', true),
+                  '--pds-glass-solid': hexA(SEM.background.normalNormal, 0.82), '--pds-glass-line': 'transparent',   // 투명도 줄이기: 흐림 대신 짙은 막(className pds-glass)
+                  // 걷힌 뒤에는 visibility hidden — 위로 밀려난 막이 자르는 상자 밖에 그대로 있으면 verify:screen 이 「잘림 337px」로 잡고, 흐림(backdrop)도 계속 그립니다.
+                  //   숨김은 걷힘이 끝난 뒤(지연 = 걷힘 박자) · 덮일 때는 지연 없이 바로 보임(visibility 전환의 표준 짝).
+                  transform: ptzOn ? 'translateY(-100%)' : 'none', visibility: ptzOn ? 'hidden' : 'inherit',   // 보일 때 inherit — visible 을 직접 적으면 숨은 부모 안에서 막만 다시 보임(DESIGN.md 「닫힌 채도 한 번 잽니다」)
+                  transition: ptzOn ? `transform ${MO.layout} ${MO.exit}, visibility 0s linear ${MO.layout}` : `transform ${MO.settle} ${MO.enter}, visibility 0s`,
+                }} />
+              </span>
               </div>
             </div>
           )}
+          {grad && <LiquidRim k={0.7} />}
         </aside>
 
-        {/* 가운데 — 영상 그리드 + 아래 도구 막대(NVR 캡처처럼 그리드가 탭 줄 바로 아래에서 시작) */}
-        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${cols}, 1fr)`, gap: SP[2], padding: SP[2], background: SEM.static.black }}>
+        {/* 가운데 — 영상 그리드 + 아래 도구 막대(화면 결 iPadOS = 큰 제목 줄 · 둥근 판 · 떠 있는 유리 막대 / 「이전」 = NVR 캡처처럼 그리드가 탭 줄 바로 아래에서 시작) */}
+        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', ...(iosL ? { gap: SP[8], padding: `${SP[8]} ${SP[8]} ${SP[8]} ${grad ? 0 : SP[8]}` } : null) }}>
+          {/* iPadOS 결 — 큰 제목 「라이브 1」 + 요약(로그 · 상태 큰 제목 줄과 같은 말 · 요약은 전에 아래 막대 안에 있었음) */}
+          {iosL && (
+            <PadLargeTitle title="라이브 1" pad={SP[12]} nowrap
+              summary={<>NVR-01 · 채널 {CH_LIST.length} · 녹화 중 {recN}{lostN ? <> · <span style={{ color: T.error }}>연결 끊김 {lostN}</span></> : null} · 분할 {split} · {pg} / {pages} 페이지</>} />
+          )}
+          <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${cols}, 1fr)`, gap: SP[4], padding: SP[4], background: SEM.static.black, ...(iosL ? { borderRadius: R[16], overflow: 'hidden' } : null) }}>
+            {/* 칸 모서리 R[12] · 틈 2 → 4(오너 2026-11-05 「여기도 화면들 라운드값 더 줘 봐」 — 틈이 2 면 둥근 모서리 사이 검정 삼각이 점처럼 보임) */}
             {onGrid.map((c, i) => {
-              if (!c) return <div key={`empty-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: SEM.background.normalNormal, ...TYPE.caption1, color: SEM.label.assistive }}>빈 칸</div>;
+              if (!c) return <div key={`empty-${i}`} style={{ borderRadius: R[12], display: 'flex', alignItems: 'center', justifyContent: 'center', background: SEM.background.normalNormal, ...TYPE.caption1, color: SEM.label.assistive }}>빈 칸</div>;
               const on = c.n === picked;
+              // 칸 이름에 녹화 중 · PTZ 를 함께 — role=button 의 이름은 aria-label 하나라 안쪽 녹화 점의 aria-label · PTZ 배지 글자가 낭독되지 않았습니다(uiux-evaluator 2026-11-11 CDP AX 실측 「01번 칸 · 정문」). 순서는 칸 머리와 같게.
               return (
-                <div key={c.n} role="button" tabIndex={0} className="pds-focus" aria-pressed={on} aria-label={`${pad2(i + 1)}번 칸 · ${c.name}${c.status === 'lost' ? ' · 연결 끊김' : c.status === 'connecting' ? ' · 연결중' : ''}`}
+                <div key={c.n} role="button" tabIndex={0} className="pds-focus nvr-tile" aria-pressed={on} aria-label={`${pad2(i + 1)}번 칸 · ${c.name}${c.rec ? ' · 녹화 중' : ''}${c.ptz ? ' · PTZ' : ''}${c.status === 'lost' ? ' · 연결 끊김' : c.status === 'connecting' ? ' · 연결중' : ''}`}
                   onClick={() => setPicked(c.n)} onKeyDown={press(() => setPicked(c.n))}
-                  style={{ position: 'relative', minWidth: 0, minHeight: 0, overflow: 'hidden', cursor: 'pointer', background: c.img ? `center / cover no-repeat url(${c.img})` : SEM.background.normalNormal }}>
+                  style={{ position: 'relative', minWidth: 0, minHeight: 0, overflow: 'hidden', borderRadius: R[12], cursor: 'pointer', background: c.img ? `center / cover no-repeat url(${c.img})` : SEM.background.normalNormal }}>
                   {!c.img && (
                     // 연결중 · 끊김 — 칸 전체가 아니라 **이름 줄 아래 빈 곳**의 가운데(top = 이름 줄 높이 24) · 칸 전체 가운데면 이름 줄에 붙어 보였습니다(오너 2026-11-04 「하단으로 내려서 위아래 패딩 좀 맞춰 줘」).
                     <div style={{ position: 'absolute', top: SP[24], right: 0, bottom: 0, left: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[8], ...TYPE.caption1, color: SEM.label.assistive }}>
                       {c.status === 'lost'
-                        ? <><Icon name="error" size={20} color={T.error} />연결 끊김</>
+                        ? <>{lostGlyph}연결 끊김</>
                         : <><Spinner size={cols >= 4 ? 20 : 32} thickness={2} />연결중</>}
                     </div>
                   )}
@@ -19365,9 +21504,10 @@ function PrevaxNvrScreen() {
                   <div style={{ position: 'absolute', left: 0, right: 0, top: 0, display: 'flex', flexDirection: 'column', gap: SP[2], padding: `${SP[6]} ${SP[8]} ${SP[12]}`, background: `linear-gradient(180deg, ${hexA(SEM.static.black, 0.72)}, ${hexA(SEM.static.black, 0.6)} 75%, ${hexA(SEM.static.black, 0)})`, pointerEvents: 'none' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], minWidth: 0 }}>
                       {c.rec && <span aria-label="녹화 중" style={{ width: '6px', height: '6px', flexShrink: 0, borderRadius: R[2], background: T.error }} />}
-                      <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.static.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
-                      {c.ptz && <span style={{ ...TYPE.caption2, fontWeight: W.semibold, color: ACCENT.accentCyan, flexShrink: 0 }}>PTZ</span>}
-                      <span style={{ marginLeft: 'auto', ...TYPE.caption2, color: hexA(SEM.static.white, 0.6), fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{pad2(i + 1)}</span>
+                      {/* 이름이 남는 폭을 먹고 PTZ 배지는 칸 번호 바로 앞(오른쪽 끝 묶음) — 오너 2026-11-04 「PTZ 를 숫자 앞으로」 · 장치 트리 행(이름 · PTZ · 칸 번호)과 같은 순서 */}
+                      <span style={{ flex: 1, minWidth: 0, ...TYPE.caption1, fontWeight: W.semibold, color: SEM.static.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                      {c.ptz && <Badge tone={ACCENT.accentCyan} size="xs">PTZ</Badge>}
+                      <span style={{ ...TYPE.caption2, color: hexA(SEM.static.white, 0.6), fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{pad2(i + 1)}</span>
                     </div>
                     {c.codec && (
                       <span style={{ ...TYPE.caption2, color: hexA(SEM.static.white, 0.78), fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -19376,27 +21516,1724 @@ function PrevaxNvrScreen() {
                     )}
                   </div>
                   {/* 고른 칸 — 안쪽 2px 테두리(box-shadow 는 pds-focus 링이 쓰므로 겹 하나로) */}
-                  {on && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, border: `2px solid ${T.primaryStrong}`, pointerEvents: 'none' }} />}
+                  {on && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', border: `2px solid ${T.primaryStrong}`, pointerEvents: 'none' }} />}
                 </div>
               );
             })}
           </div>
-          {/* 도구 막대 — 왼쪽: 고른 칸에 거는 것(녹화 · 스냅샷 · 소리 · 마이크) · NVR 요약 · 방금 한 일 / 오른쪽: 화면에 거는 것(전체 화면 · 분할 · 새로고침 · 페이지) */}
+          {/* 도구 막대 — 왼쪽: 고른 칸에 거는 것(녹화 · 스냅샷 · 소리 · 마이크) · NVR 요약(화면 결 「이전」만 — iPadOS 는 그리드 위 큰 제목 줄) · 방금 한 일 / 오른쪽: 화면에 거는 것(전체 화면 · 분할 · 새로고침 · 페이지) */}
           <VideoGridBar
             left={<>
-              {tool('videocam', '수동 녹화', manualRec, () => { setManualRec(!manualRec); setBarMsg(`${pickedCh.name} 수동 녹화 ${manualRec ? '중지' : '시작'}`); })}
-              {tool('image', '스냅샷', null, () => setBarMsg(`${pickedCh.name} 스냅샷 저장`))}
-              {tool('volume_up', '소리', soundOn, () => setSoundOn(!soundOn))}
-              {tool('mic', '마이크', micOn, () => setMicOn(!micOn))}
-              <span aria-hidden="true" style={{ width: '1px', height: '16px', margin: `0 ${SP[8]}`, background: SEM.line.border }} />
-              <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                <b style={{ fontWeight: W.semibold, color: SEM.label.normal }}>NVR-01</b> · 채널 {CH_LIST.length} · 녹화 중 {recN}{lostN ? <> · <span style={{ color: T.error }}>연결 끊김 {lostN}</span></> : null}
-              </span>
+              {nvrTool('videocam', '수동 녹화', manualRec, () => { setManualRec(!manualRec); setBarMsg(`${pickedCh.name} 수동 녹화 ${manualRec ? '중지' : '시작'}`); })}
+              {nvrTool('image', '스냅샷', null, () => setBarMsg(`${pickedCh.name} 스냅샷 저장`))}
+              {nvrTool('volume_up', '소리', soundOn, () => setSoundOn(!soundOn))}
+              {nvrTool('mic', '마이크', micOn, () => setMicOn(!micOn))}
+              {!iosL && <span aria-hidden="true" style={{ width: '1px', height: '16px', margin: `0 ${SP[8]}`, background: SEM.line.border }} />}
+              {!iosL && (
+                <span style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  <b style={{ fontWeight: W.semibold, color: SEM.label.normal }}>NVR-01</b> · 채널 {CH_LIST.length} · 녹화 중 {recN}{lostN ? <> · <span style={{ color: T.error }}>연결 끊김 {lostN}</span></> : null}
+                </span>
+              )}
             </>}
+            look={iosL ? 'glass' : 'bar'}
             msg={barMsg}
-            beforeSplit={tool('fullscreen', '전체 화면', null, () => setBarMsg('전체 화면(목업)'))}
-            afterSplit={tool('cycle', '새로고침', null, () => setBarMsg('채널 목록 새로고침'))}
+            beforeSplit={nvrTool('fullscreen', '전체 화면', null, () => setBarMsg('전체 화면(목업)'))}
+            afterSplit={nvrTool('cycle', '새로고침', null, () => setBarMsg('채널 목록 새로고침'))}
             split={split} splits={[1, 4, 9, 16, 25, 36]} onSplit={(v) => { setSplit(v); setPage(1); }} page={pg} pages={pages} onPage={setPage} />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * NVR 설정 — NVR 클라이언트 「설정」 탭의 카메라 장치 리스트(오너 2026-11-04 「설정창도 만들어줘」 + 캡처 · 명세 docs/specs/library-nvr-settings.md).
+ *   창 껍데기는 형제 화면 NVR UI 와 같습니다(PREVAX 타이틀바 + NVR 탭 줄 · 「설정」 활성).
+ *   정보 우선순위(명세 3절): 1차 장치 표(이름 · 주소 · 종류) / 2차 검색 · 선택 수 · 추가 · 편집 · 삭제 / 3차 나머지 열 · 엑셀 · 하위 탭.
+ *   표는 공용 DataTable compact + stickyHead(65건이라 머리가 남아야 함 — 이 화면에서 공용을 넓힘). 정렬 · 행 더블클릭은 공용에 없어 넣지 않았습니다(명세 6절).
+ *   도구는 캡처처럼 아이콘 일곱(오너 선택 「아이콘 도구」) — 공용 Button icon-xs ghost + 공용 Tooltip(아이콘만이라 이름이 필요).
+ *   추가 · 편집 창 · 장치 찾기 · 정렬 · 엑셀 · 하위 탭 여덟은 목업(방금 한 일 문구만) · 삭제는 공용 Popup danger 로 확인 후 실제로 목록에서 뺍니다.
+ */
+// onLive — 상단 탭 「라이브 1」을 눌렀을 때. NVR UI 안에서 열리면 그 화면이 넘겨 제자리로 돌아가고(고른 칸 · 분할 유지),
+//   이 화면을 따로 열었으면(library-nvr-settings) 문서 사이트 주소로 NVR UI 를 엽니다(오너 2026-11-09 「설정 누르면 설정 페이지 보여지게」의 반대 방향).
+// datetime — NVR UI 에서 넘어왔으면 그 화면 시계(같은 창) · enterFrom — { tab, keyboard }: 넘어온 탭(밑줄이 거기서 미끄러짐 · 본문이 고른 탭 쪽에서 들어옴 — nvrPageIn) ·
+//   onGo(탭, { keyboard }) — 같은 창에서 「라이브 1」 · 「상태」 · 「로그」로(PrevaxNvrScreen goNvr · nvrTabGo · 2026-11-10 전에는 onLive 하나).
+//   따로 열면(library-nvr-settings) 둘 다 없음 = 움직이지 않습니다.
+// ctlLook — 조작 모양(오너 2026-11-10 「설정도 통일성 맞춰줘」 — 직전 「라이브 1에 쓰인 IOS 형식이랑 통일성」의 형제 화면). 'ios'(기본) = 라이브 1 프리셋 줄과 같은 결:
+//   켜고 끄기(사용 열) = 유리 스위치 sm · 버튼 = 알약. ⚠ 사용 열을 조작으로 바꾼 것은 에이전트 해석입니다 — 11-04 오너 확인은 「사용은 표시만」(명세 1절 머리 · 6절 · 재확인 대기 · 코치 K-14).
+//   아이콘 도구 · 맨 위로는 라이브 1 과 같은 공용이라 두 모양이 같습니다. 검색 칸은 ios = 알약 + 옅은 칸(SearchField shape pill · variant subtle) · 이전 = 각진 짙은 칸 — 라이브 1 장치 검색도 2026-11-11 화면 결 iPadOS 에서 같은 알약입니다(「이전」은 각진 칸). 고르기 체크(여러 개)는 그대로입니다(DESIGN.md 「NVR 형제 화면의 조작도 라이브 1 iOS 결」).
+function PrevaxNvrSettingsScreen({ surface = 'grad', onGo = null, datetime = '2026.11.04 15:31:36', enterFrom = null, ctlLook = 'ios' } = {}) {
+  const ios = ctlLook !== 'prev';
+  // 장치 65건 — 캡처 12 ~ 63 행 이름 그대로 · 1 ~ 11 · 64 · 65 는 같은 꼴로 지음(가정). 영상 파일은 사용자 · 비밀번호 없음, RTSP 카메라는 admin · 비밀번호 있음(가림 — 캡처는 빈 칸 · 가정).
+  const FILES = ['crowd3.mp4', 'Shopping.mp4', 'a.mp4', '국도21 김제 목과철도육교.mp4', '국도21 김제 학동교차로.mp4', '마현교_CH01.mp4', '반월교차로_CH01.mp4', '옥석검문소_CH01.mp4', '001_crossroad.mp4', '002_crossroad.mp4', '003_crossroad.mp4',
+    '반월교차로_CLIP-20240809T144400-20240809T144900.mp4', '옥석검문소(불법주정차&보행자_8월 5일).mp4', '옥석검문소_CLIP-20240724T111751-20240724T112251.mp4', '옥석검문소_CLIP-20240730T121743-20240730T122243.mp4', '옥석검문소_CLIP-20240807T142140-20240807T142640.mp4',
+    '옥석검문소_옥석검문소_옥석검문소(불법주정차).mp4', '방성삼거리.avi', '원학교차로.avi', 'security.mp4', 'test_video.mp4', 'tunnel_reverse.mp4', 'tunnel_stop.mp4', 'vehicle_counting.mp4', '004_crossroad.mp4', '005_crossroad.mp4', '006_crossroad_night.mp4', '007_walking_square.mp4'];
+  const CAMS = [
+    ...Array.from({ length: 17 }, (_, i) => [`10.111/${17 + i}/h`, '192.168.10.111']),
+    ...Array.from({ length: 13 }, (_, i) => [`0.162/${i + 1}/h`, '192.168.0.162']),
+    ['0.167/1/h', '192.168.0.167'], ['0.160/1/h', '192.168.0.160'], ['0.160/2/h', '192.168.0.160'], ['0.160/3/h', '192.168.0.160'], ['0.167/4/h', '192.168.0.167'], ['0.167/5/h', '192.168.0.167'], ['0.167/6/h', '192.168.0.167'],
+  ];
+  const ALL = [
+    ...FILES.map((name) => ({ name, modelName: 'MP4/AVI', addr: '127.0.0.1', maker: 'MediaFile', model: 'MP4/AVI', kind: 'file', user: '', pw: false })),
+    ...CAMS.map(([name, addr]) => ({ name, modelName: '', addr, maker: 'RTSP', model: 'RTSP', kind: 'cam', user: 'admin', pw: true })),
+  ].map((d, i) => ({ ...d, id: i + 1, web: 80, svc: 80, use: true }));
+  const SUB_TABS = ['카메라 장치', '사용자', '스토리지', '녹화', '이벤트', 'PTZ', '영상분석', 'IP 필터', '시스템'];
+
+  const [devices, setDevices] = useState(ALL);
+  const [sel, setSel] = useState(() => new Set());
+  const [query, setQuery] = useState('');
+  const [sub, setSub] = useState('카메라 장치');
+  const [last, setLast] = useState('');
+  const [askDelete, setAskDelete] = useState(false);
+  // 맨 위로(오너 2026-11-05 「보다가 상단으로 다 올라가는 플로팅 버튼」) — 표가 한 화면(약 행 10줄 = 320px) 넘게 내려가면 우물 오른쪽 아래에 떠 오릅니다.
+  //   스크롤 상자는 공용 DataTable 의 루트(stickyHead 일 때 overflow auto)라 감싼 상자에서 캡처 단계로 scroll 을 듣습니다(scroll 은 거품이 없음).
+  const tableBox = useRef(null);
+  const [farDown, setFarDown] = useState(false);
+  useEffect(() => {
+    const box = tableBox.current;
+    if (!box) return undefined;
+    const onScroll = (e) => setFarDown(e.target.scrollTop > 320);
+    box.addEventListener('scroll', onScroll, true);
+    return () => box.removeEventListener('scroll', onScroll, true);
+  }, []);
+  const toTop = () => {
+    const sc = tableBox.current?.firstElementChild;
+    if (!sc) return;
+    sc.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    // 올라간 뒤 키보드 사용자가 길을 잃지 않게 첫 행으로 포커스(버튼은 사라지므로)
+    sc.querySelector('[role="row"][tabindex="0"]')?.focus({ preventScroll: true });
+  };
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? devices.filter((d) => [d.name, d.modelName, d.addr].some((v) => v.toLowerCase().includes(q))) : devices;
+  // 선택은 **보이는 행만** 셉니다 — 검색으로 가려진 선택을 모르는 채 지우지 않게(명세 6절 가정).
+  const picked = shown.filter((d) => sel.has(d.id));
+  const allOn = shown.length > 0 && picked.length === shown.length;
+  const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleAll = () => setSel((s) => { const n = new Set(s); shown.forEach((d) => (allOn ? n.delete(d.id) : n.add(d.id))); return n; });
+  const remove = () => {
+    const gone = new Set(picked.map((d) => d.id));
+    setDevices((ds) => ds.filter((d) => !gone.has(d.id)));
+    setSel((s) => new Set([...s].filter((id) => !gone.has(id))));
+    setLast(`장치 ${gone.size}개 삭제`);
+    setAskDelete(false);
+  };
+
+  const dash = <span style={{ color: SEM.label.assistive }}>—</span>;
+  // 재질(오너 2026-11-04 「설정 좀 더 고급스러운 느낌이 나고 미래지향적으로」) — NVR UI PTZ 판과 같은 말: 단단한 입체 + 색 절제(DESIGN.md 「미래지향」) · 빛은 위(「한 구역 안에서는 빛 방향 하나」).
+  //   새 유리를 만들지 않고 시안 함수 gisFrost(framed · light 'top')를 가져다 씀(DESIGN.md 「그 자리에 재질을 요청」 — 에이전트 해석 · 오너 확인 전).
+  //   glass = 고른 하위 탭(soft — 모서리 빛 12 → 3 → 6% · 표 테두리는 같은 날 꺼진 우물로) / (glassFaint = 도구 받침 · 수 읽개 — 2026-11-05 「유리 위 유리 정리」로 걷어 지움).
+  // 테 배율 0.35(오너 2026-11-05 「테두리 농도를 다 많이 낮춰 줘」 — 면은 그대로)
+  const glass = gisFrost({ framed: true, soft: true, light: 'top', edge: 0.35 });
+  // 빛 그라데이션(오너 2026-11-05 「이게 미래적인 느낌의 최선일까? 그라데이션이나 이런 건 안 넣어?」 · 표 그림) — 시안 옵션 「표면」 그라데이션(기본) · 이전(직전 — 평면).
+  //   새 재질을 만들지 않고 이미 있는 말 둘을 씁니다: GIS 패널 바탕 그라데이션(gisBackdrop 를 인자로 불러 씀 · 승인 전 시안의 값 — 「배경 전체적으로 그라데이션」 · 위 밝고 아래 어둡게)과
+  //   한 줄짜리 색 빛(색 절제 — 파랑은 머리 줄 아래 빛 선 하나 + 우물 바닥 왼쪽 위 은은한 비침뿐 · 글자 · 면은 무채).
+  //   ① 본문 바탕 = 위가 살짝 밝고 아래로 어두워지는 세로 결 ② 우물 바닥 = 왼쪽 위에서 번지는 파랑 비침 + 아래로 가라앉는 검정 ③ 머리 줄 아래 = 가운데가 빛나고 양 끝이 사라지는 1px 선.
+  //   빛 방향은 위 하나(「한 구역 안에서는 빛 방향 하나」) — 우물 안쪽 위 그늘(NvrWellEdge)과 어긋나지 않게 바닥 비침은 위에서 내려오는 쪽에만 둡니다.
+  const grad = surface !== 'flat';
+  // 열 폭(오너 2026-11-05 「여기 너비를 좀 더 넓혀 줘」 → 「좀 더 늘려 줘」 · 머리 줄 그림) — 좁은 열을 두 단 넓히고(번호 · 사용 52 → 64 → 72 · 나머지 한 번에 +12 ~ 16씩 두 번) 늘어난 만큼은
+  //   남는 폭을 다 먹던 장치 이름 열(flex)이 내줍니다(전에 약 934px 중 590px 가 빈칸 — uiux-evaluator 2026-11-04 축 6 지적과 같은 방향).
+  //   ⚠ 열 폭은 **고정 px 가 아니라 비율(flex)** 입니다(체크만 고정) — Library 미리보기는 프레임을 1920 이 아니라 창 폭(≈1440)으로 그려,
+  //     고정 px 를 늘리자 이름 열이 ≈120px 로 줄어 긴 파일명이 잘렸습니다(CDP 캡처). 비율이면 1440 에서 이름 ≈290 · 1920 에서 ≈390.
+  const columns = [
+    { key: 'check', label: <Checkbox size={14} checked={allOn} indeterminate={picked.length > 0 && !allOn} onChange={toggleAll} ariaLabel="보이는 장치 전체 선택" />, width: 44 },
+    { key: 'no', label: '번호', flex: 0.7, align: 'right' },
+    { key: 'use', label: '사용', flex: 0.7 },
+    { key: 'name', label: '장치 이름', flex: 3.2 },
+    { key: 'modelName', label: '모델명', flex: 1.2 },
+    { key: 'addr', label: '주소', flex: 1.5 },
+    { key: 'web', label: '웹 포트', flex: 0.9, align: 'right' },
+    { key: 'svc', label: '서비스 포트', flex: 1.1, align: 'right' },
+    { key: 'maker', label: '제조사', flex: 1.2 },
+    { key: 'model', label: '모델', flex: 1.1 },
+    { key: 'kind', label: '장치 종류', flex: 1.3 },
+    { key: 'user', label: '사용자', flex: 1.1 },
+    { key: 'pw', label: '비밀번호', flex: 1.1 },
+  ];
+  // 글자 밝기(오너 2026-11-05 「장치 리스트의 폰트들 흰색 농도 높여 줘」) — 세 단을 한 단씩 올림(순서는 그대로): 장치 이름 normal → strong · 주소 · 종류 neutral → normal · 나머지 공용 기본 alternative → neutral(tx).
+  //   공용 표는 셀 색을 alternative 로 정해 두므로 호출부에서 셀 내용을 span 으로 감싸 올립니다(공용 기본은 그대로 — 다른 7화면 표는 안 바뀜). 대시(값 없음)는 assistive 그대로.
+  const tx = (v) => <span style={{ color: SEM.label.neutral }}>{v}</span>;
+  const rows = shown.map((d) => ({
+    // 고르기는 **체크박스로만**(오너 2026-11-05 「행을 클릭한다고 체크가 되진 말고」 — 전에는 행 클릭 = 체크) · 체크박스 hover 는 공용 Checkbox 의 빛 고리.
+    check: <Checkbox size={14} checked={sel.has(d.id)} onChange={() => toggle(d.id)} ariaLabel={`${d.name} 선택`} />,
+    no: nvrNum(d.id),
+    // 사용 — iOS: 유리 스위치 sm(표에서 바로 켜고 끔 · 명세 6절 「표시만인지 · 표에서 바로 켜고 끄는지」를 켜고 끄는 쪽으로 · 꺼지면 무엇이 멈추는지는 기획 대기 · 목업은 안내 문구만).
+    //   스위치를 눌러도 행은 골라지지 않습니다(고르기는 체크로만 — 오너 2026-11-05). 이전: 글자.
+    use: ios
+      ? <Switch look="glass" size="sm" checked={d.use} onChange={(on) => { setDevices((ds) => ds.map((x) => (x.id === d.id ? { ...x, use: on } : x))); setLast(`「${d.name}」 사용 ${on ? '켬' : '끔'}(목업)`); }} ariaLabel={`${d.name} 사용`} />
+      : tx(d.use ? '사용' : '미사용'),
+    // 장치 이름 = 1차 — 표에서 가장 밝은 글자(strong) + 굵기 medium(밝기만으로는 12px 에서 안 갈림 — 11-04 1.42:1 · 11-05 밝기 한 단 올린 뒤에도 strong 대 neutral 1.48:1 · uiux-evaluator).
+    //   iOS 판에서도 medium — 라이브 1 의 「이름 regular」는 필드 라벨(프리셋 줄)과 한 열 트리 이야기라 표의 1차 데이터와 자리가 다릅니다(처음 regular 로 냈다가 되돌림 · 코치 K-14 · DESIGN.md).
+    name: <span title={d.name} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', color: SEM.label.strong, fontWeight: W.medium }}>{d.name}</span>,
+    modelName: d.modelName ? tx(d.modelName) : dash,
+    addr: <span style={{ fontVariantNumeric: 'tabular-nums', color: SEM.label.normal }}>{d.addr}</span>,
+    web: nvrNum(d.web), svc: nvrNum(d.svc), maker: tx(d.maker), model: tx(d.model),
+    // 장치 종류 — NVR UI 장치 트리와 같은 글리프(영상 파일 replace_video · 카메라 nest_cam_outdoor) + 캡처의 값 그대로
+    kind: <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6], color: SEM.label.normal }}><Icon name={d.kind === 'cam' ? 'nest_cam_outdoor' : 'replace_video'} size={14} color={SEM.label.alternative} />{d.kind === 'cam' ? 'Box' : 'Video File'}</span>,
+    user: d.user ? tx(d.user) : dash,
+    // 비밀번호는 평문으로 보이지 않습니다 — 있으면 가림 점, 없으면 대시(명세 4절)
+    pw: d.pw ? <span aria-label="비밀번호 설정됨" style={{ color: SEM.label.neutral }}>●●●●</span> : dash,
+  }));
+
+  return (
+    <div style={{
+      ...LAYOUT.frame,
+      display: 'flex', flexDirection: 'column',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
+    }}>
+      <PrevaxTitleBar datetime={datetime} />
+      <PrevaxTabBar active="설정" tabs={nvrTabs()} from={enterFrom?.tab ?? null} autoFocus={Boolean(enterFrom?.keyboard)} onSelect={nvrTabGo(onGo, '설정')} />
+
+      {/* 넘어온 본문 — 하위 탭 줄 + 본문을 한 상자로 묶어 한 번만 움직입니다(하위 탭을 바꿀 때마다 다시 들어오지 않게 · 상자는 그대로 남음). */}
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...nvrPageIn(enterFrom?.tab, '설정') }}>
+
+      {/* 설정 하위 탭 — 캡처의 둘째 줄. 맨 위 탭(밑줄)과 위계를 가르려고 고른 것은 **유리 알약**(glass 면 + 위가 밝은 1px 테 — GIS 이벤트 탭 · NVR PTZ 판과 같은 말 · 처음 선택 틴트 면 → 오너 「고급스럽고 미래지향적으로」).
+          안 고른 탭은 투명 테로 자리를 같게 잡아 고를 때 글자가 흔들리지 않습니다. 카메라 장치만 본문이 있고 나머지는 안내 한 줄. */}
+      <div role="tablist" aria-label="설정 항목" style={{ display: 'flex', alignItems: 'center', gap: SP[2], flexShrink: 0, padding: `${SP[6]} ${SP[16]}`, borderBottom: `1px solid ${SEM.line.border}`, background: SEM.background.panel }}>
+        {SUB_TABS.map((t) => {
+          const on = t === sub;
+          return (
+            <span key={t} role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className={on ? 'pds-focus pds-tree-row pds-glass' : 'pds-focus pds-tree-row'} onClick={() => setSub(t)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSub(t); return; } if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const sib = e.key === 'ArrowRight' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling; if (sib) sib.focus(); }}
+              style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', height: `${CH.xs}px`, padding: `0 ${SP[12]}`, boxSizing: 'border-box', borderRadius: R.full, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+                ...TYPE.caption1, fontWeight: on ? W.semibold : W.regular, color: on ? SEM.label.strong : SEM.label.alternative,
+                background: on ? glass.background : 'transparent', border: on ? glass.border : '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border }}>
+              {on && <LiquidRim k={0.9} />}{t}
+            </span>
+          );
+        })}
+      </div>
+
+      {sub !== '카메라 장치' ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.label2, color: SEM.label.assistive }}>「{sub}」 설정은 이 예시에 없습니다 — 카메라 장치만 그렸습니다</div>
+      ) : (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: SP[12], padding: `${SP[16]} ${SP[16]} ${SP[12]}`,
+          ...(grad ? { background: gisBackdrop({ top: 0.06, bottom: 0.4 }) } : null) }}>
+          {/* 머리 줄 — 왼쪽: 제목 · 검색 · 도구(2차) / 오른쪽: 방금 한 일 · 선택 수 */}
+          {/* 유리 판(오너 2026-11-05 「이 부분 글래스모피즘 적용해 줘」 · 머리 줄 그림) — 공군NPU 사이드바와 같은 말 npuGlass(카드 면 elevatedNormal 72% · 흐림 0 — 뒤가 고른 본문 바탕이라 비칠 사진이 없음 · 넓은 면 backdrop-filter 는 무거움)
+              · 빛은 위(「한 구역 안에서는 빛 방향 하나」 — 아래 표 우물 · 하위 탭 알약과 같은 위) · R[16](표 우물과 같은 모서리 · 2026-11-05 12 → 16) · 안쪽 여백 세로 8 · 가로 12. 안의 도구 · 수 읽개는 유리 없이 가는 칸막이로만 나뉩니다(2026-11-05 「유리 위 유리 정리」 — 전에는 판 위에 한 단 더 얹힌 옅은 유리 칸). */}
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: SP[12], flexShrink: 0, padding: `${SP[8]} ${SP[12]}`, borderRadius: R[16], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0), border: '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border }} className="pds-glass">
+            <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong, whiteSpace: 'nowrap' }}>카메라 장치 리스트</span>
+            {/* 검색 — 제목 바로 뒤(오너 2026-11-04 「카메라 장치 리스트 뒤에 검색창이 들어가게」 · 처음은 오른쪽 끝 · 캡처도 오른쪽) — 찾기(과업 1)가 제목과 한 덩어리로 읽힘 */}
+            {/* 검색 칸 모양 — iOS 판: 알약 + 옅은 칸(공용 SearchField shape pill · variant subtle — 오너 2026-11-10 「설정의 검색창도 통일성 맞추어줘」 · 알약 버튼 · 로그의 옅은 칸과 같은 값) · 이전: 각진 짙은 칸. */}
+            <div style={{ width: '240px', flexShrink: 0 }}><SearchField size="sm" shape={ios ? 'pill' : 'default'} variant={ios ? 'subtle' : 'default'} value={query} onChange={setQuery} placeholder="장치 이름, 모델명, 주소 검색" ariaLabel="장치 검색" /></div>
+            {/* 도구 받침 — 아이콘 일곱을 한 몸 받침(glassFaint · R[8] = 버튼 6 + 들임 2 동심)에 묶음 · 무리 사이 가는 칸막이. 받침은 고르는 홈이 아니라 도구 묶음이라 어두운 홈 대신 유리였습니다(DESIGN.md 「오목한 홈은 고르는 쌍에만」) → 2026-11-05 머리 줄이 유리 판이 되면서 받침 유리는 걷음(아래). */}
+            {/* 좌우 간격(오너 2026-11-05 「여기 좌우 간격 좀 늘려 줘」 · 도구 받침 그림) — 아이콘 사이 2 → 6 · 받침 양 끝 2 → 6 · 칸막이 양옆 4 → 6. 들임이 6 이라 동심 식(R − 들임)을 쓰지 않고 「바깥 > 안」만(R[8] > 버튼 6). */}
+            <div role="toolbar" aria-label="장치 도구" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.sm}px`, padding: `0 ${SP[6]}`, boxSizing: 'border-box', borderLeft: `1px solid ${SEM.line.normalAlternative}`, paddingLeft: SP[12] }}>
+              {/* 받침 유리를 걷음(오너 2026-11-05 「유리 위 유리 정리」 · 애플 ③) — 머리 줄이 이미 유리라 도구는 받침 없이 아이콘만 · 앞 무리(제목 · 검색)와는 가는 칸막이 · 무리 안 칸막이는 그대로(애플 ⑧ 고정 간격으로 무리를 가름) */}
+              {nvrTool('add', '장치 추가', null, () => setLast('장치 추가 창(목업)'))}
+              {nvrTool('edit', '장치 편집 — 1개를 고르세요', null, () => setLast(`「${picked[0].name}」 편집 창(목업)`), picked.length !== 1)}
+              {nvrTool('delete_forever', '장치 삭제', null, () => setAskDelete(true), picked.length === 0)}
+              <span aria-hidden="true" style={{ width: '1px', height: '16px', margin: `0 ${SP[6]}`, background: SEM.line.normalAlternative }} />
+              {nvrTool('location_searching', '네트워크에서 장치 찾기', null, () => setLast('장치 찾기(목업)'))}
+              {nvrTool('sort_updown', '정렬', null, () => setLast('정렬(목업)'))}
+              {nvrTool('file_download', '엑셀로 내보내기', null, () => setLast(`장치 ${shown.length}개 엑셀로 내보내기(목업)`))}
+              {nvrTool('file_upload', '엑셀에서 가져오기', null, () => setLast('엑셀에서 가져오기(목업)'))}
+            </div>
+            <span aria-live="polite" style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.assistive, whiteSpace: 'nowrap' }}>{last}</span>
+            {/* 수 읽개 — 「선택 장치 n / 전체 65」(캡처 문구)를 계기판 칸 둘로(받침 유리는 2026-11-05 걷음 · 왼쪽 가는 칸막이) · 이름은 작은 회색 · 수는 고정폭 medium(선택 0 이면 회색 · 있으면 밝게 — 색 아닌 밝기 한 채널 · 처음 semibold · strong → 머리에 무게가 몰려 한 단 내림 · uiux-evaluator 2026-11-04). */}
+            <div role="status" aria-label={`선택 장치 ${picked.length}개 · 전체 ${devices.length}개`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: SP[10], height: `${CH.sm}px`, paddingLeft: SP[12], boxSizing: 'border-box', borderLeft: `1px solid ${SEM.line.normalAlternative}`, whiteSpace: 'nowrap' }}>
+              {/* 수 읽개도 유리를 걷음(같은 이유) — 계기판 칸 둘은 글자 위계(작은 회색 이름 · 고정폭 수)로만 */}
+              {[['선택 장치', picked.length, picked.length > 0], ['전체', devices.length, true]].map(([k, v, lit], i) => (
+                <span key={k} style={{ display: 'inline-flex', alignItems: 'baseline', gap: SP[6], ...(i ? { paddingLeft: SP[10], borderLeft: `1px solid ${SEM.line.normalAlternative}` } : null) }}>
+                  <span style={{ ...TYPE.caption2, color: SEM.label.assistive }}>{k}</span>
+                  <span style={{ ...TYPE.label1, fontWeight: W.medium, fontVariantNumeric: 'tabular-nums', color: lit ? SEM.label.normal : SEM.label.alternative }}>{v}</span>
+                </span>
+              ))}
+            </div>
+            <LiquidRim k={0.7} />
+          </div>
+
+          {/* 장치 표(1차) — 공용 DataTable compact · 행 32(클릭 높이 축 CH.sm — 캡처 행 20 은 축 밖) · 머리 고정. 고르기는 체크로만(행 · 사용 스위치를 눌러도 안 골라짐 — 오너 2026-11-05).
+              틀 = **꺼진 우물**(오너 2026-11-04 「여기도 아래에 있는 듯한 깊이감」 — 처음 위가 밝은 유리 모서리 → 장치 목록(NVR UI)과 같은 들어간 면): 공용 표 variant="sunken"(본문 가장 깊은 면 · 머리 한 단 위 면 — 「열머리글들은 본문들과 구분이 가게」) ·
+              안쪽 위 그늘 + 위 어둡고 아래 밝은 고리(NvrWellEdge) · R[12]. 표 상자는 isolation 으로 머리 고정(Z.sticky)의 쌓임을 안에 가둡니다. */}
+          <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: R[16], overflow: 'hidden', background: SEM.background.normalAlternative }}>
+            {shown.length === 0 ? (
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[12], ...TYPE.label2, color: SEM.label.assistive }}>
+                {devices.length === 0 ? <>등록된 장치가 없습니다<Button variant="default" size="sm" shape={ios ? 'pill' : 'default'} onClick={() => setLast('장치 추가 창(목업)')}>장치 추가</Button></> : `「${query}」 장치가 없습니다`}
+              </div>
+            ) : (
+              <div ref={tableBox} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', isolation: 'isolate' }}>
+                <DataTable size="compact" rowHeight={CH.sm} headHeight={CH.default} stickyHead bordered={false} variant="sunken" columns={columns} rows={rows}
+                  selected={new Set(shown.map((d, i) => (sel.has(d.id) ? i : -1)).filter((i) => i >= 0))}
+                  style={{ flex: 1, minHeight: 0 }} />
+              </div>
+            )}
+            {grad && shown.length > 0 && <NvrWellLight line={CH.default - 1} />}
+            <NvrWellEdge />
+            {/* 맨 위로 — 공용 Button secondary · 원(icon 36) · 우물 오른쪽 아래 16 들임 · 우물 겹(빛 · 테)보다 위. 멀리 내려갔을 때만 나타나고(흐려짐 + 4px 떠오름) 숨을 땐 누를 수 없음. */}
+            <div style={{ position: 'absolute', right: SP[16], bottom: SP[16], zIndex: Z.sticky + 2, opacity: farDown && shown.length > 0 ? 1 : 0, transform: farDown ? 'none' : `translateY(${SP[4]})`,
+              pointerEvents: farDown ? 'auto' : 'none', transition: `opacity ${MO.base} ${MO.standard}, transform ${MO.base} ${MO.standard}` }}>
+              <DsTooltip content="맨 위로">
+                <Button variant="secondary" size="icon" shape="circle" ariaLabel="목록 맨 위로" disabled={!farDown} onClick={toTop}>
+                  <Icon name="vertical_align_top" size={18} color={SEM.label.normal} />
+                </Button>
+              </DsTooltip>
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+
+      <Popup open={askDelete} variant="danger" title={`장치 ${picked.length}개를 삭제할까요?`} confirmLabel="삭제" onClose={() => setAskDelete(false)} onConfirm={remove}>
+        <span style={{ ...TYPE.label2, color: SEM.label.neutral }}>
+          {picked.length === 1 ? `「${picked[0].name}」` : `「${picked[0]?.name}」 외 ${picked.length - 1}개`}를 목록에서 지웁니다. 녹화된 영상은 남지만 되돌릴 수 없습니다.
+        </span>
+      </Popup>
+    </div>
+  );
+}
+
+/**
+ * NVR 로그 — NVR 클라이언트 「로그」 탭의 시스템 로그 조회(오너 2026-11-10 「로그 영역도 만들어줘」 + 캡처 · docs/specs/library-nvr-log.md).
+ *   형제 화면 NVR 설정과 같은 껍데기(하위 탭 유리 알약 · 본문 그라데이션 · 유리 판)입니다. 기본은 iPadOS 목록(view list — 아래 「iOS 목록」 주석) · 표 화면(view table)의 검색 조건 「날짜 + 시 · 분 · 초」는
+ *   이벤트 조회 · 통계와 같은 조합(공용 DateField sm + Select · twoDigits), 조건은 공용 CheckGroup(「전체」)입니다.
+ *   datetime · enterFrom · onGo — NVR 설정과 같은 뜻(PrevaxNvrScreen 이 같은 창에서 바꿔 끼움 · 따로 열면 움직임 없음).
+ */
+// ctlLook — 조작 모양(오너 2026-11-10 「라이브 1에 쓰인 IOS 형식이랑 통일성을 갖춰줘」). 'ios'(기본) = 라이브 1 프리셋 줄과 같은 결:
+//   동작은 알약(공용 Button shape pill — 확정 검색만 파랑 · 백업 회색) · 이름 regular alternative ·
+//   고르기 · 날짜 칸은 옅은 칸(Select · DateField variant subtle) · 조건 판의 두 줄 사이 가는 선. 'prev' = 처음 모습(각진 버튼 · 짙은 칸 · 판 안 줄 선 없음 — 체크는 두 모양 같음) — 시안 옵션 「조작 모양: 이전」.
+//   ⚠ 2026-11-11 시안 옵션을 「화면: iOS 목록 · 표」로 바꾸며 「조작 모양」 옵션을 뺐습니다 — ctlLook prev 는 NVR UI 「프리셋 줄: 버튼 쌍」에서 넘어온 표 화면에서만 닿는데, NVR UI 는 view 를 넘기지 않아 늘 목록이 뜹니다(코드 경로만 남음 · 코치 K-16).
+//   시작 · 끝 · 조건 일곱은 두 모양 다 **체크** — 검색을 눌러야 반영되는 폼 항목이라 공용 Switch usage(「제출이 필요한 폼 항목에는 Checkbox」)를 따름.
+//     처음 iOS 판에서 시작 · 끝을 유리 스위치로 냈다가 「끈 스위치인데 결과는 아직 시작 날짜로 걸러짐」(켜짐 = 지금 반영이 거짓)이라 되돌림 — 라이브 1 투어 · AUX 는 누르는 즉시 돕니다(코치 2026-11-10 K-13).
+// view — 화면 모양(오너 2026-11-11 「이거 말고 ios 참고해서 다시 만들어줘」). 'list'(기본) = iPadOS 목록 결: 왼쪽 필터 사이드바(검색 · 기간 · 종류 체크 목록) + 오른쪽 큰 제목 · 날짜별 카드 목록 ·
+//   필터는 바로 반영(검색 버튼 없음). 'table' = 직전 모습(검색 조건 판 + 검색 버튼 + 표 — 시안 옵션 「화면: 표」 · 그 안의 조작 모양은 ctlLook).
+function PrevaxNvrLogScreen({ surface = 'grad', datetime = '2026.11.04 09:28:37', enterFrom = null, onGo = null, ctlLook = 'ios', view = 'list' } = {}) {
+  const ios = ctlLook !== 'prev';
+  const SUB_TABS = ['시스템 로그', '이벤트 로그', '사용자 로그', '장치 로그'];
+  const KINDS = ['시스템 시작', '시스템 중지', '설정 변경', '스토리지 할당', '스토리지 변경', '스토리지 장애', '녹화 데이터 지연'];
+  // 문제 행 — 경고 삼각형 + Status 색(가정 · 명세 6절 「장애 · 지연 행 강조」 — 캡처에는 장애 행이 없어 근거 없음). 색만으로 말하지 않게 모양을 같이 씁니다.
+  //   색은 DESIGN.md Status 그대로: 장애 = error(위험 · 장애 · 긴급) · 지연 = cautionary(주의 · 대기 · 지연). 처음엔 둘 다 cautionary 였습니다(Status 이탈 · 코치 2026-11-10).
+  //   모양도 갈라 둡니다 — 장애 = 원 느낌표(error) · 지연 = 삼각형(warning_triangle). 처음엔 둘 다 warning(error 와 같은 글리프)이라 색으로만 갈렸습니다(uiux-evaluator).
+  const ALERT = { '스토리지 장애': { c: T.error, icon: 'error' }, '녹화 데이터 지연': { c: T.cautionary, icon: 'warning_triangle' } };
+  // 로그 행(목업) — 10-30 · 10-29 는 캡처의 순서 · 부가정보 그대로, 그 앞 며칠은 같은 꼴로 지었고 스토리지 변경 · 장애 · 녹화 지연을 몇 줄 섞었습니다(가정).
+  //   시각은 캡처에서 잘려 보이지 않아(「2026-10-30 …」) 하루 안에서 고르게 지었습니다. 표기는 공용 DateField 와 같은 점(2026.10.30 — 캡처는 하이픈 · 명세 6절).
+  const on = (n = 65) => ['시스템 시작', `NvrRecorder, 채널 ${n}개`];
+  const al = ['스토리지 할당', 'E:\\NvrData, 파일 1862개, 채널 수 256'];
+  const off = (b) => ['시스템 중지', `블록 ${b}, 쓰기 오류 0, 버린 조 0`];
+  const cf = (a, d, c) => ['설정 변경', `추가 ${a}, 삭제 ${d}, 변경 ${c}`];
+  const DAYS = [
+    [30, [on(), al, off(111), on(), al, on(), al, off(8232), on(), al, off(1179), on(), al, off(1556), on(), al, off(65621), cf(0, 0, 0), cf(0, 0, 0), cf(0, 0, 0), cf(0, 0, 0), cf(0, 0, 0), cf(0, 0, 1)]],
+    [29, [cf(0, 0, 1), cf(0, 0, 3), cf(0, 0, 1), cf(0, 0, 0), cf(0, 0, 1), on(), al, off(240), on(), al, off(308), cf(0, 0, 0), cf(1, 0, 0), on(45), al, off(4048), cf(1, 0, 0), cf(1, 0, 0), cf(2, 0, 0), cf(1, 0, 0), cf(0, 0, 0)]],
+    [28, [cf(0, 1, 0), ['녹화 데이터 지연', '10.111/21/h, 지연 4초'], on(), al, off(3310), cf(0, 0, 2)]],
+    [27, [on(), al, ['스토리지 장애', 'E:\\NvrData, 쓰기 오류 12, 버린 조 3'], off(902), cf(0, 0, 1)]],
+    [26, [['스토리지 변경', 'F:\\NvrData 추가, 채널 수 256'], cf(3, 0, 0), on(), al, off(15204)]],
+    [25, [on(), al, off(77), ['녹화 데이터 지연', '0.162/4/h, 지연 2초'], cf(0, 0, 0)]],
+  ];
+  const pad = (n) => String(n).padStart(2, '0');
+  const LOGS = DAYS.flatMap(([d, list]) => list.map(([kind, info], i) => {
+    // 하루 18:52 부터 약 11.7시간을 위에서 아래로(최근이 위) 고르게 · 작은 흔들림
+    const sec = 18 * 3600 + 52 * 60 - Math.round((i * 11.7 * 3600) / Math.max(1, list.length - 1)) - ((i * 37) % 29);
+    return { ts: `2026.10.${pad(d)} ${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`, dev: '127.0.0.1', kind, info };
+  }));
+
+  const [sub, setSub] = useState('시스템 로그');
+  // 검색 조건(고치는 중) — 캡처 기본값: 시작 2026.08.11 00:00:00 · 끝 2026.11.09 23:59:59 · 종류 전체.
+  //   날짜 칸은 공용 DateField(달력 없는 목업 — 이벤트 조회 · 통계와 같음)라 바뀌는 것은 시 · 분 · 초와 켜기뿐입니다.
+  const FROM_DAY = '2026.08.11';
+  // 끝 날짜는 이 창의 시계 날짜(datetime 앞 10자) — 캡처의 11-09 는 그 캡처의 「오늘」이라, 그대로 옮기면 시계(11.04)보다 닷새 뒤가 됩니다(결과물 리뷰어 2026-11-10).
+  const TO_DAY = datetime.slice(0, 10);
+  const HOURS = twoDigits(24);
+  const SIXTY = twoDigits();
+  const [fromOn, setFromOn] = useState(true);
+  const [toOn, setToOn] = useState(true);
+  const [fromT, setFromT] = useState(['00', '00', '00']);
+  const [toT, setToT] = useState(['23', '59', '59']);
+  const [kinds, setKinds] = useState(KINDS);
+  const draft = { fromOn, toOn, from: `${FROM_DAY} ${fromT.join(':')}`, to: `${TO_DAY} ${toT.join(':')}`, kinds: KINDS.filter((k) => kinds.includes(k)) };
+  // 결과는 **검색을 눌렀을 때의 조건**만 따릅니다(명세 4절 · 캡처의 검색 버튼 = 확정 시점 · 가정). 처음엔 기본 조건으로 이미 검색된 상태(캡처).
+  const [applied, setApplied] = useState(draft);
+  const keyOf = (c) => `${c.fromOn}|${c.toOn}|${c.from}|${c.to}|${c.kinds.join(',')}`;
+  const dirty = keyOf(draft) !== keyOf(applied);
+  const results = LOGS.filter((l) => applied.kinds.includes(l.kind) && (!applied.fromOn || l.ts >= applied.from) && (!applied.toOn || l.ts <= applied.to));
+  const [last, setLast] = useState('');
+
+  // ── iOS 목록(view 'list' · 기본 · 오너 2026-11-11 「이거 말고 ios 참고해서 다시 만들어줘」) ─────────────────────────
+  //   iPadOS 26 의 목록 화면 결 — 왼쪽 사이드바(유리 판 하나: 검색 알약 · 기간 · 종류 체크 목록) + 오른쪽 큰 제목 · 건수 · 날짜별로 묶은 둥근 카드(inset grouped).
+  //   **필터는 바로 반영**합니다(검색 버튼 없음 — iOS 목록 필터와 같음). 그래서 기간 켜기는 스위치가 맞습니다(DESIGN.md 「바로 반영되는 켜고 끄기 = Switch」 · K-13).
+  //   종류는 iOS 다중 선택 목록처럼 행 = 누르는 자리 · 체크 표시(공용 Checkmark — 표시 전용) = 상태 · **아무것도 안 고르면 전체**(처음 화면에 파랑 없음).
+  //   행마다 건수 = 기간 · 검색만 거른 값(「이걸 고르면 몇 건」) — 장애 · 지연이 있는지가 사이드바에서 바로 보입니다(uiux-evaluator ① 「장애 n · 지연 n」의 iOS 판).
+  //   색은 장애 · 지연에만(Status) — 다른 종류 아이콘은 무채.
+  const [q, setQ] = useState('');
+  const [pick, setPick] = useState([]);   // 고른 종류(비면 전체)
+  const KIND_ICON = { '시스템 시작': 'play', '시스템 중지': 'pause', '설정 변경': 'settings', '스토리지 할당': 'folder_open', '스토리지 변경': 'edit', '스토리지 장애': 'error', '녹화 데이터 지연': 'warning_triangle' };
+  const qq = q.trim().toLowerCase();
+  const base = LOGS.filter((l) => (!fromOn || l.ts >= draft.from) && (!toOn || l.ts <= draft.to) && (!qq || `${l.kind} ${l.info} ${l.dev}`.toLowerCase().includes(qq)));
+  const live = base.filter((l) => !pick.length || pick.includes(l.kind));
+  const groups = [];
+  live.forEach((l) => { const d = l.ts.slice(0, 10); const g = groups[groups.length - 1]; if (g && g.d === d) g.rows.push(l); else groups.push({ d, rows: [l] }); });
+  const dayLabel = (d) => { const [y, m, dd] = d.split('.').map(Number); return `${m}월 ${dd}일 ${'일월화수목금토'[new Date(y, m - 1, dd).getDay()]}요일`; };
+  const togglePick = (k) => setPick((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
+  // 「확인할 것」(2026-11-11 리뷰 한 바퀴 더 — uiux-evaluator 축 9 66: 1차 「장애 · 지연 행」이 65행 중 46 · 53 · 64번째라 첫 화면에 0건) —
+  //   지금 필터 안의 장애 · 지연 행을 목록 맨 위 묶음으로 올립니다(iOS 메일의 「중요」 같은 위 묶음). 누르면 아래 시간순 목록의 그 행으로 스크롤해 잠깐 강조합니다
+  //   (거르기와 별개 — 앞뒤 행 맥락이 남음). ⚠ 기획 변경이라 가정 · 오너 확인 전(명세 3 · 4-1 · 6절).
+  const problems = live.filter((l) => ALERT[l.kind]);
+  const listRef = useRef(null);
+  const [flash, setFlash] = useState(null);
+  const jumpTo = (l) => {
+    const el = listRef.current?.querySelector(`[data-log="${l.ts}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    el.focus({ preventScroll: true }); // 포커스도 대상 행으로(2026-11-11 리뷰 — 처음엔 화면 밖 「확인할 것」 행에 남았음)
+    setFlash(l.ts);
+    setTimeout(() => setFlash((f) => (f === l.ts ? null : f)), 1600);
+  };
+  // 행 — 시각을 앞에(로그는 시간이 먼저 · 처음엔 오른쪽 끝이라 내용과 1,443px 떨어졌음) · 녹화 장치는 오른쪽 끝(3차) caption1 alternative(처음 caption2 assistive 는 카드 위쪽에서 4.19:1).
+  //   심각도 무게 — 장애 행 바탕 error 8% · 지연 cautionary 5% · 제목 semibold(처음엔 장애 행이 이웃보다 가벼웠음 0.91×).
+  const logRow = (l, i, { withDate = false, jump = false } = {}) => {
+    const alert = ALERT[l.kind];
+    const lit = flash === l.ts && !jump;
+    return (
+      <div key={`${l.ts}-${i}`} data-log={jump ? undefined : l.ts} role={jump ? 'button' : undefined} tabIndex={jump ? 0 : -1} className={jump ? 'pds-focus pds-tree-row' : 'pds-focus'}
+        onClick={jump ? () => jumpTo(l) : undefined} onKeyDown={jump ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jumpTo(l); } } : undefined}
+        style={{ display: 'flex', alignItems: 'stretch', gap: SP[12], padding: `0 ${SP[16]}`, cursor: jump ? 'pointer' : undefined,
+          background: lit ? STATE.selectedTintSurface : alert ? (() => { const t = hexA(alert.c, alert.c === T.error ? 0.08 : 0.05); return `linear-gradient(${t}, ${t}), ${SEM.background.elevatedNormal}`; })() : 'transparent', transition: `background ${MO.base} ${MO.standard}` }}>
+        <span style={{ alignSelf: 'center', width: '60px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[2], ...TYPE.caption1, fontVariantNumeric: 'tabular-nums', color: SEM.label.alternative }}>
+          {l.ts.slice(11)}
+          {withDate && <span style={{ ...TYPE.caption2 }}>{l.ts.slice(5, 10)}</span>}
+        </span>
+        <span aria-hidden="true" style={{ ...tile(alert, 28), alignSelf: 'center' }}><Icon name={KIND_ICON[l.kind]} size={14} color={alert ? alert.c : SEM.label.alternative} /></span>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: SP[16], padding: `${SP[10]} 0`, borderTop: i ? `1px solid ${SEM.line.normalAlternative}` : 'none' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+            <span style={{ ...TYPE.label2, fontWeight: alert ? W.semibold : W.medium, color: alert ? alert.c : SEM.label.strong }}>{l.kind}</span>
+            <span title={l.info} style={{ ...TYPE.caption1, color: SEM.label.neutral, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.info}</span>
+          </div>
+          <span style={{ flexShrink: 0, ...TYPE.caption1, fontVariantNumeric: 'tabular-nums', color: SEM.label.alternative }}>{l.dev}</span>
+        </div>
+      </div>
+    );
+  };
+
+  // 검색하면 표를 처음으로(새 결과의 맨 위부터). ⚠ 맨 위로 플로팅 버튼은 **넣지 않았습니다** — DESIGN.md 「맨 위로」가 「세 번째는 공용 승격(ScrollTopButton) 뒤에」라
+  //   NVR 설정 · 장치 목록에 이은 세 번째 인라인을 만들지 않음(오너가 요청한 기능도 아님 · 2026-11-10 코치). 필요하면 승격부터.
+  const tableBox = useRef(null);
+  const search = () => {
+    setApplied(draft); setLast('');
+    tableBox.current?.firstElementChild?.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  // 재질 — NVR 설정과 같은 말(하위 탭 유리 알약 gisFrost · 본문 세로 결 gisBackdrop · 유리 판 npuGlass · 표 우물 sunken + NvrWellEdge).
+  const glass = gisFrost({ framed: true, soft: true, light: 'top', edge: 0.35 });
+  const grad = surface !== 'flat';
+  const panel = { position: 'relative', borderRadius: R[16], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0), border: '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border };
+  const fieldLabel = { ...TYPE.caption1, fontWeight: W.regular, color: ios ? SEM.label.alternative : SEM.label.assistive, width: '40px', flexShrink: 0 };
+  // 날짜 한쪽 — 켜기 · 날짜 칸 · 시 · 분 · 초. 끄면 그쪽 칸이 꺼지고 그쪽 끝은 열린 기간(명세 4절 가정).
+  //   두 모양 다 체크 + 이름(위 머리 주석 — 폼 항목은 Checkbox).
+  const bound = (label, onB, setOnB, day, t, setT) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
+      <span style={{ display: 'inline-flex', width: '52px', flexShrink: 0 }}>
+        <Checkbox size={14} labelSize="sm" checked={onB} onChange={() => setOnB((v) => !v)}><span style={{ ...TYPE.caption1, fontWeight: W.regular, color: onB ? SEM.label.normal : SEM.label.assistive }}>{label}</span></Checkbox>
+      </span>
+      <DateField size="sm" variant={ios ? 'subtle' : 'default'} value={day} onClick={() => setLast('달력(목업)')} disabled={!onB} ariaLabel={`${label} 날짜`} />
+      {['시', '분', '초'].map((u, i) => (
+        <Select key={u} size="default" variant={ios ? 'subtle' : 'default'} width="54px" value={t[i]} options={i === 0 ? HOURS : SIXTY} disabled={!onB} ariaLabel={`${label} ${u}`}
+          onChange={(v) => setT((p) => p.map((x, j) => (j === i ? v : x)))} />
+      ))}
+    </div>
+  );
+
+  const columns = [
+    // 짧은 세 열은 내용 폭으로 · 남는 폭은 부가정보가(처음 flex 1.3 · 0.9 · 1.3 · 4.5 라 시간 → 내용이 533px 떨어져 있었음 · uiux-evaluator).
+    { key: 'ts', label: '시간', width: 176 },
+    { key: 'dev', label: '녹화 장치', width: 128 },
+    { key: 'kind', label: '내용', width: 176 },
+    { key: 'info', label: '부가정보', flex: 1 },
+  ];
+  const rows = results.map((l) => {
+    const alert = ALERT[l.kind];
+    return {
+      ts: <span style={{ fontVariantNumeric: 'tabular-nums', color: SEM.label.neutral }}>{l.ts}</span>,
+      dev: <span style={{ fontVariantNumeric: 'tabular-nums', color: SEM.label.alternative }}>{l.dev}</span>,
+      kind: alert
+        ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6], color: alert.c, fontWeight: W.medium }}><Icon name={alert.icon} size={14} color={alert.c} />{l.kind}</span>
+        : <span style={{ color: SEM.label.normal }}>{l.kind}</span>,
+      info: <span title={l.info} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', color: alert ? SEM.label.normal : SEM.label.neutral }}>{l.info}</span>,
+    };
+  });
+  const hint = draft.kinds.length === 0 ? '조건을 하나 이상 고르세요' : dirty ? '조건을 바꿨습니다 — 검색을 누르면 적용됩니다' : '';
+
+  // iOS 목록 본문 — 위 「iOS 목록」 주석. 아이콘 칸(원 · 옅은 바탕)은 iOS 설정 앱의 행 아이콘 결 · 장애 · 지연만 Status 색.
+  const tile = (alert, size) => ({ width: `${size}px`, height: `${size}px`, flexShrink: 0, borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: alert ? hexA(alert.c, 0.16) : hexA(SEM.static.white, 0.08) });
+  const sideHead = { ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.alternative };
+  const listBody = view === 'list' ? (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: SP[16], padding: SP[16], ...(grad ? { background: gisBackdrop({ top: 0.06, bottom: 0.4 }) } : null) }}>
+      {/* 사이드바 — 유리 판 하나(NVR 설정 머리 줄 · 로그 표 판과 같은 npuGlass) · 검색 → 기간 → 종류(위에서 아래로 좁혀 감) */}
+      <aside aria-label="로그 필터" className="pds-glass" style={{ ...panel, width: '300px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[20], padding: SP[16], boxSizing: 'border-box', overflowY: 'auto' }}>
+        <SearchField size="sm" shape="pill" variant="subtle" value={q} onChange={setQ} placeholder="내용 · 부가정보 검색" ariaLabel="로그 검색" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+          <span style={sideHead}>기간</span>
+          {[['시작', fromOn, setFromOn, draft.from], ['끝', toOn, setToOn, draft.to]].map(([label, onB, setOnB, val]) => (
+            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
+              <span style={{ width: '24px', flexShrink: 0, ...TYPE.caption1, color: onB ? SEM.label.normal : SEM.label.alternative }}>{label}</span>
+              <div style={{ flex: 1, minWidth: 0 }}><DateField size="sm" variant="subtle" width="100%" value={val.slice(0, 16)} onClick={() => setLast('달력(목업)')} disabled={!onB} ariaLabel={`${label} 날짜 · 시각`} /></div>
+              <Switch look="glass" size="sm" checked={onB} onChange={setOnB} ariaLabel={`${label} 날짜 쓰기`} />
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4] }}>
+          <div style={{ display: 'flex', alignItems: 'center', minHeight: `${CH.xs}px` }}>
+            <span style={sideHead}>종류</span>
+            {pick.length > 0 && <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Button size="xs" shape="pill" variant="ghost" onClick={() => setPick([])}>모두 보기</Button></span>}
+          </div>
+          <div role="group" aria-label="종류 — 고르지 않으면 전체" style={{ display: 'flex', flexDirection: 'column' }}>
+            {KINDS.map((k) => {
+              const onK = pick.includes(k);
+              const n = base.filter((l) => l.kind === k).length;
+              const alert = ALERT[k];
+              return (
+                <span key={k} role="checkbox" aria-checked={onK} tabIndex={0} className="pds-focus pds-tree-row" onClick={() => togglePick(k)}
+                  onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePick(k); } }}
+                  style={{ display: 'flex', alignItems: 'center', gap: SP[10], minHeight: `${CH.sm}px`, padding: `0 ${SP[8]}`, borderRadius: R[8], cursor: 'pointer', userSelect: 'none' }}>
+                  <span aria-hidden="true" style={tile(alert, 24)}><Icon name={KIND_ICON[k]} size={12} color={alert ? alert.c : SEM.label.alternative} /></span>
+                  <span style={{ flex: 1, minWidth: 0, ...TYPE.label2, fontWeight: onK ? W.semibold : W.regular, color: n ? SEM.label.normal : SEM.label.assistive }}>{k}</span>
+                  <span style={{ ...TYPE.caption1, fontVariantNumeric: 'tabular-nums', color: alert && n ? alert.c : SEM.label.assistive }}>{n}</span>
+                  <span aria-hidden="true" style={{ width: '14px', flexShrink: 0, display: 'inline-flex', justifyContent: 'center' }}>{onK && <Checkmark checked size="sm" />}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <LiquidRim k={0.2} />
+      </aside>
+
+      {/* 오른쪽 — 큰 제목(iOS large title) + 건수 · 범위 / 오른쪽 위 동작(백업 회색 알약 xs) / 날짜별 카드 목록 */}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+        <PadLargeTitle title="시스템 로그" pad={SP[16]}
+          summary={<>{live.length}건 · {fromOn ? draft.from.slice(0, 16) : '처음부터'} – {toOn ? draft.to.slice(0, 16) : '지금까지'}{pick.length ? ` · 종류 ${pick.length}` : ''}{qq ? ` · 「${q.trim()}」` : ''}</>}>
+          <span aria-live="polite" style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.assistive, whiteSpace: 'nowrap' }}>{last}</span>
+          <Button variant="secondary" size="xs" shape="pill" disabled={live.length === 0} onClick={() => setLast(`${live.length}건 백업(목업 — 형식 · 위치 기획 없음)`)}>
+            <Icon name="file_download" size={12} color="currentColor" />백업
+          </Button>
+        </PadLargeTitle>
+        <div ref={listRef} className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: SP[16], paddingBottom: SP[16] }}>
+          {problems.length > 0 && (
+            <section aria-label={`확인할 것 ${problems.length}건`} style={{ display: 'flex', flexDirection: 'column', gap: SP[6] }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8], padding: `${SP[4]} ${SP[16]}`, ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.normal }}>
+                확인할 것<span style={{ fontWeight: W.regular, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>장애 · 지연 {problems.length}건 · 누르면 목록의 그 자리로</span>
+              </div>
+              <div className="pds-glass" style={{ ...panel, borderRadius: R[12], overflow: 'hidden' }}>
+                {problems.map((l, i) => logRow(l, i, { withDate: true, jump: true }))}
+                <LiquidRim k={0.2} />
+              </div>
+            </section>
+          )}
+          {groups.length === 0 && (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[12], ...TYPE.label2, color: SEM.label.assistive }}>
+              조건에 맞는 로그가 없습니다
+              {(pick.length > 0 || qq) && <Button size="xs" shape="pill" variant="secondary" onClick={() => { setPick([]); setQ(''); }}>필터 지우기</Button>}
+            </div>
+          )}
+          {groups.map((g) => (
+            <section key={g.d} aria-label={dayLabel(g.d)} style={{ display: 'flex', flexDirection: 'column', gap: SP[6] }}>
+              <div style={{ position: 'sticky', top: 0, zIndex: Z.sticky, display: 'flex', alignItems: 'baseline', gap: SP[8], padding: `${SP[4]} ${SP[16]}`, borderRadius: R[8], background: hexA(SEM.background.normalNormal, 0.86), backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.alternative }}>
+                {dayLabel(g.d)}<span style={{ fontWeight: W.regular, color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>{g.rows.length}건</span>
+              </div>
+              <div className="pds-glass" style={{ ...panel, borderRadius: R[12], overflow: 'hidden' }}>
+                {g.rows.map((l, i) => logRow(l, i))}
+                <LiquidRim k={0.2} />
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <div style={{
+      ...LAYOUT.frame,
+      display: 'flex', flexDirection: 'column',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
+    }}>
+      <PrevaxTitleBar datetime={datetime} />
+      <PrevaxTabBar active="로그" tabs={nvrTabs()} from={enterFrom?.tab ?? null} autoFocus={Boolean(enterFrom?.keyboard)} onSelect={nvrTabGo(onGo, '로그')} />
+
+      {/* 넘어온 본문 — 하위 탭 줄 + 본문을 한 상자로 묶어 한 번만 움직입니다(NVR 설정과 같음 · nvrPageIn). */}
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...nvrPageIn(enterFrom?.tab, '로그') }}>
+
+      {/* 로그 하위 탭 — 캡처의 둘째 줄. NVR 설정 하위 탭과 같은 유리 알약(고른 것만) · 안 고른 것은 투명 테로 자리를 같게. 시스템 로그만 본문. */}
+      <div role="tablist" aria-label="로그 종류" style={{ display: 'flex', alignItems: 'center', gap: SP[2], flexShrink: 0, padding: `${SP[6]} ${SP[16]}`, borderBottom: `1px solid ${SEM.line.border}`, background: SEM.background.panel }}>
+        {SUB_TABS.map((t) => {
+          const sel = t === sub;
+          return (
+            <span key={t} role="tab" aria-selected={sel} tabIndex={sel ? 0 : -1} className={sel ? 'pds-focus pds-tree-row pds-glass' : 'pds-focus pds-tree-row'} onClick={() => setSub(t)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSub(t); return; } if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const sib = e.key === 'ArrowRight' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling; if (sib) sib.focus(); }}
+              style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', height: `${CH.xs}px`, padding: `0 ${SP[12]}`, boxSizing: 'border-box', borderRadius: R.full, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+                ...TYPE.caption1, fontWeight: sel ? W.semibold : W.regular, color: sel ? SEM.label.strong : SEM.label.alternative,
+                background: sel ? glass.background : 'transparent', border: sel ? glass.border : '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border }}>
+              {sel && <LiquidRim k={0.9} />}{t}
+            </span>
+          );
+        })}
+      </div>
+
+      {sub !== '시스템 로그' ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.label2, color: SEM.label.assistive }}>「{sub}」는 이 예시에 없습니다 — 시스템 로그만 그렸습니다</div>
+      ) : listBody || (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: SP[16], padding: `${SP[16]} ${SP[16]} ${SP[12]}`,
+          ...(grad ? { background: gisBackdrop({ top: 0.06, bottom: 0.4 }) } : null) }}>
+          {/* 검색 조건(2차) — 유리 판 하나(NVR 설정 머리 줄과 같은 판). 왼쪽 두 줄(날짜 · 조건) 바로 옆 아래에 검색(이 블록을 확정하는 버튼 · 파랑은 이것 하나) — 캡처처럼 조건 옆.
+              안내 글은 버튼 **뒤**에 둡니다(앞에 두면 나타날 때 버튼이 밀림 · 조건 0개 → 이유 · 바꿨는데 검색 전 → 알림 · 그 밖 비움 — DESIGN.md 「꺼진 버튼의 이유는 보이는 글자로」).
+              처음에는 판 오른쪽 끝에 붙여 조건 끝에서 1,000px 넘게 떨어졌습니다(첫 캡처). */}
+          <section aria-label="검색 조건" className="pds-glass" style={{ ...panel, display: 'flex', alignItems: 'flex-end', gap: SP[16], flexShrink: 0, padding: `${SP[12]} ${SP[16]}` }}>
+            <div style={{ flex: '0 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: ios ? 0 : SP[10] }}>
+              <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong, ...(ios ? { marginBottom: SP[6] } : null) }}>검색 조건</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[12], ...(ios ? { padding: `${SP[6]} 0` } : null) }}>
+                <span style={fieldLabel}>날짜</span>
+                {bound('시작', fromOn, setFromOn, FROM_DAY, fromT, setFromT)}
+                <span aria-hidden="true" style={{ ...TYPE.caption1, color: SEM.label.assistive }}>~</span>
+                {bound('끝', toOn, setToOn, TO_DAY, toT, setToT)}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[12], minHeight: `${CH.sm}px`, ...(ios ? { padding: `${SP[6]} 0`, borderTop: `1px solid ${SEM.line.normalAlternative}` } : null) }}>
+                <span style={fieldLabel}>조건</span>
+                <CheckGroup options={['전체', ...KINDS]} value={kinds} onChange={setKinds} allLabel="전체" style={{ flex: 1, minWidth: 0, minHeight: `${CH.xs}px`, alignItems: 'center' }} />
+              </div>
+            </div>
+            {/* 검색 크기 — iOS 판은 라이브 1 알약과 같은 xs(24 · 최소 폭 없음 — 오너 2026-11-10 「너무 검색버튼이 큰데?」 · 처음 sm 32 · 최소 폭 96 이라 판에서 가장 큰 덩어리) ·
+                조건 줄 가운데에 오도록 아래 6(처음 계산값 10 은 CDP 로 4px 높았음 — 체크 글리프 줄이 줄 상자 가운데보다 아래). 이전 판은 sm 그대로. */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[12], flexShrink: 0, ...(ios ? { paddingBottom: SP[6] } : null) }}>
+              <Button size={ios ? 'xs' : 'sm'} shape={ios ? 'pill' : 'default'} disabled={draft.kinds.length === 0} onClick={search} style={ios ? undefined : { minWidth: '96px' }}>
+                <Icon name="search" size={ios ? 12 : 14} color="currentColor" />검색
+              </Button>
+              <span role="status" style={{ ...TYPE.caption1, color: draft.kinds.length === 0 ? T.cautionary : SEM.label.assistive, whiteSpace: 'nowrap' }}>{hint}</span>
+            </div>
+            <LiquidRim k={0.2} />
+          </section>
+
+          {/* 검색 결과 — 머리 + 표를 한 묶음(사이 8 · 위 판과는 16 — 머리가 어느 쪽 것인지 근접으로 갈림 · uiux-evaluator 2026-11-10). */}
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+          {/* 검색 결과 머리 — 제목 · 건수 · 백업(캡처처럼 제목 옆) / 오른쪽 방금 한 일. 왼쪽 끝은 「검색 조건」 제목과 같은 선(판 안쪽 16). 유리 판 없이 글자만(위 조건 판 · 아래 우물 사이에 판을 하나 더 쌓지 않음). */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[12], flexShrink: 0, padding: `0 ${SP[16]}` }}>
+            <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong, whiteSpace: 'nowrap' }}>검색 결과</span>
+            <span role="status" aria-label={`검색 결과 ${results.length}건`} style={{ display: 'inline-flex', alignItems: 'baseline', gap: SP[4] }}>
+              <span style={{ ...TYPE.label1, fontWeight: W.medium, fontVariantNumeric: 'tabular-nums', color: SEM.label.normal }}>{results.length}</span>
+              <span style={{ ...TYPE.caption2, color: SEM.label.assistive }}>건</span>
+            </span>
+            <span aria-hidden="true" style={{ width: '1px', height: '16px', background: SEM.line.normalAlternative }} />
+            <Button variant="secondary" size={ios ? 'xs' : 'sm'} shape={ios ? 'pill' : 'default'} disabled={results.length === 0} onClick={() => setLast(`검색 결과 ${results.length}건 백업(목업 — 형식 · 위치 기획 없음)`)}>
+              <Icon name="file_download" size={ios ? 12 : 14} color="currentColor" />백업
+            </Button>
+            <span aria-live="polite" style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.assistive, whiteSpace: 'nowrap' }}>{last}</span>
+          </div>
+
+          {/* 결과 표(1차) — NVR 설정 표와 같은 꺼진 우물(공용 DataTable compact sunken · 행 32 · 머리 고정 · R[16] · 안쪽 위 그늘 NvrWellEdge). 고르기 없음(읽기 전용 기록) · 맨 위로 없음(위 search 주석). */}
+          <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: R[16], overflow: 'hidden', background: SEM.background.normalAlternative }}>
+            {results.length === 0 ? (
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.label2, color: SEM.label.assistive }}>조건에 맞는 로그가 없습니다</div>
+            ) : (
+              <div ref={tableBox} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', isolation: 'isolate' }}>
+                <DataTable size="compact" rowHeight={CH.sm} headHeight={CH.default} stickyHead bordered={false} variant="sunken" columns={columns} rows={rows} style={{ flex: 1, minHeight: 0 }} />
+              </div>
+            )}
+            {grad && results.length > 0 && <NvrWellLight line={CH.default - 1} shade={false} />}
+            <NvrWellEdge />
+          </div>
+          </div>
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * NVR 상태 — NVR 클라이언트 「상태」 탭의 녹화 장치 상태(오너 2026-11-11 「상태창도 만들어줘」 + 캡처 · docs/specs/library-nvr-status.md).
+ *   캡처의 정보(지표 다섯 · 60초 그래프 · 장치 정보 · 등록 / 장애 카메라 · 녹화 장치 리스트)를 **iPadOS 위젯 카드**로 옮겼습니다(에이전트 해석 ·
+ *   오너의 「상태창도 만들어줘」에는 iOS 말이 없음 — 같은 창 로그를 iPadOS 목록으로 바꾼 것(받아들임 대기)에 맞춘 에이전트 선택 · 로그 명세 6절 첫 질문에 달림 · 같은 날 오너가 라이브 1 에서 「로그·상태와 iPadOS 결 통일」을 골라 결 방향은 오너 선택이 됐고 이 화면 구성 세부는 여전히 확인 전). 껍데기 · 하위 탭 · 탭 전환은 NVR 로그 · 설정과 같습니다.
+ *   읽는 순서(명세 3절): 왼쪽 위 장애 카메라(1차) → 지표 카드의 지금 값(1차) → 60초 흐름 · 장치 정보(2차) → 리스트(3차).
+ *   datetime · enterFrom · onGo — NVR 설정 · 로그와 같은 뜻(PrevaxNvrScreen 이 같은 창에서 바꿔 끼움 · 따로 열면 움직임 없음).
+ */
+function PrevaxNvrStatusScreen({ surface = 'grad', datetime = '2026.11.04 09:28:37', enterFrom = null, onGo = null } = {}) {
+  const SUB_TABS = ['녹화 장치', '카메라 장치', '장애 관리', '접속 관리'];
+  const [sub, setSub] = useState('녹화 장치');
+  const gid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  // 지표 다섯 — 캡처의 지금 값 · 최대값(그래프 위 끝) 그대로 · 출렁임은 목업. 색은 하나(primaryStrong) · 트래픽 출력만 accentCyan(색 절제 — 명세 6절 「차트 색」).
+  const METRICS = [
+    { key: 'cpu', label: 'CPU', unit: '%', max: 100, base: 1.2, amp: 0.7, dp: 0 },
+    { key: 'mem', label: '메모리', unit: 'GB', max: 15.78, base: 3.55, amp: 0.04, dp: 2 },
+    { key: 'net', label: '트래픽', unit: 'Mbps', max: 256.21, base: 248.53, amp: 3.2, dp: 2 },
+    { key: 'fps', label: '프레임 수', unit: 'Frame', max: 2024, base: 1948, amp: 36, dp: 0 },
+    { key: 'rec', label: '녹화 데이터', unit: 'MB', max: 31.97, base: 29.21, amp: 1.3, dp: 2 },
+  ];
+  const SPAN = 60;   // 그래프 폭 = 최근 60초(캡처 「60초」)
+  // 1초마다 한 칸 흐름(목업) — 모션 저감 설정이면 흐르지 않고 첫 값 그대로(GIS 실시간 띠와 같은 규칙 · DESIGN.md 「시간 기반 연출은 prefers-reduced-motion 을 스스로 본다」).
+  const [tick, setTick] = useState(SPAN);
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined;
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const at = (m, t, i) => Math.max(0, m.base + m.amp * (0.6 * Math.sin(t * 0.7 + i * 1.3) + 0.4 * Math.sin(t * 1.9 + i * 2.1)));
+  const series = (m, i) => Array.from({ length: SPAN }, (_, k) => ({ v: at(m, tick - SPAN + k + 1, i) }));
+  const now = Object.fromEntries(METRICS.map((m, i) => [m.key, at(m, tick, i)]));
+  const fmt = (m, v) => v.toFixed(m.dp);
+  const NET_OUT = 0;   // 출력 트래픽(Kbps) — 캡처 0.00 Kbps(RTSP 시청자 0)
+  const CAMS = { total: 65, fault: 0 };
+  // 녹화 기간 — 캡처 값(11-07 20:08 ~ 11-10 17:57)은 그 캡처의 시계라, 이 창의 시계(datetime)에 맞춰 사흘 전 20:08 ~ 지금으로 둡니다(가정 · 로그 화면 끝 날짜와 같은 이유).
+  const clockDay = datetime.slice(0, 10);
+  const [cy, cm, cd] = clockDay.split('.').map(Number);
+  const startDay = new Date(cy, cm - 1, cd - 3);
+  const recSpan = `${startDay.getFullYear()}.${String(startDay.getMonth() + 1).padStart(2, '0')}.${String(startDay.getDate()).padStart(2, '0')} 20:08 – ${datetime.slice(0, 16)}`;
+
+  // 재질 — NVR 설정 · 로그와 같은 말(하위 탭 유리 알약 gisFrost · 본문 세로 결 gisBackdrop · 카드 npuGlass · 표 우물 sunken + NvrWellEdge).
+  const glass = gisFrost({ framed: true, soft: true, light: 'top', edge: 0.35 });
+  const grad = surface !== 'flat';
+  const card = { position: 'relative', borderRadius: R[16], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0), border: '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border, boxSizing: 'border-box' };
+  const cardHead = { ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.alternative };
+  const bigNum = { ...TYPE.title2, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', color: SEM.label.strong };
+  const unitTx = { ...TYPE.label2, color: SEM.label.alternative };
+  const [selDev, setSelDev] = useState(0);
+
+  const area = (m, i, color, dataKey = 'v', data = series(m, i)) => (
+    <ChartContainer config={{ [dataKey]: { label: m.label, color } }} height={88}>
+      {/* recharts 는 크기를 재는 상자가 있어야 그립니다 — GIS 관제 2(웹) 현황 차트와 같은 ResponsiveContainer(처음 빠져서 그래프가 비었음). */}
+      <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} accessibilityLayer={false}>
+        <defs>
+          <linearGradient id={`st-${gid}-${m.key}-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.32} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <YAxis hide domain={[0, m.max]} />
+        <Area type="monotone" dataKey={dataKey} stroke={color} strokeWidth={1.5} fill={`url(#st-${gid}-${m.key}-${dataKey})`} isAnimationActive={false} />
+      </AreaChart>
+      </ResponsiveContainer>
+    </ChartContainer>
+  );
+
+  const columns = [
+    { key: 'name', label: '장치 이름', flex: 1.1 }, { key: 'cpu', label: 'CPU 사용률', flex: 0.9, align: 'right' }, { key: 'memAll', label: '전체 메모리', flex: 1, align: 'right' },
+    { key: 'mem', label: '사용 메모리', flex: 1, align: 'right' }, { key: 'netAll', label: '전체 트래픽', flex: 1.1, align: 'right' }, { key: 'netIn', label: '입력 트래픽', flex: 1.1, align: 'right' },
+    { key: 'netOut', label: '출력 트래픽', flex: 1, align: 'right' }, { key: 'fps', label: '프레임 수', flex: 0.9, align: 'right' }, { key: 'rec', label: '녹화 데이터', flex: 1, align: 'right' },
+    { key: 'cams', label: '등록 카메라', flex: 0.9, align: 'right' }, { key: 'fault', label: '장애 카메라', flex: 0.9, align: 'right' }, { key: 'ver', label: '버전', flex: 1.2 },
+  ];
+  const M = Object.fromEntries(METRICS.map((m) => [m.key, m]));
+  const rows = [{
+    name: <span style={{ fontVariantNumeric: 'tabular-nums', color: SEM.label.strong, fontWeight: W.medium }}>127.0.0.1</span>,
+    cpu: nvrNum(`${fmt(M.cpu, now.cpu)} %`), memAll: nvrNum(`${M.mem.max} GB`), mem: nvrNum(`${fmt(M.mem, now.mem)} GB`),
+    netAll: nvrNum(`${fmt(M.net, now.net)} Mbps`), netIn: nvrNum(`${fmt(M.net, now.net)} Mbps`), netOut: nvrNum(`${NET_OUT.toFixed(2)} Kbps`),
+    fps: nvrNum(fmt(M.fps, now.fps)), rec: nvrNum(`${fmt(M.rec, now.rec)} MB`), cams: nvrNum(CAMS.total),
+    fault: <span style={{ fontVariantNumeric: 'tabular-nums', color: CAMS.fault ? T.error : SEM.label.neutral, fontWeight: CAMS.fault ? W.semibold : W.regular }}>{CAMS.fault}</span>,
+    ver: nvrNum('1.0.0+4d0c56f'),
+  }];
+
+  return (
+    <div style={{
+      ...LAYOUT.frame,
+      display: 'flex', flexDirection: 'column',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
+    }}>
+      <PrevaxTitleBar datetime={datetime} />
+      <PrevaxTabBar active="상태" tabs={nvrTabs()} from={enterFrom?.tab ?? null} autoFocus={Boolean(enterFrom?.keyboard)} onSelect={nvrTabGo(onGo, '상태')} />
+
+      {/* 넘어온 본문 — 하위 탭 줄 + 본문을 한 상자로 묶어 한 번만 움직입니다(NVR 설정 · 로그와 같음 · nvrPageIn). */}
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...nvrPageIn(enterFrom?.tab, '상태') }}>
+
+      {/* 상태 하위 탭 — 캡처의 둘째 줄 · NVR 설정 · 로그 하위 탭과 같은 유리 알약(고른 것만) · 녹화 장치만 본문. */}
+      <div role="tablist" aria-label="상태 종류" style={{ display: 'flex', alignItems: 'center', gap: SP[2], flexShrink: 0, padding: `${SP[6]} ${SP[16]}`, borderBottom: `1px solid ${SEM.line.border}`, background: SEM.background.panel }}>
+        {SUB_TABS.map((t) => {
+          const sel = t === sub;
+          return (
+            <span key={t} role="tab" aria-selected={sel} tabIndex={sel ? 0 : -1} className={sel ? 'pds-focus pds-tree-row pds-glass' : 'pds-focus pds-tree-row'} onClick={() => setSub(t)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSub(t); return; } if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const sib = e.key === 'ArrowRight' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling; if (sib) sib.focus(); }}
+              style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', height: `${CH.xs}px`, padding: `0 ${SP[12]}`, boxSizing: 'border-box', borderRadius: R.full, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+                ...TYPE.caption1, fontWeight: sel ? W.semibold : W.regular, color: sel ? SEM.label.strong : SEM.label.alternative,
+                background: sel ? glass.background : 'transparent', border: sel ? glass.border : '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border }}>
+              {sel && <LiquidRim k={0.9} />}{t}
+            </span>
+          );
+        })}
+      </div>
+
+      {sub !== '녹화 장치' ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.label2, color: SEM.label.assistive }}>「{sub}」는 이 예시에 없습니다 — 녹화 장치만 그렸습니다</div>
+      ) : (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: SP[16], padding: `${SP[16]} ${SP[16]} ${SP[16]}`,
+          ...(grad ? { background: gisBackdrop({ top: 0.06, bottom: 0.4 }) } : null) }}>
+          {/* 큰 제목 — iOS large title · 장치 이름 · 갱신 */}
+          <PadLargeTitle title="녹화 장치" summary="127.0.0.1 · 1초마다 갱신(목업)" live={false} />
+
+          {/* 첫 줄 — 장애 카메라(1차 · 왼쪽 위) · 등록 카메라 · 장치 정보(inset grouped 줄) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: SP[12], flexShrink: 0 }}>
+            {[
+              ['장애 카메라', CAMS.fault, 'videocam_off', CAMS.fault > 0],
+              ['등록 카메라', CAMS.total, 'nest_cam_outdoor', false],
+            ].map(([label, n, icon, bad]) => (
+              <div key={label} className="pds-glass" style={{ ...card, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: SP[8], padding: SP[16], minHeight: '120px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[8], ...cardHead }}>
+                  <span aria-hidden="true" style={{ width: '24px', height: '24px', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: bad ? hexA(T.error, 0.16) : hexA(SEM.static.white, 0.08) }}>
+                    <Icon name={icon} size={12} color={bad ? T.error : SEM.label.alternative} />
+                  </span>
+                  {label}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
+                  <span style={{ ...(label === '장애 카메라' ? TYPE.title1 : TYPE.title3), fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', color: bad ? T.error : label === '장애 카메라' ? SEM.label.strong : SEM.label.normal }}>{n}</span>
+                  <span style={unitTx}>대</span>
+                  {label === '장애 카메라' && !bad && <span style={{ marginLeft: SP[4], ...TYPE.label2, fontWeight: W.medium, color: SEM.label.normal }}>· 모두 정상</span>}
+                </span>
+                <LiquidRim k={0.2} />
+              </div>
+            ))}
+            <div className="pds-glass" style={{ ...card, gridColumn: 'span 3', padding: `${SP[4]} ${SP[16]}`, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              {[['장치 이름', '127.0.0.1'], ['버전', '1.0.0+4d0c56f'], ['녹화 기간', recSpan], ['RTSP 송출 시청자', '0명']].map(([k, v], i) => (
+                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: SP[16], minHeight: '26px', padding: `${SP[4]} 0`, borderTop: i ? `1px solid ${SEM.line.normalAlternative}` : 'none' }}>
+                  <span style={{ ...TYPE.label2, color: SEM.label.alternative }}>{k}</span>
+                  <span style={{ marginLeft: 'auto', ...TYPE.label2, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums' }}>{v}</span>
+                </div>
+              ))}
+              <LiquidRim k={0.2} />
+            </div>
+          </div>
+
+          {/* 둘째 줄 — 지표 카드 다섯(지금 값 · 60초 면적 그래프 · 최대값) · 트래픽은 전체 · 입력 · 출력 세 값 + 입력 · 출력 두 선 */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: SP[12], flexShrink: 0 }}>
+            {METRICS.map((m, i) => (
+              <section key={m.key} aria-label={`${m.label} ${fmt(m, now[m.key])} ${m.unit}`} className="pds-glass" style={{ ...card, display: 'flex', flexDirection: 'column', gap: SP[6], padding: `${SP[14]} ${SP[16]} ${SP[10]}`, overflow: 'hidden' }}>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
+                  <span style={cardHead}>{m.label}</span>
+                  <span style={{ marginLeft: 'auto', ...TYPE.caption2, color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>최대 {m.max} {m.unit}</span>
+                </span>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: SP[6] }}>
+                  <span style={bigNum}>{fmt(m, now[m.key])}</span>
+                  <span style={unitTx}>{m.unit}</span>
+                </span>
+                {m.key === 'net' && (
+                  <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: SP[10], rowGap: SP[2], whiteSpace: 'nowrap', ...TYPE.caption2, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>
+                    <span>전체 {fmt(m, now.net)}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4] }}><span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: T.primaryStrong }} />입력 {fmt(m, now.net)}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4] }}><span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: ACCENT.accentCyan }} />출력 {NET_OUT.toFixed(2)} Kbps</span>
+                  </span>
+                )}
+                <div style={{ position: 'relative', marginTop: 'auto' }}>
+                  {area(m, i, T.primaryStrong)}
+                  {m.key === 'net' && (
+                    <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+                      {area({ ...m, key: 'netout' }, i, ACCENT.accentCyan, 'o', series(m, i).map(() => ({ o: NET_OUT })))}
+                    </div>
+                  )}
+                </div>
+                <span style={{ display: 'flex', ...TYPE.caption2, color: SEM.label.assistive }}>
+                  <span>최근 60초</span><span style={{ marginLeft: 'auto' }}>지금</span>
+                </span>
+                <LiquidRim k={0.2} />
+              </section>
+            ))}
+          </div>
+
+          {/* 셋째 줄 — 녹화 장치 리스트(3차) · NVR 설정 표와 같은 꺼진 우물(DataTable compact sunken · 행 32 · 머리 고정) · 고른 행 = 위 카드의 장치(목업은 1대) */}
+          <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+            <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>녹화 장치 리스트</span>
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', borderRadius: R[16], overflow: 'hidden', background: SEM.background.normalAlternative }}>
+              <div style={{ display: 'flex', flexDirection: 'column', isolation: 'isolate' }}>
+                <DataTable size="compact" rowHeight={CH.sm} headHeight={CH.default} stickyHead bordered={false} variant="sunken" columns={columns} rows={rows}
+                  selected={new Set([selDev])} onSelectRow={(i) => setSelDev(i)} />
+              </div>
+              {grad && <NvrWellLight line={CH.default - 1} shade={false} />}
+              <NvrWellEdge />
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}
+
+// 고속검색(library-fast-search · 2026-11-11) — 저장 영상 분석 결과(사람 크롭)에서 찾는 사람을 골라 이동 경로까지 봅니다.
+//   근거: 기획 prevax_gui docs/plan/dev-scope.md §4.2(J-3 썸네일 고속 검색 · 속성 검색 / J-4 썸네일 → 전후 영상) + 오너 지시 2026-11-11
+//   「이런 컨텐츠를 담은 고속검색 창을 우리의 디자인을 입혀서 다르게 만들어줘」(다른 제품의 분석 기록 · 이동 경로 그림 두 장 — 내용만 옮김 · 명세 docs/specs/library-fast-search.md).
+//   「다르게」(에이전트 해석 · 오너 확인 전): 그림은 두 창인데 한 창에서 고르기 → 경로가 이어집니다 — 고르는 대로 오른쪽 이동 경로에 시간순으로 쌓이고,
+//   가운데를 「결과 | 지도」로 바꿔 봅니다. 분석 정보 12칸 표는 머리 요약 한 줄 + 「자세히」로 접고, 결과 위에 카메라 × 시간 띠를 더했습니다(그림에 없음 · 가정).
+//   ⚠ 경로는 기획 J-3 · J-4 에 없습니다(오너 그림이 근거). 속성 칩(상의 · 하의 · 성별)은 analyzer 메타데이터(V8) 확인 전이라 표시만입니다.
+//   크롭 · 프레임은 레포의 장면 사진(public/scenes)을 잘라 쓴 목업입니다 — 같은 사진을 여러 카메라 · 시각으로 돌려 씁니다.
+function PrevaxFastSearchScreen({ view: view0 = 'grid' } = {}) {
+  // ── 목업 데이터 ─────────────────────────────────────────
+  // 크롭 원본 — [사진, 가운데 x, 가운데 y, 높이(사진 높이 비율)] · 칸은 3:4
+  const SRC = {
+    tw1: ['loiter-street', 0.5, 0.5, 0.56], tw2: ['fight-street', 0.495, 0.48, 0.52],   // 찾는 대상(흰 상의 · 주황 반바지)
+    rd1: ['loiter-street', 0.6, 0.53, 0.5], rd2: ['fight-street', 0.63, 0.52, 0.46],    // 붉은 상의
+    bk1: ['fence-walk', 0.34, 0.67, 0.66], gy1: ['fence-walk', 0.705, 0.6, 0.6],
+    rw1: ['fence-work', 0.305, 0.68, 0.62], yv1: ['fence-work', 0.68, 0.32, 0.62], gc1: ['fence-climb', 0.505, 0.45, 0.46],
+  };
+  const ASPECT = { 'fence-walk': 458 / 168, 'fence-work': 458 / 174 };
+  // 크롭 사각형(사진 비율) — z 는 확대(1 보다 작으면 더 가까이) · dx 는 가로 밀기(같은 사진을 다른 칸처럼)
+  const cropRect = (key, z = 1, dx = 0) => {
+    const [n, cx, cy, h0] = SRC[key];
+    const h = Math.min(0.96, h0 * z);
+    const wf = (h / (ASPECT[n] || 916 / 339)) * 0.75;
+    const x0 = Math.min(Math.max(cx + dx - wf / 2, 0), 1 - wf);
+    const y0 = Math.min(Math.max(cy - h / 2, 0), 1 - h);
+    return { n, x0, y0, wf, h };
+  };
+  const cropBg = (key, z, dx) => {
+    const { n, x0, y0, wf, h } = cropRect(key, z, dx);
+    return { backgroundImage: `url(/scenes/${n}.jpg)`, backgroundSize: `${100 / wf}% ${100 / h}%`, backgroundPosition: `${(x0 / (1 - wf)) * 100}% ${(y0 / (1 - h)) * 100}%` };
+  };
+  // 카메라 6 — 지도 좌표(GisMapArt 800 × 450 · 도로 위) · 이동 길(PATH)은 카메라를 지나는 한 줄(꺾이는 모퉁이 포함)
+  const CAMS = [
+    { id: 'c1', name: '쌍문 공원 입구', at: [130, 90] },
+    { id: 'c2', name: '도봉로 사거리', at: [240, 192] },
+    { id: 'c3', name: '창동역 2번 출구', at: [322, 188] },
+    { id: 'c4', name: '방학천 산책로', at: [330, 280] },
+    { id: 'c5', name: '마들로 교차로', at: [336, 356] },
+    { id: 'c6', name: '노해로 정류장', at: [461, 360] },
+  ];
+  const camOf = (id) => CAMS.find((c) => c.id === id);
+  const PATH = [[130, 90, 'c1'], [139, 197], [240, 192, 'c2'], [322, 188, 'c3'], [330, 280, 'c4'], [336, 356, 'c5'], [461, 360, 'c6']];
+  const M_PER_UNIT = 5; // 지도 1 단위 ≈ 5 m(목업 — 거리 산출 기획 없음)
+  // 지도에서 보는 자리(GisMapArt 좌표) — 상자를 이 비율로 고정해 HTML 표시(글자 · 단계 번호)를 % 로 얹습니다
+  //   비율 534:380 = 1920 창에서 지도 칸 비율(1298 × 922) — 넘치면 양옆이 잘려 실측이 「잘려 나감」으로 잡힘(처음 560 이라 30px 씩)
+  const MAP_VB = [53, 20, 534, 380];
+  const mapPos = ([x, y]) => ({ left: `${((x - MAP_VB[0]) / MAP_VB[2]) * 100}%`, top: `${((y - MAP_VB[1]) / MAP_VB[3]) * 100}%` });
+  // 결과 — [카메라, 시각, 유사도, 크롭, 확대, 가로 밀기]
+  const RESULTS = [
+    ['c1', '08:32:08', 96, 'tw1'], ['c1', '08:32:41', 93, 'tw1', 0.9, 0.01], ['c1', '08:33:10', 84, 'rd1'], ['c2', '08:34:06', 67, 'gy1'],
+    ['c6', '08:35:44', 69, 'bk1', 0.92], ['c2', '08:36:18', 95, 'tw2'], ['c2', '08:36:52', 89, 'tw2', 0.88, -0.01], ['c4', '08:38:12', 63, 'rw1'],
+    ['c3', '08:39:47', 97, 'tw1', 0.94, -0.012], ['c3', '08:40:05', 91, 'tw2', 1.06], ['c2', '08:41:22', 81, 'rd2'], ['c5', '08:42:50', 58, 'yv1'],
+    ['c4', '08:44:31', 94, 'tw2', 0.95, 0.01], ['c4', '08:45:02', 88, 'tw1', 1.05], ['c3', '08:47:39', 79, 'rd1', 0.92], ['c2', '08:49:05', 72, 'bk1'],
+    ['c5', '08:51:16', 92, 'tw1', 0.98, 0.008], ['c3', '08:53:20', 62, 'gc1'], ['c1', '08:55:33', 66, 'gy1', 0.9], ['c6', '08:58:02', 96, 'tw2', 0.92],
+    ['c6', '08:58:40', 90, 'tw1', 0.9, -0.008], ['c5', '09:02:15', 83, 'rd2', 0.94], ['c4', '09:05:30', 80, 'rd1', 1.05], ['c4', '09:08:27', 71, 'gy1', 1.06],
+    ['c6', '09:11:48', 77, 'rd2', 1.05], ['c5', '09:14:41', 68, 'bk1', 1.05], ['c6', '09:17:56', 61, 'rw1', 0.94], ['c2', '09:19:30', 76, 'rd1', 1.08],
+    ['c3', '09:20:11', 70, 'bk1', 0.9], ['c1', '09:22:43', 59, 'gc1', 1.06], ['c6', '09:25:02', 64, 'gy1'], ['c1', '09:28:15', 57, 'rw1', 1.05],
+  ].map(([cam, t, sim, src, z = 1, dx = 0], i) => ({ id: `r${i + 1}`, cam, t, sim, src, z, dx }));
+  const secOf = (t) => { const [h, m, s] = t.split(':').map(Number); return h * 3600 + m * 60 + s; };
+  const T0 = secOf('08:30:00'), T1 = secOf('09:30:00');
+  const fmtGap = (s) => (s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`);
+
+  // ── 상태 ──────────────────────────────────────────────
+  const [view, setView] = useState(view0);            // 'grid' 결과 | 'map' 지도
+  const [sort, setSort] = useState('sim');            // 'sim' 유사도 | 'time' 시각
+  const [desc, setDesc] = useState(true);
+  const [picked, setPicked] = useState(['r1', 'r9', 'r13', 'r20']);
+  const [camOn, setCamOn] = useState(CAMS.map((c) => c.id));
+  const [minSim, setMinSim] = useState(60);
+  const [onlyPicked, setOnlyPicked] = useState(false);
+  const [more, setMore] = useState(false);            // 분석 정보 펼침
+  const [extra, setExtra] = useState([]);             // 대상에 더한 크롭
+  const [hot, setHot] = useState(null);               // 마우스 · 포커스가 올라간 칸(동작 줄 보임)
+  const [flash, setFlash] = useState(null);           // 띠에서 찾아간 칸 강조
+  const [stepAt, setStepAt] = useState(0);            // 지도에서 본 단계
+  const [playing, setPlaying] = useState(false);
+  const [runAt, setRunAt] = useState(null);           // 재생 중 경로 꼭짓점 번호
+  const [clip, setClip] = useState(null);             // 전후 영상 창의 결과
+  const [clipT, setClipT] = useState(0);
+  const [clipPlay, setClipPlay] = useState(false);
+  const gridRef = useRef(null);
+  const closeRef = useRef(null);
+
+  const shown = RESULTS
+    .filter((r) => camOn.includes(r.cam) && r.sim >= minSim && (!onlyPicked || picked.includes(r.id)))
+    .sort((a, b) => (sort === 'sim' ? (b.sim - a.sim) || (secOf(a.t) - secOf(b.t)) : secOf(b.t) - secOf(a.t)) * (desc ? 1 : -1));
+  const steps = RESULTS.filter((r) => picked.includes(r.id)).sort((a, b) => secOf(a.t) - secOf(b.t));
+  const togglePick = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  // 단계 사이 길 — PATH 에서 두 카메라 사이 꼭짓점(꺾이는 모퉁이 포함)
+  const pathIdx = (cam) => PATH.findIndex((p) => p[2] === cam);
+  const legPts = (a, b) => { const i = pathIdx(a), j = pathIdx(b); const seg = PATH.slice(Math.min(i, j), Math.max(i, j) + 1); return i <= j ? seg : seg.reverse(); };
+  const legLen = (a, b) => legPts(a, b).reduce((sum, p, k, arr) => (k ? sum + Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) : 0), 0) * M_PER_UNIT;
+  const route = steps.reduce((pts, s, k) => (k ? [...pts, ...legPts(steps[k - 1].cam, s.cam).slice(1).map((p) => [p[0], p[1], p[2] === s.cam ? k : null])] : [[...camOf(s.cam).at, 0]]), []);
+  const totalM = steps.reduce((sum, s, k) => (k ? sum + legLen(steps[k - 1].cam, s.cam) : 0), 0);
+  const totalS = steps.length > 1 ? secOf(steps[steps.length - 1].t) - secOf(steps[0].t) : 0;
+  const curStep = runAt != null ? route.slice(0, runAt + 1).reduce((k, p) => (p[2] != null ? p[2] : k), 0) : Math.min(stepAt, Math.max(0, steps.length - 1));
+
+  // 경로 재생 — 꼭짓점마다 0.7초(모션 저감이면 점이 미끄러지지 않고 단계만 넘어갑니다)
+  useEffect(() => {
+    if (!playing) return undefined;
+    if (route.length < 2) { setPlaying(false); return undefined; }
+    const id = setInterval(() => setRunAt((i) => { const n = (i ?? 0) + 1; if (n >= route.length) { setPlaying(false); return route.length - 1; } return n; }), 700);
+    return () => clearInterval(id);
+  }, [playing, route.length]);
+  // 전후 영상 — 1초씩 앞으로(+10초에서 멈춤)
+  useEffect(() => {
+    if (!clipPlay) return undefined;
+    const id = setInterval(() => setClipT((t) => { if (t >= 10) { setClipPlay(false); return 10; } return t + 1; }), 1000);
+    return () => clearInterval(id);
+  }, [clipPlay]);
+  useEffect(() => { if (clip) closeRef.current?.querySelector('button')?.focus(); }, [clip]);
+  // 닫은 뒤 포커스 복귀(2026-11-11 리뷰 — 처음엔 BODY 로 떨어져 29칸 격자에서 자리를 잃음) · 연 단추가 사라졌으면(동작 줄은 블러로 닫힘) 그 결과 칸으로
+  const clipFrom = useRef(null);
+  const focusCard = (id) => requestAnimationFrame(() => gridRef.current?.querySelector(`[data-res="${id}"] [role="checkbox"]`)?.focus());
+  const openClip = (r) => { clipFrom.current = { el: document.activeElement, id: r.id }; setClip(r); setClipT(0); setClipPlay(false); };
+  const closeClip = () => {
+    const from = clipFrom.current;
+    setClip(null); setClipPlay(false);
+    requestAnimationFrame(() => { if (from?.el?.isConnected) from.el.focus(); else if (from) focusCard(from.id); });
+  };
+  // 창 안 Tab 순환(처음엔 세 번째 Tab 에 창 밖으로 새고, 샌 뒤 Esc 가 안 먹었음)
+  const trapClip = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); closeClip(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...(closeRef.current?.querySelectorAll('button:not([disabled]), [tabindex="0"], [role="slider"]') || [])];
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+  };
+  const seek = (r) => {
+    const el = gridRef.current?.querySelector(`[data-res="${r.id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    setFlash(r.id);
+    setTimeout(() => setFlash((f) => (f === r.id ? null : f)), 1600);
+  };
+
+  // ── 모양 ──────────────────────────────────────────────
+  const side = { display: 'flex', flexDirection: 'column', minHeight: 0, background: SEM.background.panel };
+  const secHead = { display: 'flex', alignItems: 'center', gap: SP[8], ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong };
+  const fieldLbl = { ...TYPE.caption1, color: SEM.label.alternative };
+  const numTx = { fontVariantNumeric: 'tabular-nums' };
+  const simTone = (sim) => (sim >= 90 ? T.primary : hexA(SEM.static.black, 0.64));
+  const crop = (r, w, extraStyle) => (
+    <span aria-hidden="true" style={{ display: 'block', width: w, aspectRatio: '3 / 4', flexShrink: 0, borderRadius: R[6], overflow: 'hidden', backgroundColor: SEM.background.elevatedAlternative, backgroundRepeat: 'no-repeat', ...cropBg(r.src, r.z, r.dx), ...extraStyle }} />
+  );
+  // 프레임 — 장면 사진 + 크롭 자리 상자(전후 영상 · 지도 단계 카드)
+  const frame = (r, maxW) => {
+    const { n, x0, y0, wf, h } = cropRect(r.src, r.z, r.dx);
+    return (
+      <span aria-hidden="true" style={{ position: 'relative', display: 'block', width: '100%', maxWidth: maxW, aspectRatio: `${ASPECT[n] || 916 / 339}`, borderRadius: R[6], overflow: 'hidden', background: `center / cover no-repeat url(/scenes/${n}.jpg)` }}>
+        <span style={{ position: 'absolute', left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${wf * 100}%`, height: `${h * 100}%`, boxSizing: 'border-box', border: `2px solid ${T.primaryStrong}`, borderRadius: R[2] }} />
+      </span>
+    );
+  };
+  const INFO = [
+    // 값은 우리 목업(참고 그림의 값을 옮기지 않음 — 코치 K-19) · 대상 시간은 카메라 × 시간 띠(T0 · T1)와 같은 값
+    ['분석 번호', '2611'], ['요청 시각', '2026-11-11 10:11:52'], ['분석 종류', '속성 검색'], ['분석 목적', '실종자 찾기'],
+    ['요청 관제사', '김관제'], ['CCTV', `${CAMS.length}대`], ['대상 종류', '사람'], ['진행', '완료'],
+    ['걸린 시간', '48초'], ['결과', `${RESULTS.length}건`], ['대상 시간', '08:30:00 ~ 09:30:00'],
+  ];
+
+  return (
+    <div style={{
+      ...LAYOUT.frame, position: 'relative',
+      display: 'flex', flexDirection: 'column',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
+    }}>
+      <PrevaxTitleBar datetime="2026.11.11 10:12:40" />
+      <PrevaxTabBar active="이벤트조회" />
+      {/* 이벤트조회 안 하위 탭 — 고속검색은 이벤트 조회를 넓히는 기능(기획 target-menu-structure 144 · 메뉴 자리는 가정) */}
+      <div role="tablist" aria-label="이벤트조회" onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const tabs = [...e.currentTarget.querySelectorAll('[role="tab"]')]; const i = tabs.indexOf(document.activeElement); if (i >= 0) { e.preventDefault(); tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].focus(); } } }} style={{ display: 'flex', alignItems: 'flex-end', gap: SP[16], padding: `0 ${SP[16]}`, height: '36px', flexShrink: 0, borderBottom: `1px solid ${SEM.line.border}`, background: SEM.background.panel }}>
+        {['이벤트 조회', '고속검색'].map((t) => {
+          const on = t === '고속검색';
+          return (
+            <span key={t} role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className="pds-focus" onClick={on ? undefined : () => { window.location.hash = '#library/library-event-search'; }} onKeyDown={on ? undefined : (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.location.hash = '#library/library-event-search'; } }} style={{ padding: `${SP[8]} 0`, ...TYPE.label2, fontWeight: on ? W.semibold : W.regular, color: on ? SEM.label.strong : SEM.label.alternative, borderBottom: `2px solid ${on ? T.primary : 'transparent'}`, cursor: on ? 'default' : 'pointer' }}>{t}</span>
+          );
+        })}
+      </div>
+
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        {/* ── 왼쪽 — 분석 요약 · 찾는 대상 · 결과 거르기(2 · 3차) ── */}
+        <aside aria-label="분석과 거르기" style={{ ...side, width: '300px', flexShrink: 0, borderRight: `1px solid ${SEM.line.border}` }}>
+          <div className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            {/* 분석 요약 — 그림의 12칸 표를 한 줄로 접음(「자세히」로 펼침) */}
+            <section aria-label="분석" style={{ display: 'flex', flexDirection: 'column', gap: SP[8], padding: SP[16], borderBottom: `1px solid ${SEM.line.divider}` }}>
+              <div style={secHead}>
+                <span style={numTx}>분석 #2611</span>
+                <Badge size="sm" tone={T.positive}>대상 찾음</Badge>
+              </div>
+              <span style={{ ...TYPE.caption1, color: SEM.label.neutral, ...numTx }}>실종자 찾기 · 사람 · CCTV {CAMS.length}대 · 08:30 ~ 09:30 · 결과 {RESULTS.length}건</span>
+              {more && (
+                <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: SP[12], rowGap: SP[6], margin: 0, padding: `${SP[8]} 0 0` }}>
+                  {INFO.map(([k, v]) => (
+                    <Fragment key={k}>
+                      <dt style={fieldLbl}>{k}</dt>
+                      <dd style={{ margin: 0, ...TYPE.caption1, color: SEM.label.normal, ...numTx }}>{v}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              )}
+              <span style={{ display: 'flex' }}><Button size="xs" variant="ghost" ariaExpanded={more} onClick={() => setMore((m) => !m)}>{more ? '접기' : '자세히'}</Button></span>
+            </section>
+
+            {/* 찾는 대상 — 분석에 넣은 크롭 + 속성(V8 확인 전 · 표시만) + 결과에서 더한 크롭 */}
+            <section aria-label="찾는 대상" style={{ display: 'flex', flexDirection: 'column', gap: SP[12], padding: SP[16], borderBottom: `1px solid ${SEM.line.divider}` }}>
+              <span style={secHead}>찾는 대상</span>
+              <div style={{ display: 'flex', gap: SP[12] }}>
+                {crop({ src: 'tw1', z: 0.96, dx: 0 }, '84px', { borderRadius: R[8] })}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], minWidth: 0 }}>
+                  <span style={{ ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal }}>대상 1</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: SP[4] }}>
+                    {['남성', '상의 흰색', '하의 주황', '반바지'].map((a) => <Badge key={a} size="sm" variant="secondary">{a}</Badge>)}
+                  </div>
+                </div>
+              </div>
+              {extra.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+                  <span style={fieldLbl}>결과에서 더한 모습 {extra.length}</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: SP[6] }}>
+                    {extra.map((id) => { const r = RESULTS.find((x) => x.id === id); return <span key={id} title={`${camOf(r.cam).name} ${r.t}`}>{crop(r, '40px', { borderRadius: R[4] })}</span>; })}
+                  </div>
+                </div>
+              )}
+              <span style={{ display: 'flex' }}><Button size="sm" variant="secondary" disabled={extra.length === 0} onClick={() => setExtra([])}>더한 모습으로 다시 분석</Button></span>
+            </section>
+
+            {/* 결과 거르기 — 바로 반영 */}
+            <section aria-label="결과 거르기" style={{ display: 'flex', flexDirection: 'column', gap: SP[12], padding: SP[16] }}>
+              <span style={secHead}>결과 거르기</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+                <SliderLabel heading="유사도 하한" value={`${minSim}% 이상`} />
+                <Slider value={minSim} min={50} max={95} step={5} onChange={setMinSim} ariaLabel="유사도 하한" />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[8] }}>
+                <span style={{ ...TYPE.label2, color: SEM.label.normal }}>고른 칸만 보기</span>
+                <Switch look="glass" size="sm" checked={onlyPicked} onChange={setOnlyPicked} ariaLabel="고른 칸만 보기" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: SP[6] }}>
+                <span style={{ display: 'flex', alignItems: 'center' }}>
+                  <span style={fieldLbl}>CCTV</span>
+                  <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Button size="xs" variant="ghost" disabled={camOn.length === CAMS.length} onClick={() => setCamOn(CAMS.map((c) => c.id))}>모두</Button></span>
+                </span>
+                {CAMS.map((c) => {
+                  const n = RESULTS.filter((r) => r.cam === c.id && r.sim >= minSim).length;
+                  return (
+                    <span key={c.id} style={{ display: 'flex', alignItems: 'center', gap: SP[8], minHeight: '28px' }}>
+                      <Checkbox labelSize="sm" checked={camOn.includes(c.id)} onChange={(v) => setCamOn((o) => (v ? [...o, c.id] : o.filter((x) => x !== c.id)))}>{c.name}</Checkbox>
+                      <span style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.alternative, ...numTx }}>{n}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        </aside>
+
+        {/* ── 가운데 — 결과 격자(1차) | 지도 ── */}
+        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: SEM.background.normalNormal }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[12], padding: `${SP[12]} ${SP[16]}`, flexShrink: 0, borderBottom: `1px solid ${SEM.line.divider}` }}>
+            <Segmented size="sm" value={view} onChange={setView} ariaLabel="보기" items={[{ value: 'grid', label: '결과' }, { value: 'map', label: '지도' }]} />
+            <span role="status" style={{ ...TYPE.label2, color: SEM.label.neutral, ...numTx }}>
+              {view === 'grid' ? <>결과 <b style={{ fontWeight: W.bold, color: SEM.label.strong }}>{shown.length}</b> / {RESULTS.length}건 · 유사도 {minSim}% 이상</> : <>이동 경로 · 고른 칸 {steps.length}개</>}
+            </span>
+            {view === 'grid' && (
+              <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: SP[8] }}>
+                <Segmented size="sm" value={sort} onChange={setSort} ariaLabel="정렬" items={[{ value: 'sim', label: '유사도순' }, { value: 'time', label: '시각순' }]} />
+                <Button size="xs" variant="outline" ariaLabel={desc ? '내림차순 — 누르면 오름차순' : '오름차순 — 누르면 내림차순'} onClick={() => setDesc((d) => !d)}>
+                  <Icon name="sort_updown" size={14} color="currentColor" />{desc ? (sort === 'sim' ? '높은 것부터' : '최근부터') : (sort === 'sim' ? '낮은 것부터' : '이른 것부터')}
+                </Button>
+              </span>
+            )}
+          </div>
+
+          {view === 'grid' ? (
+            <>
+              {/* 카메라 × 시간 띠(3차 · 그림에 없음 · 가정) — 언제 어느 카메라에 걸렸나 · 고른 칸은 파랑 점 + 시간순 선 · 점을 누르면 격자의 그 칸으로 */}
+              <div aria-label="카메라 × 시간" style={{ flexShrink: 0, padding: `${SP[10]} ${SP[16]} ${SP[6]}`, borderBottom: `1px solid ${SEM.line.divider}`, display: 'grid', gridTemplateColumns: '112px 1fr', rowGap: SP[4], alignItems: 'center' }}>
+                {CAMS.map((c) => (
+                  <Fragment key={c.id}>
+                    <span style={{ ...TYPE.caption2, color: camOn.includes(c.id) ? SEM.label.alternative : SEM.label.disable, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
+                    <span style={{ position: 'relative', alignSelf: 'stretch' }}>
+                      <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', borderTop: `1px dashed ${SEM.line.normalAlternative}` }} />
+                      {shown.filter((r) => r.cam === c.id).map((r) => {
+                        const on = picked.includes(r.id);
+                        return (
+                          <span key={r.id} role="button" tabIndex={0} aria-label={`${c.name} ${r.t} 유사도 ${r.sim}% — 격자에서 보기`} className="pds-focus pds-hit24" onClick={() => seek(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seek(r); } }}
+                            style={{ position: 'absolute', left: `${((secOf(r.t) - T0) / (T1 - T0)) * 100}%`, top: '50%', width: on ? '12px' : '8px', height: on ? '12px' : '8px', transform: 'translate(-50%, -50%)', borderRadius: R.full, cursor: 'pointer',
+                              background: on ? T.primary : r.sim >= 90 ? SEM.label.neutral : SEM.label.assistive,
+                              // 고른 점의 바탕 테 — box-shadow 로 그리면 인라인이 .pds-focus 포커스 링(box-shadow)을 덮어 키보드 링이 사라집니다(uiux-evaluator 2026-11-11 실측 · 점 29개 링 0) → 같은 모양을 테두리로.
+                              ...(on ? { border: `2px solid ${SEM.background.normalNormal}`, boxSizing: 'content-box' } : null) }} />
+                        );
+                      })}
+                    </span>
+                  </Fragment>
+                ))}
+                <span />
+                <span style={{ position: 'relative', height: '16px', ...TYPE.caption2, color: SEM.label.assistive, ...numTx, marginTop: SP[4] }}>
+                  {['08:30', '08:40', '08:50', '09:00', '09:10', '09:20', '09:30'].map((t, k, all) => <span key={t} style={{ position: 'absolute', left: `${(k / (all.length - 1)) * 100}%`, transform: k === 0 ? 'none' : k === all.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)', whiteSpace: 'nowrap' }}>{t}</span>)}
+                </span>
+              </div>
+
+              {/* 결과 격자 — 칸 누름 = 고르기(경로에 바로 쌓임) · 동작 줄(전후 영상 · 대상에 추가)은 마우스 · 포커스가 올라가면 */}
+              <div ref={gridRef} className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: SP[16] }}>
+                {shown.length === 0 ? (
+                  <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: SP[12], ...TYPE.label2, color: SEM.label.alternative }}>
+                    거르기에 맞는 결과가 없습니다
+                    <Button size="sm" variant="outline" onClick={() => { setCamOn(CAMS.map((c) => c.id)); setMinSim(60); setOnlyPicked(false); }}>거르기 지우기</Button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: SP[12] }}>
+                    {shown.map((r) => {
+                      const on = picked.includes(r.id);
+                      const order = steps.findIndex((s) => s.id === r.id);
+                      const lit = flash === r.id;
+                      return (
+                        <div key={r.id} data-res={r.id} onMouseEnter={() => setHot(r.id)} onMouseLeave={() => setHot((h) => (h === r.id ? null : h))}
+                          onFocus={() => setHot(r.id)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHot((h) => (h === r.id ? null : h)); }}
+                          style={{ position: 'relative', display: 'flex', flexDirection: 'column', borderRadius: R[8], background: lit ? STATE.selectedTintSurface : SEM.background.elevatedNormal, boxShadow: on ? `inset 0 0 0 2px ${T.primary}` : `inset 0 0 0 1px ${SEM.line.normalAlternative}`, transition: `background ${MO.base} ${MO.standard}` }}>
+                          <span role="checkbox" aria-checked={on} tabIndex={0} aria-label={`${camOf(r.cam).name} ${r.t} 유사도 ${r.sim}%`} className="pds-focus"
+                            onClick={() => togglePick(r.id)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePick(r.id); } }}
+                            style={{ display: 'flex', flexDirection: 'column', gap: SP[6], padding: SP[6], borderRadius: R[8], cursor: 'pointer' }}>
+                            <span style={{ position: 'relative', display: 'block' }}>
+                              {crop(r, '100%')}
+                              <span style={{ position: 'absolute', left: SP[6], top: SP[6], padding: `0 ${SP[6]}`, borderRadius: R.full, background: simTone(r.sim), ...TYPE.caption2, fontWeight: W.bold, color: SEM.static.white, ...numTx }}>{r.sim}%</span>
+                              {on && (
+                                <span aria-hidden="true" style={{ position: 'absolute', right: SP[6], top: SP[6], minWidth: '20px', height: '20px', padding: `0 ${SP[4]}`, boxSizing: 'border-box', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: T.primary, ...TYPE.caption2, fontWeight: W.bold, color: SEM.static.white, ...numTx }}>{order + 1}</span>
+                              )}
+                            </span>
+                            <span style={{ display: 'flex', flexDirection: 'column', gap: SP[2], padding: `0 ${SP[2]}` }}>
+                              <span style={{ ...TYPE.caption1, fontWeight: W.medium, color: SEM.label.normal, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{camOf(r.cam).name}</span>
+                              <span style={{ ...TYPE.caption1, color: SEM.label.alternative, ...numTx }}>{r.t}</span>
+                            </span>
+                          </span>
+                          {hot === r.id && (
+                            <span style={{ position: 'absolute', left: SP[12], right: SP[12], bottom: '56px', display: 'flex', gap: SP[4], justifyContent: 'center', padding: SP[4], borderRadius: R[8], background: hexA(SEM.static.black, 0.72) }}>
+                              <Button size="icon-xs" variant="ghost" ariaLabel="전후 영상" title="전후 영상" onClick={() => openClip(r)}><Icon name="play" size={14} color="currentColor" /></Button>
+                              <Button size="icon-xs" variant="ghost" ariaLabel="찾는 대상에 추가" title="찾는 대상에 추가" disabled={extra.includes(r.id)} onClick={() => { setExtra((x) => [...x, r.id]); focusCard(r.id); }}><Icon name="add" size={14} color="currentColor" /></Button>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            /* 지도 — 블랙 지도(GIS 관제 2 웹과 같은 잉크) · 카메라 6 · 고른 칸 시간순 경로 · 단계 번호 · 단계 카드(왼쪽 아래 고정) */
+            <div style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', background: GIS_INK_BLACK.bg, display: 'flex', justifyContent: 'center' }}>
+              <div style={{ position: 'relative', height: '100%', aspectRatio: `${MAP_VB[2]} / ${MAP_VB[3]}`, flexShrink: 0 }}>
+                <svg width="100%" height="100%" viewBox={MAP_VB.join(' ')} style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden="true">
+                  <GisMapArt ink={GIS_INK_BLACK} />
+                  {/* 경로 선 — 바깥 번짐 + 안쪽 선 */}
+                  {route.length > 1 && (
+                    <>
+                      <polyline points={route.map((p) => `${p[0]},${p[1]}`).join(' ')} fill="none" stroke={hexA(T.primaryStrong, 0.28)} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                      <polyline points={route.map((p) => `${p[0]},${p[1]}`).join(' ')} fill="none" stroke={T.primaryStrong} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </>
+                  )}
+                </svg>
+                {/* 카메라 — 경로에 없는 카메라는 흐리게 */}
+                {CAMS.map((c) => {
+                  const inRoute = steps.some((st) => st.cam === c.id);
+                  return (
+                    <span key={c.id} aria-hidden="true" style={{ position: 'absolute', ...mapPos(c.at), width: '10px', height: '10px', transform: 'translate(-50%, -50%)', opacity: inRoute ? 1 : 0.6, pointerEvents: 'none' }}>
+                      <span style={{ position: 'absolute', inset: 0, boxSizing: 'border-box', borderRadius: R.full, background: SEM.background.elevatedNormal, border: `2px solid ${SEM.label.alternative}` }} />
+                      {/* 이름표는 점의 오른쪽 위 — 경로 선(가로 · 세로 길)과 겹치지 않게(처음엔 점 오른쪽 가운데라 가로 길 위 이름이 선에 덮임) */}
+                      <span style={{ position: 'absolute', left: SP[16], bottom: SP[8], padding: `0 ${SP[4]}`, borderRadius: R[4], background: hexA(GIS_INK_BLACK.bg, 0.7), ...TYPE.caption1, color: SEM.label.neutral, whiteSpace: 'nowrap' }}>{c.name}</span>
+                    </span>
+                  );
+                })}
+                {/* 단계 번호 — 누르면 단계 카드 */}
+                {steps.map((st, k) => {
+                  const on = k === curStep;
+                  const go = () => { setRunAt(null); setPlaying(false); setStepAt(k); };
+                  return (
+                    <span key={st.id} role="button" tabIndex={0} aria-label={`${k + 1}단계 ${camOf(st.cam).name} ${st.t}`} aria-pressed={on} className="pds-focus" onClick={go} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }}
+                      style={{ position: 'absolute', ...mapPos(camOf(st.cam).at), width: '24px', height: '24px', transform: 'translate(-50%, -50%)', boxSizing: 'border-box', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                        background: on ? T.primary : SEM.background.elevatedNormal, border: `2px solid ${T.primaryStrong}`,
+                        // 고른 단계의 번짐 — box-shadow 로 그리면 인라인이 .pds-focus 포커스 링을 덮습니다(uiux-evaluator 2026-11-11 실측 · 단계 번호 링 0) → 같은 모양을 outline 으로.
+                        ...(on ? { outline: `6px solid ${hexA(T.primaryStrong, 0.24)}` } : null), ...TYPE.caption1, fontWeight: W.bold, color: SEM.static.white, ...numTx }}>{k + 1}</span>
+                  );
+                })}
+                {/* 재생 점 */}
+                {runAt != null && route[runAt] && (
+                  <span aria-hidden="true" style={{ position: 'absolute', ...mapPos(route[runAt]), width: '14px', height: '14px', transform: 'translate(-50%, -50%)', boxSizing: 'border-box', borderRadius: R.full, background: SEM.static.white, border: `3px solid ${T.primary}`, pointerEvents: 'none',
+                    transition: prefersReducedMotion() ? 'none' : `left 700ms ${MO.linear}, top 700ms ${MO.linear}` }} />
+                )}
+              </div>
+
+              {/* 재생 조작 — 왼쪽 위 */}
+              <div style={{ position: 'absolute', left: SP[16], top: SP[16], display: 'flex', alignItems: 'center', gap: SP[8], padding: SP[6], borderRadius: R[12], background: hexA(SEM.background.elevatedNormal, 0.92), border: `1px solid ${SEM.line.border}` }}>
+                <Button size="sm" variant="default" disabled={steps.length < 2} onClick={() => { if (playing) { setPlaying(false); return; } setRunAt(runAt != null && runAt < route.length - 1 ? runAt : 0); setPlaying(true); }}>
+                  <Icon name={playing ? 'pause' : 'play'} size={14} color="currentColor" />{playing ? '멈춤' : '경로 재생'}
+                </Button>
+                <span style={{ ...TYPE.caption1, color: SEM.label.neutral, ...numTx, paddingRight: SP[6] }}>약 {(totalM / 1000).toFixed(1)} km · {fmtGap(totalS)}</span>
+              </div>
+
+              {/* 단계 카드 — 왼쪽 아래(핀에 붙이지 않음 — 지도를 가리지 않게) */}
+              {steps[curStep] && (() => {
+                const s = steps[curStep];
+                return (
+                  <section aria-label={`${curStep + 1}단계`} style={{ position: 'absolute', left: SP[16], bottom: SP[16], width: '420px', display: 'flex', gap: SP[12], padding: SP[12], borderRadius: R[12], background: hexA(SEM.background.elevatedNormal, 0.94), border: `1px solid ${SEM.line.border}` }}>
+                    {crop(s, '72px')}
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+                      <span style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
+                        <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>{curStep + 1}. {camOf(s.cam).name}</span>
+                        <span style={{ ...TYPE.caption1, color: SEM.label.alternative, ...numTx }}>{s.t} · {s.sim}%</span>
+                      </span>
+                      {frame(s, '300px')}
+                      <span style={{ display: 'flex' }}><Button size="xs" variant="outline" onClick={() => openClip(s)}><Icon name="play" size={12} color="currentColor" />전후 영상</Button></span>
+                    </div>
+                  </section>
+                );
+              })()}
+            </div>
+          )}
+        </main>
+
+        {/* ── 오른쪽 — 이동 경로(2차) · 고른 칸이 시간순으로 바로 쌓임 ── */}
+        <aside aria-label="이동 경로" style={{ ...side, width: '320px', flexShrink: 0, borderLeft: `1px solid ${SEM.line.border}` }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], padding: SP[16], borderBottom: `1px solid ${SEM.line.divider}`, flexShrink: 0 }}>
+            <span style={secHead}>
+              이동 경로
+              <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Button size="xs" variant="ghost" disabled={picked.length === 0} onClick={() => { setPicked([]); setRunAt(null); setPlaying(false); }}>모두 풀기</Button></span>
+            </span>
+            <span style={{ ...TYPE.caption1, color: SEM.label.neutral, ...numTx }}>
+              {steps.length > 1 ? `고른 칸 ${steps.length}개 · 약 ${(totalM / 1000).toFixed(1)} km · ${fmtGap(totalS)}` : steps.length === 1 ? '칸을 하나 더 고르면 경로가 됩니다' : '결과 칸을 고르면 시간순으로 여기에 쌓입니다'}
+            </span>
+          </div>
+          <ol className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', listStyle: 'none', margin: 0, padding: `${SP[8]} ${SP[16]}` }}>
+            {steps.map((s, k) => {
+              const on = view === 'map' && k === curStep;
+              const next = steps[k + 1];
+              return (
+                <li key={s.id}>
+                  <span role="button" tabIndex={0} className="pds-focus pds-tree-row" aria-label={`${k + 1}단계 ${camOf(s.cam).name} ${s.t}`}
+                    onClick={() => { setView('map'); setRunAt(null); setPlaying(false); setStepAt(k); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('map'); setRunAt(null); setPlaying(false); setStepAt(k); } }}
+                    style={{ display: 'flex', alignItems: 'center', gap: SP[10], padding: SP[6], borderRadius: R[8], cursor: 'pointer', background: on ? STATE.selectedTintSurface : 'transparent' }}>
+                    <span aria-hidden="true" style={{ width: '22px', height: '22px', flexShrink: 0, borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: on ? T.primary : SEM.background.elevatedAlternative, border: `1px solid ${on ? T.primary : SEM.line.border}`, ...TYPE.caption2, fontWeight: W.bold, color: on ? SEM.static.white : SEM.label.normal, ...numTx }}>{k + 1}</span>
+                    {crop(s, '36px', { borderRadius: R[4] })}
+                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+                      <span style={{ ...TYPE.label2, fontWeight: W.medium, color: SEM.label.normal, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{camOf(s.cam).name}</span>
+                      <span style={{ ...TYPE.caption1, color: SEM.label.alternative, ...numTx }}>{s.t} · {s.sim}%</span>
+                    </span>
+                  </span>
+                  {next && (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: SP[10], padding: `${SP[2]} ${SP[6]}` }}>
+                      <span aria-hidden="true" style={{ width: '22px', display: 'flex', justifyContent: 'center' }}><span style={{ width: '2px', height: '20px', background: hexA(T.primaryStrong, 0.5), borderRadius: R.full }} /></span>
+                      <span style={{ ...TYPE.caption2, color: SEM.label.alternative, ...numTx }}>{fmtGap(secOf(next.t) - secOf(s.t))} · 약 {Math.round(legLen(s.cam, next.cam) / 10) * 10} m</span>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <div style={{ display: 'flex', gap: SP[8], padding: SP[16], borderTop: `1px solid ${SEM.line.divider}`, flexShrink: 0 }}>
+            {view === 'grid'
+              ? <Button size="default" variant="default" disabled={steps.length < 2} onClick={() => { setView('map'); setStepAt(0); }} style={{ flex: 1 }}><Icon name="place" size={16} color="currentColor" />지도에서 경로 보기</Button>
+              : <Button size="default" variant="outline" onClick={() => { setView('grid'); setPlaying(false); setRunAt(null); }} style={{ flex: 1 }}>결과로 돌아가기</Button>}
+          </div>
+        </aside>
+      </div>
+
+      {/* 전후 영상(J-4) — 창 안 대화상자 · 앞뒤 10초 · Esc 로 닫음 */}
+      {clip && (
+        <div role="presentation" onClick={closeClip} style={{ position: 'absolute', inset: 0, zIndex: Z.overlayBackdrop, background: SEM.material.dimmer, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div ref={closeRef} role="dialog" aria-modal="true" aria-label={`전후 영상 — ${camOf(clip.cam).name} ${clip.t}`} onClick={(e) => e.stopPropagation()} onKeyDown={trapClip}
+            style={{ position: 'relative', zIndex: Z.modal, width: '880px', display: 'flex', flexDirection: 'column', gap: SP[12], padding: SP[20], borderRadius: R[12], background: SEM.background.elevatedNormal, border: `1px solid ${SEM.line.border}`, boxShadow: SEM.shadow.modal }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
+              <span style={{ ...TYPE.headline2, fontWeight: W.bold, color: SEM.label.strong }}>전후 영상</span>
+              <span style={{ ...TYPE.label2, color: SEM.label.alternative, ...numTx }}>{camOf(clip.cam).name} · {clip.t} · 유사도 {clip.sim}%</span>
+              <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Button size="icon-sm" variant="ghost" ariaLabel="닫기" onClick={closeClip}><Icon name="cancel" size={16} color="currentColor" /></Button></span>
+            </div>
+            {frame(clip, '840px')}
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
+              <Button size="icon-sm" variant="secondary" ariaLabel={clipPlay ? '멈춤' : '재생'} onClick={() => { if (clipT >= 10) setClipT(-10); setClipPlay((p) => !p); }}><Icon name={clipPlay ? 'pause' : 'play'} size={16} color="currentColor" /></Button>
+              <span style={{ flex: 1 }}><Slider value={clipT} min={-10} max={10} step={1} onChange={(v) => { setClipPlay(false); setClipT(v); }} ariaLabel="전후 위치(초)" markers={[{ at: 50 }]} /></span>
+              <span style={{ width: '120px', textAlign: 'right', ...TYPE.label2, color: SEM.label.normal, ...numTx }}>{clipT > 0 ? `+${clipT}` : clipT}초 · {(() => { const s0 = secOf(clip.t) + clipT; const p = (v) => String(v).padStart(2, '0'); return `${p(Math.floor(s0 / 3600))}:${p(Math.floor((s0 % 3600) / 60))}:${p(s0 % 60)}`; })()}</span>
+            </div>
+            <span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>앞뒤 10초 — 파랑 상자가 분석이 찾은 자리입니다.</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// NVR 재생(library-nvr-playback · 2026-11-11) — 오너 「재생 탭인데 여태 학습해온 디자인에 맞게 적용하고 위치 UX를 개선해서 만들어줘」 + 참고 캡처(NVR 클라이언트 재생 탭).
+//   같은 창의 다섯 번째 화면 — 라이브 1 · 설정 · 상태 · 로그와 같은 창 껍데기(nvrTabs · nvrPageIn · nvrTabGo) · iPadOS 결(떠 있는 유리 판 R[16] · 둥근 그리드 판 · 공용 VideoGridBar glass · 알약 검색).
+//   위치 UX(캡처 대비 · 가정 — 명세 docs/specs/library-nvr-playback.md 4절):
+//     ① 지금 시각 — 왼쪽 아래 구석(재생 위치와 약 900px) → 재생 위치 손잡이 바로 위 말풍선
+//     ② 날짜 — 왼쪽 패널 맨 아래 달력 → 시간 축 머리(‹ 날짜 › + 달력 단추 · 녹화 있는 날 점)
+//     ③ 재생 조작 — 막대 안에 흩어짐(1F · 재생 · 배속 자 14칸) → 시간 축 바로 위 한 줄
+//     ④ 시간 줄 — 「전체」 한 줄 → 「전체」 + 화면에 띄운 칸마다 한 줄(녹화 구간 · 이벤트 · 북마크) · 녹화 없는 칸은 영상 위 안내
+//   칸에 거는 동작(스냅샷 · 구간 내려받기 · 북마크)은 라이브 1 과 같은 자리(막대 왼쪽 — 「고른 칸에 거는 것」).
+//   큰 제목 줄은 넣지 않았습니다(라이브 1 6절 질문 답 대기 · 네 번째 인라인 금지 — 명세 머리).
+//   색 — 재생 위치는 흰 선 + 파랑 말풍선(캡처 빨강 → 빨강은 장애만) · 녹화 구간은 파랑(캡처 주황 → 주황은 지연) · 이벤트 표식만 주황(가정 · 명세 6절).
+//   영상 · 녹화 구간 · 북마크는 목업입니다(라이브 1 과 같은 채널 이름 · 사진).
+// barLook — 재생 막대(오너 2026-11-11 음악 플레이어 그림 「플레이어 이런식으로 반영할 수 있어?」): 'wave'(기본) = 가운데 아이콘 조작(⏮ ▶ ⏭) + 「전체」 줄 자리에
+//   활동 파형(그 시각대 이벤트 · 북마크가 많을수록 높음 · 지나온 쪽만 밝게) + 얇은 진행선 · 흰 둥근 손잡이 / 'prev' = 직전(글자 단추 · 「전체」 녹화 줄).
+function PrevaxNvrPlaybackScreen({ surface = 'grad', datetime = '2026.11.11 11:30:56', enterFrom = null, onGo = null, barLook = 'wave' } = {}) {
+  const grad = surface !== 'flat';
+  const wave = barLook !== 'prev';
+  const waveId = `wave-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const press = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const hms = (s) => `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor((s % 3600) / 60))}:${pad2(Math.floor(s % 60))}`;
+  const hm = (s) => `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor((s % 3600) / 60))}`;
+  const S = (h, m = 0, s = 0) => h * 3600 + m * 60 + s;
+  const DAY = 86400;
+  // 채널 — 라이브 1 과 같은 NVR(이름 · 사진 같음) · rec = 그날 녹화 구간 [시작, 끝](초) · ev = 이벤트 [시각, 이름]
+  const CHS = [
+    { n: 1, name: '정문', kind: 'cam', img: '/scenes/intrusion-shopfront.jpg', codec: 'H264', res: '2048×1536', rec: [[0, S(3, 10)], [S(4, 40), DAY]], ev: [[S(8, 12, 40), '침입']] },
+    { n: 2, name: '복도', kind: 'cam', img: '/scenes/plaza-alley.jpg', codec: 'H264', res: '1920×1080', rec: [[S(6), S(12, 30)], [S(13, 10), DAY]], ev: [[S(17, 41, 5), '배회']] },
+    { n: 3, name: 'crowd3.mp4', kind: 'file', img: '/scenes/loiter-street.jpg', codec: 'H264', res: '1280×720', rec: [[S(17, 20), S(18, 40)]], ev: [[S(17, 55, 12), '군중']] },
+    { n: 4, name: 'Shopping.mp4', kind: 'file', img: '/scenes/fallen-street.jpg', codec: 'H264', res: '1280×720', rec: [[S(9), S(11)], [S(15, 30), S(16, 45)]], ev: [] },
+    { n: 5, name: '국도21 김제 목과철도육교', kind: 'file', img: '/scenes/highway-speed.jpg', codec: 'H264', res: '1920×1080', rec: [[S(7), S(19)]], ev: [] },
+    { n: 6, name: '국도21 김제 학동교차로', kind: 'file', img: '/scenes/road-speed.jpg', codec: 'H264', res: '1920×1080', rec: [[S(7), S(19)]], ev: [] },
+    { n: 7, name: 'a.mp4', kind: 'file', img: '/scenes/city-speed.jpg', codec: 'H264', res: '1920×1080', rec: [[S(10), S(20)]], ev: [] },
+    { n: 8, name: '마현교_CH01', kind: 'file', img: '/scenes/city-speed50.jpg', codec: 'H264', res: '1920×1080', rec: [[0, DAY]], ev: [] },
+    { n: 9, name: '반월교차로_CH01', kind: 'file', img: '/scenes/fence-sea.jpg', codec: 'H264', res: '1920×1080', rec: [[0, DAY]], ev: [] },
+    { n: 10, name: '옥석검문소_CH01', kind: 'file', img: '/scenes/fence-cargo.jpg', codec: 'H264', res: '1920×1080', rec: [[S(12), DAY]], ev: [] },
+  ];
+  const chOf = (n) => CHS.find((c) => c.n === n);
+  const recAt = (c, s) => c.rec.some(([a, b]) => s >= a && s < b);
+  const BOOKMARKS = [
+    { t: S(17, 52, 10), ch: 2, memo: '복도 출입 확인' },
+    { t: S(12, 4, 33), ch: 1, memo: '택배 수령' },
+    { t: S(9, 15), ch: 2, memo: '청소 시작' },
+  ];
+  // 녹화가 있는 날(2026년 11월 · 목업) — 캡처 달력의 표시 날(8 · 9 · 11 주황 · 10 고름)을 포함
+  // 오늘 = 창 시계의 날(같은 창이면 라이브 1 시계) · 녹화 있는 날 = 오늘까지 중 1 · 2 · 7일을 뺀 날(목업 — 시계가 11.11 이면 캡처 달력의 표시 날과 같음) · 처음 고른 날 = 어제
+  const TODAY = Number(datetime.slice(8, 10)) || 11;
+  const REC_DAYS = Array.from({ length: TODAY }, (_, k) => k + 1).filter((d) => ![1, 2, 7].includes(d));
+  const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  // 해 · 달 · 요일도 창 시계에서(처음엔 「11월」 고정 · 2026-11 전제 요일 — 다른 달 시계면 말없이 틀림 · 코치 K-20)
+  const YEAR = Number(datetime.slice(0, 4)) || 2026, MONTH = Number(datetime.slice(5, 7)) || 11;
+  const DAYS_IN = new Date(YEAR, MONTH, 0).getDate();
+  const wdOf = (d) => WEEK[new Date(YEAR, MONTH - 1, d).getDay()];
+
+  // ── 상태 ──
+  const [day, setDay] = useState(Math.max(REC_DAYS[0] || 1, TODAY - 1));
+  const [t, setT] = useState(S(17, 58, 23));
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState('1');
+  const [zoom, setZoom] = useState('24');
+  const [sync, setSync] = useState(true);
+  const [split, setSplit] = useState(4);
+  const [page, setPage] = useState(1);
+  const [over, setOver] = useState({});            // 칸 자리 → 띄운 채널(장치 목록에서 바꿈)
+  const [picked, setPicked] = useState(2);
+  const [query, setQuery] = useState('');
+  const [msg, setMsg] = useState('');
+  const [calOpen, setCalOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const laneBox = useRef(null);
+  const calRef = useRef(null);
+  const grabDx = useRef(0);                         // 말풍선을 잡은 자리 ↔ 재생 위치 차이(px) — 잡자마자 그 차이만큼 튀지 않게
+
+  const pages = Math.max(1, Math.ceil(CHS.length / split));
+  const base = split === 1 ? [picked] : split === 4 && page === 1 ? [1, 2, 3, null] : CHS.slice((page - 1) * split, page * split).map((c) => c.n);
+  const cells = Array.from({ length: split }, (_, i) => (over[i] !== undefined ? over[i] : base[i] ?? null));
+  const cols = Math.sqrt(split);
+  const lanes = split <= 4 ? cells.filter(Boolean) : [picked];
+  const spd = Number(speed);
+
+  // 재생 — 1초마다 배속만큼(거꾸로는 음수) · 그날 처음 · 끝에서 멈춤
+  useEffect(() => {
+    if (!playing) return undefined;
+    const id = setInterval(() => setT((s) => { const n = s + spd; if (n <= 0 || n >= DAY - 1) { setPlaying(false); return Math.min(DAY - 1, Math.max(0, n)); } return n; }), 1000);
+    return () => clearInterval(id);
+  }, [playing, spd]);
+  // 달력 — Esc · 바깥 누름으로 닫힘
+  useEffect(() => {
+    if (!calOpen) return undefined;
+    const off = (e) => { if (calRef.current && !calRef.current.contains(e.target)) setCalOpen(false); };
+    document.addEventListener('pointerdown', off);
+    return () => document.removeEventListener('pointerdown', off);
+  }, [calOpen]);
+
+  // 시간 축 보이는 폭 — 24시간 · 6시간 · 1시간(재생 위치를 가운데로)
+  const span = zoom === '24' ? DAY : zoom === '6' ? S(6) : S(1);
+  const w0 = Math.min(Math.max(0, t - span / 2), DAY - span);
+  const w1 = w0 + span;
+  const pct = (s) => `${((s - w0) / span) * 100}%`;
+  const tickStep = zoom === '24' ? S(1) : zoom === '6' ? S(0, 30) : S(0, 5);
+  const ticks = [];
+  for (let s = Math.ceil(w0 / tickStep) * tickStep; s <= w1; s += tickStep) ticks.push(s);
+  const seekX = (clientX) => {
+    const r = laneBox.current?.getBoundingClientRect();
+    if (!r || r.width <= 0) return;
+    setT(Math.round(Math.min(DAY - 1, Math.max(0, w0 + ((clientX - r.left) / r.width) * span))));
+  };
+  const allRec = (s) => lanes.some((n) => recAt(chOf(n), s));
+  const segsOf = (c) => c.rec.filter(([a, b]) => b > w0 && a < w1).map(([a, b]) => [Math.max(a, w0), Math.min(b, w1)]);
+  // 「전체」 줄 — 화면에 띄운 칸의 녹화를 합친 구간
+  const unionSegs = (() => {
+    const all = lanes.map(chOf).flatMap((c) => c.rec).sort((a, b) => a[0] - b[0]);
+    return all.reduce((acc, [a, b]) => { const last = acc[acc.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else acc.push([a, b]); return acc; }, []).filter(([a, b]) => b > w0 && a < w1).map(([a, b]) => [Math.max(a, w0), Math.min(b, w1)]);
+  })();
+  // 녹화 구간 사이 건너뛰기(이전 · 다음 녹화) — 고른 칸 기준
+  const pickedCh = chOf(picked);
+  const jumpSeg = (dir) => {
+    const starts = pickedCh.rec.map(([a]) => a);
+    const next = dir > 0 ? starts.find((a) => a > t + 1) : [...starts].reverse().find((a) => a < t - 1);
+    if (next != null) { setT(next); setMsg(`${pickedCh.name} ${dir > 0 ? '다음' : '이전'} 녹화 ${hms(next)}`); } else setMsg(`${pickedCh.name} ${dir > 0 ? '다음' : '이전'} 녹화 없음`);
+  };
+  const SPEEDS = ['-8', '-4', '-2', '-1', '0.5', '1', '2', '4', '8', '16', '32'];
+  const speedLabel = (v) => (Number(v) < 0 ? `거꾸로 ${Math.abs(Number(v))}×` : `${v}×`);
+  const pickChannel = (n) => {
+    const at = cells.indexOf(n);
+    if (at >= 0) { setPicked(n); return; }
+    const slot = cells.indexOf(picked);
+    if (slot >= 0) { setOver((o) => ({ ...o, [slot]: n })); setPicked(n); setMsg(`${pad2(slot + 1)}번 칸에 ${chOf(n).name}`); }
+  };
+  const shownChs = CHS.filter((c) => !query || c.name.toLowerCase().includes(query.toLowerCase()));
+
+  // ── 모양 — 로그 · 상태와 같은 유리 판(npuGlass) ──
+  const panel = { position: 'relative', borderRadius: R[16], ...npuGlass(SEM.background.elevatedNormal, 0.72, 0, 'top', false, 0), border: '1px solid transparent', '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border };
+  const sideHead = { ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.alternative };
+  const num = { fontVariantNumeric: 'tabular-nums' };
+  const LANE_H = '20px';
+  const LABEL_W = '132px';
+
+  return (
+    <div style={{
+      ...LAYOUT.frame,
+      display: 'flex', flexDirection: 'column',
+      background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
+      overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
+    }}>
+      <PrevaxTitleBar datetime={datetime} />
+      <PrevaxTabBar active="재생" tabs={nvrTabs()} from={enterFrom?.tab ?? null} autoFocus={Boolean(enterFrom?.keyboard)} onSelect={nvrTabGo(onGo, '재생')} />
+
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: SP[8], padding: SP[8], ...(grad ? { background: gisBackdrop({ top: 0.06, bottom: 0.4 }) } : null), ...nvrPageIn(enterFrom?.tab, '재생') }}>
+        {/* ── 왼쪽 — 무엇을 볼지(장치 · 북마크). 「언제」(날짜)는 시간 축 머리로 옮김(위치 ②) ── */}
+        <aside aria-label="장치와 북마크" className="pds-glass" style={{ ...panel, width: '300px', flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0, boxSizing: 'border-box' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[6], padding: `${SP[12]} ${SP[16]} ${SP[8]}` }}>
+            <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>장치</span>
+            <span style={{ ...TYPE.caption1, color: SEM.label.alternative, ...num }}>채널 65</span>
+          </div>
+          <div style={{ padding: `0 ${SP[12]} ${SP[8]}` }}>
+            <SearchField size="sm" shape="pill" variant="subtle" value={query} onChange={setQuery} placeholder="장치 검색" ariaLabel="장치 검색" />
+          </div>
+          <div role="tree" aria-label="NVR 채널" className="prevax-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: `0 ${SP[8]} ${SP[8]}` }}>
+            <div role="treeitem" aria-expanded="true" aria-selected="false" style={{ display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[4]}`, ...TYPE.label2, color: SEM.label.strong }}>
+              <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '20px', height: '20px', borderRadius: R[6], background: SEM.fill.alternative }}><Icon name="analyzer" size={14} color={SEM.label.normal} /></span>
+              NVR-01
+              <span style={{ ...TYPE.caption2, color: SEM.label.alternative, ...num }}>192.168.10.21</span>
+            </div>
+            {shownChs.map((c) => {
+              const on = c.n === picked;
+              const slot = cells.indexOf(c.n);
+              return (
+                <div key={c.n} role="treeitem" aria-selected={on} tabIndex={0} className="pds-focus pds-tree-row" title={c.name}
+                  aria-label={`${c.name}${slot >= 0 ? ` · ${pad2(slot + 1)}번 칸에서 재생` : ''}`}
+                  onClick={() => pickChannel(c.n)} onKeyDown={press(() => pickChannel(c.n))}
+                  style={{ display: 'flex', alignItems: 'center', gap: SP[6], height: `${CH.xs}px`, padding: `0 ${SP[4]} 0 ${SP[24]}`, borderRadius: R[6], cursor: 'pointer', ...TYPE.caption1,
+                    color: on ? SEM.label.strong : SEM.label.normal, ...(on ? { background: `linear-gradient(90deg, ${STATE.selectedTint}, ${STATE.selectedTintSurface})` } : null) }}>
+                  <Icon name={c.kind === 'cam' ? 'nest_cam_outdoor' : 'replace_video'} size={14} color={SEM.label.neutral} />
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                  {slot >= 0 && <span style={{ ...TYPE.caption2, color: SEM.label.alternative, ...num }}>{pad2(slot + 1)}</span>}
+                </div>
+              );
+            })}
+          </div>
+          {/* 북마크 — 누르면 그 시각 · 그 채널 칸으로(시간 축에도 같은 표식) */}
+          <section aria-label="북마크" style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[4], padding: `${SP[12]} ${SP[8]} ${SP[12]}`, borderTop: `1px solid ${SEM.line.normalAlternative}` }}>
+            <span style={{ ...sideHead, padding: `0 ${SP[8]}` }}>북마크 <span style={{ fontWeight: W.regular, ...num }}>{BOOKMARKS.length}</span></span>
+            {[...BOOKMARKS].sort((a, b) => b.t - a.t).map((b) => (
+              <div key={b.t} role="button" tabIndex={0} className="pds-focus pds-tree-row" onClick={() => { setT(b.t); pickChannel(b.ch); setMsg(`북마크 ${hms(b.t)} · ${chOf(b.ch).name}`); }}
+                onKeyDown={press(() => { setT(b.t); pickChannel(b.ch); setMsg(`북마크 ${hms(b.t)} · ${chOf(b.ch).name}`); })}
+                style={{ display: 'flex', alignItems: 'center', gap: SP[8], minHeight: `${CH.sm}px`, padding: `0 ${SP[8]}`, borderRadius: R[6], cursor: 'pointer' }}>
+                <Icon name="keep" size={14} color={SEM.label.neutral} />
+                <span style={{ ...TYPE.caption1, color: SEM.label.normal, ...num }}>{hms(b.t)}</span>
+                <span style={{ flex: 1, minWidth: 0, ...TYPE.caption1, color: SEM.label.alternative, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{chOf(b.ch).name} · {b.memo}</span>
+              </div>
+            ))}
+          </section>
+          <LiquidRim k={0.7} />
+        </aside>
+
+        {/* ── 가운데 — 영상(1차) · 칸 도구 막대 · 재생 판 ── */}
+        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[8] }}>
+          <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${cols}, 1fr)`, gap: SP[4], padding: SP[4], borderRadius: R[16], overflow: 'hidden', background: SEM.static.black }}>
+            {cells.map((n, i) => {
+              const c = n ? chOf(n) : null;
+              if (!c) return <div key={`empty-${i}`} style={{ borderRadius: R[12], display: 'flex', alignItems: 'center', justifyContent: 'center', background: SEM.background.normalNormal, ...TYPE.caption1, color: SEM.label.assistive }}>빈 칸 — 장치 목록에서 채널을 고르면 여기서 재생</div>;
+              const on = c.n === picked;
+              const has = recAt(c, t);
+              return (
+                <div key={`${c.n}-${i}`} role="button" tabIndex={0} aria-pressed={on} className="pds-focus" aria-label={`${pad2(i + 1)}번 칸 · ${c.name}${has ? '' : ' · 이 시각 녹화 없음'}`}
+                  onClick={() => setPicked(c.n)} onKeyDown={press(() => setPicked(c.n))}
+                  style={{ position: 'relative', minWidth: 0, minHeight: 0, overflow: 'hidden', borderRadius: R[12], cursor: 'pointer', background: `center / cover no-repeat url(${c.img})` }}>
+                  {!has && (
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: hexA(SEM.background.normalNormal, 0.88), ...TYPE.label2, color: SEM.label.alternative }}>이 시각 녹화 없음</div>
+                  )}
+                  {/* 칸 머리 — 라이브 1 과 같은 두 줄(이름 · 칸 번호 / 스트림) · 위만 어둡게 */}
+                  <div style={{ position: 'absolute', left: 0, right: 0, top: 0, display: 'flex', flexDirection: 'column', gap: SP[2], padding: `${SP[6]} ${SP[8]} ${SP[12]}`, background: `linear-gradient(180deg, ${hexA(SEM.static.black, 0.72)}, ${hexA(SEM.static.black, 0.6)} 75%, ${hexA(SEM.static.black, 0)})` }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], minWidth: 0 }}>
+                      <span style={{ flex: 1, minWidth: 0, ...TYPE.caption1, fontWeight: W.semibold, color: SEM.static.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                      <span style={{ ...TYPE.caption2, color: hexA(SEM.static.white, 0.6), ...num, flexShrink: 0 }}>{pad2(i + 1)}</span>
+                    </div>
+                    <span style={{ ...TYPE.caption2, color: hexA(SEM.static.white, 0.78), ...num, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.codec} {c.res}{sync ? '' : ` · ${hms(t)}`}</span>
+                  </div>
+                  {on && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', border: `2px solid ${T.primaryStrong}`, pointerEvents: 'none' }} />}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* 칸 도구 막대 — 라이브 1 과 같은 공용 막대(고른 칸에 거는 것 · 분할 · 페이지) */}
+          <VideoGridBar look="glass"
+            left={<>
+              {nvrTool('image', '스냅샷', null, () => setMsg(`${pickedCh.name} 스냅샷 ${hms(t)}`))}
+              {nvrTool('file_download', '구간 내려받기', null, () => setMsg(`${pickedCh.name} ${hm(Math.max(0, t - 300))} ~ ${hm(Math.min(DAY - 1, t + 300))} 내려받기(목업)`))}
+              {nvrTool('keep', '북마크 추가', null, () => setMsg(`${pickedCh.name} ${hms(t)} 북마크 추가(목업)`))}
+            </>}
+            msg={msg}
+            split={split} splits={[1, 4, 9, 16, 25, 36]} onSplit={(v) => { setSplit(v); setPage(1); setOver({}); }}
+            page={Math.min(page, pages)} pages={pages} onPage={(p) => { setPage(p); setOver({}); }} />
+
+          {/* 재생 판 — 「언제」를 한 곳에: 날짜(위치 ②) · 재생 조작(위치 ③) · 시간 축(칸마다 줄 · 위치 ④) · 재생 위치 위 지금 시각(위치 ①) */}
+          <section aria-label="재생" className="pds-glass" style={{ ...panel, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: SP[8], padding: `${SP[10]} ${SP[16]} ${SP[12]}` }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: SP[12] }}>
+              {/* 날짜 — 시간 축이 그리는 날 · 달력은 녹화 있는 날에 점 */}
+              {/* Esc 는 묶음 전체에서(달력을 연 단추에 포커스가 남아 있어도 닫힘) · 닫으면 포커스를 날짜 단추로 되돌림(전에는 body 로 빠짐 — uiux-evaluator 2026-11-11 CDP 실측) */}
+              <div ref={calRef} onKeyDown={(e) => { if (e.key === 'Escape' && calOpen) { e.stopPropagation(); setCalOpen(false); calRef.current?.querySelector('[aria-expanded]')?.focus(); } }} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: SP[4] }}>
+                <Button variant="ghost" size="icon-xs" ariaLabel="이전 녹화 날" disabled={!REC_DAYS.some((d) => d < day)} onClick={() => setDay([...REC_DAYS].reverse().find((d) => d < day))}><Icon name="arrow_back_ios" size={12} color={SEM.label.neutral} /></Button>
+                <Button variant="ghost" size="sm" ariaExpanded={calOpen} onClick={() => setCalOpen((o) => !o)}>
+                  <Icon name="calendar_today" size={14} color={SEM.label.neutral} />
+                  <span style={num}>{MONTH}월 {day}일 {wdOf(day)}요일</span>
+                </Button>
+                <Button variant="ghost" size="icon-xs" ariaLabel="다음 녹화 날" disabled={!REC_DAYS.some((d) => d > day)} onClick={() => setDay(REC_DAYS.find((d) => d > day))}><Icon name="arrow_forward" size={12} color={SEM.label.neutral} /></Button>
+                {calOpen && (
+                  <div role="dialog" aria-label={`날짜 고르기 — ${YEAR}년 ${MONTH}월`}
+                    style={{ position: 'absolute', left: 0, bottom: `calc(100% + ${SP[8]})`, zIndex: Z.popover, width: '264px', padding: SP[12], borderRadius: R[12], background: SEM.background.elevatedNormal, border: `1px solid ${SEM.line.border}`, boxShadow: SEM.shadow.overlay }}>
+                    <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.strong, paddingBottom: SP[8] }}>{YEAR}년 {MONTH}월</div>
+                    <div role="grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: SP[2], textAlign: 'center' }}>
+                      {WEEK.map((w) => <span key={w} style={{ ...TYPE.caption2, color: SEM.label.assistive }}>{w}</span>)}
+                      {Array.from({ length: (new Date(YEAR, MONTH - 1, 1).getDay()) }, (_, k) => <span key={`pad${k}`} aria-hidden="true" />)}
+                      {Array.from({ length: DAYS_IN }, (_, k) => k + 1).map((d) => {
+                        const rec = REC_DAYS.includes(d);
+                        const on = d === day;
+                        return (
+                          <span key={d} role="gridcell" aria-selected={on} aria-disabled={!rec} tabIndex={rec ? 0 : -1} className={rec ? 'pds-focus' : undefined}
+                            aria-label={`${MONTH}월 ${d}일${rec ? ' · 녹화 있음' : ' · 녹화 없음'}${d === TODAY ? ' · 오늘' : ''}`}
+                            onClick={rec ? () => { setDay(d); setCalOpen(false); calRef.current?.querySelector('[aria-expanded]')?.focus(); } : undefined} onKeyDown={rec ? press(() => { setDay(d); setCalOpen(false); calRef.current?.querySelector('[aria-expanded]')?.focus(); }) : undefined}
+                            style={{ position: 'relative', height: `${CH.sm}px`, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: R.full, cursor: rec ? 'pointer' : 'default', ...TYPE.caption1, ...num,
+                              color: on ? SEM.static.white : rec ? SEM.label.normal : SEM.label.disable, background: on ? T.primary : 'transparent', boxShadow: d === TODAY && !on ? `inset 0 0 0 1px ${SEM.line.normalStrong}` : 'none' }}>
+                            {d}
+                            {rec && !on && <span aria-hidden="true" style={{ position: 'absolute', bottom: SP[2], width: '4px', height: '4px', borderRadius: R.full, background: T.primaryStrong }} />}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {/* 재생 조작 — 가운데 한 묶음(이전 녹화 · 한 프레임 뒤 · 재생 · 한 프레임 앞 · 다음 녹화) */}
+              {wave ? (
+                <div role="group" aria-label="재생 조작" style={{ display: 'flex', alignItems: 'center', gap: SP[12] }}>
+                  {nvrTool('skip_previous', '이전 녹화', null, () => jumpSeg(-1))}
+                  {/* 재생 단추 — 오너 2026-11-11 「재생버튼도 잘보이게 색상 대조 WCAG를 잘 고려해주고」: 테 없는 흰 글리프(ghost)는 글자 대비는 17:1 이지만 「누르는 단추」라는 면이 없어 묻혔음.
+                      파랑 원(공용 Button default · pill · icon 36) — 근사 계산(판 #1B1C20) 3.52:1 이었으나 렌더 실측은 아래(면 ↔ 바탕 3:1 은 우리 규칙 · WCAG 1.4.11 은 글리프로 식별되면 경계 요구 없음).
+                      앞뒤 건너뛰기는 neutral 글리프 ↔ 판 11.5:1(공용 nvrTool · 근사). 파랑 채움은 셋(재생 · 시각 말풍선 · 타이틀바 관리) — 재생은 오너 「잘보이게」로 명세 3절 1차 강조(에이전트 해석). */}
+                  {/* ⚠ 렌더 실측(2026-11-11 · 코치 K-21): 파랑 원 ↔ 판 2.49 ~ 2.80:1(우리 규칙 3:1 아래) — 근사 계산 3.52 보다 낮음(유리 판이 #2F3134 근처로 밝음) · hover(primaryHeavy)는 더 낮음.
+                      한 단 밝은 파랑 테(primaryStrong 2px 감싸개 · 렌더 3.0 ~ 3.36)를 둘렀다가 오너 2026-11-12 「저 플레이어 버튼 스트로크 좀 지워줘」로 뺌 — 오너 결정이 면 ↔ 바탕 3:1(우리 규칙 · WCAG 요구 아님)보다 앞섬 · 흰 글리프 ↔ 원 4.9:1 은 그대로. */}
+                  <Button variant="default" shape="pill" size="icon" ariaLabel={playing ? '멈춤' : '재생'} ariaPressed={playing} onClick={() => setPlaying((p) => !p)}><Icon name={playing ? 'pause' : 'play'} size={20} color={SEM.static.white} /></Button>
+                  {nvrTool('skip_next', '다음 녹화', null, () => jumpSeg(1))}
+                </div>
+              ) : (
+              <div role="group" aria-label="재생 조작" style={{ display: 'flex', alignItems: 'center', gap: SP[4] }}>
+                {/* 이전 · 다음 녹화 구간 — 세트에 건너뛰기 글리프가 없어 글자 단추(다른 뜻의 글리프를 빌리지 않음 — DESIGN.md 아이콘 절 · 처음엔 「맨 위로」를 눕혀 써 툴팁도 누웠음 · 코치 K-20) */}
+                <Button variant="ghost" size="sm" onClick={() => jumpSeg(-1)}>이전 녹화</Button>
+                <Button variant="ghost" size="sm" ariaLabel="1초 뒤로" onClick={() => { setPlaying(false); setT((s) => Math.max(0, s - 1)); }}>−1초</Button>
+                <Button variant="default" size="icon" ariaLabel={playing ? '멈춤' : '재생'} ariaPressed={playing} onClick={() => setPlaying((p) => !p)}><Icon name={playing ? 'pause' : 'play'} size={18} /></Button>
+                <Button variant="ghost" size="sm" ariaLabel="1초 앞으로" onClick={() => { setPlaying(false); setT((s) => Math.min(DAY - 1, s + 1)); }}>+1초</Button>
+                <Button variant="ghost" size="sm" onClick={() => jumpSeg(1)}>다음 녹화</Button>
+              </div>
+              )}
+              {/* 오른쪽 — 배속 · 같은 시각 맞춤 · 시간 축 폭 */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[8] }}>
+                <Select size="default" variant="subtle" width="112px" value={speed} onChange={setSpeed} ariaLabel="배속" options={SPEEDS.map((v) => ({ value: v, label: speedLabel(v) }))} />
+                {/* 같은 시각 맞춤 — 「새로고침」 글리프(라이브 1) 대신 글자 토글(에이전트 추가 · 캡처에 없음) */}
+                <Button variant={sync ? 'secondary' : 'quiet'} size="sm" ariaPressed={sync} onClick={() => setSync((v) => !v)}>같은 시각</Button>
+                <Segmented size="sm" ariaLabel="시간 축 폭" value={zoom} onChange={setZoom} items={[{ value: '24', label: '24시간' }, { value: '6', label: '6시간' }, { value: '1', label: '1시간' }]} />
+              </div>
+            </div>
+
+            {/* 시간 축 — 왼쪽 이름 칸 + 오른쪽 눈금 · 줄(전체 + 칸마다) · 재생 위치(손잡이 · 말풍선 = 지금 시각) */}
+            <div style={{ display: 'grid', gridTemplateColumns: `${LABEL_W} 1fr`, columnGap: SP[12], rowGap: SP[4], userSelect: 'none' }}>
+              <span />
+              <div aria-hidden="true" style={{ position: 'relative', height: '16px', ...TYPE.caption2, color: SEM.label.assistive, ...num }}>
+                {/* 양 끝 눈금 글자는 안쪽으로 붙임(가운데 맞춤이면 0 · 24 가 판 밖으로 6px 넘침 — verify:screen) */}
+                {ticks.map((s) => <span key={s} style={{ position: 'absolute', left: pct(s), transform: s <= w0 ? 'none' : s >= w1 ? 'translateX(-100%)' : 'translateX(-50%)', whiteSpace: 'nowrap' }}>{zoom === '24' ? Math.floor(s / 3600) : hm(s)}</span>)}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4] }}>
+                {wave && <span style={{ height: '48px', display: 'flex', alignItems: 'center', ...TYPE.caption1, color: SEM.label.alternative }}>활동</span>}
+                {[...(wave ? [] : [{ key: 'all', label: '전체' }]), ...lanes.map((n) => ({ key: n, label: chOf(n).name }))].map((l) => (
+                  <span key={l.key} style={{ height: LANE_H, display: 'flex', alignItems: 'center', gap: SP[6], ...TYPE.caption1, color: l.key === picked ? SEM.label.strong : SEM.label.alternative, fontWeight: l.key === picked ? W.semibold : W.regular, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {l.key !== 'all' && <span style={{ ...TYPE.caption2, color: SEM.label.assistive, ...num }}>{pad2(cells.indexOf(l.key) + 1)}</span>}
+                    {l.label}
+                  </span>
+                ))}
+              </div>
+              <div ref={laneBox} onPointerDown={(e) => { grabDx.current = 0; e.currentTarget.setPointerCapture?.(e.pointerId); setDragging(true); setPlaying(false); seekX(e.clientX); }}
+                onPointerMove={(e) => { if (dragging) seekX(e.clientX - grabDx.current); }} onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}
+                style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: SP[4], cursor: 'pointer', touchAction: 'none' }}>
+                {/* 눈금 세로선 */}
+                {ticks.map((s) => <span key={`g${s}`} aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: pct(s), width: '1px', background: SEM.line.normalAlternative }} />)}
+                {wave && (() => {
+                  // 활동 파형 — 보이는 폭을 120칸으로 나눠 띄운 칸의 이벤트(무게 1) · 북마크(0.6)를 종 모양으로 더하고, 녹화가 있으면 바닥 0.08(목업 — 실제는 분석 이벤트 밀도)
+                  const N = 120, sig = span / 70;
+                  const pts = lanes.flatMap((n) => [...chOf(n).ev.map(([s]) => [s, 1]), ...BOOKMARKS.filter((b) => b.ch === n).map((b) => [b.t, 0.6])]);
+                  const val = Array.from({ length: N + 1 }, (_, k) => {
+                    const s = w0 + (k / N) * span;
+                    const v = pts.reduce((sum, [p, w]) => sum + w * Math.exp(-((s - p) ** 2) / (2 * sig * sig)), 0) + (allRec(s) ? 0.08 : 0);
+                    return Math.min(1, v);
+                  });
+                  // 곡선(오너 2026-11-11 「파형이 곡선적에 좌우로 그라데이션이 들어간 투명도를 원해」) — 120칸 값을 Catmull-Rom 으로 이어 베지어 곡선(처음엔 꺾은선 L)
+                  const yy = val.map((v) => 40 - v * 36);
+                  const curve = yy.slice(1).map((y, i) => {
+                    const k = i + 1, y0 = yy[Math.max(0, k - 2)], y1 = yy[k - 1], y3 = yy[Math.min(N, k + 1)];
+                    return `C${(k - 1 + 1 / 3).toFixed(2)},${(y1 + (y - y0) / 6).toFixed(2)} ${(k - 1 / 3).toFixed(2)},${(y - (y3 - y1) / 6).toFixed(2)} ${k},${y.toFixed(2)}`;
+                  }).join(' ');
+                  const d = `M0,40 L0,${yy[0].toFixed(2)} ${curve} L${N},40 Z`;
+                  const px = ((t - w0) / span) * N;
+                  return (
+                    <div aria-hidden="true" style={{ position: 'relative', height: '48px' }}>
+                      <svg width="100%" height="40" viewBox={`0 0 ${N} 40`} preserveAspectRatio="none" style={{ display: 'block' }}>
+                        {/* 투명도(오너 2026-11-11 「파형에 투명도를 넣어줘」 → 「곡선적에 좌우로 그라데이션이 들어간 투명도」) · 진행선 · 손잡이는 불투명 그대로 */}
+                        <defs>
+                          <clipPath id={waveId}><rect x="0" y="0" width={Math.max(0, px)} height="40" /></clipPath>
+                          {/* 좌우 그라데이션 투명도(오너 「좌우로 그라데이션이 들어간 투명도」 — 처음엔 위아래로 해석해 물림) · 기준점 = 재생 위치(px):
+                              지나온 쪽 = 왼끝 흰 2% → 65% 지점 14% → 재생 위치 95%(→ 「좀더 채워졌을 때 채도를 조금 낮춰줘」 neutral 72% → 「좀 더 낮춰주고 약간 실버 느낌」 alternative 50% · 65% 지점 10% + 위쪽 광택 → 「조금 더 대조가 크고 채워질 때 채도를 더 낮춰줘」 assistive(#9A9AA2 · 한 단 어두운 은색) 0 → 70% 지점 5% → 재생 위치 62% · 광택 26 → 16% · 남은 쪽 36 → 14% · 25% 지점에서 거의 사라짐) · 남은 쪽 = 재생 위치 36% → 35% 지점 6% → 오른끝 0%(오너 「좀더 그라데이션 강약이 차이나게」 — 처음 10 → 78 · 24 → 2 는 고르게 번져 강약이 약했음 · 가운데 멈춤점으로 재생 위치 근처만 진하게) */}
+                          <linearGradient id={`${waveId}-on`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={Math.max(1, px)} y2="0"><stop offset="0%" stopColor={SEM.label.assistive} stopOpacity={0} /><stop offset="70%" stopColor={SEM.label.assistive} stopOpacity={0.05} /><stop offset="100%" stopColor={SEM.label.assistive} stopOpacity={0.62} /></linearGradient>
+                          {/* 은빛 결(오너 「좀 더 낮춰주고 약간 실버 느낌이 나게 해줘」) — 차가운 회색(label.alternative #C4C4CC) 위에 위쪽만 얇게 빛나는 세로 광택(흰 26 → 0 → 바닥 6%) · 금속 띠처럼 */}
+                          <linearGradient id={`${waveId}-sheen`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={SEM.static.white} stopOpacity={0.16} /><stop offset="38%" stopColor={SEM.static.white} stopOpacity={0} /><stop offset="100%" stopColor={SEM.static.white} stopOpacity={0.04} /></linearGradient>
+                          <linearGradient id={`${waveId}-off`} gradientUnits="userSpaceOnUse" x1={Math.min(N - 1, px)} y1="0" x2={N} y2="0"><stop offset="0%" stopColor={SEM.static.white} stopOpacity={0.14} /><stop offset="25%" stopColor={SEM.static.white} stopOpacity={0.03} /><stop offset="100%" stopColor={SEM.static.white} stopOpacity={0} /></linearGradient>
+                        </defs>
+                        <path d={d} fill={`url(#${waveId}-off)`} />
+                        <path d={d} fill={`url(#${waveId}-on)`} clipPath={`url(#${waveId})`} />
+                        <path d={d} fill={`url(#${waveId}-sheen)`} clipPath={`url(#${waveId})`} />
+                      </svg>
+                      {/* 진행선 — 지나온 쪽 neutral(순백은 영상보다 밝아짐 — DESIGN.md 밝기 상한 · K-01 · 코치 K-21) · 남은 쪽 옅게 · 손잡이 neutral 원(iOS 16 은 손잡이를 없앴지만 그림은 둥근 손잡이 — 그림을 따름) */}
+                      <span style={{ position: 'absolute', left: 0, right: 0, bottom: SP[2], height: '4px', borderRadius: R.full, background: hexA(SEM.static.white, 0.18) }} />
+                      <span style={{ position: 'absolute', left: 0, width: pct(t), bottom: SP[2], height: '4px', borderRadius: R.full, background: SEM.label.neutral }} />
+                      <span style={{ position: 'absolute', left: pct(t), bottom: 0, width: '14px', height: '14px', marginBottom: '-3px', transform: 'translateX(-50%)', borderRadius: R.full, background: SEM.label.neutral }} />
+                    </div>
+                  );
+                })()}
+                {[...(wave ? [] : [{ key: 'all', segs: unionSegs, ev: [], bm: [] }]), ...lanes.map((n) => { const c = chOf(n); return { key: n, segs: segsOf(c), ev: c.ev, bm: BOOKMARKS.filter((b) => b.ch === n) }; })].map((l) => (
+                  <div key={l.key} style={{ position: 'relative', height: LANE_H, borderRadius: R[4], background: l.key === picked ? STATE.selectedTintSurface : hexA(SEM.static.white, 0.04) }}>
+                    {l.segs.map(([a, b]) => <span key={a} aria-hidden="true" style={{ position: 'absolute', top: SP[4], bottom: SP[4], left: pct(a), width: `${((b - a) / span) * 100}%`, borderRadius: R[2], background: hexA(T.primaryStrong, l.key === 'all' ? 0.85 : 0.8) }} />)}
+                    {/* 시간 축 표식 — 애플 플레이어 결(오너 2026-11-11 「이게 ios 플레이어에서 쓰이는 아이콘인가?」 → 「자세하게 조사해서 적용해줘」):
+                        AVKit 은 시간 축 위 구간 표식을 「작은 점」으로 그립니다(Working with interstitial content — "represents any interstitial time ranges as small dots on the player's timeline").
+                        처음 마름모는 영상 편집기의 키프레임 모양이었고 iOS 에는 없음. 이벤트 = 채운 점 · 북마크 = 속 빈 고리 → 오너 2026-11-11 「이 핀을 좀 더 고급지게」: 이벤트 = 8px 은빛 진주(왼쪽 위 빛 → 회색 둥근 그라데이션 하나 — DESIGN.md 「깊이 단서는 한 부품에 하나」 · 빛 점은 순백 대신 label.normal — 1차 재생 위치 선보다 밝지 않게) · 북마크 = 10px 은빛 고리(테 그라데이션 · 속은 mask 로 비움 — 처음 바탕색 원판은 녹화 막대 · 고른 줄 위에서 어두운 원판이 됨 · 코치 K-22) — 파형 은빛 결과 같은 말(같은 줄에서 모양으로 구분 · 색 하나 · 막대 위에서 보이게 어두운 테 1).
+                        애플 홈 앱 카메라 시간 축은 감지 종류(사람 · 동물 · 차량 · 택배)마다 다른 기호를 쓰지만 우리 아이콘 세트에 그 글리프가 없어 점으로 둡니다(명세 6절 — 기호로 갈지). */}
+                    {l.ev.filter(([s]) => s >= w0 && s <= w1).map(([s, label]) => <span key={s} title={`${hms(s)} ${label}`} aria-hidden="true" style={{ position: 'absolute', top: '50%', left: pct(s), width: '8px', height: '8px', transform: 'translate(-50%, -50%)', borderRadius: R.full, background: `radial-gradient(circle at 35% 30%, ${SEM.label.normal} 0%, ${SEM.label.alternative} 40%, ${SEM.label.secondary} 100%)`, boxShadow: `0 0 0 1px ${hexA(SEM.static.black, 0.55)}` }} />)}
+                    {l.bm.filter((b) => b.t >= w0 && b.t <= w1).map((b) => <span key={b.t} title={`북마크 ${hms(b.t)} ${b.memo}`} aria-hidden="true" style={{ position: 'absolute', top: '50%', left: pct(b.t), width: '10px', height: '10px', transform: 'translate(-50%, -50%)', boxSizing: 'border-box', borderRadius: R.full, background: `linear-gradient(160deg, ${SEM.label.normal} 0%, ${SEM.label.alternative} 45%, ${SEM.label.secondary} 100%)`, WebkitMask: 'radial-gradient(circle, transparent 2.5px, #000 3px)', mask: 'radial-gradient(circle, transparent 2.5px, #000 3px)' }} />)}
+                  </div>
+                ))}
+                {/* 재생 위치 — 흰 선(빨강은 장애만) · 손잡이 = 키보드 슬라이더 · 말풍선 = 지금 시각(위치 ①) */}
+                <div aria-hidden="true" style={{ position: 'absolute', top: `-${SP[4]}`, bottom: 0, left: pct(t), width: '2px', marginLeft: '-1px', background: SEM.static.white, pointerEvents: 'none' }} />
+                <span role="slider" tabIndex={0} className="pds-focus" aria-label="재생 위치" aria-valuemin={0} aria-valuemax={DAY - 1} aria-valuenow={t} aria-valuetext={`${MONTH}월 ${day}일 ${hms(t)}${allRec(t) ? '' : ' · 녹화 없음'}`}
+                  onPointerDown={(e) => {
+                    // 말풍선을 잡고 끌기(cursor grab 이 약속한 동작 — 전에는 막기만 해서 끌어도 안 움직였음 · 2026-11-11 CDP 실측) · 잡은 자리 차이를 지켜 튀지 않게
+                    e.stopPropagation();
+                    const r = laneBox.current?.getBoundingClientRect();
+                    if (!r || r.width <= 0) return;
+                    grabDx.current = e.clientX - (r.left + ((t - w0) / span) * r.width);
+                    laneBox.current.setPointerCapture?.(e.pointerId); setDragging(true); setPlaying(false);
+                  }}
+                  onKeyDown={(e) => {
+                    const stepS = zoom === '1' ? 10 : 60;
+                    // ↑ ↓ 도 → ← 와 같게 · PageUp/PageDown = Shift 와 같은 10분(APG slider)
+                    const d = { ArrowRight: 1, ArrowUp: 1, PageUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: -1 }[e.key];
+                    if (d) { e.preventDefault(); setPlaying(false); setT((s) => Math.min(DAY - 1, Math.max(0, s + d * (e.shiftKey || e.key.startsWith('Page') ? 600 : stepS)))); }
+                    if (e.key === 'Home') { e.preventDefault(); setT(0); }
+                    if (e.key === 'End') { e.preventDefault(); setT(DAY - 1); }
+                    // , . = 1초 뒤 · 앞(파형 결은 ±1초 단추가 없음)
+                    if (e.key === ',' || e.key === '.') { e.preventDefault(); setPlaying(false); setT((s) => Math.min(DAY - 1, Math.max(0, s + (e.key === '.' ? 1 : -1)))); }
+                  }}
+                  style={{ position: 'absolute', left: pct(t), top: `calc(-${SP[4]} - 24px)`, transform: 'translateX(-50%)', display: 'inline-flex', alignItems: 'center', height: `${CH.xs}px`, padding: `0 ${SP[8]}`, borderRadius: R.full, background: T.primary, ...TYPE.caption1, fontWeight: W.bold, color: SEM.static.white, ...num, whiteSpace: 'nowrap', cursor: 'grab' }}>
+                  {hms(t)}
+                </span>
+              </div>
+            </div>
+          </section>
         </main>
       </div>
     </div>
@@ -19468,7 +23305,13 @@ const RENDERERS = {
   },
   'library-vms-display4': { render: () => <PrevaxVmsDisplayScreen4 /> },
   'library-tile-split': { render: () => <PrevaxTileSplitScreen /> },
-  'library-dashboard2': { render: () => <PrevaxDashboard2Screen /> },
+  // 화면 결 — iOS(기본 · 오너 2026-11-23 「여기를 IOS에 맞춰 개선해줄래?」 · 값 · 배치는 에이전트 해석 · 확인 전) · shadcn(직전 기본 — 상자 규격 비교안).
+  'library-dashboard2': {
+    // 구성 — 핵심 4(기본 · 오너 2026-11-23 「핵심4 가 기본 화면으로 해줘」) · 전체(직전 기본) (처음 요청: 오너 2026-11-23 「이벤트 건수, 유형별 통계, 처리현황, 장비상태 실시간 표출 이것만 표출되는 버전으로 옵션위에서 고를 수 있게」 · iOS 결에서만 다름).
+    options: [{ key: 'look', label: '화면 결', items: [{ value: 'ios', label: 'iOS' }, { value: 'shadcn', label: '이전 (shadcn)' }], default: 'ios' },
+      { key: 'scope', label: '구성', items: [{ value: 'core', label: '핵심 4' }, { value: 'all', label: '전체' }], default: 'core' }],
+    render: ({ opt } = {}) => <PrevaxDashboard2Screen look={opt?.look} scope={opt?.scope} />,
+  },
   'library-dashboard3': { render: () => <PrevaxDashboard3Screen /> },
   'library-unassigned2': { render: () => <PrevaxUnassigned2Screen /> },
   'library-ai-verify': { render: () => <PrevaxAiVerifyScreen /> },
@@ -19482,13 +23325,14 @@ const RENDERERS = {
   // AI판정_실제 — 같은 화면의 real 축: 실제 관제 캡처 5장이 위험 밴드로 들어오고 주의는 비웁니다(2026-10-08 오너).
   'library-selective-ai-real': { render: () => <PrevaxSelectiveActiveScreen withDetail ai dragnetEntry live real /> },
   // 공군NPU 슬라이드 — 같은 화면의 slide 축(오너 2026-10-23): AI판정_실제 흐름에서 왼쪽 열 전체 · 판정 조작 전부를 뺀 보는 화면. 상세(withDetail) · 주변 카메라(dragnetEntry)도 없음.
-  'library-selective-ai-npu': { render: () => <PrevaxSelectiveActiveScreen ai live real slide /> },
+  // 닫힌 탭 모양 — 오너 2026-11-19 (탭 캡처) 「이거 좀 미래적이면서 세련된 다른 디자인은 없을까?」 → 견주는 옵션(SideBarColumn look 머리말). 기본은 지금 빨간 탭.
+  'library-selective-ai-npu': { options: [NPU_TAB_OPTION, NPU_TOGGLE_OPTION, NPU_SETTINGS_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen ai live real slide tabLook={opt?.tab} toggleLook={opt?.toggle} settingsLook={opt?.settings} /> },
   // 공군NPU 슬라이드2 — 같은 화면의 밴드 자리를 카메라 3 × 3 그리드로(오너 2026-10-28 · NpuCamGrid 머리말).
-  'library-selective-ai-npu2': { render: () => <PrevaxSelectiveActiveScreen ai live real slide slideGrid /> },
+  'library-selective-ai-npu2': { options: [NPU_TAB_OPTION, NPU_TOGGLE_OPTION, NPU_SETTINGS_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen ai live real slide slideGrid tabLook={opt?.tab} toggleLook={opt?.toggle} settingsLook={opt?.settings} /> },
   // 자동 제안 복사본(AI Agent › Auto · 승인 전 시안) — 원본 화면의 꺼진 축을 켠 것입니다. 원본에 반영할지는 오너가 정합니다.
   'library-auto-batch-count-blue': { render: () => <PrevaxSelectiveActiveScreen withDetail live autoCountBlue /> },
   'library-auto-ai-real-fast': { render: () => <PrevaxSelectiveActiveScreen withDetail ai dragnetEntry live real autoFastArrive /> },
-  'library-auto-ai-real-fast-full': { render: () => <F11Fill><PrevaxSelectiveActiveScreen withDetail ai dragnetEntry live real autoFastArrive autoCamNames autoWheelScroll autoCautionLoiter autoBandByType autoUniquePhoto autoNoFence autoMoreScenes autoNeutralBadges autoBadgeTopPad autoSoftStamp autoNoDetailOnJudge /></F11Fill> },
+  'library-auto-ai-real-fast-full': { render: () => <F11Fill><PrevaxSelectiveActiveScreen withDetail ai dragnetEntry live real autoFastArrive autoCamNames autoWheelScroll autoCautionLoiter autoBandByType autoUniquePhoto autoNoFence autoMoreScenes autoNeutralBadges autoBadgeTopPad autoSoftStamp autoNoDetailOnJudge autoNoFalseAlarm /></F11Fill> },
   'library-auto-selective-row-keys': { render: () => <PrevaxSelectiveActiveScreen withDetail live autoRowKeys /> },
   'library-auto-gis-pin-shape': { render: () => <PrevaxGisScreen autoPinShape /> },
   'library-auto-gis-legend-lite': { render: () => <PrevaxGisScreen autoPinShape autoLegendLite /> },
@@ -19498,7 +23342,17 @@ const RENDERERS = {
   // options — Library 페이지 칩 줄 오른쪽 끝에 공용 Segmented 로 나옵니다(오너 2026-10-20 「이번 버전으로도 바꿀 수 있게 저기에 옵션」).
   //   고른 값은 render({ opt }) 로 들어옵니다. 옵션이 없는 화면 · 썸네일 · 검사 스크립트는 opt 없이 불러 기본값으로 그립니다.
   'library-auto-gis-tilt': {
+    // 지도 — 이미지(기본 · 오너 2026-11-12 「이 이미지로 뒤에 깔아줘」 · public/maps/gis-tilt-bg.jpg · 사용 확인 전) · 회색 단지(직전 기본 · 「gis 관제 화면에 이런 색감과 형식의 맵」) · 블랙.
+    // 요소 내려받기(오너 2026-11-11 「카메라, 카메라 아이콘 화각 종류 등」) — 페이지의 화면 캔버스 위 ScreenAssetPanel(2026-11-17 아래 → 위).
+    //   값은 아래 options 에서 받습니다(한 벌 — 처음엔 손으로 다시 적어 육각기둥이 빠졌음 · 코치 K-23). 「카메라 = 몸통 색 · 카메라 아이콘 = 핀 모양」은 에이전트 해석(오너 확인 전).
+    assets: [
+      { label: '카메라 아이콘', match: '카메라 아이콘', optKey: 'pin' },
+      { label: '카메라 몸통', match: '카메라 아이콘-cam', optKey: 'camBody', need: { pin: 'cam' } },
+      { label: '화각', match: '화각', optKey: 'fov' },
+    ],
     options: [
+      // 지도 이미지(새 기본 · 오너 2026-11-12 「이 이미지로 뒤에 깔아줘」 — 오너가 준 지도 스크린샷 · ⚠ 사용 확인 전) · 회색 단지(직전 기본) · 블랙.
+      { key: 'mapLook', label: '지도', items: [{ value: 'image', label: '이미지' }, { value: 'complex', label: '회색 단지' }, { value: 'black', label: '블랙' }], default: 'image' },
       // ⚠ 핀 모양은 다섯 개라 공용 Segmented 의 권장(2~4)을 넘습니다 — 오너가 한 번 눌러 바로 견주는 용도이고 글자가 짧아 줄 폭이 넉넉합니다.
       //   공용 Select(sm 26)로 바꾸면 옆 Segmented(sm 24)와 줄 높이가 어긋나고 두 번 눌러야 합니다. 여섯 개가 되면 다시 정합니다.
       { key: 'pin', label: '핀 모양', items: [{ value: 'pin', label: '지도 핀' }, { value: 'cam', label: '카메라' }, { value: 'column', label: '3D 기둥' }, { value: 'face', label: '면 카메라 기둥' }, { value: 'glass', label: '평면 유리' }, { value: 'prism', label: '육각기둥' }], default: 'cam' },
@@ -19514,10 +23368,12 @@ const RENDERERS = {
       { key: 'camState', label: '카메라 상태', items: [{ value: 'icon', label: '아이콘' }, { value: 'quiet', label: '꺼짐만' }, { value: 'label', label: '글자' }, { value: 'none', label: '끔' }], default: 'icon' },
       // 이름표 모양 — 번호판(기본 · 오너 2026-10-22 「네임택들이 다 허접한데 개선 못할까?」) · 이전(직전 기본 — 색 테두리 + 빛 막대 + 빛 번짐).
       { key: 'tag', label: '이름표 모양', items: [{ value: 'plate', label: '번호판' }, { value: 'glow', label: '이전' }], default: 'plate' },
-      // 고장 색 — 경고(기본 · 오너 2026-10-22 「좀 더 경각심을 주는 컬러가 있으려나?」 — 빨갛게 물든 판) · 은은(직전 — 중립 판 + 빨간 아이콘).
+      // 고장 색 — 경고(기본 · 오너 2026-10-22 「좀 더 경각심을 주는 컬러가 있으려나?」 — 노랑으로 물든 판 · 같은 날 빨강 → 노랑) · 은은(중립 판 + 노랑 아이콘) — 지도 색 「이전」 전용(빛 판은 무채 칩 · 11-17).
       { key: 'faultTone', label: '고장 색', items: [{ value: 'alert', label: '경고' }, { value: 'calm', label: '은은' }], default: 'alert' },
       // 카메라 색 — 블랙(기본 · 오너 2026-10-22 「카메라는 블랙 계열로 해 줘」) · 화이트(직전 — 진주빛 흰 클레이).
-      { key: 'camFinish', label: '카메라 색', items: [{ value: 'black', label: '블랙' }, { value: 'white', label: '화이트' }], default: 'black' },
+      //   → 「지도에 맞춤」(새 기본 · 오너 2026-11-12 회색 단지 지도 위 「카메라가 잘 안보이는데 컬러 개선 좀 해주고」): 회색 지도 = 화이트 · 블랙 지도 = 블랙.
+      //     검정 카메라는 회색 땅(#2D2D30) 위에서 계산상 최대 약 1.4:1 이라 어떤 검정으로도 WCAG 1.4.11(그래픽 3:1)에 못 닿음 — 블랙 지도의 블랙 결정(10-22)은 그대로.
+      { key: 'camFinish', label: '카메라 색', items: [{ value: 'auto', label: '지도에 맞춤' }, { value: 'black', label: '블랙' }, { value: 'white', label: '화이트' }], default: 'auto' },
       // 카메라 수 — 32대(기본 · 오너 2026-10-23 「좀 더 카메라를 더 많이 설치해 줘 봐」) · 16대(직전 · 원본과 같음).
       { key: 'camCount', label: '카메라 수', items: [{ value: '32', label: '32대' }, { value: '16', label: '16대' }], default: '32' },
       // 하단 카드 — 액자(기본 · 오너 2026-10-27 「아래 카드들 조금 더 고급스럽게」 — 사진을 4 들여 R[8] · 깊은 면 · 빛 받는 유리 모서리) · 이전(직전 기본 — 꽉 찬 사진 · 젖빛 유리).
@@ -19526,8 +23382,25 @@ const RENDERERS = {
       { key: 'nav', label: '넘기기', items: [{ value: 'dots', label: '점 옆' }, { value: 'edge', label: '이전' }], default: 'dots' },
       { key: 'pole', label: '폴 카메라', items: [{ value: 'off', label: '끔' }, { value: 'one', label: '1개' }, { value: 'six', label: '6개' }], default: 'one' },
       { key: 'camSize', label: '카메라 크기', items: [{ value: 'base', label: '기본' }, { value: 'small', label: '작게' }], default: 'base' },
+      // 크기 위계 — 같은 크기(기본 · 오너 2026-11-12 「카메라 모두 같은 크기로 통일해줘」) · 등급별(직전 — 이벤트 17 · 없음 10 + 확대 보정).
+      // 카메라 그림 — 클레이(기본 · 오너 2026-11-12 클레이 요청 · 내력은 changelog · Camera3DClay) · 이전(Camera3DArt — 은색 테 · 동심 고리).
+      // 이름표 줄임 — 좁은 배율(Zoom 18 · 19 — 단계 판정 · 이름표마다 겹침을 재지 않음)에서 번호만(기본 · 오너 2026-11-12) · 늘 이름(직전).
+      { key: 'tagShort', label: '이름표 줄임', items: [{ value: 'auto', label: '좁은 배율에서 번호만' }, { value: 'off', label: '늘 이름' }], default: 'auto' },
+      { key: 'camLook', label: '카메라 그림', items: [{ value: 'clay', label: '클레이' }, { value: 'prev', label: '이전' }], default: 'clay' },
+      { key: 'mapColor', label: '지도 색', items: [{ value: 'light', label: '빛' }, { value: 'prev', label: '이전' }], default: 'light' },
+      { key: 'camTier', label: '크기 위계', items: [{ value: 'same', label: '같은 크기' }, { value: 'tier', label: '등급별(이전)' }], default: 'same' },
+      // 이벤트 종류 수 — 총 이벤트 현황이 종류가 늘 때 어떻게 접히는지 보는 목업(오너 2026-11-12 「그렇게 적용해줘봐봐」 · GisEventStats 머리말).
+      //   9종(기본 · 상위 3 + 그 외 5종) · 5종(그 외 2종) · 4종(전과 같음 · 화면 데이터) · 3종(0건 하나 섞임 — 0건은 칸을 만들지 않음).
+      // 면 기둥 모양 — 다듬음(기본 · 오너 2026-11-12 「면 기둥 카메라를 더 개선할 수 없을까」 · GisFaceDetail 머리말) · 이전(직전 — 검은 점 렌즈 · 윗면 점). 「핀 모양: 면 카메라 기둥」에서만 보입니다.
+      { key: 'faceLook', label: '면 기둥 모양', items: [{ value: 'pod', label: '다듬음' }, { value: 'prev', label: '이전' }], default: 'pod' },
+      { key: 'evtKinds', label: '이벤트 종류', items: [{ value: '9', label: '9종' }, { value: '5', label: '5종' }, { value: '4', label: '4종' }, { value: '3', label: '0건 섞임' }], default: '9' },
+      { key: 'evtOrder', label: '현황 순서', items: [{ value: 'sev', label: '등급 순' }, { value: 'count', label: '많은 순' }], default: 'sev' },
+      // 이벤트 현황 자리 — 지도 위(기본 · 오너 2026-11-18 「지도 위로 한번 바꿔줘봐」 · 범례 아래 한 줄) · 왼쪽 패널(직전 — 2 × 2).
+      { key: 'evtPlace', label: '이벤트 현황', items: [{ value: 'map', label: '지도 위' }, { value: 'panel', label: '왼쪽 패널' }], default: 'map' },
+      // 범례 — 지도 표식(기본 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」 · 지도의 숫자 배지를 그대로) · 접기(단추 하나) · 이전(직전 기본 — 민 점 + 문장).
+      { key: 'legend', label: '범례', items: [{ value: 'mark', label: '지도 표식' }, { value: 'fold', label: '접기' }, { value: 'now', label: '이전' }], default: 'mark' },
     ],
-    render: ({ opt } = {}) => <PrevaxGisScreen autoTilt pinStyle={opt?.pin} fovStyle={opt?.fov} camBody={opt?.camBody} tileBadge={opt?.badge} camState={opt?.camState} tagStyle={opt?.tag} faultTone={opt?.faultTone} camFinish={opt?.camFinish} camCount={opt?.camCount} cardFrame={opt?.card} stripNav={opt?.nav} poleSet={opt?.pole} camSize={opt?.camSize} />,
+    render: ({ opt } = {}) => { const look = opt?.mapLook ?? 'image'; return <PrevaxGisScreen autoTilt mapColor={opt?.mapColor ?? 'light'} tagShort={opt?.tagShort} camLook={opt?.camLook} camTier={opt?.camTier} faceLook={opt?.faceLook} evtKinds={opt?.evtKinds === '4' ? null : (opt?.evtKinds ?? '9')} evtOrder={opt?.evtOrder} evtPlace={opt?.evtPlace ?? 'map'} legendLook={opt?.legend ?? 'mark'} mapLook={look} mapImage={look === 'image' ? '/maps/gis-tilt-bg.jpg' : null} pinStyle={opt?.pin} fovStyle={opt?.fov} camBody={opt?.camBody} tileBadge={opt?.badge} camState={opt?.camState} tagStyle={opt?.tag} faultTone={opt?.faultTone} camFinish={opt?.camFinish === 'auto' || opt?.camFinish == null ? (look === 'black' ? 'black' : 'white') : opt.camFinish} camCount={opt?.camCount} cardFrame={opt?.card} stripNav={opt?.nav} poleSet={opt?.pole} camSize={opt?.camSize} />; },
   },
   'library-auto-gis-tidy': { render: () => <PrevaxGisScreen autoTidy /> },
   'library-event-search-ai': { render: () => <PrevaxEventSearchScreen ai /> },
@@ -19552,7 +23425,44 @@ const RENDERERS = {
     ],
     render: ({ opt } = {}) => <PrevaxGisWebScreen mapView={opt?.view} markStyle={opt?.mark} />,
   },
-  'library-nvr': { render: () => <PrevaxNvrScreen /> },
+  'library-nvr': {
+    // 표면 — 그라데이션(기본 · 오너 2026-11-05 「NVR UI 여기도 적용해 줘」) · 이전(직전 기본 — 평면).
+    // 컨트롤러 — 미니멀(기본 · 2026-11-09 · 아래 줄) · 미니멀 첫 안(같은 날 「실루엣으로 나눠 줘」 전 — 오너 「전에 있던 컨트롤러도 볼 수 있게」) · 흰 유리(직전 · 오너 2026-11-05 「블랙 위의 화이트톤으로 이런 느낌」) · 이전(직전 — 흑연 · 금속 노브 · 파란 선택).
+    options: [{ key: 'surface', label: '표면', items: [{ value: 'grad', label: '그라데이션' }, { value: 'flat', label: '이전' }], default: 'grad' },
+      { key: 'ptz', label: '컨트롤러', items: [{ value: 'mini', label: '미니멀' }, { value: 'miniFirst', label: '미니멀 첫 안' }, { value: 'glass', label: '흰 유리' }, { value: 'prev', label: '이전' }], default: 'mini' },   // 미니멀 — 오너 2026-11-09 「너무 실제 같은 UI · 최신 iOS 처럼 미니멀하게」 · 흰 유리는 직전(11-05)
+      // 목록 — 유리(기본 · 오너 2026-11-05 「이 영역 매우 수준 높게 글라스모피즘」) · 떠 있는 판(직전) · 우물(그 전 — 11-04 「아래에 있는 듯한 깊이감」).
+      { key: 'list', label: '목록', items: [{ value: 'glass', label: '유리' }, { value: 'float', label: '떠 있는 판' }, { value: 'well', label: '우물' }], default: 'glass' },
+      // 패널 바탕 — 검정 그라데이션(기본 · 오너 2026-11-05 「검정색이 베이스에 그라데이션」 · 「장치를 가지고 있는 영역」) · 유리(직전 — 카드 면 72%).
+      { key: 'panel', label: '패널 바탕', items: [{ value: 'black', label: '검정 그라데이션' }, { value: 'glass', label: '유리' }], default: 'black' },
+      // 끊김 표시 — 미니멀(기본 · 오너 2026-11-09 「연결 끊김도 조금 미래지향적으로」 → 「iOS 같이 미니멀하게」 — 무채 카메라 사선) · 이전(직전 — 빨간 원 느낌표).
+      { key: 'lost', label: '끊김 표시', items: [{ value: 'mini', label: '미니멀' }, { value: 'prev', label: '이전' }], default: 'mini' },
+      // 프리셋 줄 — 새 토글(기본 · 오너 2026-11-10 「최근 바뀐 토글로 적용해줘」 · 「애니메이션도」 — iOS 26 결 공용 Switch look glass) ·
+      //   옛 토글(같은 날 앞선 iOS 판 — 원 손잡이 Switch · 「여기 밑에도 iOS 형식을 반영해서」) · 버튼 쌍(직전 — 홈 안 버튼 쌍 · 테 버튼).
+      { key: 'rows', label: '프리셋 줄', items: [{ value: 'glass', label: '새 토글' }, { value: 'ios', label: '옛 토글' }, { value: 'prev', label: '버튼 쌍' }], default: 'glass' },
+      // 화면 결 — iPadOS(기본 · 오너 2026-11-11 「라이브 1도 다시 개선 좀 해줘」 → 선택 「로그·상태와 iPadOS 결 통일」) · 이전(직전 — 그리드가 탭 줄 바로 아래 · 막대 붙음 · 각진 검색).
+      { key: 'layout', label: '화면 결', items: [{ value: 'ios', label: 'iPadOS' }, { value: 'prev', label: '이전' }], default: 'ios' }],
+    render: ({ opt } = {}) => <PrevaxNvrScreen surface={opt?.surface} ptzLook={opt?.ptz} listLook={opt?.list} panelBg={opt?.panel} lostLook={opt?.lost} rowLook={opt?.rows} layoutLook={opt?.layout} />,
+  },
+  'library-nvr-settings': {
+    // 표면 — 그라데이션(기본 · 오너 2026-11-05 「그라데이션이나 이런 건 안 넣어?」) · 이전(직전 기본 — 평면 · 「기본을 바꿀 때 직전 기본을 옵션으로」).
+    // 조작 모양 — iOS(기본 · 오너 2026-11-10 「설정도 통일성 맞춰줘」 — 사용 열 스위치는 에이전트 해석 · 재확인 대기) · 이전(직전 기본 — 사용 글자 · 각진 버튼).
+    options: [{ key: 'surface', label: '표면', items: [{ value: 'grad', label: '그라데이션' }, { value: 'flat', label: '이전' }], default: 'grad' },
+      { key: 'ctl', label: '조작 모양', items: [{ value: 'ios', label: 'iOS' }, { value: 'prev', label: '이전' }], default: 'ios' }],
+    render: ({ opt } = {}) => <PrevaxNvrSettingsScreen surface={opt?.surface} ctlLook={opt?.ctl} />,
+  },
+  // 화면 — iOS 목록(기본 · 오너 2026-11-11 「이거 말고 ios 참고해서 다시 만들어줘」) · 표(직전 — 검색 조건 판 + 검색 버튼 + 표 · iOS 조작 결).
+  'library-nvr-log': {
+    options: [{ key: 'view', label: '화면', items: [{ value: 'list', label: 'iOS 목록' }, { value: 'table', label: '표' }], default: 'list' }],
+    render: ({ opt } = {}) => <PrevaxNvrLogScreen view={opt?.view} />,
+  },
+  'library-nvr-status': { render: () => <PrevaxNvrStatusScreen /> },
+  // 옵션 없음 — 「처음 보기」 옵션은 DESIGN.md 「Library 시안 옵션」 두 용도(시안 대안 · 오너 요청) 어디에도 맞지 않아 뺐습니다(코치 K-19 · 지도 보기 실측은 verify:screen --open).
+  'library-fast-search': { render: () => <PrevaxFastSearchScreen /> },
+  'library-nvr-playback': {
+    // 재생 막대 — 파형(기본 · 오너 2026-11-11 음악 플레이어 그림) · 이전(직전 — 글자 단추 · 「전체」 녹화 줄).
+    options: [{ key: 'bar', label: '재생 막대', items: [{ value: 'wave', label: '파형' }, { value: 'prev', label: '이전' }], default: 'wave' }],
+    render: ({ opt } = {}) => <PrevaxNvrPlaybackScreen barLook={opt?.bar} />,
+  },
 };
 
 // 렌더러가 없는 문서 전용 항목의 안내 화면 — 페이지를 죽이지 않고 이유를 밝힌다.
@@ -19640,6 +23550,118 @@ export function ScreenPreview({ id, interactive = false, onNavigate, style }) {
  * ⚠ 여기 화면은 **누를 수 있습니다**(미리보기와 다릅니다) — 「실제처럼」이 목적이라
  *   카드를 골라 상세를 여는 것까지 됩니다.
  */
+// 화면 요소 내려받기(오너 2026-11-11 「GIS 눕혀 보기 · 3D (자동 제안 시안) 요소들을 다운 받을 수 있게해줘」 → 「카메라, 카메라 아이콘 화각 종류 등」).
+//   RENDERERS 항목의 assets: [{ label, match(data-asset 앞부분), opt: { key, values: [[값, 이름]] } }] — 종류(옵션 값)마다 화면을 그 옵션으로 바꿔
+//   data-asset 꼬리표가 붙은 첫 요소(<svg>)를 그대로 떠서 SVG(벡터 · 원본 좌표) · PNG(2배)로 내려줍니다. 끝나면 옵션을 원래대로 돌립니다.
+//   ⚠ 카메라 아이콘 · 칸마다 화각은 3D 기울임(요소 바깥 상자의 CSS transform) 전 **평면 모양** · 「3D 불빛」은 기운 면 밖에서 프레임마다 잰 2D 겹이라 지도 전체 한 층을 **원근이 걸린 화면 모양 그대로**(그 순간의 흐림 포함) 받습니다(코치 K-23).
+//   ⚠ 「첫 요소」는 데이터 순서의 첫 카메라 — 등급 색은 그 카메라의 상태(고른 것 · 위험 · 경고)를 따릅니다.
+//   자리: 화면 캔버스 **위**(오너 2026-11-17 「위쪽에 넣어줘」 · 처음엔 아래).
+//   ⚠ 제품 화면이 아니라 Library 페이지 도구입니다 — 판은 MCP 에 안 실리고, 원본 공유 함수에 단 꼬리표(data-asset)는 gen-template-code 가 걷어냅니다.
+//   꼬리표 이름 규칙: data-asset="<종류>-<옵션 값>[-<하위 값>]" — 찾을 때 옵션 값까지 맞춰, 다시 그리기가 늦으면 이전 모양을 새 이름으로 저장하던 위험을 막음.
+//   승격 후보: SVG 내려받기 헬퍼가 네 벌(ComponentDoc downloadSvgAsPng · SdrBoard rasterGlyph · AgentSkills · 여기) — DESIGN.md 「Library 시안 옵션」.
+function ScreenAssetPanel({ id, kinds, setOpt, opt, options = [] }) {
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const save = (blob, name) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  // color-mix(…) 은 브라우저 밖(Figma · Illustrator · SVG→XAML)에서 색이 빠질 수 있어, 그 자리를 계산된 rgb 로 풉니다(1px 캔버스로 정규화).
+  const toRgb = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true }); return (v) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = v; g.fillRect(0, 0, 1, 1); const [r, gg, b, a] = g.getImageData(0, 0, 1, 1).data; return `rgba(${r}, ${gg}, ${b}, ${(a / 255).toFixed(3)})`; }; })();
+  const svgText = (el) => {
+    const c = el.cloneNode(true);
+    const src = [el, ...el.querySelectorAll('*')], dst = [c, ...c.querySelectorAll('*')];
+    src.forEach((n, i) => {
+      const st = n.getAttribute && n.getAttribute('style');
+      if (!st || !st.includes('color-mix')) return;
+      const cs = getComputedStyle(n);
+      const keep = [['stop-color', cs.stopColor], ['fill', cs.fill], ['stroke', cs.stroke], ['color', cs.color]].filter(([k]) => st.includes(k === 'color' ? 'color:' : k));
+      dst[i].setAttribute('style', st.split(';').filter((d) => !d.includes('color-mix')).join(';'));
+      keep.forEach(([k, v]) => { if (v && v !== 'none') dst[i].setAttribute(k, toRgb(v)); });
+    });
+    c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    c.removeAttribute('style'); c.removeAttribute('aria-hidden');
+    const r = el.getBoundingClientRect();
+    if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${Math.round(el.clientWidth || r.width)} ${Math.round(el.clientHeight || r.height)}`);
+    const vb = c.getAttribute('viewBox').split(/\s+/).map(Number);
+    c.setAttribute('width', String(vb[2])); c.setAttribute('height', String(vb[3]));
+    const text = new XMLSerializer().serializeToString(c);
+    if (text.includes('color-mix(')) setMsg('일부 색(color-mix)이 남았습니다 — 다른 도구에서 색이 빠질 수 있습니다');
+    return { text, w: vb[2], h: vb[3] };
+  };
+  const toPng = ({ text, w, h }) => new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+    img.onload = () => {
+      const k = Math.min(8, Math.max(2, Math.ceil(400 / Math.max(w, h)))), cv = document.createElement('canvas');   // 작은 요소(카메라 약 56px)도 긴 변 400px 이상으로
+      cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+    img.src = url;
+  });
+  const grab = async (kind, value, label, fmt) => {
+    Object.entries(kind.need || {}).forEach(([k, v]) => setOpt(k, v));
+    setOpt(kind.opt.key, value);   // 늘 다시 줌 — 「모두」 안에서 opt 는 시작 때 값이라(낡음) 비교하면 되돌아갈 값을 건너뜀(처음 「카메라」가 빠졌음)
+    // 옵션 값까지 맞는 꼬리표를 2초까지 50ms 간격으로 다시 찾음(고정 대기로는 다시 그리기가 늦으면 이전 모양을 새 이름으로 저장했음)
+    const want = `${kind.match}-${value}`;
+    let el = null;
+    for (let t = 0; t < 40 && !el; t += 1) {
+      await wait(50);
+      const root = document.querySelector(`[data-screen-root="${id}"]`);
+      el = root && [...root.querySelectorAll('svg[data-asset]')].find((e) => { const a = e.getAttribute('data-asset'); return a === want || a.startsWith(`${want}-`); });
+    }
+    if (!el) { setMsg(`${kind.label} · ${label} — 이 옵션에서는 그릴 요소가 없습니다`); return false; }
+    await wait(250);   // 들어오는 움직임이 끝나게
+    const svg = svgText(el);
+    const name = `${kind.prefix ?? id.replace('library-', '')}_${kind.label}_${label}`.replace(/\s+/g, '-');
+    if (fmt !== 'png') save(new Blob([svg.text], { type: 'image/svg+xml' }), `${name}.svg`);
+    if (fmt !== 'svg') { try { save(await toPng(svg), `${name}.png`); } catch { setMsg('PNG 로 못 그렸습니다 — SVG 를 받으세요'); } }
+    return true;
+  };
+  const run = async (kind, values, fmt) => {
+    const back = opt?.[kind.opt.key];
+    const backNeed = Object.fromEntries(Object.keys(kind.need || {}).map((k) => [k, opt?.[k]]));
+    setBusy(kind.label); setMsg('');
+    let n = 0;
+    for (const [v, label] of values) { if (await grab(kind, v, label, fmt)) n += 1; await wait(250); }
+    if (back !== undefined) setOpt(kind.opt.key, back);
+    Object.entries(backNeed).forEach(([k, v]) => { if (v !== undefined) setOpt(k, v); });
+    setBusy(''); setMsg((m) => m || `${kind.label} ${n}종 내려받음`);
+  };
+  return (
+    <section aria-label="요소 내려받기" className="pds-screen-note" style={{ marginBottom: SP[16], padding: SP[20], borderRadius: R[12], background: SEM.background.elevatedNormal, display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
+        <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>요소 내려받기</span>
+        <span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>종류마다 화면을 그 옵션으로 바꿔 첫 카메라의 요소를 SVG(벡터) · PNG(긴 변 400px 이상 · 투명 바탕)로 받습니다 · 아이콘 · 칸 화각은 눕기 전 평면 모양 · 「3D 불빛」은 지도 한 층을 원근이 걸린 화면 모양 그대로</span>
+        <span role="status" style={{ marginLeft: 'auto', ...TYPE.caption1, color: SEM.label.neutral }}>{busy ? `${busy} 받는 중…` : msg}</span>
+      </div>
+      {kinds.map((k0) => {
+        const items = options.find((o) => o.key === k0.optKey)?.items || [];
+        const k = { ...k0, opt: { key: k0.optKey, values: items.filter((it) => !(k0.skip || []).includes(it.value)).map((it) => [it.value, it.label]) } };
+        return (
+        <div key={k.label} style={{ display: 'flex', alignItems: 'center', gap: SP[8], flexWrap: 'wrap' }}>
+          <span style={{ width: '96px', flexShrink: 0, ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.normal }}>{k.label}</span>
+          {k.opt.values.map(([v, label]) => (
+            <span key={v} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[2], padding: `${SP[2]} ${SP[2]} ${SP[2]} ${SP[10]}`, borderRadius: R.full, background: SEM.fill.alternative }}>
+              <span style={{ ...TYPE.caption1, color: SEM.label.neutral, marginRight: SP[4] }}>{label}</span>
+              <Button size="xs" shape="pill" variant="ghost" disabled={Boolean(busy)} onClick={() => run(k, [[v, label]], 'svg')}>SVG</Button>
+              <Button size="xs" shape="pill" variant="ghost" disabled={Boolean(busy)} onClick={() => run(k, [[v, label]], 'png')}>PNG</Button>
+            </span>
+          ))}
+          <Button size="xs" shape="pill" variant="secondary" disabled={Boolean(busy)} onClick={() => run(k, k.opt.values, 'both')}><Icon name="file_download" size={12} color="currentColor" />모두</Button>
+        </div>
+        );
+      })}
+    </section>
+  );
+}
+
 export function ScreenZoom({ id, title, render, onNavigate, onClose }) {
   const ZOOM_HEAD = 48;   // 머리 줄 높이 — 화면은 이 아래에서만 커집니다(닫기와 겹치지 않게)
   const stageRef = useRef(null);
@@ -19870,6 +23892,28 @@ export default function Library({ componentId, onNavigate }) {
       )}
       </div>
 
+      {/* 개발 목록 — 이 화면을 제품에 만들 때 개발해야 할 것(오너 2026-11-06 「개발되어야 할 리스트를 화면 위에 간략하게 번호 붙여서 써 놔 주고 mcp 에서 호출될 때 같이」).
+          데이터는 templates.js 의 devList 한 곳이고 MCP get_component(id) 가 같은 배열을 냅니다 — 화면과 MCP 가 갈리지 않습니다.
+          「이 화면의 동작」과 달리 **펼쳐 둡니다** — 짧은 번호 목록이라 첫 시선을 덜 가리고, 접으면 개발자가 지나칩니다.
+          두 단으로 흘려(위에서 아래로 번호) 화면을 아래로 덜 밉니다. 번호는 보조기술에도 읽히게 글자로 둡니다(list-style 을 끄면 목록 번호가 사라지는 브라우저가 있음).
+          ⚠ marginRight auto — 아래 동작 상자 주석과 같은 이유(.ds-main > * 가운데 정렬). */}
+      {example.devList?.length > 0 && (
+        <section aria-label="개발 목록" style={{ maxWidth: '1080px', marginLeft: 0, marginRight: 'auto', marginBottom: SP[16], padding: `${SP[12]} ${SP[16]}`, border: `1px solid ${SEM.line.border}`, borderRadius: R[8] }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], marginBottom: SP[8] }}>
+            <h2 style={{ margin: 0, ...PROSE.sectionHead, color: SEM.label.strong }}>개발 목록</h2>
+            <Badge tone={N.neutral70}>{example.devList.length}</Badge>
+          </div>
+          <ol style={{ margin: 0, padding: 0, listStyle: 'none', columnCount: 2, columnGap: SP[32] }}>
+            {example.devList.map((d, i) => (
+              <li key={d} style={{ display: 'flex', gap: SP[8], breakInside: 'avoid', padding: `${SP[2]} 0`, ...PROSE.body, color: SEM.label.normal }}>
+                <span style={{ flexShrink: 0, minWidth: '20px', textAlign: 'right', color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>{i + 1}.</span>
+                <span>{d}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {/* 이 화면의 동작 — 정지 화면과 uses 칩으로는 전해지지 않는 것들.
           ⚠ 기본은 **접힘**입니다. 화면을 보러 온 사람의 첫 시선을 가리지 않으려는 것이고,
             펼침 여부는 공용 Accordion 이 aria-expanded 로 보조기술에도 알립니다.
@@ -19930,6 +23974,13 @@ export default function Library({ componentId, onNavigate }) {
             </div>
           </Accordion>
         </div>
+      )}
+
+      {/* 요소 내려받기 — RENDERERS 의 assets 가 있는 화면만(GIS 눕혀 보기 · 3D 시안 · 2026-11-11).
+          화면 **위**에 둡니다(오너 2026-11-17 「요소 내려받는건 위쪽에 넣어줘」) — 전에는 캔버스 아래라 화면을 지나 스크롤해야 보였습니다. */}
+      {example.assets?.length > 0 && (
+        <ScreenAssetPanel id={componentId} kinds={example.assets} opt={opt} options={example.options}
+          setOpt={(k, v) => setOptPicked((m) => ({ ...m, [componentId]: { ...(m[componentId] || {}), [k]: v } }))} />
       )}
 
       {/* 예시별 툴바 (선택적) */}

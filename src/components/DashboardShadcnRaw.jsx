@@ -8,9 +8,9 @@
  *
  * 비교 구도
  *   대시보드    : 우리 규격 · 우리 토큰      (기존)
- *   대시보드 2  : shadcn 규격 · 우리 토큰    (형식만 이식)
+ *   대시보드 2  : shadcn 규격 · 우리 토큰    (형식만 이식 — 2026-11-23 부터 옵션 「화면 결: 이전 (shadcn)」 · 기본은 iOS 결)
  *   대시보드 3  : shadcn 규격 · shadcn 토큰  (이 파일 — 형식·색·폰트 전부)
- *   세 화면의 데이터와 정보 구조는 동일합니다. 달라지는 것은 규격과 토큰뿐입니다.
+ *   세 화면의 데이터와 정보 구조는 동일합니다(대시보드 2 는 그 옵션일 때). 달라지는 것은 규격과 토큰뿐입니다.
  *
  * 값 출처: shadcn 레지스트리 themes/neutral.json 의 dark 블록(HSL)을 hex 로 변환.
  *   눈에 띄는 지점 — neutral 다크 테마의 primary 는 **거의 흰색(#fafafa)** 이라
@@ -311,7 +311,7 @@ export function PrevaxDashboard3Screen() {
         <Card style={{ flexShrink: 0 }}>
           <CardHeader action={<Badge variant="outline">대조군</Badge>}>
             <CardTitle>이 화면은 shadcn 기본 테마를 그대로 쓴 대조군입니다</CardTitle>
-            <CardDescription>우리 색·폰트 토큰을 하나도 적용하지 않았습니다 — 대시보드 2와 나란히 보세요</CardDescription>
+            <CardDescription>우리 색·폰트 토큰을 하나도 적용하지 않았습니다 — 대시보드 2(화면 결: 이전 (shadcn))와 나란히 보세요</CardDescription>
           </CardHeader>
           <CardContent>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>

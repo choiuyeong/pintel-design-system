@@ -30,6 +30,11 @@ Seed 는 상태를 **넷**으로 봅니다:
 | `disabledOpacity` | `0.5` | `.pds-btn:disabled` |
 | `focusWidth` | `3px` | 6곳이 이미 3px 로 일관 |
 | `focusColor` | `rgba(51,133,255,0.5)` | = `T.primaryStrong` 50% |
+
+⚠ 축 밖 둘(오너 확인 전): 공용 Checkbox hover = 글리프 둘레 고리 `hoverOverlay` 4px(Radio 와 같음) **+ 글리프 brightness 1.4**(2026-11-05 — 고리만으로는 hover 빛 쓸림이 깔린 행(NVR 설정) 위에서 묻힘) **+ 빈 상자 테 `line.normalNormal → label.alternative`(불투명) · 두께 1.2 → 1.6**(2026-11-09 오너 — 1차 `normalStrong` 은 「조금 더 눈에 띄게」로 2차에 올림 · 선 축에 그 위 칸이 없어 글자 축을 빌림 「체크박스에 마우스가 호버 됐을 때 저런 식으로 선에 인터랙션도 넣어 줘」). Radio 는 고리만이라 짝 컨트롤의 hover 가 갈렸습니다(같이 올릴지 확인). 선이 생겼으니 brightness 를 뺄지도 확인. XAML(PintelDsCheckBox)에는 테 선 올림만 있습니다(IsMouseOver → BorderBrush Label.Alternative · BorderThickness 1.6 · 고리 · 밝기는 없음 — 그래서 XAML 쪽 테는 웹(밝기 1.4 로 거의 흰색)보다 한 단 어둡습니다).
+⚠ 축 밖(오너 확인 전 · 2026-11-10): 공용 Switch look glass 의 눌림 = 손잡이 scale 1.45 + 흰 14% 비침 + 흰 75% 테(index.css `.pds-switch-lens`) — `pressedShift` · `pressedOverlay` 에 이은 **세 번째 눌림 표현**. 14% 는 `pressedOverlay` 12% 와 뜻이 다릅니다(덧칠이 아니라 렌즈 속 비침 — 트랙 색이 보여야 해서 12% 와 견주지 않고 눈으로 정한 에이전트 값). 키보드(Space · Enter)는 span 이라 :active 가 걸리지 않아 렌즈 없이 미끄러짐만입니다(미확인 — 애플도 키보드 렌즈는 근거 없음). NVR UI PTZ 프리셋 줄 · design-guide-compliance 2절.
+⚠ 축 밖(오너 확인 전 · 2026-11-18): 공용 Checkbox look glass — hover 는 빈 원 테가 밝아짐(네모 판과 같은 `--pds-check-line-hover`) · 포커스 링 · 눌림 `pressedOverlay` 4px 가 원을 따라감(index.css `.pds-check--glass`). 짝 Radio 는 원래 원이라 모양이 겹칩니다 — 고른 원(파랑 + 흰 체크)과 Radio 고른 원(파랑 점)이 한 판에 같이 나오면 구분은 안쪽 기호뿐(미실측). XAML 없음. GIS 눕혀 보기 고르기 판 · compliance 2절.
+⚠ 축 밖(2026-11-10 확인 · 코치): **disabled 표현이 셋** — STATE.disabledOpacity 0.5(Button · Switch · Segmented · SearchField · Framed · Checkmark · DateField) · Checkbox 0.4 리터럴(Checkbox.jsx) · Select 색 바꿈(바탕 elevatedNormal + 글자 label.disable). NVR 로그 날짜 줄에서 첫째(날짜 칸)와 셋째(시 · 분 · 초)가 나란히 보입니다 — 어느 쪽으로 맞출지 결정 대기. subtle 위에서는 차이가 더 큽니다 — Select 는 꺼지면 variant 와 상관없이 불투명 elevatedNormal 이라 옅은 칸 → 불투명 칸, 날짜 칸은 subtle 50%(끔 상태 모양은 미실측 · 2026-11-10 CDP 는 aria 만).
 | `focusAlpha` | `0.5` | variant 를 가진 공용이 **자기 색**으로 링을 만들 때의 투명도 |
 
 **pressed 를 색이 아니라 위치로 표현하는 이유**: 색까지 바꾸면 hover 와 구분이 안 되고 버튼이 두 번 깜빡입니다.

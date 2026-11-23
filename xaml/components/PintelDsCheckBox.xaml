@@ -123,6 +123,11 @@
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- 올림 — 빈 상자 테가 밝고 굵어짐(웹 .pds-check:hover rect[stroke] · 2026-11-09 2차: Label.Alternative 불투명 · 두께 1.2 → 1.6). IsChecked 보다 앞에 둡니다 — 뒤 트리거가 이겨 켜진 상자의 Primary 테가 유지됩니다. 웹은 밝기 1.4 가 더 걸려 거의 흰색이고 여기는 그 회색 그대로입니다. -->
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pintel.Semantic.Label.Alternative}"/>
+                            <Setter TargetName="Box" Property="BorderThickness" Value="1.6"/>
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{StaticResource Pintel.Color.Primary}"/>
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pintel.Color.Primary}"/>
@@ -189,6 +194,11 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- 올림 — 빈 상자 테가 밝고 굵어짐(웹 .pds-check:hover rect[stroke] · 2026-11-09 2차: Label.Alternative 불투명 · 두께 1.2 → 1.6). IsChecked 보다 앞에 둡니다 — 뒤 트리거가 이겨 켜진 상자의 Primary 테가 유지됩니다. 웹은 밝기 1.4 가 더 걸려 거의 흰색이고 여기는 그 회색 그대로입니다. -->
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pintel.Semantic.Label.Alternative}"/>
+                            <Setter TargetName="Box" Property="BorderThickness" Value="1.6"/>
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{StaticResource Pintel.Color.Primary}"/>
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pintel.Color.Primary}"/>

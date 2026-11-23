@@ -44,7 +44,7 @@ export const WPF = {
   'control-checkbox':      { status: 'done',        by: 'PintelDsCheckBox.xaml · CheckBox (+ PintelDsForm.xaml)' },
   'control-select':        { status: 'done',        by: 'PintelDsForm.xaml · dxe:ComboBoxEdit · ComboBoxEditItem · ListBoxEdit · PopupContentContainer' },
   'field-number':          { status: 'done',        by: 'PintelDsForm.xaml · dxe:SpinEdit' },
-  'table-default':         { status: 'done',        by: 'PintelDsGrid.xaml · dxg:GridControl · TableView · GridColumnHeader · RowControl' },
+  'table-default':         { status: 'done',        by: 'PintelDsGrid.xaml · dxg:GridControl · TableView · GridColumnHeader · RowControl · stickyHead · variant sunken · headHeight 미대응(2026-11-04)' },
   'control-datepicker':    { status: 'in-progress', by: 'PintelDsGrid.xaml · dxe:DateEditSettings — 표 셀 안 편집기만 있고 단독 입력 스타일은 없습니다' },
   'section-header-default': { status: 'in-progress', by: 'PintelDsForm.xaml · GroupBox · Label — 제목 띠는 있으나 우리 공용의 trailing 슬롯이 없습니다' },
   'card-panel':            { status: 'in-progress', by: 'PintelDsForm.xaml · Border · ContentControl — 표면은 있으나 헤더/푸터 구조가 없습니다' },
@@ -58,7 +58,7 @@ export const WPF = {
   'chart-default':         { status: 'in-progress', by: 'xaml/components/PintelDsChart.xaml — **규격 리소스만**(축선·눈금·막대 반경/두께). 컨트롤은 recharts 대응물이 없어 라이브러리별 구현(제품은 DevExpress)' },
   'media-video':           { status: 'not-ready',   by: '⚠ 색 12종 중 3종만 토큰입니다(상태 tint/테두리/문구색·그라데이션이 축 밖). 먼저 VIDEO_STATE 팔레트를 토큰화해야 이식 가능 — 그 전에는 XAML 에 hex 12개를 손으로 적게 됩니다' },
   'control-radio':         { status: 'in-progress', by: 'xaml/components/PintelDsRadio.xaml (이 레포 산출물) — 제품 테마에는 RadioButton 스타일이 0건 · 제품 미병합' },
-  'feedback-notice':       { status: 'in-progress', by: 'xaml/components/PintelDsNotice.xaml (이 레포 산출물) — 조치 버튼은 Pintel.Button.* 가 없어 소비자 몫 · 아이콘 Geometry 는 Tag 로 받음(Pintel.Icon.* 부재)' },
+  'feedback-notice':       { status: 'in-progress', by: 'xaml/components/PintelDsNotice.xaml (이 레포 산출물) — 웹 variant capsule(2026-11-11 타이틀바) 미반영 · 조치 버튼은 Pintel.Button.* 가 없어 소비자 몫 · 아이콘 Geometry 는 Tag 로 받음(Pintel.Icon.* 부재)' },
   'breadcrumb-default':    { status: 'in-progress', by: 'xaml/components/PintelDsBreadcrumb.xaml (이 레포 산출물) — 제품 테마 미병합 · ViewModel 이 IsCurrent 를 채워야 함(XAML 은 마지막 항목을 셀 수 없음) · aria-current 대응 WPF 속성 없음' },
   'event-badge-default':   { status: 'in-progress', by: 'xaml/components/PintelDsEventBadge.xaml (이 레포 산출물) — 제품 테마는 아직 Pintel.* 를 병합하지 않아 참조 불가 · 등급 글자 합성은 ViewModel 몫(XAML 이 못 함)' },
   // ── 2026-09-21 에 **WPF 를 먼저 만들고 웹이 따라온** 네 항목입니다(아래 4줄).

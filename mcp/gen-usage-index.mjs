@@ -68,6 +68,20 @@ const byComponent = {};  // 컴포넌트(JSX 태그명) → 화면 id[]
 const byScreen = {};     // 화면 → { tokens, components }
 const warnings = [];
 
+// 공용을 별칭으로 가져온 이름(예: `Tooltip as DsTooltip` — recharts Tooltip 과 겹쳐서)을 원래 export 이름으로 되돌립니다.
+//   별칭 태그만 세면 공용 Tooltip 을 쓴 화면이 「선언했는데 안 씀」으로 잡혔습니다(library-nvr-settings · 2026-11-04).
+const DS_ALIAS = {};
+for (const f of new Set(Object.values(TEMPLATE_CODE).map((e) => e.file).filter(Boolean))) {
+  let src = '';
+  try { src = readFileSync(join(root, f), 'utf8'); } catch { continue; }
+  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\.\/ds\/[^'"]+['"]/g)) {
+    for (const part of m[1].split(',')) {
+      const a = part.trim().match(/^([A-Z][A-Za-z0-9_]*)\s+as\s+([A-Z][A-Za-z0-9_]*)$/);
+      if (a) DS_ALIAS[a[2]] = a[1];
+    }
+  }
+}
+
 const add = (bag, key, id) => {
   if (!bag[key]) bag[key] = [];
   if (!bag[key].includes(id)) bag[key].push(id);
@@ -82,7 +96,7 @@ for (const [id, entry] of Object.entries(TEMPLATE_CODE)) {
   // JSX 태그 — 대문자로 시작하는 것만(HTML 태그 제외). 자기 자신·래퍼는 뺀다.
   const comps = new Set();
   for (const m of code.matchAll(/<([A-Z][A-Za-z0-9_]*)[\s/>]/g)) {
-    if (m[1] !== entry.fn && m[1] !== entry.wraps) comps.add(m[1]);
+    if (m[1] !== entry.fn && m[1] !== entry.wraps) comps.add(DS_ALIAS[m[1]] || m[1]);
   }
   // 공용 헬퍼를 한 단계만 펼친다 — 헬퍼가 쓰는 공용이 화면 소스에는 안 보이기 때문입니다.
   for (const name of [...comps]) {

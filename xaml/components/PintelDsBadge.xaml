@@ -7,6 +7,7 @@
 
     ■ 높이를 설정하지 않습니다 — 공용과 같은 이유입니다.
       공용 Badge 에는 height 가 없고 **줄 상자 + 세로 패딩 + 테두리** 가 높이를 정합니다:
+        xs      14/14 + 0+0 + 1+1 = 16   (2026-11-04 · 목록 행 안 부가 속성 표식 — 상태 · 등급 · 건수에는 쓰지 않음)
         sm      14/14 + 2+2 + 1+1 = 20
         default 12/16 + 2+2 + 1+1 = 22   (shadcn 기본값과 정확히 일치)
         lg      14/20 + 4+4 + 1+1 = 30
@@ -19,7 +20,7 @@
       BorderThickness 를 0 으로 바꾸지 마세요 — 그 variant 만 2px 작아집니다.
 
     ■ 모양(shape) — 기본은 pill 이고 rounded 는 **크기별로 값이 다릅니다**(Seed Badge 모델).
-      Seed: Size=Medium → $radius.r1(4) · Size=Large → $radius.r1_5(6). 우리는 sm·default=4 · lg=6.
+      Seed: Size=Medium → $radius.r1(4) · Size=Large → $radius.r1_5(6). 우리는 xs·sm·default=4 · lg=6.
       ⚠ Seed 에서 **Badge 는 r1/r1_5 이고 Chip 은 $radius.full** 입니다 — 모양이 둘을 가르는 신호입니다.
         우리 기본 shape 가 pill 이라 Badge 는 이 점에서 Seed 와 다릅니다(기존 화면 66곳의 현행 모습입니다).
 
@@ -50,15 +51,19 @@
 
     사용:
       <ContentControl Style="{StaticResource Pintel.Badge.Outline}" Content="정상"/>
-      크기를 바꿀 때는 아래 Sm/Lg 스타일을 쓰세요(변형 × 크기 조합은 BasedOn 이 하나뿐이라 만들 수 없습니다) —
+      크기를 바꿀 때는 아래 Xs/Sm/Lg 스타일을 쓰세요(변형 × 크기 조합은 BasedOn 이 하나뿐이라 만들 수 없습니다) —
       변형을 유지한 채 크기만 바꾸려면 그 자리에서 FontSize·Padding 두 속성만 덮으면 됩니다.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- 크기별 패딩 — 좌우는 전 단계 공통 8(BADGE_SIZE.px), 위아래만 다릅니다(BADGE_SIZE.py).
+    <!-- 크기별 패딩 — 좌우는 xs 6 · 나머지 8(BADGE_SIZE.px), 위아래만 다릅니다(BADGE_SIZE.py).
          숫자를 쓰지 않고 간격 토큰을 엮습니다 — Thickness 는 속성 구문("8,2,8,2")으로는 참조를 못 넣어
          요소 구문으로 씁니다. sm 과 default 는 패딩이 같고 **글자 크기만** 다릅니다(11/14 대 12/16). -->
+    <!-- xs(2026-11-04) — 목록 행(24) 안 표식 · 세로 0 · 좌우 6 · 글자 caption2(sm 과 같음) → 높이 16. -->
+    <Thickness x:Key="Pintel.Badge.Padding.Xs"
+               Left="{StaticResource Pintel.Space.06}" Top="0"
+               Right="{StaticResource Pintel.Space.06}" Bottom="0"/>
     <Thickness x:Key="Pintel.Badge.Padding.Sm"
                Left="{StaticResource Pintel.Space.08}" Top="{StaticResource Pintel.Space.02}"
                Right="{StaticResource Pintel.Space.08}" Bottom="{StaticResource Pintel.Space.02}"/>
@@ -174,6 +179,12 @@
          WPF 는 BasedOn 이 하나뿐이라 변형 × 크기(6×3=18)를 만들 수 없습니다.
          그래서 크기는 **Base 기준으로만** 내고, 다른 변형에서 크기를 바꿀 때는
          그 자리에서 FontSize·Padding 두 속성을 아래 키로 덮으면 됩니다. -->
+
+    <Style x:Key="Pintel.Badge.Xs" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Badge.Base}">
+        <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Caption2}"/>
+        <Setter Property="TextBlock.LineHeight" Value="{StaticResource Pintel.Line.Caption2}"/>
+        <Setter Property="Padding" Value="{StaticResource Pintel.Badge.Padding.Xs}"/>
+    </Style>
 
     <Style x:Key="Pintel.Badge.Sm" TargetType="ContentControl" BasedOn="{StaticResource Pintel.Badge.Base}">
         <Setter Property="FontSize" Value="{StaticResource Pintel.Size.Caption2}"/>

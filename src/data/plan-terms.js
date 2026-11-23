@@ -11,6 +11,8 @@
  *   · aliases 는 같은 것을 가리키는 다른 표현(구어·코드명·영문)이며, MCP 검색어로 그대로 쓰입니다.
  *     ⚠ **낱말이 시작하는 자리에서만** 잡힙니다(mcp/tools.mjs `termHit`) — "모달"은 "멀티모달"에 걸리지 않고,
  *       한 글자 별칭("셀")은 낱말 전체가 같아야 잡힙니다. 붙여 쓴 합성어 뒤쪽을 잡고 싶으면 그 합성어를 별칭으로 넣으세요.
+ *     ⚠ 별칭은 기획서 · 제품 코드에 있는 말만 넣습니다 — 참고 그림의 말 · 일반 명사구는 넣기 전에 lookup_term · plan_screen 으로
+ *       다른 용어(투망 등)나 기획 제외 항목을 덮는지 확인합니다(2026-11-11 「이동 경로」 — 투망 쪽 말 · 4.1 제외인데 고속검색으로 끌려감 · 코치 K-19).
  *
  * kind: 'screen'(화면·동작) | 'data'(저장·권한 구조) | 'ui'(표현·컴포넌트) | 'process'(문서·작업 방식)
  */
@@ -50,12 +52,20 @@ export const PLAN_TERMS = [
     source: 'plan/features/dragnet-monitoring.md · analysis/dragnet-monitoring-overseas-research.md',
   },
   {
+    term: '고속검색',
+    aliases: ['고속검색', '고속 검색', '인상착의 검색', '썸네일 검색', '속성 검색', 'J-3', 'J-4'],
+    meaning: '(기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐).',
+    kind: 'screen',
+    maps: ['library-fast-search', 'library-event-search'],
+    source: 'prevax_gui docs/plan/dev-scope.md §4.2 · docs/analysis/coverage-matrix.md J-3 · J-4(도봉 SFR-028) · 오너 지시 2026-11-11 「이런 컨텐츠를 담은 고속검색 창을 우리의 디자인을 입혀서 다르게 만들어줘」 · docs/specs/library-fast-search.md',
+  },
+  {
     term: 'NVR',
     aliases: ['NVR', 'NVR UI', 'NVR 영상', '녹화기', '네트워크 영상 녹화기', 'network video recorder'],
     meaning: '카메라·영상 파일 채널을 받아 녹화하는 장비. 이 시스템에서는 NVR 에 물린 채널을 장치 트리에서 골라 분할 화면(16분할)에 띄우고, 칸마다 스트림 정보(코덱·해상도·fps·비트레이트)를 보며 PTZ 로 돌리는 화면을 가리킨다. 기획 문서 없음 — 오너 지시와 NVR 클라이언트 캡처가 근거.',
     kind: 'screen',
-    maps: ['library-nvr'],
-    source: '오너 지시 2026-11-04 「nvr 영상들을 관리하는 페이지 · 라이브러리에 NVR UI」 + 참고 캡처 · docs/specs/library-nvr.md',
+    maps: ['library-nvr', 'library-nvr-settings', 'library-nvr-log', 'library-nvr-status', 'library-nvr-playback'],
+    source: '재생 탭 2026-11-11 「재생 탭인데 여태 학습해온 디자인에 맞게 적용하고 위치 UX를 개선해서 만들어줘」(docs/specs/library-nvr-playback.md) / 오너 지시 2026-11-04 「nvr 영상들을 관리하는 페이지 · 라이브러리에 NVR UI」 + 참고 캡처 · docs/specs/library-nvr.md / 설정 탭(카메라 장치 리스트) — 같은 날 「설정창도 만들어줘」 · docs/specs/library-nvr-settings.md / 로그 탭(시스템 로그) · 상태 탭(녹화 장치 상태) — 2026-11-10 · 11-11 「로그 영역도 만들어줘」 · 「상태창도 만들어줘」 · docs/specs/library-nvr-log.md · library-nvr-status.md',
   },
   {
     term: '기준 카메라',

@@ -35,6 +35,12 @@ import { Button } from './Button.jsx';
  * @param {string}   size         'sm'(32) | 'default'(40). 기본 default.
  * @param {boolean}  disabled     비활성(50% 불투명 · 입력 불가)
  * @param {string}   ariaLabel    보조기술에 읽힐 이름. 기본은 placeholder.
+ * @param {string}   shape        'default'(모서리 R[8]) | 'pill'(R.full — 공용 Button shape pill 과 같은 값 · 좌우 들임 한 단 넓게).
+ * @param {string}   variant      'default'(elevatedAlternative · 테 solidAlternative) | 'subtle'(fill.alternative · 테 line.normalAlternative —
+ *                                공용 Select · DateField variant subtle 과 **쉬는 바탕 · 테가** 같은 값 — 포커스 테는 T.primary(Select 열림은 primaryStrong) ·
+ *                                꺼짐 모양도 다름(state-seed-reference 「disabled 표현이 셋」)). 유리 판 위에서 검색만 짙은 칸으로 튀지 않게 할 때.
+ *                                ⚠ 둘 다 2026-11-10 NVR 설정 「설정의 검색창도 통일성 맞추어줘」(라이브 1 iOS 결 — 알약 · 옅은 칸)로 연 축입니다.
+ *                                  호출부에서 background · borderRadius 를 덮지 말고 이 축을 쓰세요(덮으면 :focus-within 테 색이 따로 놉니다).
  * @param {object}   combobox     추천 목록을 달 때 입력에 얹는 ARIA — { expanded, controls, activeId }.
  *                                ⚠ **Autocomplete 를 위해 연 슬롯입니다.** 목록을 가진 입력은 자기가
  *                                  「지금 몇 번째를 가리키는지」를 입력 요소에서 말해야 하는데
@@ -43,14 +49,16 @@ import { Button } from './Button.jsx';
  *                                  안 주면 아무것도 붙지 않습니다 — 일반 검색은 그대로입니다.
  */
 export const SEARCH_SIZE = {
-  sm: { h: CH.sm, text: TYPE.caption1, icon: 14, gap: SP[6], px: SP[8] },
-  default: { h: CH.lg, text: TYPE.label1, icon: 16, gap: SP[8], px: SP[12] },
+  sm: { h: CH.sm, text: TYPE.caption1, icon: 14, gap: SP[6], px: SP[8], pillPx: SP[12] },
+  default: { h: CH.lg, text: TYPE.label1, icon: 16, gap: SP[8], px: SP[12], pillPx: SP[16] },
 };
 
 export function SearchField({
   value = '', onChange, onSubmit, placeholder = '검색',
-  size = 'default', disabled = false, ariaLabel, combobox,
+  size = 'default', disabled = false, ariaLabel, combobox, shape = 'default', variant = 'default',
 }) {
+  const pill = shape === 'pill';
+  const subtle = variant === 'subtle';
   const s = SEARCH_SIZE[size] || SEARCH_SIZE.default;
   const editable = !disabled && typeof onChange === 'function';
   return (
@@ -58,14 +66,14 @@ export function SearchField({
       className="pds-searchfield"
       style={{
         '--pds-search-ring': STATE.focusColor,
-        '--pds-search-border': SEM.line.solidAlternative,
+        '--pds-search-border': subtle ? SEM.line.normalAlternative : SEM.line.solidAlternative,
         '--pds-search-border-focus': T.primary,
         '--pds-search-placeholder': SEM.label.assistive,
         '--pds-search-dur': MO.fast,
         display: 'flex', alignItems: 'center', gap: s.gap,
-        height: `${s.h}px`, padding: `0 ${s.px}`, minWidth: 0,
-        background: SEM.background.elevatedAlternative,
-        borderRadius: R[8],
+        height: `${s.h}px`, padding: `0 ${pill ? s.pillPx : s.px}`, minWidth: 0,
+        background: subtle ? SEM.fill.alternative : SEM.background.elevatedAlternative,
+        borderRadius: pill ? R.full : R[8],
         opacity: disabled ? STATE.disabledOpacity : 1,
       }}
     >

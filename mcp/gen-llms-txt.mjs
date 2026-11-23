@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path';
 import { COMPONENT_DOCS, TIERS } from '../src/data/components.js';
 import { LIBRARY_TEMPLATES } from '../src/data/templates.js';
 import { PLAN_TERMS } from '../src/data/plan-terms.js';
+import { TOOLS } from './tools.mjs';
 import {
   COLOR_PRIMARY, COLOR_STATUS, COLOR_ACCENT, COLOR_NEUTRAL, SEMANTIC,
   TYPOGRAPHY, WEIGHTS, SPACING, ICONS, Z, FONT_FAMILY,
@@ -39,7 +40,8 @@ for (const [tabId, tier] of Object.entries(TIERS)) {
   }
 }
 const comps = entries.filter((e) => !e.id.startsWith('library-'));
-const screens = Object.entries(LIBRARY_TEMPLATES);
+// 승인 전 시안(library-auto-*)은 싣지 않습니다 — MCP tools · resources 와 같은 필터(2026-11-16 코치 K-38 · 「자동 제안 시안 A · 채택」 표기가 llms.txt 로 나가고 있었음).
+const screens = Object.entries(LIBRARY_TEMPLATES).filter(([id]) => !id.startsWith('library-auto-'));
 
 const line = (s = '') => s;
 const colorRow = (t) => `- \`${t.key}\` = ${t.value}${t.xamlKey ? ` · XAML \`${t.xamlKey}\`` : ''}${t.role ? ` — ${t.role}` : ''}`;
@@ -57,7 +59,8 @@ idx.push('화면·컴포넌트를 만들 때는 **상상하지 말고 공용을 
 idx.push('');
 idx.push(`- 전체 공용(토큰 값·컴포넌트·화면·기획 용어): [llms-full.txt](${SITE}/llms-full.txt)`);
 idx.push(`- 대화형 문서 사이트: [${SITE}](${SITE})`);
-idx.push(`- MCP 엔드포인트(도구 10종): \`${SITE}/mcp\` — \`lookup_term\` · \`plan_screen\` · \`get_component\` · \`get_design_tokens\` · \`where_used\` · \`get_xaml_tokens\` · \`check_contrast\` 등`);
+// 도구 수 · 이름은 TOOLS 에서 — 손으로 적은 「도구 10종」이 12개가 된 뒤에도 그대로 나갔음(코치 K-28).
+idx.push(`- MCP 엔드포인트(도구 ${TOOLS.length}종): \`${SITE}/mcp\` — ${TOOLS.map((t) => `\`${t.name}\``).join(' · ')} · 접속하면 사용 안내(instructions)가 함께 옵니다`);
 idx.push('');
 idx.push('## 반드시 지킬 것');
 idx.push('');

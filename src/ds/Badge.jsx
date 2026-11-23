@@ -43,7 +43,7 @@ export const BADGE_BOX = {
 // rounded 의 값은 **크기마다 다릅니다**(BADGE_SIZE[size].radius) — 당근 Seed Design 의 Badge 모델입니다.
 //   Seed: Size=Medium → $radius.r1(4px) · Size=Large → $radius.r1_5(6px).
 //   즉 Seed 는 shape 토글이 없고 **radius 가 크기에 종속**됩니다(작은 배지는 덜, 큰 배지는 더 둥글게).
-//   우리는 3단(sm·default·lg)이라 Seed 2단에 맞춰 매핑했습니다: sm·default = 4 · lg = 6.
+//   우리는 4단(xs·sm·default·lg)이라 Seed 2단에 맞춰 매핑했습니다: xs·sm·default = 4 · lg = 6(xs 는 2026-11-04 추가).
 //   ⚠ 처음에 8(카드·팝업 radius)로 두었는데 Seed 기준보다 과하게 둥글어 배지가 물러 보였습니다.
 //     컨테이너 radius 를 그대로 따라가면 안 됩니다 — 배지는 상자보다 작아서 같은 값이 더 둥글게 읽힙니다.
 export const BADGE_SHAPE = { pill: R.full };   // rounded 는 크기별 값이라 여기 두지 않습니다
@@ -53,7 +53,7 @@ export const BADGE_SHAPE = { pill: R.full };   // rounded 는 크기별 값이�
 //   sm·lg 는 관제 화면의 밀도 요구 때문에 우리가 넓힌 확장입니다.
 //     sm 은 shadcn 방식대로 세로 패딩만 줄이고, lg 는 글자까지 키웁니다(아래 이탈 근거 참고).
 //   높이 = 줄 상자(TYPE 의 lineHeight) + 세로 패딩×2 + 테두리 2:
-//     sm 14+4+2 = 20 · default 16+4+2 = 22(shadcn 과 동일) · lg 20+8+2 = 30
+//     xs 14+0+2 = 16 · sm 14+4+2 = 20 · default 16+4+2 = 22(shadcn 과 동일) · lg 20+8+2 = 30
 // ⚠ spec 의 높이는 **실측값**이어야 합니다. 세 값이 17/18/30 으로 적혀 있던 시기가 있었고
 //    실제는 20/22/34 였습니다(lineHeight 를 1 로 누르던 것을 걷어낸 §3-5 수정 때 코드·주석만 고치고
 //    spec 문자열이 안 따라왔습니다). 이 문자열이 문서·MCP 로 그대로 나가므로 틀리면 화면이 틀린 수치를 베낍니다.
@@ -71,6 +71,11 @@ export const BADGE_SHAPE = { pill: R.full };   // rounded 는 크기별 값이�
 //     default(22)라 색·문법·역할이 같은 배지가 한 화면에 두 크기로 있었습니다(실측 30 vs 22).
 //     크기는 "어느 층에 있나"가 아니라 "무엇을 말하나"를 따릅니다.
 export const BADGE_SIZE = {
+  // xs — 촘촘한 목록 행(높이 24) 안의 표식(2026-11-04 NVR UI 장치 목록 PTZ · 오너 「좀 깔끔하고 이쁘게」 → 「작은 알약」 선택).
+  //   sm(20)은 24 행에서 위아래 2px 만 남아 행을 꽉 채운 덩어리로 보였습니다. 글자는 sm 과 같은 caption2 — 세로 패딩만 0 · 좌우 6 으로 줄여 높이 16.
+  //   ⚠ 경계(DESIGN.md 「배지 크기는 무엇을 말하나로」): 행의 **부가 속성 표식**(능력 · 종류)에만 — 상태 · 등급 · 건수는 xs 로 내리지 않습니다.
+  //     누를 수 있는 배지(onClick)에 쓰지 마세요 — 클릭 대상이 16px 이 되고, overflow:hidden 이라 .pds-hit24 덮개도 잘립니다. EventBadge 는 xs 를 받지 않습니다.
+  xs:      { key: 'xs',      type: TYPE.caption2, py: '0',   px: SP[6],  icon: 12, radius: R[4], spec: '11px/14 · pill · py 0 / px 6 (높이 16) — 촘촘한 목록 행(24) 안 표식 · shape=rounded 시 radius 4' },
   sm:      { key: 'sm',      type: TYPE.caption2, py: SP[2], px: SP[8],  icon: 12, radius: R[4], spec: '11px/14 · pill · py 2 / px 8 (높이 20) · shape=rounded 시 radius 4' },
   default: { key: 'default', type: TYPE.caption1, py: SP[2], px: SP[8],  icon: 12, radius: R[4], spec: '12px/16 · pill · py 2 / px 8 (높이 22) — shadcn 기본 · shape=rounded 시 radius 4(Seed r1)' },
   lg:      { key: 'lg',      type: TYPE.label1,   py: SP[4], px: SP[8],  icon: 14, radius: R[6], spec: '14px/20 · pill · py 4 / px 8 (높이 30) — 글자 한 단 크게(영상 오버레이 · 이벤트 팝업 헤더) · shape=rounded 시 radius 6(Seed r1_5)' },
@@ -81,7 +86,7 @@ export const BADGE_SIZE_ALIAS = { M: 'default', S: 'sm' };
 //   ⚠ 새 크기를 만들지 않았습니다: 이미 있는 타이포 축에서 한 칸 위를 고른 것뿐입니다.
 //     화면들이 여기에 raw 14px 를 적고 있었는데, default 배지(caption1 12) 기준 한 단 위가
 //     label2(13) 라 **14 는 축 밖 값이었습니다**(두 화면이 같은 실수를 공유했습니다).
-export const BADGE_COUNT_TYPE = { sm: TYPE.caption1, default: TYPE.label2, lg: TYPE.label1 };
+export const BADGE_COUNT_TYPE = { xs: TYPE.caption1, sm: TYPE.caption1, default: TYPE.label2, lg: TYPE.label1 };
 
 // 색 축 — shadcn Badge 의 variant 6종. 색·글자는 우리 토큰.
 export const BADGE_VARIANT = {
@@ -124,7 +129,7 @@ export const BADGE_VARIANT = {
  *                 ⚠ 0 도 표시합니다(호출부에서 숨기지 마세요). "0건"은 "없음"을 말하는 정보이고,
  *                   숨기면 그 유형이 아예 없는 것과 구분되지 않습니다. 흐리게는 호출부가 정합니다.
  * @param unit     숫자 뒤 단위(건·회·대…). 숫자보다 작고 흐립니다.
- * @param size     sm · default · lg  (예전 키 M·S 도 받습니다)
+ * @param size     xs · sm · default · lg  (예전 키 M·S 도 받습니다 · xs = 목록 행 안 높이 16)
  * @param onClick  주면 **누를 수 있는 배지**가 됩니다 — 그때만 tabIndex·role·focus 링이 붙습니다.
  *                 정적 라벨에 focus 링을 달면 절대 발동하지 않는 죽은 스타일이 됩니다.
  * @param invalid  aria-invalid 상태(값 오류 표시)

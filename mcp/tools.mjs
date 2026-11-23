@@ -10,7 +10,9 @@ import { LIBRARY_TEMPLATES } from '../src/data/templates.js';
 import { TEMPLATE_CODE } from '../src/data/templates-code.js';
 import {
   COLORS, TYPOGRAPHY, PROSE_SCALE, WEIGHTS, SPACING, SPACING_NOTE, SPACING_MAP, SPACING_SEMANTIC, CONTROL_HEIGHT, LAYOUT, STATE, FONT_FAMILY, ICONS, SEMANTIC,
+  R as TK_R, TYPE as TK_TYPE,
 } from '../src/data/tokens.js';
+import { COLOR_INDEX_ALL, normColor, parseColor, nearestToken } from '../src/data/color-index.js';
 import { contrastRatio, wcagLevel } from '../src/data/contrast.js';
 import { PLAN_TERMS, PLAN_TERM_ALIASES } from '../src/data/plan-terms.js';
 import { USAGE_BY_TOKEN, USAGE_BY_COMPONENT, USAGE_BY_SCREEN } from '../src/data/usage-index.js';
@@ -34,6 +36,9 @@ for (const [id, meta] of Object.entries(LIBRARY_TEMPLATES)) {
     kind: 'template',
     description: meta.description,
     uses: meta.uses,
+    // 개발 목록 — 이 화면을 제품에 만들 때 개발해야 할 것(번호 순 한 줄씩). Library 화면 위에 같은 목록이 보입니다(오너 2026-11-06).
+    //   interactions 보다 앞에 둡니다 — 이식자가 먼저 읽을 요약이고, 자세한 계기 · 결과 · 왜는 interactions 입니다.
+    ...(meta.devList?.length ? { devList: meta.devList } : {}),
     // 화면의 **동작**(계기 → 결과 → 왜). 정지 화면과 uses 로는 전해지지 않는 것들입니다.
     //   ⚠ WPF 이식자에게는 이것이 유일한 전달 경로입니다 — 그쪽은 스크린샷과 토큰만 받고,
     //     "5초 뒤 해제" 같은 규칙은 어디에도 안 실려 있었습니다.
@@ -52,7 +57,29 @@ for (const [id, words] of Object.entries(PLAN_TERM_ALIASES)) {
   DOCS[id] = { ...DOCS[id], aliases: [...prev, ...words.filter((w) => !prev.includes(w))] };
 }
 
-export const SERVER_INFO = { name: 'pintel-design-system', version: '1.0.0' };
+export const SERVER_INFO = { name: 'pintel-design-system', version: '1.1.0' };   // 1.1.0(2026-11-16) — 화면 코드 조각(codePart) · 시안 숨김 · 원본 시안 분기 걷어 냄 · 접속 안내 두 줄
+/**
+ * 서버 안내(initialize.instructions) — 접속한 에이전트가 **도구를 부르기 전에** 받는 사용법 · 규칙 요지입니다.
+ *   근거: Penpot MCP 글(docs/penpot-mcp-reference.md · 2026-11-12 오너 「이내용 에이전트가 학습해서 우리 MCP 나갈때도 적용해줘」) —
+ *   ① 「MCP 는 데이터를 주지 이해를 주지 않는다 — 규칙 문서 없이 붙이면 그럴듯하지만 규칙을 깨는 컴포넌트가 나온다」 → 규칙 요지를 접속에 싣고
+ *   ② Penpot 의 high_level_overview(사용법을 알려 주는 도구)를 도구 하나 더 두지 않고 스펙의 instructions 로(도구 표면을 늘리지 않음 · 같은 글 「도구 스키마가 컨텍스트를 먹는다」)
+ *   ③ 「읽기 먼저(read-first)」 — 이 서버는 전부 읽기 전용임을 첫 줄에.
+ * ⚠ 길게 쓰지 마세요 — 클라이언트가 매 대화에 싣습니다. 규칙 전문은 search_docs 가 줍니다(여기는 길잡이).
+ * ⚠ 여기 적은 도구 이름은 eval-mcp 「instructions-tools-exist」가 TOOLS 와 대조합니다(없는 도구를 안내하면 실패).
+ * ⚠ 순서 · 규칙 요지의 정본은 CLAUDE.md 「디자인 프롬프트」 · 「컨벤션」 절이고 PROMPT_BODY['screen-design'] 와 **같은 요약**입니다 —
+ *   한쪽에 도구를 넣으면 같은 턴에 둘 다(eval 「instructions-order-matches-prompt」가 순서를 대조 · audit_code 의 CLAUDE.md 줄은 오너 승인 대기 · docs/penpot-mcp-reference.md 4절 · 코치 K-28).
+ */
+export const SERVER_INSTRUCTIONS = [
+  '핀텔 디자인 시스템(PREVAX 4 관제 · 웹 JSX + WPF XAML) MCP 입니다. 전부 읽기 전용이고 레포 밖을 부르지 않습니다.',
+  '화면 · 컴포넌트를 상상해서 만들지 말고 공용을 먼저 부르세요: ① 기획서 말이 섞이면 lookup_term(maps 가 비면 공용 화면이 없다는 뜻 — 비슷한 화면으로 대체 금지) ② plan_screen({intent}) 로 출발 화면 · 필요한 공용 ③ get_component({id}) 로 공용 코드 + derivedProps(실제 API) ④ get_design_tokens({section}) 로 필요한 절만(spacing · typography 가 핵심 기반) ⑤ check_contrast.',
+  '규칙 · 이유를 물을 때는 search_docs — 결과에 weak:true 면 없을 수 있다는 뜻이니 비슷한 결과로 대체하지 마세요. 토큰 · 공용을 바꾸기 전에는 where_used 로 영향 화면부터.',
+  '만든 코드는 audit_code 로 토큰 밖 값(색 · 간격 · 모서리 · 글자 크기 · 굵기)을 점검하세요. WPF 는 hex 를 손으로 적지 말고 get_xaml_tokens({section}) 키를 참조합니다.',
+  '규칙 요지: 색 · 타이포 · 간격 · 굵기 · 모서리는 토큰(T · SEM · N · ACCENT · TYPE · W · SP · SPACE · R)만 · 인라인 스타일 · 텍스트는 한국어 · 다크 전용이라 부양은 그림자보다 표면 밝기 · 테두리로 · 화면 1920×1080 고정(열 그리드 · 브레이크포인트 없음) · 버튼 높이는 24 · 32 · 36 · 40 만.',
+  '화면 그림(get_component screenshot:true)은 배치를 보는 보조입니다 — 정본은 코드와 토큰이고, 그림에서 값을 추측하지 마세요.',
+  // 받아 가는 법(2026-11-16 오너 「개발자가 MCP 링크 가지고 있으니까 잘 반영되도록」 · mcp/README.md 원인 표) — 잘림 · 시안 섞임이 제품 GIS 를 다르게 만든 원인이었습니다.
+  '화면 코드가 길면 get_component 가 조각으로 냅니다(codePart · codeParts) — codeParts 만큼 codePart:2, 3 … 을 다 받은 뒤 화면 전체를 판단하세요. 한 조각만 보고 만들지 마세요.',
+  'library-auto-* 는 승인 전 시안입니다(list_templates 기본 목록에서 빠짐 · 부르면 draft 경고) — 제품에 옮기지 말고 plan_screen 의 startFrom(원본)에서 출발하세요. 원본 코드에 prunedNote 가 있으면 시안 분기를 걷어 낸 코드입니다.',
+].join('\n');
 export const DEFAULT_PROTOCOL = '2025-06-18';
 /**
  * 우리가 **실제로 말할 줄 아는** 프로토콜. initialize 는 협상이라 모르는 버전에 "안다"고 답하면 안 됩니다.
@@ -198,7 +225,7 @@ export function designTokens() {
  * ⚠ 색인은 **처음 부를 때 한 번** 만듭니다. 전역에서 만들면 search_docs 를 안 쓰는 요청까지 매 콜드 스타트에
  *   그 값을 치릅니다(Cloudflare 무료는 요청당 CPU 10ms 입니다 — 첫 호출만 그 비용을 냅니다).
  */
-const TEXT_FIELDS = ['description', 'overview', 'usage', 'whenToUse', 'combineRule', 'behavior', 'antiPatterns', 'properties', 'interactions', 'uses', 'note'];
+const TEXT_FIELDS = ['description', 'overview', 'usage', 'whenToUse', 'combineRule', 'behavior', 'antiPatterns', 'properties', 'devList', 'interactions', 'uses', 'note'];
 function flattenText(v, depth = 0) {
   if (v == null || depth > 4) return '';
   if (typeof v === 'string') return v;
@@ -357,6 +384,37 @@ const PRODUCT_SCREENS = new Set(
     .filter((id) => !id.startsWith('library-auto-')),
 );
 
+/** 승인 전 시안(library-auto-*) — 목록 · 문서에 「시안」이라고 말합니다(2026-11-16 오너 「개발자가 MCP 링크 가지고 있으니까 잘 반영되도록」).
+ *  plan_screen 만 거르고 list_templates · get_component 는 원본과 나란히 내줘서, 제품 GIS 에 시안 부품(핀 목록 · 판정 색 근거 글)이 섞여 들어갔습니다. */
+const isDraft = (id) => String(id).startsWith('library-auto-');
+const DRAFT_WARNING = '승인 전 시안입니다 — 제품에 옮기지 마세요. 오너가 채택하면 원본 화면에 합쳐집니다. 제품 출발점은 plan_screen 의 startFrom(원본)입니다.';
+
+/** 화면 코드 나눠 주기 — 한 응답에 다 싣으면 클라이언트 상한(≈25k토큰)에서 **잘립니다**.
+ *  잘리면 앞부분만 받고 뒤(가운데 패널 · 목록 배치)는 없는 줄 모릅니다 — 2026-11-16 원본 GIS 165k자가 실제로 그랬습니다.
+ *  그래서 CODE_PAGE 자 단위로 나누고, 몇 조각 중 몇 번째인지와 다음 조각 부르는 법을 함께 냅니다.
+ *  자르는 자리는 빈 줄(블록 사이)을 고릅니다 — 문 한가운데서 끊지 않게. */
+export const CODE_PAGE = 20000;
+export function codePages(code) {
+  if (!code || code.length <= CODE_PAGE) return [code];
+  const NL = String.fromCharCode(10);
+  const lines = code.split(NL);
+  const pages = [];
+  let cur = [];
+  let len = 0;
+  let lastBlank = -1;
+  for (const l of lines) {
+    cur.push(l); len += l.length + 1;
+    if (!l.trim()) lastBlank = cur.length;
+    if (len >= CODE_PAGE) {
+      const cut = lastBlank > cur.length * 0.6 ? lastBlank : cur.length;
+      pages.push(cur.slice(0, cut).join(NL));
+      cur = cur.slice(cut); len = cur.reduce((a, x) => a + x.length + 1, 0); lastBlank = -1;
+    }
+  }
+  if (cur.length) pages.push(cur.join(NL));
+  return pages;
+}
+
 // 화면 설계 플랜 — 의도(intent)에 맞는 화면/컴포넌트 "포인터"만 최소로 반환(온디맨드 로딩).
 //  전체 문서·토큰을 미리 붓지 않고, 관련 id + 다음 단계만 돌려줘 토큰 소비를 줄인다.
 export function planScreen({ intent = '', limit = 8 } = {}) {
@@ -391,11 +449,18 @@ export function planScreen({ intent = '', limit = 8 } = {}) {
   //   ⚠ **Library 탭의 제품 화면만** 후보입니다. Updates(변경 기록·MCP 현황)·AI Agent(UX 리뷰·스킬·지식 검색 기록)도
   //     LIBRARY_TEMPLATES 에 있지만 이 시스템의 도구 기록이라, 「멀티모달 RAG 검색 화면」을 물었을 때 지식 검색 기록
   //     페이지가 1순위 출발 화면으로 나왔습니다(2026-10-02) — 제품 화면을 문서 페이지에서 출발해 만들게 됩니다.
-  const templates = Object.entries(LIBRARY_TEMPLATES)
-    .filter(([id]) => PRODUCT_SCREENS.has(id))
+  //   ⚠ 낱말마다 **드문 정도(idf)** 로 셉니다 — 전에는 겹친 낱말 수를 같은 무게로 세서, 「GIS 지도 관제 화면 — 스냅샷 · 정탐 오탐 · 이벤트 목록」에
+  //     흔한 말(이벤트 · 카메라 · 목록)을 많이 가진 선별관제 상세가 이기고 GIS 관제는 후보 셋에도 없었습니다(2026-11-16 · 개발자가 MCP 로 만든 GIS 가 다르게 나온 원인 중 하나).
+  const prodRows = Object.entries(LIBRARY_TEMPLATES).filter(([id]) => PRODUCT_SCREENS.has(id));
+  const hayOf = (id, m) => [m.title, m.description, ...(m.uses || []), ...(PLAN_TERM_ALIASES[id] || [])].join(' ').toLowerCase();
+  const idf = Object.fromEntries(kws.map((k) => {
+    const df = prodRows.filter(([id, m]) => hayOf(id, m).includes(k)).length;
+    return [k, df ? Math.log(1 + prodRows.length / df) : 0];
+  }));
+  const wscore = (text) => { const t = String(text || '').toLowerCase(); return kws.reduce((a, k) => a + (t.includes(k) ? idf[k] : 0), 0); };
+  const templates = prodRows
     .map(([id, m]) => {
-      const alias = PLAN_TERM_ALIASES[id] || [];
-      let s = score([m.title, m.description, ...(m.uses || []), ...alias].join(' ')) + score(m.title);
+      let s = wscore(hayOf(id, m)) + wscore(m.title);
       if (termBoost.has(id)) s += 4;   // 기획 용어가 직접 가리킨 화면을 우선
       return { id, title: m.title, uses: m.uses || [], _s: s };
     })
@@ -466,19 +531,21 @@ export const TOOLS = [
       properties: {
         detail: { type: 'string', description: 'summary(기본, 한 줄) | full(설명 전문)', enum: ['summary', 'full'] },
         query: { type: 'string', description: '제목·설명·uses 부분일치 (예: "이벤트", "권한")' },
+        includeDrafts: { type: 'boolean', description: 'true 면 승인 전 시안(library-auto-*)도 싣습니다. 기본 false — 시안은 제품에 옮기지 않습니다.' },
       },
       additionalProperties: false,
     },
   },
   {
     name: 'get_component',
-    description: '특정 컴포넌트 또는 Library 화면 예시(template) 문서를 반환합니다. 화면에 interactions(계기·결과·왜)가 있으면 함께 반환합니다 — 정지 화면으로는 알 수 없는 동작 규칙이라 WPF 이식 시 반드시 확인하세요. 컴포넌트는 name/description/overview/properties/behavior/usage/code에 더해, 일부 컴포넌트는 공용 일관성 필드 — tokensUsed(쓰는 토큰 목록)·aliases(자연어 별칭)·antiPatterns(하지 말 것)·examples(올바른 사용 스니펫) — 를 함께 반환합니다. 템플릿(kind:template)은 title/description/uses + 실제 화면 JSX 소스(code, sourceFile)를 반환합니다. name 인자는 컴포넌트 이름뿐 아니라 aliases(예: "다중 선택","우클릭 메뉴")로도 매칭됩니다. id 또는 name 중 하나를 지정하세요.',
+    description: '특정 컴포넌트 또는 Library 화면 예시(template) 문서를 반환합니다. 화면에 devList(이 화면을 제품에 만들 때 개발해야 할 것 — 번호 순 한 줄씩, Library 화면 위 목록과 같음)와 interactions(계기·결과·왜)가 있으면 함께 반환합니다 — 정지 화면으로는 알 수 없는 동작 규칙이라 WPF 이식 시 반드시 확인하세요. 컴포넌트는 name/description/overview/properties/behavior/usage/code에 더해, 일부 컴포넌트는 공용 일관성 필드 — tokensUsed(쓰는 토큰 목록)·aliases(자연어 별칭)·antiPatterns(하지 말 것)·examples(올바른 사용 스니펫) — 를 함께 반환합니다. 템플릿(kind:template)은 title/description/uses + 실제 화면 JSX 소스(code, sourceFile)를 반환합니다. name 인자는 컴포넌트 이름뿐 아니라 aliases(예: "다중 선택","우클릭 메뉴")로도 매칭됩니다. id 또는 name 중 하나를 지정하세요.',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string', description: '컴포넌트 id (예: button-primary, control-checkbox)' },
         name: { type: 'string', description: '컴포넌트 이름 또는 자연어 별칭 (예: Button, 체크박스, 우클릭 메뉴)' },
         screenshot: { type: 'boolean', description: 'true 면 Library 화면(kind:template)의 캡처를 image 로 함께 받습니다(≈100~250KB). 기본 false — 코드가 정본이고 그림은 배치를 보는 보조입니다.' },
+        codePart: { type: 'number', description: '화면 코드가 길면 조각으로 나뉩니다(응답의 codeParts). 몇 번째 조각을 받을지 — 기본 1.' },
       },
       // ⚠ "둘 중 하나" 를 설명 문장이 아니라 **스키마**에 적습니다 — 문장은 클라이언트가 강제하지 않습니다.
       //   전에는 빈 인자로 불러 오류를 받아야 규칙을 알 수 있었습니다.
@@ -535,6 +602,18 @@ export const TOOLS = [
         large: { type: 'boolean', description: '큰 텍스트 기준 여부(기본 false)' },
       },
       required: ['foreground', 'background'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'audit_code',
+    description: '토큰 감사 — JSX · CSS 코드 조각을 받아 **토큰 밖 값**을 줄 번호와 함께 찾습니다: hex 색(같은 값 토큰이 있으면 그 이름 · 가까운 토큰이 있으면 「거의 같은 색」) · 간격(padding · margin · gap — SP 축 밖 px) · 모서리(borderRadius — R 축 밖) · 글자 크기(fontSize — TYPE 에 없는 크기) · 굵기(fontWeight 숫자 → W). 언제 쓰나 — 화면 · 컴포넌트 코드를 다 쓴 뒤, 또는 남의 코드를 이 시스템으로 옮길 때. 읽기만 하고 고치지 않습니다(고칠 이름을 제안만). 정규식 기반이라 변수로 계산한 값 · 클래스 CSS 는 못 봅니다.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: '점검할 JSX · CSS 코드(최대 40,000자)' },
+      },
+      required: ['code'],
       additionalProperties: false,
     },
   },
@@ -616,6 +695,7 @@ const TOOL_TITLE = {
   where_used: '영향 범위(역참조)',
   lookup_term: '기획 용어 사전',
   get_design_tokens: '디자인 토큰',
+  audit_code: '토큰 감사(코드 조각)',
 };
 
 /**
@@ -657,6 +737,7 @@ const OUTPUT_SCHEMA = {
       code: { type: 'string', description: '공용 JSX 소스(있을 때)' },
       sourceFile: { type: 'string' },
       derivedProps: { type: 'array', description: '소스에서 AST 로 뽑은 실제 prop 스펙', items: { type: 'object' } },
+      devList: { type: 'array', description: '이 화면을 제품에 만들 때 개발해야 할 것 — 번호 순 한 줄씩(Library 화면 위 목록과 같음)', items: { type: 'string' } },
       interactions: { type: 'array', description: '화면의 동작 규칙(계기·결과·왜)', items: { type: 'object' } },
       screenshot: { type: 'object', description: 'screenshot:true 일 때 — {available, path, url, w, h, capturedAt, stale}. 그림 자체는 content 의 image 항목입니다' },
     },
@@ -689,6 +770,14 @@ const OUTPUT_SCHEMA = {
       recommendedComponents: { type: 'array', items: { type: 'object' } },
       nextSteps: { type: 'array', items: { type: 'string' } },
     },
+  },
+  audit_code: {
+    type: 'object',
+    properties: {
+      summary: { type: 'object', description: '종류별 건수(color · spacing · radius · fontSize · fontWeight) · 토큰으로 바꿀 수 있는 것(fixable)' },
+      findings: { type: 'array', description: '줄 · 종류 · 값 · 판정(exact · near · offScale) · 제안', items: { type: 'object' } },
+    },
+    required: ['summary', 'findings'],
   },
   check_contrast: {
     type: 'object',
@@ -771,6 +860,101 @@ function nearComponents(args, n = 5) {
   return loose.slice(0, n).map(label);
 }
 
+/**
+ * 토큰 감사(audit_code) — Penpot MCP 글의 「가장 실용적인 쓰임은 생성이 아니라 감사」(토큰 목록 → 거의 같은 값 · 축 밖 값 표시 → 토큰 제안).
+ *   레포 안 검사(check:tokens · check:spacing · check:radius)가 하는 일을 **레포 밖 에이전트**도 코드 조각으로 받게 합니다.
+ *   ⚠ 정규식 근사입니다 — 변수 · 계산 값 · className CSS 는 안 봅니다(응답 note 에 적음). 정본 판정은 레포 검사입니다.
+ *   ⚠ **레포 검사의 사본입니다** — 색 판정(토큰 색 인덱스 · 거리 · 알파)은 레포 검사와 같은 모듈(src/data/color-index.js)에서 읽고,
+ *     한쪽을 바꾼 턴에는 같은 표본(SEM 알파 · rgba · 음수 · 1px)을 양쪽에 돌려 결과가 같은지 eval 로 남깁니다(코치 K-28).
+ */
+function auditCode(code) {
+  const spPx = SPACING.map((s) => s.px);
+  const rPx = Object.entries(TK_R).filter(([k]) => k !== 'full').map(([k]) => Number(k));
+  const fsMap = new Map();
+  for (const [k, v] of Object.entries(TK_TYPE)) { const n = parseFloat(v.fontSize); if (!fsMap.has(n)) fsMap.set(n, []); fsMap.get(n).push(`TYPE.${k}`); }
+  const wMap = new Map(WEIGHTS.map((w) => [w.value, `W.${w.key}`]));
+  const near = (arr, v) => { const lo = [...arr].filter((x) => x < v).pop(); const hi = arr.find((x) => x > v); return [lo, hi].filter((x) => x != null); };
+  const findings = [];
+  const lines = String(code).split(/\r?\n/);
+  lines.forEach((line, i) => {
+    const ln = i + 1;
+    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;   // 주석 줄은 건너뜀
+    for (const m of line.matchAll(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b|rgba?\([^)]*\)/g)) {
+      const raw = m[0];
+      const p = parseColor(raw); if (!p) continue;
+      // XAML · HTML 속성 자리(Background="#…" · Value="#…") — 화면이 문자열로 만드는 WPF 미리보기 등. check:tokens 는 AST 로 style 리터럴만 봐 이 자리를 건너뜁니다.
+      //   그 자리도 규칙 위반이지만 고칠 이름이 다릅니다(XAML 은 StaticResource 키) — 따로 분류해 셉니다.
+      if (/[A-Za-z]+="$/.test(line.slice(0, m.index))) { findings.push({ line: ln, kind: 'color', context: 'xaml', value: raw, verdict: COLOR_INDEX_ALL.has(normColor(raw)) ? 'exact' : 'offScale', suggest: ['get_xaml_tokens({section:"colors"})'], hint: 'XAML 속성 — hex 대신 {StaticResource Pintel.Color.*} 키로(CSS #RRGGBBAA → XAML #AARRGGBB 주의)' }); continue; }
+      const exact = COLOR_INDEX_ALL.get(normColor(raw));
+      if (exact) { findings.push({ line: ln, kind: 'color', value: raw, verdict: 'exact', suggest: exact.slice(0, 3), hint: '같은 값 토큰이 있습니다 — 하드코딩 대신 토큰 이름으로(check:tokens --strict 위반)' }); continue; }
+      const best = nearestToken(raw);
+      const isWB = p.a < 1 && (p.rgb.every((x) => x >= 250) || p.rgb.every((x) => x <= 5));
+      if (isWB) { findings.push({ line: ln, kind: 'color', value: raw, verdict: 'offScale', suggest: [p.rgb[0] > 128 ? 'hexA(SEM.static.white, a)' : 'hexA(SEM.static.black, a)'], hint: '흰 · 검정 알파 오버레이 — 아직 축이 없습니다(hover · pressed 만 STATE 토큰). 면 구분이면 SEM.fill · SEM.line 을 먼저 보세요' }); continue; }
+      if (best && best.d <= 16) findings.push({ line: ln, kind: 'color', value: raw, verdict: 'near', suggest: [best.name], hint: `거의 같은 색(${best.name} ${best.value} · RGB 거리 ${best.d}${p.a < 1 ? ' · 알파 토큰 우선' : ''}) — 같은 뜻이면 토큰으로 합치세요` });
+      else findings.push({ line: ln, kind: 'color', value: raw, verdict: 'offScale', suggest: best ? [best.name] : [], hint: '팔레트에 가까운 색이 없습니다 — 새 색이 정말 필요한지 get_design_tokens({section:"semantic"}) 으로 먼저 확인' });
+    }
+    const pxList = (raw) => [...String(raw).matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((x) => Number(x[1]));
+    const valOf = (rest) => { const q = rest.match(/^\s*(['"`])([^'"`]*)\1/); if (q) return q[2]; const n = rest.match(/^\s*(-?\d+(?:\.\d+)?)(?![\w.])/); return n ? `${n[1]}px` : null; };
+    for (const m of line.matchAll(/\b(padding|margin|gap|rowGap|columnGap)(Top|Right|Bottom|Left|Inline|Block)?\s*:/g)) {
+      const v = valOf(line.slice(m.index + m[0].length)); if (!v) continue;
+      for (const px of pxList(v)) {
+        const a = Math.abs(px); if (a === 0) continue;
+        if (spPx.includes(a)) findings.push({ line: ln, kind: 'spacing', value: `${px}px`, verdict: 'exact', suggest: [`SP[${a}]`], hint: px < 0 ? '축 안 값 — 음수 margin 은 템플릿으로 부호를 붙입니다: `calc(-1 * ${SP[n]})`(문자열 그대로 붙이면 잘못된 CSS 라 조용히 사라짐)' : a === 1 ? '1px — 광학 보정일 수 있습니다(check:spacing 도 따로 표시) · 간격이면 SP[2]' : '축 안 값 — raw px 대신 SP 토큰으로(관계에 이름이 있으면 SPACE.*)' });
+        else findings.push({ line: ln, kind: 'spacing', value: `${px}px`, verdict: 'offScale', suggest: near(spPx, a).map((x) => `SP[${x}]`), hint: '간격 축(SP 19단) 밖 값 — 가까운 단계로' });
+      }
+    }
+    for (const m of line.matchAll(/\bborderRadius\s*:/g)) {
+      const v = valOf(line.slice(m.index + m[0].length)); if (!v) continue;
+      for (const px of pxList(v)) {
+        if (rPx.includes(px)) findings.push({ line: ln, kind: 'radius', value: `${px}px`, verdict: 'exact', suggest: [`R[${px}]`], hint: '축 안 값 — R 토큰으로' });
+        else if (px >= 999) findings.push({ line: ln, kind: 'radius', value: `${px}px`, verdict: 'exact', suggest: ['R.full'], hint: '알약 — R.full' });
+        else findings.push({ line: ln, kind: 'radius', value: `${px}px`, verdict: 'offScale', suggest: near(rPx, px).map((x) => `R[${x}]`), hint: '모서리 축 밖 값' });
+      }
+    }
+    for (const m of line.matchAll(/\bfontSize\s*:/g)) {
+      const v = valOf(line.slice(m.index + m[0].length)); if (!v) continue;
+      for (const px of pxList(v)) {
+        const hit = fsMap.get(px);
+        if (hit) findings.push({ line: ln, kind: 'fontSize', value: `${px}px`, verdict: 'exact', suggest: hit.slice(0, 3), hint: '글자 크기만 따로 적지 말고 TYPE 스타일을 펼치세요(...TYPE.x — 줄높이 · 자간까지 함께)' });
+        else findings.push({ line: ln, kind: 'fontSize', value: `${px}px`, verdict: 'offScale', suggest: near([...fsMap.keys()].sort((a, b) => a - b), px).flatMap((x) => fsMap.get(x).slice(0, 1)), hint: '타이포 스케일에 없는 크기' });
+      }
+    }
+    for (const m of line.matchAll(/\bfontWeight\s*:\s*['"]?(\d{3})\b/g)) {
+      const w = Number(m[1]);
+      findings.push({ line: ln, kind: 'fontWeight', value: String(w), verdict: wMap.has(w) ? 'exact' : 'offScale', suggest: wMap.has(w) ? [wMap.get(w)] : [...wMap.values()], hint: wMap.has(w) ? '숫자 대신 W 토큰으로' : '굵기 축 밖 값' });
+    }
+  });
+  const kinds = ['color', 'spacing', 'radius', 'fontSize', 'fontWeight'];
+  const summary = Object.fromEntries(kinds.map((k) => [k, findings.filter((f) => f.kind === k).length]));
+  summary.total = findings.length;
+  summary.xaml = findings.filter((f) => f.context === 'xaml').length;
+  summary.fixable = findings.filter((f) => f.verdict === 'exact').length;
+  summary.near = findings.filter((f) => f.verdict === 'near').length;
+  summary.offScale = findings.filter((f) => f.verdict === 'offScale').length;
+  const MAX = 80;
+  return {
+    summary,
+    findings: findings.slice(0, MAX),
+    truncated: findings.length > MAX ? findings.length - MAX : 0,
+    note: '정규식 근사 — 변수로 계산한 값 · className CSS · 템플릿 안 변수(${SP[8]} 등)는 판정하지 않습니다(토큰을 쓴 자리는 정상이라 안 나옴). hsl() · boxShadow(그림자 축은 check:shadow)도 보지 않습니다. 숫자만 쓴 간격(padding: 8)은 여기서만 셉니다(check:spacing 은 따옴표 값만). exact = 같은 값 토큰이 있음(바꾸기만 하면 됨) · near = 거의 같은 색(같은 뜻이면 합침) · offScale = 축 밖(가까운 단계 제안).',
+    next: findings.length ? '값을 고르기 전에 get_design_tokens({section:"spacing"}) · ({section:"typography"}) · ({section:"semantic"}) 로 역할을 확인하세요. 색 조합은 check_contrast.' : '토큰 밖 값을 찾지 못했습니다.',
+  };
+}
+
+/**
+ * where_used 의 인자 고르기 — 「이 값이 토큰인가 · 화면 id 인가 · 컴포넌트인가」를 **정본 색인 키로** 정합니다.
+ *   CLI(mcp/cli.mjs)가 이것만 부릅니다 — 처음 CLI 는 접두사 정규식을 따로 들고 있어 LAYOUT · STATE 가 빠졌고,
+ *   `where LAYOUT.frame` 이 컴포넌트로 가 0 을 냈습니다(MCP 직접 호출은 70 · 코치 K-31). 「바꿔도 된다」로 읽히는 0 이라 위험한 오답입니다.
+ *   색인에 없는 값은 표기에 . · [ 가 있으면 토큰(도구가 비슷한 토큰을 제안), 아니면 컴포넌트.
+ */
+export function whereArgsOf(q) {
+  const v = String(q || '');
+  if (USAGE_BY_TOKEN[v]) return { token: v };
+  if (USAGE_BY_SCREEN[v]) return { screen: v };
+  if (USAGE_BY_COMPONENT[v]) return { component: v };
+  return /[.[]/.test(v) ? { token: v } : { component: v };
+}
+
 export function callTool(name, args = {}) {
   switch (name) {
     case 'list_components': {
@@ -815,11 +999,19 @@ export function callTool(name, args = {}) {
         };
       }
       // derivedProps: 공용 소스(src/ds/*.jsx)에서 AST로 추출한 실제 prop 스펙(이름·타입·기본값).
-      // 손으로 쓴 doc.properties 와 달리 소스와 항상 일치(드리프트 0). 공용 코드가 있는 컴포넌트만 포함.
+      // 손으로 쓴 doc.properties 와 달리 소스에서 뽑습니다 — 일치는 빌드(prebuild) · check:props 가 강제합니다(그 사이엔 낡을 수 있어 2026-11-04 검사를 더함). 공용 코드가 있는 컴포넌트만 포함.
       const derived = COMPONENT_PROPS[found.id];
+      // 화면 코드는 조각으로(codePages 머리말) — 조각이 하나면 전처럼 code 전문입니다.
+      const pages = found.doc.kind === 'template' && found.doc.code ? codePages(found.doc.code) : null;
+      const part = pages ? Math.max(1, Math.min(pages.length, Number(args.codePart) || 1)) : null;
+      const paged = pages && pages.length > 1;
+      const pruned = (TEMPLATE_CODE[found.id] || {}).pruned;
       return textResult({
         id: found.id,
+        ...(isDraft(found.id) ? { draft: true, warning: DRAFT_WARNING } : {}),
         ...found.doc,
+        ...(paged ? { code: pages[part - 1], codePart: part, codeParts: pages.length, codeNote: `코드가 길어 ${pages.length}조각으로 나눴습니다(지금 ${part}번째). 나머지는 get_component({id:"${found.id}", codePart:n}) — 한 조각만 보고 화면 전체라고 판단하지 마세요.` } : {}),
+        ...(pruned ? { prunedNote: `원본 화면 코드에서 승인 전 시안 분기(${pruned.join(' · ')})를 걷어 냈습니다 — 같은 함수를 시안들과 공유합니다. 여기 없는 모양(3D 지도 · 카메라 그림 등)은 시안이라 옮기지 마세요.` } : {}),
         ...(derived ? { derivedProps: derived.props, derivedFrom: derived.file } : {}),
         ...(args.screenshot ? { screenshot: screenshotInfo(found.id) } : {}),
       });
@@ -894,19 +1086,25 @@ export function callTool(name, args = {}) {
       const q = args.query ? String(args.query).toLowerCase().replace(/\s+/g, '') : null;
       const hit = (id, m) => !q || [id, m.title, m.description, ...(m.uses || [])]
         .filter(Boolean).join(' ').toLowerCase().replace(/\s+/g, '').includes(q);
-      const rows = Object.entries(LIBRARY_TEMPLATES).filter(([id, m]) => hit(id, m));
+      // 승인 전 시안은 기본으로 빼고 몇 개 뺐는지만 말합니다(isDraft 머리말).
+      const matched = Object.entries(LIBRARY_TEMPLATES).filter(([id, m]) => hit(id, m));
+      const rows = args.includeDrafts ? matched : matched.filter(([id]) => !isDraft(id));
+      const hiddenDrafts = matched.length - rows.length;
+      const draftNote = hiddenDrafts ? { draftsHidden: hiddenDrafts, draftNote: `승인 전 시안 ${hiddenDrafts}개는 뺐습니다(제품에 옮기지 않음). 보려면 includeDrafts:true.` } : {};
       if (detail === 'full') {
         const templates = rows.map(([id, m]) => ({
           id, title: m.title, description: m.description, uses: m.uses,
+          ...(m.devList?.length ? { devList: m.devList.length } : {}),
           ...(m.interactions?.length ? { interactions: m.interactions.length } : {}),
         }));
-        return textResult({ count: templates.length, detail, query: args.query || null, templates });
+        return textResult({ count: templates.length, detail, query: args.query || null, ...draftNote, templates });
       }
-      const templates = rows.map(([id, m]) => `${id} · ${m.title} · 공용 ${(m.uses || []).length}종${m.interactions?.length ? ` · 동작 ${m.interactions.length}건` : ''}`);
+      const templates = rows.map(([id, m]) => `${id} · ${m.title} · 공용 ${(m.uses || []).length}종${m.devList?.length ? ` · 개발 ${m.devList.length}건` : ''}${m.interactions?.length ? ` · 동작 ${m.interactions.length}건` : ''}`);
       return textResult({
         count: templates.length,
         detail,
         query: args.query || null,
+        ...draftNote,
         templates,
         next: '화면 하나의 설명·동작·JSX 소스는 get_component({id}) · 설명 전문 목록은 list_templates({detail:"full"}).',
       });
@@ -1058,6 +1256,12 @@ export function callTool(name, args = {}) {
       }
       return textResult({ term: q, count: hits.length, matches: hits.map(shape) });
     }
+    case 'audit_code': {
+      const code = typeof args.code === 'string' ? args.code : '';
+      if (!code.trim()) return { ...textResult('code 가 비었습니다. 점검할 JSX · CSS 코드를 문자열로 넣으세요(예: audit_code({code:"<div style={{ padding: \'7px\', color: \'#0066ff\' }} />"})).'), isError: true };
+      if (code.length > 40000) return { ...textResult(`code 가 너무 깁니다(${code.length}자 · 최대 40,000자). 파일을 나눠 부르세요.`), isError: true };
+      return textResult(auditCode(code));
+    }
     case 'check_contrast': {
       const { foreground, background, large = false } = args || {};
       const ratio = contrastRatio(foreground, background);
@@ -1168,8 +1372,10 @@ const RESOURCE_BODY = {
   'pintel://screens': () => ({
     mimeType: 'application/json',
     text: JSON.stringify({
-      note: '각 화면의 JSX 전문은 pintel://screens/<id> 로 읽습니다.',
-      items: Object.entries(LIBRARY_TEMPLATES).map(([id, meta]) => ({
+      // 승인 전 시안(library-auto-*)은 빼고 개수만 — tools 의 list_templates 와 같은 필터(2026-11-16 코치 K-38 「고친 원인이 다른 통로로 남음」).
+      note: '각 화면의 JSX 전문은 pintel://screens/<id> 로 읽습니다. 긴 화면은 get_component({id, codePart}) 로 나눠 받는 편이 잘리지 않습니다. 승인 전 시안(library-auto-*)은 목록에서 뺐습니다 — 제품에 옮기지 마세요.',
+      draftsHidden: Object.keys(LIBRARY_TEMPLATES).filter(isDraft).length,
+      items: Object.entries(LIBRARY_TEMPLATES).filter(([id]) => !isDraft(id)).map(([id, meta]) => ({
         id,
         title: meta.title,
         description: meta.description,
@@ -1252,7 +1458,13 @@ export function readResource(uri) {
       const hint = near.length ? ' — 비슷한 id: ' + near.join(', ') : '';
       throw new Error(`화면을 찾을 수 없습니다: ${id}${hint} (목록은 pintel://screens)`);
     }
-    return { contents: [{ uri: u, mimeType: 'text/jsx', text: src.code }] };
+    // 머리 주석 — 시안이면 경고 · 길면 조각으로 받는 길 · 원본에서 시안 분기를 걷어 냈으면 그 사실(get_component 의 draft · codeNote · prunedNote 와 같은 말 · 코치 K-38).
+    const head = [
+      ...(isDraft(id) ? ['// ⚠ ' + DRAFT_WARNING] : []),
+      ...(src.pruned ? ['// 원본 화면 코드에서 승인 전 시안 분기(' + src.pruned.join(' · ') + ')를 걷어 냈습니다 — 같은 함수를 시안들과 공유합니다.'] : []),
+      ...(src.code.length > CODE_PAGE ? ['// 이 화면은 ' + src.code.length.toLocaleString() + '자입니다 — 클라이언트 상한에서 잘릴 수 있으니 get_component({id:"' + id + '", codePart:n}) 로 나눠 받으세요(조각 ' + codePages(src.code).length + '개).'] : []),
+    ];
+    return { contents: [{ uri: u, mimeType: 'text/jsx', text: (head.length ? head.join('\n') + '\n\n' : '') + src.code }] };
   }
   throw new Error(`알 수 없는 리소스 URI: ${u} — 목록은 resources/list 로 받으세요.`);
 }
@@ -1280,8 +1492,10 @@ const PROMPT_BODY = {
     '1. lookup_term — 기획 용어 → 공용 화면 대응. maps 가 비어 있으면 공용 화면이 없다는 뜻이니 비슷한 화면으로 대체하지 마세요.',
     '2. plan_screen — 의도에 맞는 화면·컴포넌트 후보. 컴포넌트 이름을 모르면 역할만 적어 이 도구에 맡기세요.',
     '3. get_component(id) — 공용 코드 + derivedProps(실제 API) + whenToUse/combineRule.',
+    '   화면 코드가 길면 조각(codePart · codeParts)으로 옵니다 — codeParts 만큼 다 받은 뒤 판단하세요. library-auto-* 는 승인 전 시안이라 옮기지 말고 startFrom(원본)에서 출발하세요.',
     '4. get_design_tokens({section:"spacing"}) · ({section:"typography"}) — 색·타이포·간격은 반드시 토큰에서. 인자 없이 부르면 색인이 오니 필요한 절만 받으세요. hex·raw px 를 손으로 적지 마세요.',
     '5. check_contrast — 새로 고른 전경/배경 조합마다.',
+    '6. audit_code({code}) — 만든 코드의 토큰 밖 값(색 · 간격 · 모서리 · 글자 크기 · 굵기)을 점검.',
     '',
     '지킬 것: 인라인 스타일 · 토큰(T/TYPE/W/SP) · 화면 프레임은 ...LAYOUT.frame 을 펼쳐 쓰기 · 한국어 텍스트 · TypeScript 미사용.',
     '끝나면 화면을 **4곳**(components.js TIERS · templates.js LIBRARY_TEMPLATES · Library.jsx RENDERERS · gen-template-code.mjs SCREENS)에 등록하고 `npm run check:all` 과 `npm run lint` 를 돌리세요. 하나만 빠져도 화면은 그럴듯하게 동작해 눈으로는 못 잡습니다.',
@@ -1293,7 +1507,7 @@ const PROMPT_BODY = {
     '가이드 준수만 봅니다 — 새 기능을 만들거나 구조를 바꾸지 마세요. **명백한 이탈만** 고칩니다.',
     '1. where_used({screen}) — 이 화면이 쓰는 토큰·컴포넌트를 먼저 확인.',
     '2. get_component — 화면이 인라인으로 다시 만든 것이 공용에 이미 있는지 대조.',
-    '3. get_design_tokens — 하드코딩된 색·크기·간격을 대응 토큰으로.',
+    '3. audit_code({code}) — 하드코딩된 색·간격·모서리·글자 크기·굵기 → 같은 값 토큰 · 가까운 단계(정규식 근사 · 레포 안 정본은 npm run check:tokens --strict).',
     '4. check_contrast — 라벨/배경 조합의 AA 통과 여부.',
     '',
     '보고에는 근거를 file:line 과 실측 값으로 적으세요. 검사를 통과시키려고 예외 목록을 늘리지 마세요.',
@@ -1400,6 +1614,7 @@ export function handleRpc(msg) {
         //   `npm run check:mcp-index` 가 선언과 처리부를 대조합니다.
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: SERVER_INFO,
+        instructions: SERVER_INSTRUCTIONS,
       });
     }
     case 'ping':

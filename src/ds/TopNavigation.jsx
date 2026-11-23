@@ -120,7 +120,7 @@ export function PrevaxTitleBar({ datetime, warning = '3개 카메라 비활성�
       </div>
       {/* 전역 경고 — 공용 Notice(feedback-notice). 알약 크롬·아이콘·조치 버튼을 여기서 다시 그리지 않습니다. */}
       {warning ? (
-        <Notice action="관리">{warning}</Notice>
+        <Notice variant="capsule" action="관리">{warning}</Notice>
       ) : <span style={{ flexShrink: 0 }} />}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[12], fontSize: '12px', color: '#bdbdc4', flex: 1 }}>
         <span style={{ display: 'inline-flex', gap: SP[4] }}>

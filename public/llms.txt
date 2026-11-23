@@ -9,7 +9,7 @@
 
 - 전체 공용(토큰 값·컴포넌트·화면·기획 용어): [llms-full.txt](https://pintel-design-system.pages.dev/llms-full.txt)
 - 대화형 문서 사이트: [https://pintel-design-system.pages.dev](https://pintel-design-system.pages.dev)
-- MCP 엔드포인트(도구 10종): `https://pintel-design-system.pages.dev/mcp` — `lookup_term` · `plan_screen` · `get_component` · `get_design_tokens` · `where_used` · `get_xaml_tokens` · `check_contrast` 등
+- MCP 엔드포인트(도구 12종): `https://pintel-design-system.pages.dev/mcp` — `list_components` · `list_templates` · `get_component` · `search_components` · `search_docs` · `plan_screen` · `check_contrast` · `audit_code` · `get_xaml_tokens` · `where_used` · `lookup_term` · `get_design_tokens` · 접속하면 사용 안내(instructions)가 함께 옵니다
 
 ## 반드시 지킬 것
 
@@ -38,10 +38,10 @@
 | 간격(4/8pt) | 19 |
 | 굵기 | 6 |
 | z-index 레이어 | 9 |
-| 아이콘 | 53 |
+| 아이콘 | 59 |
 | 컴포넌트 문서 | 89 |
-| 화면 예시(공용 JSX 포함) | 77 |
-| 기획 용어 | 63 |
+| 화면 예시(공용 JSX 포함) | 68 |
+| 기획 용어 | 64 |
 
 ## 컴포넌트
 
@@ -205,8 +205,6 @@
 - [선별관제 — 자리비움 수신자](https://pintel-design-system.pages.dev/#library/library-selective-away) `library-selective-away` — 구성: Top navigation, Tab, Section message, Card, Button, Content badge, Tree/List
 - [실시간 영상](https://pintel-design-system.pages.dev/#library/library-live) `library-live` — 구성: Top navigation, Tab, Switch, Select, Segmented control, Pagination, Toolbar, Tree/List, Video grid
 - [투망관제 — 주변 카메라 보기 (F-9)](https://pintel-design-system.pages.dev/#library/library-dragnet) `library-dragnet` — 구성: Content badge, Pagination, Segmented control, Video grid, Icon button
-- [실시간 영상 — 이벤트 자동 전환 설정 (F-6)](https://pintel-design-system.pages.dev/#library/library-auto-switch) `library-auto-switch` — 구성: Top navigation, Tab, Switch, Select, Number field, Toolbar, Section message, Video grid, Popup
-- [이벤트 자동 창 통합안 (제안)](https://pintel-design-system.pages.dev/#library/library-auto-window-unified) `library-auto-window-unified` — 구성: Top navigation, Tab, Popup, Segmented control, Content badge, Chip, Progress indicator, Video grid
 - [실시간 영상 — web (shadcn 규격)](https://pintel-design-system.pages.dev/#library/library-live-web) `library-live-web` — 구성: Card, Button, Table, 이벤트 배지 (Event Badge)
 - [실시간 영상 — Focus(고정)](https://pintel-design-system.pages.dev/#library/library-live-focus) `library-live-focus` — 구성: Top navigation, Tab, Switch, Chip, Content badge, Section message, Segmented control, Pagination, Toolbar, Tree/List, Video grid
 - [이벤트 자동 팝업 — 발생영상 자동 추출 (D-3)](https://pintel-design-system.pages.dev/#library/library-event-popup) `library-event-popup` — 구성: Popup, 이벤트 배지 (Event Badge), Content badge, Loading, Button
@@ -241,7 +239,7 @@
 - [전광판 화면구성 (VMS) — shadcn 원본 조립](https://pintel-design-system.pages.dev/#library/library-vms-display4) `library-vms-display4` — 구성: Card, Button, Table, Content badge, Select, Checkbox, Breadcrumb
 - [전광판 화면구성 (VMS) — 제품 창 그대로](https://pintel-design-system.pages.dev/#library/library-vms-display3) `library-vms-display3` — 구성: Card, Button, Icon button, Select, Checkbox, Content badge, Breadcrumb
 - [관제 타일 분할 레이아웃](https://pintel-design-system.pages.dev/#library/library-tile-split) `library-tile-split` — 구성: Top navigation, Tab, Card
-- [관제 대시보드 2 — shadcn 규격](https://pintel-design-system.pages.dev/#library/library-dashboard2) `library-dashboard2` — 구성: Top navigation, Tab, Card, Table, Button, Chart, Content badge, 이벤트 배지 (Event Badge)
+- [관제 대시보드 2 — shadcn 규격](https://pintel-design-system.pages.dev/#library/library-dashboard2) `library-dashboard2` — 구성: Top navigation, Tab, Card, Table, Button, Chart, Content badge, 이벤트 배지 (Event Badge), Segmented control
 - [관제 대시보드 3 — shadcn 원본 테마](https://pintel-design-system.pages.dev/#library/library-dashboard3) `library-dashboard3` — 구성: Card, Button, Table, Content badge
 - [미배치 채널 확인 (F-2) — 2안 공용 조립](https://pintel-design-system.pages.dev/#library/library-unassigned2) `library-unassigned2` — 구성: Button, Content badge, Icon button
 - [AI 검증 설정](https://pintel-design-system.pages.dev/#library/library-ai-verify) `library-ai-verify` — 구성: Top navigation, Tab, Checkbox, Search field, Button, Tree/List, Tooltip
@@ -257,21 +255,14 @@
 - [SDR 오버레이 편집기](https://pintel-design-system.pages.dev/#library/library-sdr-overlay) `library-sdr-overlay` — 구성: Top navigation, Button, Select, Content badge, Notice, Breadcrumb, Checkbox, SDR 전광판
 - [카메라별 표출 스타일](https://pintel-design-system.pages.dev/#library/library-sdr-style) `library-sdr-style` — 구성: Top navigation, Button, Slider, Content badge, Select, Breadcrumb
 - [MCP 현황](https://pintel-design-system.pages.dev/#library/library-mcp) `library-mcp` — 구성: Content badge, Button
-- [일괄처리 건수 파랑 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-batch-count-blue) `library-auto-batch-count-blue` — 구성: Top navigation, Tab, Segmented control, Button, Content badge, List cell, Text field
-- [AI판정_실제 빠른 도착 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-ai-real-fast) `library-auto-ai-real-fast` — 구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
-- [AI판정_실제 빠른 도착 · F11 꽉 찬 화면 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-ai-real-fast-full) `library-auto-ai-real-fast-full` — 구성: Top navigation, Tab, Segmented control, Button, AI Verdict Badge, Content badge, List cell, Text field
-- [선별관제 목록 키보드 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-selective-row-keys) `library-auto-selective-row-keys` — 구성: Top navigation, Tab, Segmented control, Button, Content badge, List cell, Text field
-- [GIS 핀 등급 모양 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-pin-shape) `library-auto-gis-pin-shape` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [GIS 가벼운 범례 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-legend-lite) `library-auto-gis-legend-lite` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [GIS 어두운 지도 (자동 제안 시안 A · 채택)](https://pintel-design-system.pages.dev/#library/library-auto-gis-dark-map) `library-auto-gis-dark-map` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [GIS 눕혀 보기 · 3D (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-tilt) `library-auto-gis-tilt` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [GIS 정보 정리 (자동 제안 시안 B)](https://pintel-design-system.pages.dev/#library/library-auto-gis-tidy) `library-auto-gis-tidy` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [GIS 회색 핀 클릭 영역 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-pin-hit) `library-auto-gis-pin-hit` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [GIS 미니 카드 판정 표시 (자동 제안 시안)](https://pintel-design-system.pages.dev/#library/library-auto-gis-mini-stamp) `library-auto-gis-mini-stamp` — 구성: Top navigation, Tab, Switch, Button, AI Verdict Badge, Content badge, Tree/List, Accordion, Map overlay
-- [자동 제안 기록](https://pintel-design-system.pages.dev/#library/library-auto-proposals) `library-auto-proposals` — 구성: Badge
 - [지식 검색(RAG) 파이프라인](https://pintel-design-system.pages.dev/#library/library-rag-pipeline) `library-rag-pipeline` — 구성: Badge, Notice, Search field, Loading
 - [GIS 관제 2 (웹)](https://pintel-design-system.pages.dev/#library/library-gis-web) `library-gis-web` — 구성: Button, Icon button, Tooltip, Card, Search field
-- [NVR UI](https://pintel-design-system.pages.dev/#library/library-nvr) `library-nvr` — 구성: Top navigation, Tab, Search field, Segmented control, Button, Tree/List, Video grid
+- [NVR UI](https://pintel-design-system.pages.dev/#library/library-nvr) `library-nvr` — 구성: Top navigation, Tab, Search field, Segmented control, Button, Tree/List, Video grid, Badge
+- [NVR 설정](https://pintel-design-system.pages.dev/#library/library-nvr-settings) `library-nvr-settings` — 구성: Table, Checkbox, Search field, Button, Tooltip, Popup, Switch
+- [NVR 로그](https://pintel-design-system.pages.dev/#library/library-nvr-log) `library-nvr-log` — 구성: Search field, Date picker, Switch, Button, Check mark, Table, Checkbox, Check group, Select
+- [NVR 상태](https://pintel-design-system.pages.dev/#library/library-nvr-status) `library-nvr-status` — 구성: Chart, Table
+- [고속검색](https://pintel-design-system.pages.dev/#library/library-fast-search) `library-fast-search` — 구성: Button, Segmented, Badge, Checkbox, Slider, Switch
+- [NVR 재생](https://pintel-design-system.pages.dev/#library/library-nvr-playback) `library-nvr-playback` — 구성: Button, Search field, Segmented, Select, Tooltip
 
 ## 기획 용어 사전
 
@@ -281,7 +272,8 @@
 - **셀 (cell)** — 실시간영상 화면 분할 한 칸. 카메라 1대를 표시한다. 코드상 VideoScreen. → `library-live`
 - **격자 (grid)** — 여러 셀을 분할(1/4/9/16…)로 배열한 영상 배치. 코드상 VideoLayout. 해외 대응 개념은 Salvo view · Multicamera view. → `library-live`, `event-grid-default`
 - **투망 관제** — 기준 카메라가 속한 그룹의 카메라를 한 번에 펼쳐 보는 동작. 여는 창은 비영속 임시 창(투명창·조사창)이다. 오너 재정의로 "투망 = 같은 그룹 카메라를 함께 봄"이며, 해외 개념으로는 그룹 동시 호출(Salvo)·주변 카메라 확인(Spot/adjacent monitoring)에 대응한다. → `library-dragnet`, `library-selective-eventdetail`
-- **NVR** — 카메라·영상 파일 채널을 받아 녹화하는 장비. 이 시스템에서는 NVR 에 물린 채널을 장치 트리에서 골라 분할 화면(16분할)에 띄우고, 칸마다 스트림 정보(코덱·해상도·fps·비트레이트)를 보며 PTZ 로 돌리는 화면을 가리킨다. 기획 문서 없음 — 오너 지시와 NVR 클라이언트 캡처가 근거. → `library-nvr`
+- **고속검색** — (기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐). → `library-fast-search`, `library-event-search`
+- **NVR** — 카메라·영상 파일 채널을 받아 녹화하는 장비. 이 시스템에서는 NVR 에 물린 채널을 장치 트리에서 골라 분할 화면(16분할)에 띄우고, 칸마다 스트림 정보(코덱·해상도·fps·비트레이트)를 보며 PTZ 로 돌리는 화면을 가리킨다. 기획 문서 없음 — 오너 지시와 NVR 클라이언트 캡처가 근거. → `library-nvr`, `library-nvr-settings`, `library-nvr-log`, `library-nvr-status`, `library-nvr-playback`
 - **기준 카메라** — 투망을 발동시킨 그 카메라(이벤트·셀·지도 마커의 대상). → `library-dragnet`, `camera-radius-default`
 - **페이지 순환** — 일정 시간마다 화면(페이지/지역)을 자동으로 돌려 가며 보는 현행 기능. 단일 지역 순환 / 전체 지역 순환 2종. → `library-auto-switch`
 - **페이지 전환** — 사용자가 다음/이전 페이지로 수동으로 넘기는 동작(자동 순환과 구분). → `library-live`, `nav-pagination`

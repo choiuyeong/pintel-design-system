@@ -9,7 +9,7 @@
  *   직접 실행:  node mcp/gen-component-props.mjs
  *   빌드 시 자동 실행(package.json prebuild).
  */
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as espree from 'espree';
@@ -213,10 +213,17 @@ for (const [id, file] of Object.entries(MODULES)) {
 }
 
 const banner = '// ⚠️ 자동 생성 파일 — 직접 수정하지 마세요. 원본: src/ds/*.jsx (생성: mcp/gen-component-props.mjs)\n';
-writeFileSync(
-  join(root, 'src/data/components-props.js'),
-  `${banner}export const COMPONENT_PROPS = ${JSON.stringify(out, null, 2)};\n`,
-);
+const target = join(root, 'src/data/components-props.js');
+const next = `${banner}export const COMPONENT_PROPS = ${JSON.stringify(out, null, 2)};\n`;
+// --check(check:props) — 공용에 축을 넓히고 재생성을 잊으면 MCP get_component 의 derivedProps(「실제 API」)가 옛 API 를 말합니다
+//   (2026-11-04 Select variant 가 빠져 있었음 · prebuild 에서만 재생성되고 최신성 검사가 없었음 — 코치 지적).
+if (process.argv.includes('--check')) {
+  const cur = existsSync(target) ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : '';
+  if (cur !== next) { console.error('[gen-component-props] ❌ src/data/components-props.js(derivedProps)가 src/ds 와 어긋납니다 — npm run gen:component-props'); process.exit(1); }
+  console.log('[gen-component-props] ✅ derivedProps 최신');
+  process.exit(0);
+}
+writeFileSync(target, next);
 console.log(`[gen-component-props] ✅ ${Object.keys(out).length}개 컴포넌트 prop 추출 → src/data/components-props.js`);
 for (const s of summary) console.log(`  · ${s}`);
 console.log('[gen-component-props] ℹ properties(디자인 스펙)와 derivedProps(실제 API)는 별개 관점 — 이름 대조 생략.');

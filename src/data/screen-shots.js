@@ -106,6 +106,14 @@ export const SCREEN_SHOTS = {
     "srcHash": "80543448",
     "capturedAt": "2026-10-13"
   },
+  "library-auto-gis-tilt": {
+    "path": "screens/library-auto-gis-tilt.jpg",
+    "w": 1280,
+    "h": 720,
+    "bytes": 97991,
+    "srcHash": "5f92461a",
+    "capturedAt": "2026-11-17"
+  },
   "library-auto-selective-row-keys": {
     "path": "screens/library-auto-selective-row-keys.jpg",
     "w": 1280,
@@ -302,13 +310,29 @@ export const SCREEN_SHOTS = {
     "srcHash": "89972d8c",
     "capturedAt": "2026-09-30"
   },
+  "library-fast-search": {
+    "path": "screens/library-fast-search.jpg",
+    "w": 1280,
+    "h": 720,
+    "bytes": 118256,
+    "srcHash": "811c9dc5",
+    "capturedAt": "2026-11-11"
+  },
   "library-gis-monitor": {
     "path": "screens/library-gis-monitor.jpg",
     "w": 1280,
     "h": 720,
-    "bytes": 60017,
-    "srcHash": "7f1515b8",
-    "capturedAt": "2026-09-30"
+    "bytes": 71737,
+    "srcHash": "51791b3b",
+    "capturedAt": "2026-11-16"
+  },
+  "library-gis-web": {
+    "path": "screens/library-gis-web.jpg",
+    "w": 1280,
+    "h": 720,
+    "bytes": 50481,
+    "srcHash": "8da96490",
+    "capturedAt": "2026-11-16"
   },
   "library-history": {
     "path": "screens/library-history.jpg",

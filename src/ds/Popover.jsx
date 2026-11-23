@@ -37,7 +37,29 @@ import { SP, R, SEM, Z, MO } from '../data/tokens';
  * @param {ReactNode} anchor     기준이 되는 요소(버튼 등). 이 자리에 그대로 렌더합니다
  * @param {ReactNode} children   판 안에 들어갈 내용
  * @param {number}    width      판 너비(px). 생략하면 내용에 맞춥니다
+ * @param {string}    look       'default'(불투명 표면 · 화살표) | 'glass'(지도 · 영상 위 유리 — 테 없음 · R16 · 화살표 없음 ·
+ *                               투명도 줄이기는 .pds-glass 가 불투명 면으로). Switch · Segmented 의 look 과 같은 축 이름 · 같은 뜻(iOS 결).
+ *                               2026-11-18 GIS 눕혀 보기 시안 「고르기 목록도 위 유리처럼 iOS로 맞춰줘」 · ⚠ 오너 확인 대기(쓰는 곳 시안 한 곳).
+ *                               ⚠ 스타일 객체를 받는 칸(surface)으로 냈다가 단어 값 축으로 접었습니다 — 아무 스타일이나 받으면 화면마다
+ *                               재질을 고르게 됩니다(DataTable surface → variant 2026-11-04 와 같은 이유 · 코치 K-47).
  */
+const hexA = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+};
+
+/** 유리 표면(look 'glass') — 짙은 바탕 60%(위 막대 50% 보다 한 단 짙게 — 글자가 많은 판 · 78% 는 같은 날 결과물 리뷰가 「위 유리처럼이 아니라 무겁다」로 예측) + 위가 조금 밝은 흰 결(9 → 3%) · 흐림 20 · 채도 180% ·
+ *  떠 있는 판 그림자 · 테 없음 · 모서리 16. 지도 위 유리(Library gisMapGlass)와 같은 결 — ⚠ 흰 결 9 → 3% 는 축 없는 흰 알파입니다(CLAUDE.md WPF 절). */
+const GLASS_FILTER = 'blur(20px) saturate(180%)';
+export const POPOVER_GLASS = {
+  background: `linear-gradient(180deg, ${hexA(SEM.static.white, 0.09)}, ${hexA(SEM.static.white, 0.03)}), ${hexA(SEM.background.normalAlternative, 0.6)}`,
+  backdropFilter: GLASS_FILTER, WebkitBackdropFilter: GLASS_FILTER,
+  border: 'none',
+  borderRadius: R[16],
+  boxShadow: SEM.shadow.overlay,
+  '--pds-glass-solid': SEM.background.elevatedNormal, '--pds-glass-line': SEM.line.border,
+};
+
 export const POPOVER_SURFACE = {
   background: SEM.background.normalNormal,
   border: `1px solid ${SEM.line.solidAlternative}`,
@@ -74,7 +96,7 @@ function arrowBox(placement) {
   }
 }
 
-export function Popover({ open = false, onClose, placement = 'bottom', arrow = true, anchor, children, width }) {
+export function Popover({ open = false, onClose, placement = 'bottom', arrow = true, anchor, children, width, look = 'default' }) {
   const hostRef = useRef(null);
   const panelRef = useRef(null);
   const [side, setSide] = useState(placement);
@@ -110,16 +132,18 @@ export function Popover({ open = false, onClose, placement = 'bottom', arrow = t
         <div
           ref={panelRef}
           role="dialog"
+          className={look === 'glass' ? 'pds-glass' : undefined}
           style={{
             position: 'absolute', zIndex: Z.popover,
             ...panelBox(side),
             ...POPOVER_SURFACE,
+            ...(look === 'glass' ? POPOVER_GLASS : null),
             ...(width ? { width: `${width}px` } : null),
             padding: SP[12],
             animation: `pds-pop-in ${MO.fast} ${MO.enter} both`,
           }}
         >
-          {arrow ? <span style={arrowBox(side)} /> : null}
+          {arrow && look !== 'glass' ? <span style={arrowBox(side)} /> : null}
           {children}
         </div>
       ) : null}

@@ -20,8 +20,22 @@
  * rows:    [{ [key]: value }]                 값은 문자열이든 노드든 그대로 렌더
  * selected — 선택 행. number | number[] | Set<number> | null.
  *   ⚠ 단일(selectedIndex)만 받으면 다중 선택 화면(설정·계정 관리)이 못 씁니다. 실제 화면이 Set 을 씁니다.
+ * stickyHead — 표 상자가 스스로 세로 스크롤하고 머리는 위에 붙어 남습니다(Z.sticky). 높이는 호출부가 style 로 줍니다(예: flex 1 · minHeight 0).
+ *   NVR 설정 장치 65건(2026-11-04)에서 넓힘 — 전에는 상자가 overflow hidden 이라 긴 목록은 바깥을 스크롤시켜 머리까지 함께 사라졌습니다.
+ * headHeight — 머리 줄 높이(px). 기본은 size 의 값(compact 28). rowHeight 와 같은 덮어쓰기 축입니다 — 꺼진 우물 안처럼 머리 위에 그늘이 덮이는 자리에서 28 은 답답했습니다
+ *   (NVR 설정 · 오너 2026-11-04 「여기 간격을 넓혀 줘」 → 선택 「머리 줄 높이」 · 36 = CH.default).
+ * variant — 표 면의 무게(DESIGN.md 「variant = 면 무게」). 'default' = 바탕 panel(머리도 같은 색) · 'sunken' = **꺼진 우물 안의 표**:
+ *   본문 가장 깊은 면(normalAlternative) · 머리 한 단 위 면(elevatedNormal — 열 이름이 본문과 갈림 · 머리 고정 줄도 같은 색).
+ *   NVR 설정(오너 2026-11-04 「여기도 아래에 있는 듯한 깊이감」 · 「열머리글들은 본문들과 구분이 가게」). 처음엔 surface · headSurface 로 색을 직접 받았는데
+ *   아무 색이나 받는 칸이라 화면마다 색을 고르게 되고, surface 는 Accordion 에서 boolean(한 단 짙은 배경)이라 같은 이름이 다른 뜻이었습니다(코치 2026-11-04) — 단어 값 하나로 접었습니다.
+ *   ⚠ 머리 고정 표에 style.background 로 바탕을 덮지 마세요 — sticky 머리만 옛 색으로 남습니다.
+ *   sunken 의 hover = 왼쪽에서 번지는 빛 쓸림(흰 빛 — hover 는 밝기 · 파랑은 선택 전용(DESIGN.md) · 왼쪽 2px 빛 막대 · 겹은 ::before 라 opacity 로 부드럽게 · 링 채널 box-shadow 는 안 씀) —
+ *   NVR 설정(오너 2026-11-05 「마우스 호버되는 행에 인터랙션도 넣어 줘」). default 는 공용 hover 겹(--pintel-hover-overlay) 그대로.
+ *
+ * ⚠ 행 hover 가 **모든 표에서 보이지 않았습니다**(2026-11-05 발견) — 고르지 않은 행에 인라인 background 'transparent' 를 줘서
+ *   CSS 의 .pds-row:hover 가 인라인에 졌습니다. 고르지 않은 행은 배경을 비웁니다(undefined).
  */
-import { SP, TYPE, W, SEM, T, STATE } from '../data/tokens';
+import { SP, TYPE, W, SEM, T, STATE, Z } from '../data/tokens';
 
 const hexA = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -45,11 +59,15 @@ const isSelected = (selected, i) => {
 
 export function DataTable({
   columns, rows, size = 'default',
-  selected = null, onSelectRow = null, rowHeight = null,
-  bordered = true, style,
+  selected = null, onSelectRow = null, rowHeight = null, headHeight = null,
+  bordered = true, stickyHead = false, variant = 'default', style,
 }) {
   const z = TABLE_SIZE[size] || TABLE_SIZE.default;
   const rowH = rowHeight != null ? rowHeight : z.rowH;
+  const headH = headHeight != null ? headHeight : z.headH;
+  const sunken = variant === 'sunken';
+  const surface = sunken ? SEM.background.normalAlternative : SEM.background.panel;
+  const headSurface = sunken ? SEM.background.elevatedNormal : null;
   // 선택 인디케이터(행 왼쪽 2px 막대) 자리를 **항상** 비워 둡니다.
   //   막대는 행 상자 안에 그려지므로 첫 셀의 좌측 패딩(8px)을 그대로 파고들어
   //   선택된 행에서 막대와 첫 칼럼 내용이 거의 붙어 보였습니다.
@@ -87,19 +105,19 @@ export function DataTable({
       role={selectable ? 'grid' : 'table'}
       style={{
       ...(bordered ? { border: `1px solid ${SEM.line.border}`, borderRadius: `${z.radius}px` } : null),
-      overflow: 'hidden', background: SEM.background.panel, ...style,
+      overflow: stickyHead ? 'auto' : 'hidden', background: surface, ...style,
     }}>
       {/* 헤더 */}
-      <div style={{ display: 'flex', borderBottom: `1px solid ${SEM.line.border}`, paddingLeft: leadInset }} role="row">
+      <div style={{ display: 'flex', borderBottom: `1px solid ${SEM.line.border}`, paddingLeft: leadInset, ...(headSurface ? { background: headSurface } : null), ...(stickyHead ? { position: 'sticky', top: 0, zIndex: Z.sticky, background: headSurface || surface } : null) }} role="row">
         {columns.map((c) => (
           <div
             key={c.key} role="columnheader"
             style={{
               ...colStyle(c),
-              ...(z.headH ? { height: `${z.headH}px` } : null),
+              ...(headH ? { height: `${headH}px` } : null),
               display: 'flex', alignItems: 'center',
               justifyContent: c.align === 'right' ? 'flex-end' : c.align === 'center' ? 'center' : 'flex-start',
-              padding: `${z.headH ? 0 : z.padY} ${z.padX}`,
+              padding: `${headH ? 0 : z.padY} ${z.padX}`,
               ...z.head, fontWeight: W.medium, color: SEM.label.assistive,
               whiteSpace: 'nowrap', boxSizing: 'border-box',
             }}
@@ -114,7 +132,10 @@ export function DataTable({
         return (
           <div
             key={i} role="row"
-            className={clickable ? 'pds-row' : undefined}
+            // sunken 은 행을 누를 수 없어도 hover 빛 쓸림을 켭니다(고르기를 칸 안 체크박스가 맡는 표 — NVR 설정 · 오너 2026-11-05 「행을 클릭한다고 체크가 되진 말고」).
+            //   고른 행 표시는 data-selected 로(aria-selected 는 grid 의 누를 수 있는 행에만 — role table 의 행에는 맞지 않음).
+            className={clickable ? (sunken ? 'pds-row pds-row-sweep' : 'pds-row') : (sunken ? 'pds-row-sweep' : undefined)}
+            data-selected={on ? 'true' : undefined}
             // 접근성 — 전에는 `role="row"` 뿐이고 tabIndex 가 없어 **Tab 으로 행에 도달할 수 없었습니다.**
             //   aria-selected 로 선택 상태를 말하고, tabIndex 는 roving 방식으로 한 행만 0 을 갖습니다.
             data-row={i}
@@ -133,7 +154,7 @@ export function DataTable({
             //  22% + 막대 3px 로 올렸고, 흰 테두리는 쓰지 않습니다:
             //  테두리·링은 focus-visible 이 쓰는 채널이라 선택과 포커스가 같은 형태로 겹치고,
             //  행 위아래 divider 와 두께가 겹쳐 선이 들쭉날쭉해집니다. 선택 신호는 primary 한 색으로 유지합니다.
-              background: on ? hexA(T.primary, 0.22) : 'transparent',
+              background: on ? hexA(T.primary, 0.22) : undefined,
               boxShadow: on ? `inset 3px 0 0 ${T.primary}` : 'none',
             }}
           >

@@ -12,6 +12,8 @@
 
 ## 도구 (Tools) — LLM 이 호출하는 함수
 
+**접속 안내** — `initialize` 응답의 `instructions`(`SERVER_INSTRUCTIONS`)로 호출 순서 · 규칙 요지를 싣습니다(2026-11-12 · Penpot MCP 글 「MCP 는 데이터를 주지 이해를 주지 않는다」). 짧게 유지하세요 — 클라이언트가 매 대화에 싣습니다. 도구 목록(`tools/list`)의 크기 · 개수는 `npm run eval:mcp` 의 tools-list-budget 출력이 근거입니다(2026-11-12 실측 22.0KB · 12개 · 상한 24KB).
+
 `*` 는 필수 인자입니다.
 
 | 도구 | 입력 | 설명 |
@@ -23,10 +25,30 @@
 | `search_docs` | `query` / `ref` / `kind` / `limit` | 지식 검색 — 문서(DESIGN.md·docs)·공용·화면·기획 용어·토큰을 한 순위로(한국어 bigram + BM25, 모델 없음). 문서 결과는 `ref` 로 절 전문. `weak:true` 면 없을 수 있습니다 |
 | `plan_screen` | `intent*` / `limit` | 의도에 맞는 화면·공용 후보와 다음 단계만 최소로 반환. 출발 화면은 **Library 탭 제품 화면만**(AI Agent·Updates 기록 페이지 제외) |
 | `check_contrast` | `foreground*` / `background*` / `large` | WCAG 대비비 계산·등급 판정 |
+| `audit_code` | `code*` | 토큰 감사 — JSX·CSS 조각의 토큰 밖 값(색·간격·모서리·글자 크기·굵기)을 줄 번호와 함께. 같은 값 토큰 이름 · 거의 같은 색 · 가까운 단계를 제안(읽기만 · 정규식 근사) — Penpot MCP 글 「가장 실용적인 쓰임은 감사」([docs/penpot-mcp-reference.md](../docs/penpot-mcp-reference.md)) |
 | `get_xaml_tokens` | `section` | WPF 토큰 ResourceDictionary. 인자 없이 부르면 섹션 색인, 전부는 `section:"all"`(≈24k토큰) |
 | `where_used` | `token` / `component` / `screen` | 역참조 — 바꾸기 전 검수할 화면 목록 |
 | `lookup_term` | `term` / `detail` | 기획 용어 사전(투망·자리 비움…) → 공용 화면 대응. 생략하면 용어 색인 |
 | `get_design_tokens` | `section` | 색·타이포·간격·상태·레이아웃 토큰. 인자 없이 부르면 색인, 전부는 `section:"all"`(≈9.6k토큰) |
+
+## CLI — MCP 가 없는 에이전트 · 스크립트 · CI 용(같은 도구)
+
+`npm run ds -- <명령> [인자] [--json]` — `mcp/cli.mjs` 가 **`mcp/tools.mjs` 의 callTool 을 그대로** 부릅니다(판정 · 데이터를 다시 짜지 않음 · eval `cli-batch-shared` 가 자체 데이터 import 0 을 봄).
+
+| 명령 | 도구 |
+|---|---|
+| `search <말>` | search_docs |
+| `component <id\|이름>` | get_component |
+| `plan <만들 것>` | plan_screen |
+| `term <기획 말>` | lookup_term |
+| `tokens [section]` · `xaml [section]` | get_design_tokens · get_xaml_tokens |
+| `where <토큰\|컴포넌트>` | where_used |
+| `contrast <전경> <배경>` | check_contrast |
+| `audit <파일...>` | audit_code(38,000자 단위로 나눠 부르고 줄 번호를 되돌림) |
+| `batch '[["term","투망"],["tokens","spacing"]]'` | 여러 조회를 한 번에(stdin 도 됨) |
+| `tools` · `call <도구> '<JSON>'` | 도구 이름 그대로 |
+
+명령 목록의 정본은 `npm run ds -- help`(cli.mjs 머리말)입니다 — 이 표는 요약이라 낡을 수 있습니다. 문서 결과의 절 전문은 `doc <ref>`. ⚠ CLI 는 인자를 고르는 판정도 하지 않습니다(`whereArgsOf` 를 tools.mjs 에서 · eval `cli-mcp-parity`). 결과마다 **「다음」 명령**이 붙습니다 — 도구 응답의 `next`(MCP 호출 문법)를 CLI 명령으로 바꾸고, 설계 · 용어 결과는 출발 화면 id 로 만듭니다. 시작 0.15 ~ 0.25초(npx 없음). 근거 · 대조표: [docs/atlassian-cli-reference.md](../docs/atlassian-cli-reference.md).
 
 ## 자료 (Resources) — 클라이언트가 골라 대화에 붙이는 참조 데이터
 
@@ -59,6 +81,23 @@
 ⚠ 템플릿은 **얇습니다 — 「어느 도구를 어떤 순서로」 + 「어기면 안 되는 규칙」만** 싣습니다.
 절차 본문(`docs/prompting-guide.md` · `.claude/skills/*/SKILL.md`)은 복사하지 않습니다. 복사하면 정본이
 두 곳이 되고, 파일 시스템이 없어 자동 동기화도 못 합니다.
+
+## 받아 간 코드가 제품과 다르게 나온 이유 (2026-11-16 실측 · 숫자는 그날 출력)
+
+개발자가 MCP 로 만든 제품 GIS 가 디자인과 달랐습니다(오너 「왜 이렇게 반영이 안 되는 거지? 원인을 파악해서 리스트업」). 원인과 처분:
+
+| # | 원인 | 처분 |
+|---|---|---|
+| 1 | 제품 XAML 이 토큰을 안 씀(MapPage.xaml `Pintel.*` 0건 · hex 15종 · 글자 13.5 · 모서리 5) — 생성물이 제품 테마에 병합 안 됨 | 제품 레포 변경이라 승인 후(병합 시범 1화면) |
+| 2 | MCP 는 웹 JSX 를 줌 → WPF 로 손 번역 · XAML 컴포넌트 11종뿐 | 미처분 |
+| 3 | 원본 GIS 코드 165k자 한 덩어리 → 응답 상한(≈25k토큰)에서 잘려 뒤(가운데 패널 · 목록)가 안 감 | ✅ codePart 조각(2만 자) · eval `screen-code-fits` |
+| 4 | 원본 함수에 시안 분기 holoUI 111곳 · 시안 prop 26곳 → 제품에 시안 부품이 섞임 | ✅ `prune-flags.mjs` 로 걷어 냄 · eval `screen-no-draft-branch` |
+| 5 | `list_templates` 가 시안을 원본과 나란히 냄(「채택」 표기까지 · 숫자는 그날 출력) | ✅ 기본 숨김 · `includeDrafts` · 시안 직접 호출엔 `draft` 경고 · eval `list-hides-drafts` — **resources(`pintel://screens`) · llms.txt 도 같은 필터**(처음엔 tools 에만 걸어 코치 K-38 · eval `resources-hide-drafts`) |
+| 6 | 자세한 요청에서 plan_screen 출발 후보에 GIS 관제 없음(흔한 낱말 수로 셈) | ✅ 낱말 드문 정도(idf) · eval `plan-gis-detailed` |
+| 7 | MCP 화면 그림이 낡음(GIS 가 라이트 지도) — check:screens 는 보고만 | ✅ GIS 2화면 다시 찍음 · 나머지 낡음 18건은 그대로 |
+| 8 | 배포가 로컬보다 뒤(마지막 11-12) | ✅ 11-16 배포(11855a74 · 이어서 K-38 보완 재배포) — 서버 1.1.0 |
+| 9 | GIS 인계 문서 없음(prevax_gui/docs/handoff) | 다른 레포 · 승인 후 |
+| 10 | 반영 확인 장치 없음 — check:xaml 은 보고만 | 미처분 |
 
 ## 실행 / 검증
 
@@ -112,6 +151,8 @@ curl -X POST https://pintel-design-system.pages.dev/mcp \
   -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+> ⚠ **서버 `version`(SERVER_INFO)을 올린 배포 뒤에는 이미 붙어 있는 클라이언트가 옛 `instructions` · 도구 설명을 쥐고 있습니다**(접속 안내는 `initialize` 때만 받음). `/mcp` 에서 다시 연결하거나 Claude Code 를 재시작해야 새 안내를 받습니다 — 그런 배포는 changelog caveat 에 「개발자 재연결 필요」를 적습니다(2026-11-16 1.1.0 · 코치 K-38).
 
 ### 구조 / 배포
 

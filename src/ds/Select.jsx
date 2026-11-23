@@ -57,10 +57,15 @@ function Chevron({ size, color, open }) {
  * @param placeholder 값이 없을 때 표시(보조 색)
  * @param width      트리거 폭. 미지정 시 부모를 채웁니다('100%')
  * @param ariaLabel  라벨이 화면에 없을 때(표 셀 안 콤보) 반드시 지정하세요
+ * @param variant    바탕 무게 — 'default'(가장 깊은 바탕 · 불투명) | 'subtle'(옅은 반투명 채움 fill.alternative + 투명형 테 line.normalAlternative)
+ *                   ⚠ 이름이 tone 이 아닌 이유: 공용에서 tone 은 색 · 의미 축입니다(Badge · Framed · Message · Toast · PushBadge) — 처음 tone 으로 냈다가 같은 날 정정(DESIGN.md 「공용 prop 이름」).
+ *                   disabled 바탕은 variant 와 무관하게 elevatedNormal(불투명) · 테두리는 variant 를 따릅니다.
+ *                   subtle 은 유리 · 밝아지는 판 위에서 고르기만 짙은 칸으로 튀지 않게 할 때 씁니다 — 호출부에서 background 를 덮지 말고 이 축을 쓰세요
+ *                   (2026-11-04 NVR UI 프리셋 · 투어 · AUX 유리 판 「여기 더 연하게 해 줘」 — 그 판에서 남은 가장 짙은 덩어리가 이 고르기였음). 기본값은 그대로입니다.
  */
 export function Select({
   value, options = [], onChange, size = 'default',
-  disabled = false, placeholder = '선택', width, ariaLabel, style,
+  disabled = false, placeholder = '선택', width, ariaLabel, variant = 'default', style,
 }) {
   const z = SELECT_SIZE[size] || SELECT_SIZE.default;
   const [open, setOpen] = useState(false);
@@ -131,8 +136,8 @@ export function Select({
           display: 'inline-flex', alignItems: 'center', gap: SP[4],
           width: '100%', minWidth: 0, height: `${z.h}px`, boxSizing: 'border-box',
           padding: `0 ${SP[4]} 0 ${z.px}`,
-          background: disabled ? SEM.background.elevatedNormal : SEM.background.elevatedAlternative,
-          border: `1px solid ${open ? T.primaryStrong : SEM.line.solidAlternative}`,
+          background: disabled ? SEM.background.elevatedNormal : variant === 'subtle' ? SEM.fill.alternative : SEM.background.elevatedAlternative,
+          border: `1px solid ${open ? T.primaryStrong : variant === 'subtle' ? SEM.line.normalAlternative : SEM.line.solidAlternative}`,
           borderRadius: z.radius, outline: 'none',
           cursor: interactive ? 'pointer' : 'default',
           ...z.type, color: disabled ? SEM.label.disable : SEM.label.normal,

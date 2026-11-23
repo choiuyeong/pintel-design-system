@@ -58,7 +58,7 @@
 | 클릭 가능한 프로토타입 | `npm run dev` 의 Library 화면 · CDP 실측(`screen-add` 스킬) | 정적 목업 아님 |
 | 규칙 갱신 | `docs/*-reference.md` + `check:*` **기준선 래칫** | 글보다 한 걸음 더 — 강제됨 |
 | 재사용 코드 저장소 | `src/ds/index.js`(배럴) · `templates-code.js`(생성물) · `pattern-promoter` | 잘 나온 코드 → 공용 승격 |
-| 공유 계층 | **git(커밋된 것만)** — `CLAUDE.md`·`DESIGN.md`·`.claude/{agents,skills,hooks,settings.json}`·`docs/*-reference.md`·`scripts/check-*.mjs`·`functions/`·`public/llms.txt` → 팀의 Claude Code 세션 / **MCP 배포**(`/mcp`·`llms.txt`·`xaml/*`) → 타 도구·WPF | **작업 트리에만 있는 것은 공유가 아닙니다** |
+| 공유 계층 | **git(커밋된 것만)** — `CLAUDE.md`·`DESIGN.md`·`.claude/{agents,skills,hooks,settings.json}`·`docs/*-reference.md`·`scripts/check-*.mjs`·`functions/`·`public/llms.txt` → 팀의 Claude Code 세션 / **MCP 배포**(`/mcp`·`llms.txt`·`xaml/*`) → 타 도구·WPF / **조직 플러그인 라이브러리**(PublishPlugin — `~/.claude/dev-mods/<세션id>` 의 모드는 그 세션에서만 로드 · 2026-11-23 pending-decisions · bg-agents) → 팀의 Claude Code 화면 패널 | **작업 트리에만 있는 것은 공유가 아닙니다** |
 
 **공유 계층은 커밋된 것만입니다.** 통로는 둘뿐이고(git · MCP 배포) 둘 다 "내 PC 의 작업 트리"를 보지 않습니다.
 2026-09-29 실측: 마지막 커밋 2026-07-28 · 미추적 129 파일(`.claude/agents`·`skills`·`hooks`·`scripts/check-*.mjs`·

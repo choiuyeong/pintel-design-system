@@ -4,7 +4,7 @@
  * 문서/ MCP code 는 gen-component-code.mjs 가 이 파일에서 생성합니다.
  */
 import { Icon } from '../components/icons';
-import { SP, TYPE, STATE } from '../data/tokens';
+import { T, SP, TYPE, STATE, SEM } from '../data/tokens';
 
 /**
  * 표준 체크박스 — Foundation Icon(check_on/check_off) + 선택적 라벨.
@@ -27,6 +27,9 @@ import { SP, TYPE, STATE } from '../data/tokens';
  *                                 여기서 줄높이를 못 박으면 기존 13화면의 세로 리듬이 같이 바뀝니다.
  * @param {function}  onChange  (next: boolean) => void
  * @param {ReactNode} children  라벨. 생략하면 글리프만 렌더합니다.
+ * @param {string}    look      'default'(네모 · Foundation check_on/off) | 'glass'(iOS 목록 선택 — 빈 원 · 고르면 파란 원 + 흰 체크 · 부분은 흰 막대).
+ *                              Switch · Segmented · Popover 의 look 과 같은 축 이름 · 같은 뜻(iOS 결). 2026-11-18 GIS 눕혀 보기 시안
+ *                              「체크박스도 iOS처럼 바꿔줘」(유리 고르기 판 안) · ⚠ 오너 확인 대기(쓰는 곳 시안 한 곳).
  */
 export const CHECKBOX_LABEL_SIZE = {
   default: TYPE.label1.fontSize,
@@ -41,7 +44,20 @@ export const CHECKBOX_LABEL_SIZE = {
 //   ⚠ 이 축이 없어서 화면들이 부모 행을 **인라인으로 다시 그렸고**, 그 결과 같은 size 를 줘도
 //     파랑 사각형이 16px(인라인) vs 12px(공용)로 어긋났습니다 — 공용 아이콘은 20×20 뷰박스 안에
 //     16px rect 를 두므로 size 16 이면 12.8px 로 그려집니다.
-export function Checkbox({ checked = false, disabled = false, indeterminate = false, size = 18, labelSize = 'default', onChange, children, ariaLabel }) {
+// 유리 결(look 'glass') 글리프 — iOS 목록의 선택 원. 빈 원 테는 label.assistive(유리 판 위 비텍스트 3:1 — 흰 32% 는 2.9 로 모자람 · 계산) · 고른 원은 T.primary.
+//   올림 반응은 index.css .pds-check:hover > svg circle[stroke](네모 테와 같은 규칙 · 원).
+function CheckGlassGlyph({ size, on, mixed }) {
+  const fill = on || mixed;
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
+      {fill ? <circle cx="10" cy="10" r="9" fill={T.primary} /> : <circle cx="10" cy="10" r="8.25" fill="none" stroke={SEM.label.assistive} strokeWidth="1.5" />}
+      {mixed ? <rect x="6" y="9.1" width="8" height="1.8" rx="0.9" fill={SEM.static.white} />
+        : on ? <path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke={SEM.static.white} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /> : null}
+    </svg>
+  );
+}
+
+export function Checkbox({ checked = false, disabled = false, indeterminate = false, size = 18, labelSize = 'default', onChange, children, ariaLabel, look = 'default' }) {
   const interactive = !disabled && typeof onChange === 'function';
   const toggle = () => onChange(!checked);
   return (
@@ -57,7 +73,7 @@ export function Checkbox({ checked = false, disabled = false, indeterminate = fa
       //   라벨을 생략하면(표 셀 등) 글리프 크기가 곧 클릭 영역이라 기본 18px, 작게 쓰면 13px 까지
       //   내려가 Seed 의 절대 최소 24 를 밑돕니다. pds-hit24 가 **보이는 크기를 그대로 둔 채**
       //   ::after 로 24×24 를 보장합니다(레이아웃 불변).
-      className={interactive ? (children == null ? 'pds-check pds-hit24' : 'pds-check') : undefined}
+      className={interactive ? `pds-check${look === 'glass' ? ' pds-check--glass' : ''}${children == null ? ' pds-hit24' : ''}` : undefined}
       role="checkbox"
       aria-checked={indeterminate ? 'mixed' : checked}
       aria-disabled={disabled || undefined}
@@ -70,6 +86,10 @@ export function Checkbox({ checked = false, disabled = false, indeterminate = fa
       style={{
         // 링 색은 공용 STATE 에서 받습니다(두께는 index.css 가 --pintel-focus-width 로 씁니다).
         '--pds-check-ring': STATE.focusColor,
+        // 빈 상자 테의 올림 색 — 평소 테(SEM.line.normalNormal = check_off 의 stroke)에서 옆 셀 글자와 같은 불투명 회색으로(index.css .pds-check:hover rect · 오너 2026-11-09 「체크박스 호버 때 선에 인터랙션」).
+        //   1차는 선 토큰 한 단 위(SEM.line.normalStrong · α52%)였는데 「조금 더 눈에 띄게」(같은 날 2차) — 선 축에는 그 위 칸이 없어 글자 축(label.alternative = 표 셀 본문)으로 올렸습니다.
+        //   밝기 1.4 가 함께 걸려 실제로는 거의 흰 선(L* 98)입니다. 두께도 1.2 → 1.6(index.css).
+        '--pds-check-line-hover': SEM.label.alternative,
         display: 'inline-flex', alignItems: 'center',
         // 라벨이 있을 때만 간격·타이포·색을 얹는다(글리프만 쓸 때 호출부 레이아웃을 건드리지 않도록)
         ...(children != null ? {
@@ -82,7 +102,9 @@ export function Checkbox({ checked = false, disabled = false, indeterminate = fa
         opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Icon name={indeterminate ? 'check_mixed' : checked ? 'check_on' : 'check_off'} size={size} />
+      {look === 'glass'
+        ? <CheckGlassGlyph size={size} on={checked} mixed={indeterminate} />
+        : <Icon name={indeterminate ? 'check_mixed' : checked ? 'check_on' : 'check_off'} size={size} />}
       {children}
     </span>
   );

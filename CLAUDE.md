@@ -168,6 +168,7 @@ npm run lint
 - **유휴 감시(스킬 `idle-watch`) — 무응답은 동의가 아닙니다.** 오너가 20분 말이 없으면 에이전트 `idle-proposer` 가 할 일을 제안하고, 그 뒤 10분 답이 없을 때 허용되는 일은
   AI Agent 탭 `tpl-agent-auto` 아래 **복사본 1건**(원본 화면은 꺼진 축만 추가 · 4곳 등록 · 깨지면 통째로 되돌림)뿐입니다. 배포 · 커밋 · 기준선 갱신 · `src/ds` · 토큰 · DESIGN.md 규칙은 자동으로 하지 않습니다.
   `library-auto-*` 는 **승인 전 시안**이라 원본에 합치거나 출발점으로 복제하지 않습니다(기록: `src/data/auto-proposals.js` · plan_screen 제외는 `mcp/tools.mjs` 의 제품 화면 필터, 2026-10-08 오너 지시).
+- **외부 스킬(`skills-lock.json` 출처)은 이 파일 아래에서만 씁니다** — 본문 지시가 여기와 부딪히면 여기가 이깁니다(2026-11-18 오너 승인 · 코치 K-43). `pick-ui-library` 는 추천만(package.json 변경은 오너 승인) · `learn-taste` 는 후보 제시까지(CLAUDE.md · settings · 스킬 쓰기는 오너 승인 · 예시 규칙을 그대로 옮기지 않음) · `prototype` 변형은 공용이 없는 자리에만 만들고 결과는 `library-auto-*` 에 둠(기획 없는 용어는 `prevax_gui/docs/plan/prototypes`) · Phase 6(원본에 합치기)은 오너 승인.
 - **질문에 답하거나 무언가를 만든 뒤에는 에이전트 `design-harness-coach` 를 능동적으로 부르세요** — 「나만의 디자인 하네스
   만들기」 다섯 원칙(텍스트가 규칙 · 실제 제품에서 출발 · 클릭 가능한 프로토타입 · 누적식 개선 · 팀 공유)으로 대조해
   지적·보완안을 냅니다(근거: [docs/design-harness-reference.md](docs/design-harness-reference.md)). 가장 흔한 위반은

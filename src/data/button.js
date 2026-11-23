@@ -64,6 +64,11 @@ export const BUTTON_VARIANT = {
   //   「버튼이 사라진 것」처럼 보였습니다. 호출부에서 borderColor 를 덮지 않고 변형을 넓혔습니다(화면 조립 규칙 「축을 넓히세요」).
   //   테두리 = SEM.line.solidAlternative — secondary 의 solidNormal 보다 한 단계 연합니다.
   quiet: { bg: 'transparent', fg: SEM.label.secondary, bd: SEM.line.solidAlternative, bgHover: SEM.background.elevatedAlternative, ring: SEM.line.normalStrong, weight: W.medium },
+  // tonal — **테 없이 한 단 밝은 채움**(SEM.fill.normal — iOS 의 tertiary 채움 rgba(118,118,128,.24)와 거의 같은 값). iOS 결 화면의 보조 동작에 씁니다.
+  //   secondary 의 1px 테(solidNormal)는 어두운 판 위에서 「스트로크」로 짚혔습니다(사례 C-48 「여기 스트로크를 빼고 좀더 ios 느낌나게」 · C-50).
+  //   2026-11-16 GIS 시안 실시간 「별도 창 열기」(오너 「더 정갈하게 만들어줘」) — 호출부에서 border 를 덮지 않고 변형을 넓혔습니다. 기본은 그대로라 기존 버튼은 안 바뀝니다.
+  //   ⚠ 축 선택은 에이전트 해석 · 오너 확인 전. 고르는 쌍의 안 고른 쪽에는 쓰지 않습니다(그건 quiet). XAML PintelDsButton 에는 Tonal 스타일이 아직 없습니다(브러시 5키만).
+  tonal: { bg: SEM.fill.normal, fg: SEM.label.normal, bd: 'transparent', bgHover: SEM.fill.strong, ring: SEM.line.normalStrong, weight: W.medium },
   destructive: { bg: 'transparent', fg: T.error, bd: hexA(T.error, 0.5), bgHover: hexA(T.error, 0.12), ring: hexA(T.error, 0.5), weight: W.medium },
   success: { bg: 'transparent', fg: T.positive, bd: hexA(T.positive, 0.45), bgHover: hexA(T.positive, 0.12), ring: hexA(T.positive, 0.5), weight: W.medium },
   link: { bg: 'transparent', fg: T.primaryStrong, bd: 'transparent', bgHover: 'transparent', ring: T.primaryStrong, weight: W.medium },

@@ -87,7 +87,7 @@ MCP 서버와 레포의 문서를 **단일 원천**으로 씁니다. 이 스킬�
 npm run check:all    # 축 10종 + 등록·생성물 최신성 + 색 대비
 npm run lint
 npm run metrics      # 부채가 줄고 있나(이탈률·토큰화율·공용 채택률)
-npm run verify:screen -- --all   # CDP 실측: 프레임 이탈·잘림·오버플로·호버 함정
+npm run verify:screen -- --all   # CDP 실측: 프레임 이탈·잘림·오버플로·호버 함정·미정의 색·알약 여백(좌우)
 ```
 
 `check:all` 은 **악화를 막을 뿐** 줄고 있는지는 말하지 않습니다. 그래서 배포할 때 `npm run metrics -- --record`.

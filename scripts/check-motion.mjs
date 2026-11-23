@@ -33,6 +33,8 @@ const SKIP = [
 ];
 
 const okMs = new Set(MOTION_DURATION.map((d) => d.ms));
+// duration 토큰 참조(${MO.fast} …) — 키 목록을 손으로 적으면 축이 바뀔 때 낡습니다(micro · quick · settle 이 빠지고 없는 slow 가 남아 있었음 · 코치 2026-11-09).
+const DUR_TOKEN_RE = new RegExp(`\\$\\{MO\\.(?:${MOTION_DURATION.map((d) => d.key).join('|')})\\}|var\\(--pintel-duration-`);
 const okEase = new Set(MOTION_EASING.map((e) => e.value.replace(/\s+/g, '')));
 
 // MO 는 duration 키와 easing 키를 한 객체에 평탄화한다(MO.base · MO.standard).
@@ -133,7 +135,7 @@ for (const file of walk(join(root, 'src'))) {
       // duration 자리가 이미 토큰(${MO.fast} · var(--pintel-duration-*))이면,
       //  그 뒤의 리터럴 시간은 delay 다. 이걸 duration 으로 세면 또 오탐이 난다.
       const before = m[0].slice(0, first.index);
-      if (/\$\{MO\.(?:fast|base|normal|layout|slow)\}|var\(--pintel-duration-/.test(before)) continue;
+      if (DUR_TOKEN_RE.test(before)) continue;
       const ms = toMs(first[1]);
       if (ms == null || ms === 0) continue;
       if (!okMs.has(ms)) {

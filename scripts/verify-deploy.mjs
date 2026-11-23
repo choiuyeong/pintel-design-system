@@ -197,6 +197,29 @@ await guard('mcp initialize capabilities', async () => {
   return caps.join(' · ');
 });
 
+// Penpot MCP 글에서 옮긴 둘(2026-11-12) — 접속 안내 · 감사 도구. 로컬 eval 이 통과해도 배포된 함수가 낡으면 없습니다.
+await guard('mcp initialize instructions', async () => {
+  const ins = (await rpc('initialize', {})).instructions || '';
+  if (!ins.includes('audit_code')) throw new Error(`안내문이 없거나 낡았습니다(${ins.length}자)`);
+  return `${ins.length}자`;
+});
+// 받아 가는 법(2026-11-16 · 코치 K-38) — 조각 · 시안 숨김 · 안내 두 줄. 로컬 eval 은 배포된 함수를 못 봅니다.
+await guard('mcp 받는 법(조각 · 시안 숨김 · 안내)', async () => {
+  const ins = (await rpc('initialize', {})).instructions || '';
+  if (!ins.includes('codePart') || !ins.includes('library-auto-')) throw new Error('안내문에 조각 · 시안 줄이 없습니다 — 낡은 배포');
+  const { parsed: g } = await callTool('get_component', { id: 'library-gis-monitor' });
+  if (!(g?.codeParts > 1) || !g?.prunedNote) throw new Error(`GIS 원본이 조각 · 걷어 냄 없이 나갑니다(codeParts ${g?.codeParts})`);
+  const { parsed: l } = await callTool('list_templates', { query: 'GIS' });
+  if (!(l?.draftsHidden > 0)) throw new Error('list_templates 가 시안을 숨기지 않습니다');
+  return `GIS ${g.codeParts}조각 · 시안 숨김 ${l.draftsHidden}`;
+});
+await guard('mcp audit_code', async () => {
+  const { parsed } = await callTool('audit_code', { code: "const s = { padding: '7px', color: '#0066ff' };" });
+  const f = parsed?.findings || [];
+  if (!f.some((x) => x.kind === 'spacing' && x.verdict === 'offScale') || !f.some((x) => x.kind === 'color' && x.verdict === 'exact')) throw new Error(`판정이 기대와 다릅니다: ${JSON.stringify(f).slice(0, 160)}`);
+  return `${f.length}건(간격 축 밖 · 색 토큰 일치)`;
+});
+
 await guard('mcp resources 전수 읽기', async () => {
   const list = (await rpc('resources/list', {})).resources || [];
   if (!list.length) throw new Error('자료가 0건입니다');

@@ -20,6 +20,19 @@
  *   ③ 페이지 오버플로 — 문서 가로 스크롤 발생
  *   ④ 호버 함정      — pointer-events 를 막지 않은 채 다른 요소를 덮은 오버레이
  *   ⑤ 미정의 색      — computed color 가 투명(없는 토큰 참조의 증상)
+ *   ⑥ 알약 여백      — 알약(모서리 ≥ 높이/2) 안 내용의 **보이는** 가장자리 여백이 어긋남(2026-11-23 오너 「상하 좌우 패딩을 균일하게 …
+ *                     디자인 시스템에 필터걸리게 할 수 없어?」 · GIS 시안 범례: 접힘 왼쪽 4 · 오른쪽 12(단추 안 글자로는 12 · 20) · 같은 폭으로 늘인 표식 알약의 오른쪽 빈 207px).
+ *                     기준값(면 ±2 · 글자 ≤ 높이/2 + 4 · 좌우 차 3)은 에이전트가 전수 82화면 첫 판 오탐을 피하도록 고른 값입니다(오너 확인 전).
+ *                     ⚠ 상하(글자 잉크의 위 · 아래)는 재지 않습니다 — 줄 상자 기준이라 Pretendard JP 의 위 치우침을 못 봅니다(DESIGN.md Spacing).
+ *                     규칙은 하나 — **가장자리 요소의 옆 여백 = 그 요소의 위 여백**(동심 · ±2). 좌 = 우 가 아닙니다:
+ *                       타이틀바 경고 알약은 아이콘이 옆 8 · 위 8, 「관리」 단추가 옆 3 · 위 3 으로 균일한데 좌우를 견주면 걸립니다(첫 판 오탐).
+ *                     ⓐ 면(배지 · 단추 — hover 에만 바탕이 생기는 ghost 단추도 상자로 잼) — 옆 = 위 ±2
+ *                     ⓑ 글자 · 아이콘(글자 묶음의 일부) — 줄 상자의 위 여백은 글리프보다 작게 재지므로 옆 = 위 를 요구하지 않습니다(Seed 칩 32 · 옆 14 가 정상).
+ *                        대신 **한쪽만** 옆 여백이 **높이/2 + 4** 를 넘으면(알약 곡선보다 깊이 비면) 걸립니다 — 같은 폭으로 늘인 알약의 오른쪽 빈 칸.
+ *                        (양쪽이 같이 깊은 것 — 같은 폭 단추 묶음의 가운데 글자 — 은 대칭이라 통과)
+ *                        양 끝이 모두 글자면 좌우 차이 3 이하.
+ *                     ⚠ 패딩 값이 아니라 **보이는 것**을 잽니다 — 패딩 4 + 단추 안 패딩 8 처럼 겹친 여백은 코드로 읽으면 안 보입니다.
+ *                     입력 칸 · 스위치 · 슬라이더 · 진행 막대(내용이 한쪽에 붙는 게 정상) · 넘치는 알약은 건너뜁니다.
  *
  * ⚠ 캡처는 `<id>.png` **고정 이름**이라 이전 실행분을 덮어씁니다. A/B 비교는 `--shot` 으로 실행마다
  *   다른 디렉터리를 주고 **같은 빌드에서 두 번** 찍으세요 — 값을 바꾸기 전 캡처와 바꾼 뒤 캡처를
@@ -170,7 +183,55 @@ const MEASURE = `(function(){
   var frame = root.getBoundingClientRect().width ? root : (root.firstElementChild || root);
   var fr = frame.getBoundingClientRect();
   var nodes = frame.querySelectorAll('*');
-  var out = { outOfFrame: [], clippedShapes: [], truncated: [], truncatedWithAlt: [], hoverTraps: [], undefColor: 0,
+  // ⑥ 알약 여백 — 알약 안에서 **보이는 것**의 상자를 모읍니다: 글자(텍스트 노드 범위) · 도형(svg · img) · 면(단추 · 바탕/테가 있는 둥근 상자).
+  //   면은 안으로 내려가지 않습니다(면 안쪽은 그 면이 알약이면 따로 잽니다). 절대 위치(테 빛 LiquidRim 같은 장식)는 뺍니다.
+  var paintBg = function(c){ return c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)'; };
+  var pillInset = function(pill, pr){
+    var recs = [];
+    var walk = function(node){
+      for (var c = node.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) {
+          if (!c.textContent.trim()) continue;
+          var rg = document.createRange(); rg.selectNodeContents(c); var tr = rg.getBoundingClientRect();
+          if (tr.width > 0) recs.push({ l: tr.left, r: tr.right, t: tr.top, b: tr.bottom, text: true });
+          continue;
+        }
+        if (c.nodeType !== 1) continue;
+        var ccs = getComputedStyle(c);
+        if (ccs.display === 'none' || ccs.visibility === 'hidden' || ccs.opacity === '0') continue;
+        if (ccs.position === 'absolute' || ccs.position === 'fixed') continue;
+        var cr = c.getBoundingClientRect();
+        if (cr.width === 0 || cr.height === 0) continue;
+        var tag = c.tagName.toLowerCase();
+        var isBtn = tag === 'button' || c.getAttribute('role') === 'button';
+        var hasFace = paintBg(ccs.backgroundColor) || ccs.backgroundImage !== 'none' || parseFloat(ccs.borderTopWidth) > 0;
+        if (isBtn || (hasFace && (parseFloat(ccs.borderTopLeftRadius) || 0) > 0)) { recs.push({ l: cr.left, r: cr.right, t: cr.top, b: cr.bottom, text: false, btn: isBtn }); continue; }
+        // 아이콘 · 그림은 글자 묶음의 일부로 봅니다(「⚠ 합계」 · 「✓ 정상」) — 모양 규칙으로 재면 아이콘 단추 · 배지가 1~4px 로 전부 걸립니다(첫 전수 오탐 14건).
+        if (tag === 'svg' || tag === 'img' || tag === 'canvas') { recs.push({ l: cr.left, r: cr.right, t: cr.top, b: cr.bottom, text: true }); continue; }
+        walk(c);
+      }
+    };
+    walk(pill);
+    // 글자 · 아이콘 · 단추가 하나도 없는 알약(스위치 손잡이 · 막대 표시)은 건너뜁니다 — 손잡이가 한쪽에 붙는 게 정상입니다.
+    //   단추 하나만 든 알약(접힌 범례 「범례 ›」)은 잽니다 — 그게 바로 왼쪽 4 · 오른쪽 12 로 어긋났던 자리입니다.
+    if (!recs.some(function(x){ return x.text || x.btn; })) return null;
+    var first = recs[0], last = recs[0];
+    recs.forEach(function(x){ if (x.l < first.l) first = x; if (x.r > last.r) last = x; });
+    var li = Math.round(first.l - pr.left), ri = Math.round(pr.right - last.r);
+    if (li < 0 || ri < 0) return null;
+    var deep = pr.height / 2 + 4;
+    var bad = [];
+    // 깊이 빔은 **한쪽만** 깊을 때 — 같은 폭 단추 묶음(「스냅샷 · 발생영상 · 실시간」 75 폭 · 글자 가운데 · 양옆 22)은 대칭이라 정상입니다(글자만 든 알약을 재기 시작한 뒤 첫 오탐 3건).
+    var side = function(x, inset, name, other){
+      var top = Math.round(x.t - pr.top);
+      if (!x.text && Math.abs(inset - top) > 2) bad.push(name + ' 모양 옆 ' + inset + ' ≠ 위 ' + top);
+      if (x.text && inset > deep && other <= deep) bad.push(name + ' 글자 옆 ' + inset + ' > ' + Math.round(deep) + '(높이/2+4)');
+    };
+    side(first, li, '왼쪽', ri); side(last, ri, '오른쪽', li);
+    if (first.text && last.text && Math.abs(li - ri) > 3) bad.push('글자 좌 ' + li + ' ≠ 우 ' + ri);
+    return bad.length ? { el: label(pill), size: Math.round(pr.width) + '×' + Math.round(pr.height), bad: bad.join(' · ') } : null;
+  };
+  var out = { outOfFrame: [], clippedShapes: [], truncated: [], truncatedWithAlt: [], hoverTraps: [], undefColor: 0, pillInset: [],
               frame: { w: Math.round(fr.width), h: Math.round(fr.height) },
               pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
               text: document.body.innerText.length };
@@ -241,6 +302,14 @@ const MEASURE = `(function(){
     }
     // ⑤ 미정의 색
     if (cs.color === 'rgba(0, 0, 0, 0)') out.undefColor++;
+    // ⑥ 알약 여백 — 머리 주석 참고
+    var rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    if (r.height >= 20 && r.height <= 64 && r.width >= r.height * 1.5 && rad >= r.height / 2 - 1 && (el.children.length || (el.textContent || '').trim())
+        && el.scrollWidth <= el.clientWidth + 1 && !el.querySelector('input,textarea,select,[role=switch],[role=slider],[role=progressbar]')
+        && ['switch', 'slider', 'progressbar'].indexOf(el.getAttribute('role') || '') < 0) {
+      var pills = pillInset(el, r);
+      if (pills && out.pillInset.length < 12) out.pillInset.push(pills);
+    }
   }
   return out;
 })()`;
@@ -418,6 +487,7 @@ for (const [id, m] of results) {
   if (m.pageOverflow) issues.push('③ 페이지 가로 오버플로');
   if (m.hoverTraps.length) issues.push(`④ 호버 함정 ${m.hoverTraps.length}건`);
   if (m.undefColor) issues.push(`⑤ 미정의 색 ${m.undefColor}건`);
+  if (m.pillInset.length) issues.push(`⑥ 알약 여백 ${m.pillInset.length}건`);
 
   const shapeNote = m.clippedShapes.length ? `  (도형 클리핑 ${m.clippedShapes.length}건 — 지도·이미지일 수 있어 참고)` : '';
   // 툴팁으로 전문이 남아 있는 잘림 — 실패가 아니라 "의도한 말줄임인지" 사람이 한 번 보는 자리다.
@@ -433,6 +503,7 @@ for (const [id, m] of results) {
       console.error(`     ① ${x.el} — ${dir}  [잘림 경계: ${x.clip}]`);
     }
     for (const x of m.truncated.slice(0, 5)) console.error(`     ② ${x.el} — ${x.over}px 넘침`);
+    for (const x of m.pillInset.slice(0, 6)) console.error(`     ⑥ ${x.el} ${x.size} — ${x.bad}`);
     for (const x of m.hoverTraps) console.error(`     ④ ${x.el} — z-index ${x.zIndex}, 화면의 ${x.coverage} 덮음 (pointerEvents:'none' 필요 여부 확인)`);
   }
 }

@@ -461,6 +461,7 @@ export const TIERS = {
     groups: [
       // 신규 업데이트 화면 — 오너 2026-11-04 「맨 위에 신규 화면 목록을 만들어서 GIS 화면, NPU 화면, NVR 화면 이렇게 맨 위로」
       //   → 「신규 업데이트 화면 [ GIS관제 화면, NPU 공군 발표 화면, NVR 관제 화면 ] 이렇게 하위로 넣고 제목을 수정」.
+      //   → 2026-11-11 「지금 진행은 다 신규 업데이트 화면 목록에 넣어줘」 — 진행 중인 화면(NVR 넷 · 고속검색)은 이 묶음에 둡니다.
       //   → 「GIS 관제 화면엔 3D화면 만들던걸 적용해줘놔」: GIS관제 화면 = 3D 시안(library-auto-gis-tilt)을 AI Agent › 자동 제안에서 옮김.
       //     원본 GIS 관제 두 화면은 관제 화면 › GIS 관제 로 되돌렸습니다. 한 화면은 사이드바에 한 번만 둡니다(NPU · NVR 도 원래 자리에서 옮김).
       //   ⚠ 3D 시안은 여전히 **승인 전 시안**입니다 — 원본(library-gis-monitor)에 합치지 않았고, Library 탭에 있어도
@@ -470,7 +471,13 @@ export const TIERS = {
         categories: [
           { id: 'tpl-gis-3d', name: 'GIS관제 화면', children: [{ id: 'library-auto-gis-tilt', name: 'GIS관제 화면 (3D)' }] },
           { id: 'tpl-npu', name: 'NPU 공군 발표 화면', children: [{ id: 'library-selective-ai-npu', name: '공군NPU 슬라이드' }, { id: 'library-selective-ai-npu2', name: '공군NPU 슬라이드2' }] },
-          { id: 'tpl-nvr', name: 'NVR 관제 화면', children: [{ id: 'library-nvr', name: 'NVR UI' }] },
+          { id: 'tpl-nvr', name: 'NVR 관제 화면', children: [
+            { id: 'library-nvr-playback', name: 'NVR 재생' },
+            { id: 'library-nvr-status', name: 'NVR 상태' },
+            { id: 'library-nvr-log', name: 'NVR 로그' },
+            { id: 'library-nvr-settings', name: 'NVR 설정' },{ id: 'library-nvr', name: 'NVR UI' }] },
+          // 고속검색 — 오너 2026-11-11 「지금 진행은 다 신규 업데이트 화면 목록에 넣어줘」(처음엔 이벤트 묶음에 등록 · 한 화면은 사이드바에 한 번만이라 거기서 뺌).
+          { id: 'tpl-fast-search', name: '고속검색', children: [{ id: 'library-fast-search', name: '고속검색' }] },
         ]
       },
       {
@@ -775,7 +782,8 @@ export const COMPONENT_DOCS = {
         "title": "변형(Variant)",
         "type": "enum",
         "conditions": [
-          { "condition": "pill(기본) — 배경 흰색 5% · 보더 Line Solid Alternative · radius 6px 의 알약 크롬. 타이틀바처럼 배경과 구분이 필요한 자리" },
+          { "condition": "pill(기본) — 배경 흰색 5% · 보더 Line Solid Alternative · radius 6px 의 알약 크롬. 배경과 구분이 필요한 자리" },
+          { "condition": "capsule — iOS 결 알약: 테두리 없음 · 완전한 알약(R.full) · 배경 SEM.fill.alternative · 조치 버튼도 알약(Button shape pill — 확인 대기 축). 타이틀바 중앙 전역 경고(2026-11-11 오너 「여기 스트로크를 빼고 좀더 ios 느낌나게 만들어줘」 · 웹만 — XAML 미반영)" },
           { "condition": "plain — 크롬 없음. 패널 헤더처럼 이미 보더로 구분된 줄 안에 놓일 때" },
           { "condition": "문구 색이 variant 에 따라 달라지는 것은 의도입니다 — pill 은 칩 크롬이 \"구분된 덩어리\"라는 신호를 지므로 문구를 중립색(Label Alternative)으로 두고, plain 은 크롬이 없어 문구 색이 유일한 신호이므로 상태색을 씁니다" }
         ]
@@ -814,10 +822,11 @@ export const COMPONENT_DOCS = {
       }
     ],
     "behavior": "role=\"status\" 로 노출되어 보조기술이 상태 변화를 읽습니다. severity 를 바꾸면 아이콘과 색이 함께 전환되고, variant 를 바꾸면 알약 크롬과 문구 색이 같이 바뀝니다. 폭은 내용에 맞춰 줄어들며(inline-flex · flexShrink 0) 좁은 자리에서도 줄바꿈 없이 유지됩니다.",
-    "usage": "타이틀바 중앙의 전역 경고(예: \"3개 카메라 비활성화\" + 관리)에는 variant='pill' 을, 패널 헤더 우측의 화면 범위 경고(예: \"4개 카메라 이벤트 비활성화\" + 관리)에는 variant='plain' 을 씁니다. 카드·폼 **영역 내부**의 인라인 메시지는 이 컴포넌트가 아니라 Section message 입니다 — 경계는 스코프입니다(전역/화면 = Notice, 영역 내부 = Section message). 잠깐 떴다 사라지는 알림은 Toast 를 쓰세요.",
+    "usage": "타이틀바 중앙의 전역 경고(예: \"3개 카메라 비활성화\" + 관리)에는 variant='capsule'(2026-11-11 · 그전 pill) 을, 패널 헤더 우측의 화면 범위 경고(예: \"4개 카메라 이벤트 비활성화\" + 관리)에는 variant='plain' 을 씁니다. 카드·폼 **영역 내부**의 인라인 메시지는 이 컴포넌트가 아니라 Section message 입니다 — 경계는 스코프입니다(전역/화면 = Notice, 영역 내부 = Section message). 잠깐 떴다 사라지는 알림은 Toast 를 쓰세요.",
     "tokensUsed": [
       "상태색: caution #FFA938(T.cautionary) · error #FF6363(T.error) · positive #1ED45A(T.positive)",
       "알약 배경 흰색 5%(N.neutral99 5%) · 보더 SEM.line.solidAlternative · radius 6px",
+      "capsule: 테 없음 · R.full · 채움 SEM.fill.alternative · 조치 Button shape pill",
       "문구 TYPE.caption1 · pill W.medium / plain W.semibold · pill 문구색 SEM.label.alternative",
       "간격 SP[8] · 아이콘 14px · 조치 버튼 공용 Button size='xs'(24px)"
     ],
@@ -830,7 +839,7 @@ export const COMPONENT_DOCS = {
       "색만으로 상태를 말하지 말 것 — 문구를 항상 함께 적습니다"
     ],
     "examples": [
-      "<Notice action=\"관리\" onAction={openCameras}>3개 카메라 비활성화</Notice>",
+      "<Notice variant=\"capsule\" action=\"관리\" onAction={openCameras}>3개 카메라 비활성화</Notice>",
       "<Notice variant=\"plain\" action=\"관리\" onAction={openCameras}>4개 카메라 이벤트 비활성화</Notice>",
       "<Notice severity=\"error\" action=\"확인\">분석서버 1대 연결 끊김</Notice>"
     ]
@@ -1558,6 +1567,15 @@ export const COMPONENT_DOCS = {
     "overview": "Popover는 '앵커에 붙어 뜨는 소형 오버레이'라는 기반 패턴이며, 이 디자인 시스템의 Menu(우클릭 액션 목록)·Select(선택 드롭다운)·Autocomplete(추천 드롭다운)·Filter button(필터 패널)이 모두 이 패턴의 특수형입니다. 구성은 앵커(기준 요소)·본문 콘텐츠·방향 화살표(arrow)이며, 열림/닫힘 상태와 상하좌우 배치(placement)를 지원합니다. 위 특수형에 해당하지 않는 '클릭 시 뜨는 임의 콘텐츠'(빠른 상세 카드·설정 팝 등)가 필요할 때 Popover를 직접 사용하고, 목적이 분명하면 해당 전용 컴포넌트를 우선 사용하세요. 다크 패널(1a1a1a)·보더(2e2e2e)·8px 둥글기로 다른 패널과 시각적 일관성을 맞춥니다.",
     "properties": [
       {
+        "name": "look",
+        "title": "재질 (Look)",
+        "type": "enum",
+        "conditions": [
+          { "condition": "default — 불투명 공용 표면(POPOVER_SURFACE) · 1px 테 · 모서리 8 · 화살표" },
+          { "condition": "glass — 지도 · 영상 위 유리(POPOVER_GLASS) · 테 없음 · 모서리 16 · 화살표 없음 · 투명도 줄이기에서 불투명(Switch · Segmented look 과 같은 축 · 2026-11-18 · 오너 확인 대기)" }
+        ]
+      },
+      {
         "name": "placement",
         "title": "배치 방향 (Placement)",
         "type": "enum",
@@ -1608,7 +1626,7 @@ export const COMPONENT_DOCS = {
     ],
     "behavior": "앵커를 클릭하거나 호버하면 지정된 placement 방향으로 부드럽게 페이드인되며, 화살표가 앵커를 가리키도록 자동 정렬됩니다. 오버레이 외부를 클릭하거나 Esc 키를 누르면 닫히고, 화면 경계에 닿으면 반대 방향으로 위치가 자동 보정됩니다.",
     "usage": "전용 컴포넌트가 없는 범용 오버레이에 직접 사용합니다 — 예: 지도/차트 마커 클릭 시 뜨는 교통 이벤트 상세 카드, 빠른 설정 팝. 목적이 분명한 경우에는 전용 컴포넌트를 쓰세요: 목록 선택=Select, 입력 추천=Autocomplete, 필터 조건 패널=Filter button, 우클릭 액션=Menu. 넓은 정보나 입력 폼이 필요하면 Popover 대신 모달(Popup)을 사용합니다. 본문은 14px Body 텍스트와 8px 둥글기 기준을 유지해 다른 패널과 시각적 일관성을 맞춥니다.",
-    "antiPatterns": ["드롭다운 선택을 raw Popover로 다시 만들지 말 것 → Select 사용", "추천 드롭다운은 Autocomplete · 필터 패널은 Filter button · 우클릭 메뉴는 Menu 사용", "넓은 콘텐츠·입력 폼에는 Popover 대신 모달(Popup) 사용"],
+    "antiPatterns": ["호출부에서 판 표면을 스타일로 덮지 말 것 → look(default | glass)", "드롭다운 선택을 raw Popover로 다시 만들지 말 것 → Select 사용", "추천 드롭다운은 Autocomplete · 필터 패널은 Filter button · 우클릭 메뉴는 Menu 사용", "넓은 콘텐츠·입력 폼에는 Popover 대신 모달(Popup) 사용"],
     "code": "import { Popover } from '@pintel/ui';\n\nfunction IntersectionMarker() {\n  return (\n    <Popover\n      placement='top'\n      variant='info'\n      anchor={<CctvIcon id='C-204' />}\n    >\n      <Popover.Header>교차로 C-204 상태</Popover.Header>\n      <Popover.Body>\n        <p>혼잡도: 높음</p>\n        <p>최근 이벤트: 신호 위반 감지</p>\n      </Popover.Body>\n    </Popover>\n  );\n}"
   },
   "present-popup": {
@@ -2568,6 +2586,25 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         ],
       },
       {
+        name: 'variant-tonal',
+        title: 'tonal 변형 — 테 없는 채움(어두운 덮개 · 사진 위 보조 동작)',
+        type: 'enum',
+        conditions: [
+          { condition: 'variant="tonal": 테 없이 한 단 밝은 채움(SEM.fill.normal · hover SEM.fill.strong). 어두운 덮개 · 사진 위의 보조 동작 하나 — secondary 의 1px 테가 스트로크로 읽히는 자리(2026-11-16 GIS 3D 시안 「별도 창 열기」 · 오너 확인 전).' },
+          { condition: '고르는 쌍의 안 고른 쪽은 여전히 quiet — tonal 을 쌍에 쓰지 마세요.' },
+        ],
+      },
+      {
+        name: 'shape',
+        title: '모서리 축 (Shape)',
+        type: 'enum',
+        conditions: [
+          { condition: 'default — 전역 .pds-btn 6px' },
+          { condition: 'circle — 50% · 정사각 크기(icon · icon-sm · icon-xs)에서만 · 입력 칸 지우기 ×' },
+          { condition: 'pill — R.full · 글자 버튼 알약 · iOS 결 조작 줄(NVR UI PTZ 프리셋 이동 · 저장 · 2026-11-10 · 오너 확인 대기) · 모양만 바꾸고 variant · disabled 와 무관 · XAML 미반영' },
+        ],
+      },
+      {
         name: 'padding',
         title: '내부 여백',
         type: 'SpacingMap',
@@ -2652,6 +2689,8 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
       '수동 상태 표시(경과 시간·미열람 등)를 버튼처럼 보이게 만들지 말 것(보조 텍스트로)',
       'size 축 밖 높이(28·30) 금지 → 실제로 이벤트 조회 한 패널 안에서 28·30·32 가 섞여 기준선이 흔들렸습니다',
       '화면 전용 CSS 클래스로 버튼 만들지 말 것(.prevax-toolbtn 사례) → 클래스를 남기면 그 자리에서 계속 되살아납니다',
+      'style 로 --pds-btn-* 변수를 덮지 말 것 → BUTTON_VARIANT(src/data/button.js)를 고칩니다(예외 1곳 NVR PTZ 줌 · ghost 올림 결정 대기)',
+      'style 로 borderRadius 를 덮지 말 것 → shape="circle"(정사각) | "pill"(글자 버튼 알약)',
     ],
     examples: [
       "<button className='ds-btn ds-btn-primary'>저장</button>",
@@ -3079,7 +3118,33 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
           { condition: "행마다 있고 없고가 갈리는 보조 아이콘(ⓘ·더보기)은 margin-left:auto로 셀 오른쪽 끝에 고정한다" },
         ],
       },
+      {
+        name: 'stickyHead',
+        title: '머리 고정',
+        type: 'boolean',
+        conditions: [
+          { condition: '표 상자가 스스로 세로 스크롤하고 머리 줄은 위에 붙어 남는다(Z.sticky). 높이는 호출부가 style 로 준다(예: flex 1 · minHeight 0) — 긴 목록(NVR 설정 장치 65건)' },
+        ],
+      },
+      {
+        name: 'headHeight',
+        title: '머리 줄 높이',
+        type: 'number(px)',
+        conditions: [
+          { condition: '기본은 size 의 값(compact 28). rowHeight 와 같은 덮어쓰기 축 — 꺼진 우물 안처럼 머리 위에 그늘이 덮이는 자리에서 CH.default(36)' },
+        ],
+      },
+      {
+        name: 'variant',
+        title: '면 무게',
+        type: "'default' | 'sunken'",
+        conditions: [
+          { condition: 'default: 바탕 panel · 머리도 같은 색' },
+          { condition: 'sunken: 꺼진 우물 안의 표 — 본문 가장 깊은 면(normalAlternative) · 머리 한 단 위 면(elevatedNormal)으로 열 이름이 본문과 갈림(NVR 설정 2026-11-04)' },
+        ],
+      },
     ],
+    antiPatterns: ['열이 많은 표에 글자 열 폭을 고정 px 로 주지 말 것 → columns[].flex 비율 · 고정 width 는 체크 · 아이콘처럼 내용 폭이 정해진 열만(Library 미리보기는 ≈1440 이라 고정 px 합을 남는 한 열이 떠안음 — 2026-11-05 NVR 설정). flex 열은 바닥이 없어 창이 더 좁아지면 비율대로 같이 눌림', '머리 고정 표에 style.background 로 바탕을 덮지 말 것 → variant="sunken"(덮으면 sticky 머리만 옛 색으로 남음)', '바탕 색을 prop 으로 직접 받는 축을 만들지 말 것 — 화면마다 색을 고르게 됨(2026-11-04 surface · headSurface 를 variant 로 접음)'],
     usage: '컬럼 정렬은 데이터 성격으로 정한다 — 텍스트·배지는 왼쪽, 숫자는 오른쪽, 폭이 일정한 기호만 가운데. 정렬은 헤더와 셀에 같이 적용해야 하며, 한 셀에 값과 배지가 섞일 때는 값을 왼쪽에 고정하고 보조 아이콘만 오른쪽 끝으로 보낸다(값 x가 행마다 흔들리면 컬럼 비교가 불가능해진다).',
     whenToUse: '행과 열로 구조화된 데이터를 훑고 비교해야 할 때(장비 목록·이벤트 이력·사용자별 설정). 항목별 상태를 카드로 보여주는 용도라면 List card를 쓴다.',
   },
@@ -3569,12 +3634,22 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
     overview: '체크박스는 독립적인 다중 선택(Multi-select)에 사용됩니다. Library 화면(이벤트 조회·권한 설정 등)은 디자인 시스템 아이콘 check_on/check_off를 그대로 써서 선택(Checked)·미선택(Unchecked)을 표현합니다. 표·그리드의 일괄 선택 헤더와 셀에도 동일 아이콘을 사용하며, 부모(전체 선택)–자식 토글 구조를 지원합니다.',
     properties: [
       {
+        name: 'look',
+        title: '재질 (Look)',
+        type: 'enum',
+        conditions: [
+          { condition: 'default — 네모 글리프(Foundation check_on · check_off · check_mixed)' },
+          { condition: 'glass — iOS 목록 선택 원(빈 원 · 고르면 파란 원 + 흰 체크 · 부분은 흰 막대) · 유리 판 위(Popover look glass) · 2026-11-18 · 오너 확인 대기' },
+        ],
+      },
+      {
         name: 'states',
         title: '상태 (States)',
         type: 'enum',
         conditions: [
           { condition: "Unchecked: 아이콘 check_off" },
           { condition: "Checked: 아이콘 check_on (브랜드 컬러 #0066FF 채움 + 흰색 체크)" },
+          { condition: "Hovered: 글리프 둘레 4px 빛 고리(흰 6%) + 빈 상자 테가 밝고 굵어짐(SEM.line.normalNormal → label.alternative 불투명 · 두께 1.2 → 1.6 · 2026-11-09 2차) — 파랑이 아니라 밝기(.pds-check:hover)" },
           { condition: "Disabled: 투명도 40%, 클릭 차단" },
           { condition: "Indeterminate(일부 선택): 전용 아이콘 미제공 — 필요 시 매트릭스 사각 변형에서 커스텀 처리" },
         ],
@@ -3699,15 +3774,27 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
           { condition: "⚠ 36x20 은 축이 아닙니다 — shadcn 규격 비교 화면(library-live-web)이 대조군으로 쓰는 값입니다" },
         ],
       },
+      {
+        name: 'look',
+        title: '모양 (Look)',
+        type: 'enum',
+        conditions: [
+          { condition: "default(기본): 원 손잡이 — 위 크기 그대로" },
+          { condition: "glass: iOS 26 결 — 트랙 높이는 같고 폭만 넓음(default 50x22 · sm 40x18) · 알약 손잡이(28x18 · 22x14) · 누르는 동안만 손잡이가 1.45배 유리 렌즈(흰 14% 비침 + 흰 75% 테 · 트랙 위아래로 조금 넘침) → 놓으면 미끄러지며(300ms 등장 강조 곡선) 흰 알약으로. 켬 색은 그대로 파랑. 2026-11-10 NVR UI PTZ 프리셋 줄 · 오너 확인 대기 · XAML 미반영" },
+          { condition: "모션 저감이면 렌즈가 부풀지 않고, 투명도 줄이기면 비치지 않습니다(흰 알약 + 테)" },
+        ],
+      },
     ],
-    behavior: '클릭하면 상태가 즉시 토글되고 변경이 곧바로 시스템에 반영됩니다. 손잡이는 부드러운 슬라이드 애니메이션으로 이동합니다. 키보드는 Tab 으로 도달하고 Space·Enter 로 전환합니다.',
-    usage: '오버레이 표시 여부, 알림 수신, 자동 새로고침 등 즉시 적용되는 On/Off 설정에 사용합니다. 제출이 필요한 폼 항목에는 Checkbox 가 기본입니다 — 다만 기획 요건이 2상태 토글을 못박은 자리(메뉴 설정의 「사용」 열)에는 저장 버튼이 있어도 Switch 를 씁니다.',
+    behavior: '클릭하면 상태가 즉시 토글되고 변경이 곧바로 시스템에 반영됩니다. 손잡이는 부드러운 슬라이드 애니메이션으로 이동합니다(look glass 는 누르는 동안 유리 렌즈로 부풀었다가 놓으면 미끄러지며 돌아옵니다). 키보드는 Tab 으로 도달하고 Space·Enter 로 전환합니다.',
+    usage: '오버레이 표시 여부, 알림 수신, 자동 새로고침 등 즉시 적용되는 On/Off 설정에 사용합니다. 새 화면에서는 look="glass"(iOS 26 결)가 기본입니다(오너 2026-11-11 「디자인시스템에서 저장하고있어줘」 — 공용 기본값 look default 는 기존 화면 8곳 때문에 아직 그대로 · 오너 확인 대기). 제출이 필요한 폼 항목에는 Checkbox 가 기본입니다 — 다만 기획 요건이 2상태 토글을 못박은 자리(메뉴 설정의 「사용」 열)에는 저장 버튼이 있어도 Switch 를 씁니다.',
     antiPatterns: [
       '이름(라벨·ariaLabel)에 꺼진 쪽 말(「멈춤」·「숨김」·「끄기」)을 쓰지 말 것 → 켜짐이 그 동작이 되는 뒤집힌 스위치가 됩니다. 이름은 켜진 상태(「실시간 갱신」·「자동 전환」·「사용」)이고, 내부 상태가 반대면 호출부에서 checked={!paused} 처럼 뒤집으세요(선별관제 2026-10-01 · 메뉴 설정).',
       '눌러서 할 일을 이름으로 말해야 하면(「멈춤」↔「재개」) 스위치가 아니라 이름이 바뀌는 버튼을 쓸 것 → 공용 PlayButton 의 「일시정지/재생」 관례.',
+      '화면에서 손잡이 · 트랙을 다시 그려 iOS 결을 흉내 내지 말 것 → look="glass"(렌즈 애니메이션은 index.css .pds-switch-lens 가 맡음 — 인라인 background 를 덮으면 렌즈가 안 됩니다)',
     ],
     code: `<Switch checked={on} onChange={setOn}>알림 수신</Switch>
-<Switch checked={on} size="sm" onChange={setOn} ariaLabel="자동 전환" />`,
+<Switch checked={on} size="sm" onChange={setOn} ariaLabel="자동 전환" />
+<Switch look="glass" checked={on} onChange={setOn} ariaLabel="AUX IR" />`,
   },
   'control-slider': {
     name: 'Slider',
@@ -3835,6 +3922,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
       'hover·focus 를 인라인 이벤트로 만들지 말 것 → .pds-select 가 담당합니다',
       '목록을 제자리에 그리지 말 것 → 스크롤 컨테이너에 잘립니다(공용은 portal 로 그립니다)',
       '다중 선택에 쓰지 말 것 → Checkbox 를 씁니다',
+      '호출부에서 background · border 를 덮지 말 것 → variant="subtle"(유리 · 밝아지는 판 위)',
     ],
     properties: [
       {
@@ -3855,6 +3943,17 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
           { condition: 'sm: 높이 26px · Caption 1 · 둥글기 5 — 표 셀 안' },
           { condition: 'default: 높이 32px · Caption 1 · 둥글기 6' },
           { condition: 'lg: 높이 36px · Label 1 · 둥글기 6 — shadcn h-9 상당, 설정 폼' },
+        ],
+      },
+      {
+        name: 'variant',
+        title: '바탕 무게',
+        type: "'default' | 'subtle'",
+        conditions: [
+          { condition: 'default: Background.Elevated Alternative(불투명) · 테두리 Line.Solid Alternative — 기본' },
+          { condition: 'subtle: Fill.Alternative(반투명) · 테두리 Line.Normal.Alternative — 유리 · 밝아지는 판 위에서 고르기만 짙은 칸으로 튀지 않게(첫 사용 library-nvr 프리셋 판 · 2026-11-04)' },
+          { condition: 'disabled 배경은 variant 와 무관하게 Elevated Normal(불투명) · 테두리는 variant 를 따름' },
+          { condition: '경계 대비(그 유리 위 계산값) subtle 1.43 · default 1.18~1.28:1 — 식별은 chevron 5.01:1(accessibility-layering.md 1절 예외 ①) · ② 포커스 링 2.10:1 미달은 오너 확인 전' },
         ],
       },
       {
@@ -4123,7 +4222,7 @@ export function TextArea({
       },
     ],
     behavior: '입력 시 결과가 실시간(또는 디바운스 후) 필터링되며, 내용이 있을 때만 우측 초기화 버튼이 나타납니다. Enter로 검색을 확정하거나 ESC로 비울 수 있습니다.',
-    usage: '지점/장비 목록, 이벤트 로그, 대용량 테이블 등에서 항목을 빠르게 찾을 때 사용합니다.',
+    usage: '지점/장비 목록, 이벤트 로그, 대용량 테이블 등에서 항목을 빠르게 찾을 때 사용합니다. NVR iPadOS 결 화면(설정 머리 줄 · 로그 사이드바 · 라이브 1 장치 패널 — 라이브 1 은 검정 바탕 위)에서는 shape="pill" · variant="subtle"(쉬는 바탕 · 테 · 모서리가 Button pill · Select subtle 과 같은 값 — 2026-11-10 · 오너 확인 대기). 아직 각진 기본인 곳: library-gis-web 지역 찾기(맞출지 확인 전) · 라이브 1 화면 결 「이전」. 호출부에서 background · borderRadius 를 덮지 마세요.',
     code: `<div className="ds-search">
   <svg>{/* search icon */}</svg>
   <input value={q} onChange={e => setQ(e.target.value)} placeholder="검색" />
@@ -4269,6 +4368,24 @@ export function TextArea({
           { condition: '활성 시 날짜 그리드와 푸터 사이에 시간 입력 행(시작·종료 HH:MM) 노출' },
           { condition: '시·분(HH:MM) 입력 · 24시간제 · [적용]으로 날짜+시간 동시 확정' },
         ]
+      },
+      {
+        name: 'disabled',
+        title: '꺼짐',
+        type: 'boolean',
+        conditions: [
+          { condition: '흐리게(STATE.disabledOpacity 0.5 — 공용 Button · Switch · Segmented 와 같은 말(STATE.disabledOpacity) — Select 는 흐림 대신 색 바꿈이라 NVR 로그 날짜 줄에 꺼짐 모양 둘이 나란히 보임(결정 대기 · state-seed-reference)) · 누를 수 없음 · Tab 에서 빠짐 · aria-disabled' },
+          { condition: '쓰는 곳: NVR 로그 날짜 줄 — 「시작」 · 「끝」 스위치(이전 옵션은 체크)를 끄면 그쪽 날짜 칸이 꺼짐(2026-11-10 · 전에는 축이 없어 화면이 덮어 흉내 낼 수밖에 없었음)' },
+        ]
+      },
+      {
+        name: 'variant',
+        title: '바탕 무게',
+        type: 'enum',
+        conditions: [
+          { condition: "default(elevatedAlternative · 테 solidAlternative) / subtle(옅은 채움 fill.alternative · 테 line.normalAlternative — 공용 Select variant subtle 과 같은 값)" },
+          { condition: '쓰는 곳: NVR 로그 날짜 줄(iOS 결 — 라이브 1 프리셋 줄의 고르기가 subtle · 2026-11-10). 호출부에서 background 를 덮지 말고 이 축을 쓰세요' },
+        ]
       }
     ]
   },
@@ -4343,6 +4460,7 @@ export function TextArea({
           { condition: '막대 두께: 24px 이하(슬롯을 꽉 채우지 않고 여백을 남김)' },
           { condition: '모서리: 데이터 끝만 4px, 기준선 쪽은 각지게 — 네 모서리를 굴리면 기준선에서 떠 보여 길이 비교가 틀어짐' },
           { condition: '축·그리드: 실선 hairline, 표면에서 한 단계 떨어진 회색(점선 금지)' },
+          { condition: 'recharts 차트는 ResponsiveContainer(또는 width · height 를 준 차트)로 감쌀 것 — ChartContainer 는 높이만 주는 div 라, 없으면 오류 없이 그래프만 비어 그려집니다(2026-11-11 NVR 상태 첫판 · GIS 관제 2 웹이 올바른 예)' },
           { condition: '값 표기: 막대마다 찍지 않음 — 축과 툴팁이 나름' },
           { condition: '글자 색: 텍스트 토큰만(시리즈 색 금지). 정체성은 옆의 색 마크가 나름' },
           { condition: '범례: 시리즈 2개 이상일 때만. 단일 시리즈는 제목이 대신함' },
@@ -4538,11 +4656,12 @@ export function Alert({ type = 'info', title, message, isCloseable = true, onClo
         title: '크기',
         type: 'string',
         conditions: [
+          { condition: "xs (11px/줄 14 · 세로 패딩 0 · 좌우 6 · 테두리 2 → 높이 16): 높이 24 목록 행 안의 부가 속성 표식(PTZ 같은 능력 · 종류) — 상태 · 등급 · 건수에는 쓰지 않음 · 누를 수 있는 배지에 쓰지 않음(16px 클릭 대상) · EventBadge 는 받지 않음(2026-11-04)" },
           { condition: "sm (11px/줄 14 · 세로 패딩 2 · 테두리 2 → 높이 20): 밀집 그리드·테이블 셀 등 조밀한 영역" },
           { condition: "default (12px/줄 16 · 세로 패딩 2 · 테두리 2 → 높이 22): 기본값. shadcn Badge 기본 규격과 동일. 카드·폼·필터 등 일반 UI" },
           { condition: "lg (14px/줄 20 · 세로 패딩 4 · 좌우 패딩 12 · 테두리 2 → 높이 30): 영상 오버레이·헤더 등 단독 노출되어 멀리서 읽는 영역" },
           { condition: "⚠ lg 만 글자가 한 단 큽니다(14px) — sm·default 는 세로 패딩만 다른 shadcn 방식이고, lg 는 \"멀리서 읽는다\"는 목적 때문에 글자를 키운 의도적 이탈입니다. 세로 4 · 좌우 12 로 바꿔 높이는 30 입니다(pill 곱면 대미 좌우가 너무 좁아 보이는 것을 고침)" },
-          { condition: "⚠ 높이를 고정하지 않습니다 — 높이는 세로 패딩이 정합니다(shadcn 형식, 2026-08-10 재정의). 좌우 패딩은 단계와 무관하게 8px 고정이며 너비만 콘텐츠에 맞춰 가변합니다." }
+          { condition: "⚠ 높이를 고정하지 않습니다 — 높이는 세로 패딩이 정합니다(shadcn 형식, 2026-08-10 재정의). 좌우 패딩은 단계별(xs 6 · 나머지 8 — BADGE_SIZE.px)이며 너비만 콘텐츠에 맞춰 가변합니다." }
         ]
       },
       {
@@ -4579,8 +4698,8 @@ export function Alert({ type = 'info', title, message, isCloseable = true, onClo
         type: 'SpacingMap',
         spacingMap: true,
         conditions: [
-          { condition: "가로: 단계와 무관하게 8px (Spacing 08) 고정 — shadcn px-2" },
-          { condition: "세로: sm·default 2px (Spacing 02) · lg 8px (Spacing 08) — 이 값이 높이를 정합니다" }
+          { condition: "가로: xs 6px (Spacing 06) · sm · default · lg 8px (Spacing 08) — BADGE_SIZE.px(shadcn px-2 는 sm · default · lg)" },
+          { condition: "세로: xs 0 · sm·default 2px (Spacing 02) · lg 8px (Spacing 08) — 이 값이 높이를 정합니다" }
         ]
       },
       {
@@ -5067,7 +5186,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
   'event-badge-default': {
     name: '이벤트 배지 (Event Badge)',
     description: '영상 셀 위에 이벤트 발생과 위험 단계를 알리는 오버레이 배지입니다. 위치는 항상 좌상단, 색상으로 위험 단계(위험/경고/주의)를 구분하며 크기는 sm·default·lg 3단계입니다(상자 규격은 공용 Badge 에서 재수출).',
-    overview: '선별관제 영상 그리드에서 이벤트가 검지된 셀을 즉시 식별하기 위한 표기 규칙입니다. 표기법은 두 가지로 고정됩니다 — (1) 위치: 항상 좌상단(카메라 식별 정보는 우상단으로 분리), (2) 색상: 위험 단계를 색으로 표현합니다. 위험 단계는 위험(#F0436A)·경고(#C9847A)·주의(#F5EFE0) 3색으로, 선별관제 모니터링 위험도 3밴드와 동일한 팔레트를 사용합니다. 배경은 컬러 채움이며 글씨는 대비 색(밝은 배경엔 어두운 글씨)입니다. 색만으로 구분하지 않도록 한글 라벨(위험/경고/주의)을 항상 함께 표기합니다(색맹 접근성). 기본은 텍스트 전용이며, 필요 시 showIcon으로 아이콘을 켤 수 있습니다.',
+    overview: '선별관제 영상 그리드에서 이벤트가 검지된 셀을 즉시 식별하기 위한 표기 규칙입니다. 표기법은 두 가지로 고정됩니다 — (1) 위치: 항상 좌상단(카메라 식별 정보는 우상단으로 분리), (2) 색상: 위험 단계를 색으로 표현합니다. 위험 단계는 위험(#F0436A)·경고(#FF7847)·주의(#F5EFE0) 3색으로, 선별관제 모니터링 위험도 3밴드와 동일한 팔레트를 사용합니다. 배경은 컬러 채움이며 글씨는 대비 색(밝은 배경엔 어두운 글씨)입니다. 색만으로 구분하지 않도록 한글 라벨(위험/경고/주의)을 항상 함께 표기합니다(색맹 접근성). 기본은 텍스트 전용이며, 필요 시 showIcon으로 아이콘을 켤 수 있습니다.',
     behavior: '상자 규격(padding·radius·border·gap)은 공용 Badge 에서 그대로 재수출합니다(BADGE_BOX·BADGE_SIZE) — 두 배지가 각자 수치를 들면 반드시 어긋나기 때문입니다. 높이를 고정하지 않고 줄 상자 + 세로 패딩 + 1px 투명 테두리가 높이를 정하며, 모서리는 pill 입니다. 실측 높이는 sm 20 · default 22 · lg 30 이고, 글자는 sm 11px · default 12px · lg 14px 입니다. lg 만 글자를 한 단 키운 것은 "영상 위에서 멀리서 읽는" 목적 때문이며(세로 패딩을 6 으로 줄여 높이 34 는 유지 — 오버레이 배지를 쓰는 화면 레이아웃이 안 움직입니다), sm·default 는 세로 패딩만 다른 shadcn 방식 그대로입니다. 그래서 같은 화면에서 영상 위 배지(lg 30 · 14px · 좌우 12)와 창 헤더 배지(default 22 · 12px · 좌우 8)는 높이와 글자가 함께 한 단 차이 납니다. 배지는 부모 영상 셀의 좌상단에 고정 배치되며, 셀 가장자리에서 여백은 12px(SP[12]) 기준입니다(카메라 식별·타임스탬프 등 OSD 오버레이도 동일 12px).',
     usage: '선별관제 실시간 영상 그리드(F-2·F-6·F-9)에서 이벤트가 발생한 카메라 셀 좌상단에 배치합니다. 카메라명·CH 등 식별 정보는 우상단, 타임스탬프는 하단 중앙에 두어 코너 역할을 분리합니다.',
     properties: [
@@ -5075,7 +5194,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
         name: 'severity', title: '위험 단계', type: "'danger' | 'warning' | 'caution'",
         conditions: [
           { condition: 'danger — 위험(#F0436A · 어두운 글씨). 침입·사고 등 즉시 조치 대상' },
-          { condition: 'warning — 경고(#C9847A · 어두운 글씨). 배회·이상 징후 등 확인 필요' },
+          { condition: 'warning — 경고(#FF7847 · 어두운 글씨). 배회·이상 징후 등 확인 필요' },
           { condition: 'caution — 주의(#F5EFE0 · 어두운 글씨). 참고·낮은 우선순위' },
           { condition: '글자색·굵기는 정본 EVENT_BADGE_SEV[sev].tx · .weight 에서만 옵니다 — ⚠ 여기에 숫자를 베껴 적지 마세요(흰 글씨는 2026-08-19 에 폐기됐는데 이 줄에 한 달 넘게 남아 있었습니다)' },
         ]
@@ -5099,7 +5218,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
       },
       { name: 'showIcon', title: '아이콘 표시', type: 'boolean', conditions: [{ condition: '기본 false — 텍스트 전용. true 일 때만 상태 아이콘을 붙입니다. 글리프는 정본 `src/data/event-severity.js` 의 `EVENT_BADGE_SEV[sev].icon` 에서만 옵니다 — ⚠ 여기에 이름을 베껴 적지 마세요(정본이 바뀌면 이 줄만 낡고, 이 필드는 MCP 가 다른 에이전트에게 구현 근거로 실어 보냅니다). 산문 설명은 DESIGN.md 「등급 띠」 한 곳에 둡니다. ⚠ 폴백(`|| 기본 아이콘`)을 두지 마세요 — 매핑이 빠지면 위험에 경고 글리프를 조용히 그립니다' }] },
     ],
-    webCode: `// React Event Badge — 위치: 항상 좌상단 · 색상(배경): 위험 단계(선별관제 3밴드 팔레트)\n//  ⚠ 이 스니펫은 공용(src/ds/EventBadge.jsx)의 규격을 그대로 옮긴 것입니다.\n//     레포 안에서는 베끼지 말고 import 해서 쓰세요 — 옮겨 적으면 수치가 갈립니다.\n//     실제로 이 스니펫은 height 28/24 · radius 10 · lineHeight 1, 그리고 흰 글씨·굵기 500 고정으로 공용과 어긋나 있었습니다(2026-09-30 정정).\n\n// 위험 단계별 컬러 채움 배경 + 어두운 글씨 (그림자 없음) · 굵기도 등급이 정합니다\nconst SEV = {\n  danger:  { label: '위험', bg: '#F0436A', tx: '#1a1a1f', weight: 700 },\n  warning: { label: '경고', bg: '#C9847A', tx: '#1a1a1f', weight: 600 },\n  caution: { label: '주의', bg: '#F5EFE0', tx: '#1a1a1f', weight: 600 },\n};\n\n// 높이는 고정하지 않습니다 — 줄 상자 + 세로 패딩 + 테두리 2 가 높이를 정합니다.\n//   sm 14+4+2 = 20 · default 16+4+2 = 22 · lg 20+8+2 = 30\n//   ⚠ lineHeight 를 1 로 누르면 줄 상자가 글자 크기와 같아져 높이가 4px 낮아집니다.\nconst SIZE = {\n  sm:      { fontSize: 11, lineHeight: '14px', py: 2, px: 8 },\n  default: { fontSize: 12, lineHeight: '16px', py: 2, px: 8 },\n  lg:      { fontSize: 14, lineHeight: '20px', py: 4, px: 12 },   // 글자 한 단 큼 + 좌우 넓음(pill 곱면 보정) → 높이 30\n};\n\nexport function EventBadge({ severity = 'danger', size = 'default', label }) {\n  const s = SEV[severity], z = SIZE[size] || SIZE.default;\n  return (\n    <span style={{\n      position: 'absolute', top: 12, left: 12,         // 항상 좌상단(여백 12px)\n      display: 'inline-flex', alignItems: 'center', gap: 4,\n      padding: z.py + 'px ' + z.px + 'px', borderRadius: 9999,   // pill — 좌우는 단계별(pill 곱면 보정)\n      border: '1px solid transparent',                 // 자리를 잡아 색만 바뀌어도 크기가 안 흔들립니다\n      background: s.bg, color: s.tx,                   // 색 = 위험 단계\n      fontSize: z.fontSize, lineHeight: z.lineHeight, fontWeight: s.weight, whiteSpace: 'nowrap',\n    }}>\n      {label || s.label}\n    </span>\n  );\n}`
+    webCode: `// React Event Badge — 위치: 항상 좌상단 · 색상(배경): 위험 단계(선별관제 3밴드 팔레트)\n//  ⚠ 이 스니펫은 공용(src/ds/EventBadge.jsx)의 규격을 그대로 옮긴 것입니다.\n//     레포 안에서는 베끼지 말고 import 해서 쓰세요 — 옮겨 적으면 수치가 갈립니다.\n//     실제로 이 스니펫은 height 28/24 · radius 10 · lineHeight 1, 그리고 흰 글씨·굵기 500 고정으로 공용과 어긋나 있었습니다(2026-09-30 정정).\n\n// 위험 단계별 컬러 채움 배경 + 어두운 글씨 (그림자 없음) · 굵기도 등급이 정합니다\nconst SEV = {\n  danger:  { label: '위험', bg: '#F0436A', tx: '#1a1a1f', weight: 700 },\n  warning: { label: '경고', bg: '#FF7847', tx: '#1a1a1f', weight: 600 },\n  caution: { label: '주의', bg: '#F5EFE0', tx: '#1a1a1f', weight: 600 },\n};\n\n// 높이는 고정하지 않습니다 — 줄 상자 + 세로 패딩 + 테두리 2 가 높이를 정합니다.\n//   sm 14+4+2 = 20 · default 16+4+2 = 22 · lg 20+8+2 = 30\n//   ⚠ lineHeight 를 1 로 누르면 줄 상자가 글자 크기와 같아져 높이가 4px 낮아집니다.\nconst SIZE = {\n  sm:      { fontSize: 11, lineHeight: '14px', py: 2, px: 8 },\n  default: { fontSize: 12, lineHeight: '16px', py: 2, px: 8 },\n  lg:      { fontSize: 14, lineHeight: '20px', py: 4, px: 12 },   // 글자 한 단 큼 + 좌우 넓음(pill 곱면 보정) → 높이 30\n};\n\nexport function EventBadge({ severity = 'danger', size = 'default', label }) {\n  const s = SEV[severity], z = SIZE[size] || SIZE.default;\n  return (\n    <span style={{\n      position: 'absolute', top: 12, left: 12,         // 항상 좌상단(여백 12px)\n      display: 'inline-flex', alignItems: 'center', gap: 4,\n      padding: z.py + 'px ' + z.px + 'px', borderRadius: 9999,   // pill — 좌우는 단계별(pill 곱면 보정)\n      border: '1px solid transparent',                 // 자리를 잡아 색만 바뀌어도 크기가 안 흔들립니다\n      background: s.bg, color: s.tx,                   // 색 = 위험 단계\n      fontSize: z.fontSize, lineHeight: z.lineHeight, fontWeight: s.weight, whiteSpace: 'nowrap',\n    }}>\n      {label || s.label}\n    </span>\n  );\n}`
   },
   'ai-verdict-badge-default': {
     name: 'AI 판정 배지 (AI Verdict Badge)',
@@ -5109,7 +5228,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
     description: 'VLM(비전 언어 모델)이 이벤트에 내린 판정을 나타내는 배지입니다. AI 검증 · 리뷰 요청 · 미검증 · AI 오탐 4종이며, 12px · 높이 20 · 모서리 R[4] 로 공용 Badge 와 같은 상자를 씁니다. 폭만 다릅니다 — 목록에서는 54px 고정이라 캡션 시작이 세로로 정렬되고, 한 줄에 값 하나인 자리에서는 width="auto" 로 내용 폭을 씁니다.',
     overview: '이 배지가 답하는 질문은 하나입니다 — "AI 가 이 이벤트를 뭐라고 했나". 위험 등급(위험·경고·주의)은 VLM 과 무관하게 자동으로 정해지므로 이벤트 배지(Event Badge)와 다른 축이며, 한 화면에 나란히 뜹니다. 그래서 색이 겹치면 두 축이 하나로 읽히고, 실제로 등급 3색을 피해 대역을 골랐습니다(초안의 Orange 는 등급 「경고」와 R 동일·G+10·B−10 으로 거의 같은 색이라 폐기하고 Violet 으로 바꿨습니다). 4종이지만 한 화면에 동시에 나타나는 것은 보통 3종입니다 — 게이트가 정상이고 사람 판정이 아직 없는 건에서는 AI 검증·리뷰 요청·미검증만 나오고, AI 오탐은 게이트가 꺼졌거나 사람이 정탐으로 뒤집은 건에서 더해집니다(이력조회에서는 상시). 「조건부 3종 ⊂ 전체 4종」입니다.',
     behavior: '시각 위계를 3단으로 만들되 **면적을 쓰지 않습니다** — 폭이 54px 고정이라 면적으로는 위계를 줄 수 없고, 그것이 "위계는 텍스트 크기로, 면적 위계 금지" 원칙과 자동으로 맞습니다. 대신 세 축(채움 알파 · 굵기 · 글자색)을 같은 방향으로 겹칩니다. ⚠ **테두리 축은 없습니다**(2026-09-02) — 공용 Badge 가 오너 지시로 스트로크를 없앴는데 이 배지만 테두리가 셋이었고, 그 결과 선별관제 카드에서 「리뷰 요청」이 화면에서 유일하게 테두리를 두른 요소가 돼 바로 옆 닫기(✕)와 같은 **누를 수 있는 것**으로 읽혔습니다. 1단 리뷰 요청 = Violet 채움 22% + 700 + 가장 밝은 글자(행동이 필요한 유일한 상태). 2단 AI 검증 = Cyan 채움 10% + 600(정보일 뿐이라 시선을 끌 필요가 없습니다 — 이전 4% 는 테두리가 상자를 잡아 줄 때만 성립하던 값이고, 10% 는 공용 Badge 의 tone 과 같은 값입니다). 3단 미검증 = 채움도 테두리도 없음 + 400 + 회색 하한 — **장식이 하나도 없는 것이 3단입니다**(잡은 것: 점선이 말하던 「확정되지 않음」은 사라졌고 지금은 낱말만 말합니다). 높이 20 · 모서리 R[4] 는 **공용 Badge 축과 같은 값**입니다(BADGE_SIZE.default = caption1 12/16 + py 2 = 20). 전에는 h18 · R[6] 이라, 상세 패널에서 같은 블록에 서는 알람 등급·그룹 배지(둘 다 20 · R[4])와 높이·모서리가 어긋나 **셋이 나란히 있을 때 형태가 뜻을 만들지 못했습니다**. ⚠ HI-FI 는 `.aib { height:18px }` 이라 명세와 2px 다릅니다(오너 확정 2026-09-02). 폭만 이 배지의 고유 축이고 그것이 공용 Badge 의 padding 축을 쓰지 않는 이유입니다 — 문구 3종의 실측 폭이 44.8 · 51.5 · 34px 라 규약대로면 배지 폭이 3가지가 되고, 배지 오른쪽 경계와 뒤 요소(캡션)의 시작이 행마다 흔들려 목록을 훑는 눈이 좌우로 흔들립니다.',
-    usage: '선별관제 이벤트 카드 · 이벤트 상세 패널 · 이력조회 표뷰(AI 판정 컬럼) · AI 검증 설정 네 화면에 씁니다. ⚠ 판정이 없을 때 **빈칸으로 두지 마세요** — 이 컴포넌트가 존재하는 이유가 그것입니다. 게이트가 조용히 죽으면 화면에는 "판정이 하나도 없는 목록"이 뜨는데, 배지 없음이 정상 상태이면 아무도 이상을 눈치채지 못합니다. 전 행이 미검증이면 관제사가 "AI 가 안 도는 것 같다"고 보고할 근거가 생깁니다. ⚠ 예외는 하나입니다 — 같은 카드가 진행을 형태로 말하는 동안(선별관제 분석 중의 훑는 선)은 배지 자리를 크기만 잡고 비워 둡니다. 「미검증」·「대기」는 「AI 가 아직 안 봤다」는 뜻이라 보는 중인 건에 붙이면 거짓입니다(DESIGN.md 「아직 결과가 없는 상태를 결과값으로 대신 채우지 않는다」). 진행 표시가 없는 빈칸은 여전히 금지입니다. 그리고 미검증은 reason 으로 "왜 없는지"까지 말합니다(2026-09-16) — 대기 · 판정 불가 · 대상 아님. 전에는 셋이 한 낱말이어서, 검증 대상이 몇 유형뿐인 정상 현장에서도 전 행이 "미검증"이 돼 고장 신호 자체가 믿을 수 없게 됐습니다. ⚠ 그래서 고장을 세는 자리에서는 "대상 아님"을 분모에서 제외하세요 — 그건 고장이 아니라 설정입니다. ⚠ 사유에 색을 주지 마세요: 셋 다 3단이고, 장식을 주면 과다 노출 위험이 가장 큰 칸이 목록에서 "리뷰 요청"과 경쟁합니다.',
+    usage: '선별관제 이벤트 카드 · 이벤트 상세 패널 · 이력조회 표뷰(AI 판정 컬럼) · AI 검증 설정 네 화면에 씁니다. ⚠ 판정이 없을 때 **빈칸으로 두지 마세요** — 이 컴포넌트가 존재하는 이유가 그것입니다. 게이트가 조용히 죽으면 화면에는 "판정이 하나도 없는 목록"이 뜨는데, 배지 없음이 정상 상태이면 아무도 이상을 눈치채지 못합니다. 전 행이 미검증이면 관제사가 "AI 가 안 도는 것 같다"고 보고할 근거가 생깁니다. ⚠ 예외는 하나입니다 — 같은 카드가 진행을 형태로 말하는 동안(선별관제 분석 중의 훑는 선)은 배지 자리를 크기만 잡고 비워 둡니다. 「미검증」·「대기」는 「AI 가 아직 안 봤다」는 뜻이라 보는 중인 건에 붙이면 거짓입니다(DESIGN.md 「아직 결과가 없는 상태를 결과값으로 대신 채우지 않는다」). 진행 표시가 없는 빈칸은 여전히 금지입니다. 그리고 미검증은 reason 으로 "왜 없는지"까지 말합니다(2026-09-16) — 대기 · 판정 불가 · 대상 아님. 전에는 셋이 한 낱말이어서, 검증 대상이 몇 유형뿐인 정상 현장에서도 전 행이 "미검증"이 돼 고장 신호 자체가 믿을 수 없게 됐습니다. ⚠ 그래서 고장을 세는 자리에서는 "대상 아님"을 분모에서 제외하세요 — 그건 고장이 아니라 설정입니다. ⚠ 사유에 색을 주지 마세요: 셋 다 3단이고, 장식을 주면 과다 노출 위험이 가장 큰 칸이 목록에서 "리뷰 요청"과 경쟁합니다. ⚠ 판정을 지우는 값(null)은 공용에 두지 않습니다 — 제품에 없는 판정을 시안에서 빼는 일은 호출부에서 배지를 그리지 않는 것으로 합니다. 공용이 null 을 받으면 백엔드의 「모름」이 빈칸이 됩니다(2026-11-04 F11 시안에서 넣었다가 되돌림).',
     properties: [
       {
         name: 'verdict', title: 'AI 판정', type: "'verified' | 'review' | 'unverified' | 'falseAlarm'",
@@ -5117,7 +5236,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
           { condition: 'review — 리뷰 요청(1단). Violet #9B8CFA 채움 22% · 700 · 글자 #D6CEFF. AI 가 판단을 유보해 사람이 봐야 하는 건' },
           { condition: 'verified — AI 검증(2단). Cyan #1FC8E6 채움 10% · 600 · 글자 #5FB8C9. AI 가 보고 참이라 한 건' },
           { condition: 'unverified — 미검증(3단). 채움도 테두리도 없음 · 400 · 글자 #8a8a92(회색 하한). **기본값**이며, 판정을 모를 때 "모른다"고 말합니다. 상자가 없어도 「미검증」이라는 **낱말은 모든 행에 남습니다** — 빈칸이 아니어야 한다는 것은 글자가 있어야 한다는 뜻입니다(분석 중 예외는 usage 에 있습니다)' },
-          { condition: 'falseAlarm — AI 오탐(조건부). Red Orange #FF7847 채움 10% · 600 · 글자 #FFB58F. 게이트 꺼짐 또는 사람이 정탐으로 뒤집은 건' },
+          { condition: 'falseAlarm — AI 오탐(조건부). Pink #FF7AD4 채움 10% · 600 · 글자 #FFAFE5(2026-11-16 — 등급 경고가 산호 #FF7847 로 바뀌어 옮김). 게이트 꺼짐 또는 사람이 정탐으로 뒤집은 건' },
         ]
       },
       {
@@ -5143,6 +5262,13 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
           { condition: "'auto' — 내용 폭 + 좌우 패딩 8. **한 줄에 값 하나인 자리**(상세 패널 메타 행)용입니다" },
           { condition: '⚠ 정렬할 상대가 없는 자리에 54 를 그대로 두면 좌우 여백이 1.25px 라 옆에 선 다른 배지(패딩 8)와 형태가 어긋납니다' },
           { condition: '긴 글자를 넣으면 폭이 고정이라 **잘립니다**. 폭을 늘려 맞추면 목록 정렬이 깨져 이 배지의 존재 이유가 사라집니다' },
+        ]
+      },
+      {
+        name: 'shape', title: '모서리 축', type: "'rounded'(기본) | 'pill'",
+        conditions: [
+          { condition: '생략 — 모서리 4(공용 Badge 와 같은 낱말 · 같은 값). 목록 · 메타 행처럼 등급 · 그룹 배지와 나란한 자리는 이대로' },
+          { condition: "'pill' — 완전한 알약. 홀로 서는 자리(사진 위)에서 둘레가 알약일 때만(2026-11-16 GIS 3D 시안 장면 · 오너 확인 전)" },
         ]
       },
       {

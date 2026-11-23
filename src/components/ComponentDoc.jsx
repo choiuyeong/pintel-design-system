@@ -746,7 +746,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
       ex: <div style={{ display: 'inline-flex', gap: SP[8], background: '#0c0c0e', padding: SP[8], borderRadius: R[6] }}><EventBadge severity="danger" size="S" /><EventBadge severity="warning" size="S" /><EventBadge severity="caution" size="S" /></div>,
       when: '영상 셀 위 이벤트·위험 단계',
       form: '채움 · pill · 좌상단 · 여백 12px',
-      color: '선별관제 팔레트(위험 #F0436A · 경고 #C9847A · 주의 #F5EFE0)',
+      color: '선별관제 팔레트(위험 #F0436A · 경고 #FF7847 · 주의 #F5EFE0)',
     },
     {
       name: 'Content Badge (DsBadge)',
@@ -1051,6 +1051,93 @@ function AiJudgedHero() {
         <b style={{ color: SEM.label.alternative }}> 관제 화면에는 쓰지 않습니다</b> — 배지 노출면이 네 곳으로 정해져 있고 영상 위 표출은 기각됐습니다.
       </p>
     </div>
+  );
+}
+
+
+// Foundation 개요의 기호 줄 — 우리 Foundation 여섯 축을 각각 그린 클레이 기호(오너 2026-11-12 「파운데이션에 나오는 이미지 우리에 맞게 다른걸로 교체해줘」).
+//   전에는 어디서 온지 모를 범용 도형 여섯(별 · 와이어 지구 · 구 · 반원 겹침 · 모래시계 · 구)에 회색 1.2px 테두리였습니다 — 우리 시스템과 이어진 것이 없었음.
+//   지금: 색(이벤트 3등급 + 대표 파랑) · 글자(「가」) · 간격(SP 눈금 — 4 · 8 · 12 · 16 · 24) · 아이콘(관제 카메라) · 층(겹친 판 셋) · 움직임(우리 easing 곡선).
+//   결은 같은 날 맞춘 클레이 카메라와 같음 — 통통한 형태 · 왼쪽 위가 밝은 넓은 방사 음영 · 바닥 흐린 그늘 · **테 선 없음**(리뷰 경향 T16).
+//   색은 토큰에서(T · N · EVENT_BADGE_SEV) · 글자는 T.font · W.
+function FoundationGlyphs() {
+  const sev = EVENT_BADGE_SEV;
+  const xs = [50, 150, 250, 350, 450, 550];
+  const labels = ['Color', 'Typography', 'Spacing', 'Icon', 'Elevation', 'Motion'];
+  const clay = (id, hi, md, lo) => (
+    <radialGradient id={id} cx="32%" cy="24%" r="85%">
+      <stop offset="0" stopColor={hi} />
+      <stop offset="0.55" stopColor={md} />
+      <stop offset="1" stopColor={lo} />
+    </radialGradient>
+  );
+  // easing 곡선(MOTION_EASING standard 의 spline) — 우리 값으로 그립니다.
+  const stdTok = MOTION_EASING.find((e) => e.key === 'standard');
+  if (!stdTok && import.meta.env?.DEV) console.warn('[FoundationGlyphs] MOTION_EASING standard 가 없습니다 — 옛 곡선으로 그립니다');
+  const std = (stdTok || { spline: '0.35,0 0.35,1' }).spline.split(/[ ,]+/).map(Number);
+  const ex0 = -24, ey0 = 20, ex1 = 24, ey1 = -20;
+  const curve = `M${ex0} ${ey0} C${ex0 + std[0] * 48} ${ey0 - std[1] * 40} ${ex0 + std[2] * 48} ${ey0 - std[3] * 40} ${ex1} ${ey1}`;
+  return (
+    <svg width="600" height="130" viewBox="0 0 600 130" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foundation 여섯 축 — 색 · 글자 · 간격 · 아이콘 · 층 · 움직임">
+      <defs>
+        {clay('fg-white', N.neutral99, N.neutral90, N.neutral60)}
+        {clay('fg-danger', N.neutral99, sev.danger.token, sev.danger.token)}
+        {clay('fg-warn', N.neutral99, sev.warning.token, sev.warning.token)}
+        {clay('fg-caution', N.neutral99, sev.caution.token, N.neutral70)}
+        {clay('fg-primary', T.primaryStrong, T.primary, T.primaryHeavy)}
+        {clay('fg-lens', N.neutral40, N.neutral15, N.neutral5)}
+        <filter id="fg-ao" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3" /></filter>
+      </defs>
+      {xs.map((x) => <ellipse key={x} cx={x} cy="92" rx="26" ry="4.5" fill={N.neutral5} fillOpacity="0.7" filter="url(#fg-ao)" />)}
+
+      {/* 1. Color — 이벤트 3등급 견본 칩(주의 · 경고 · 위험)을 아래 한 점(0, 10)을 축으로 부채처럼 + 축에 대표 파랑 구슬
+          (처음엔 가운데 축으로 돌려 빨강 하나 + 아래 파랑 점이 「!」처럼 읽혔음) */}
+      <g transform={`translate(${xs[0]} 60)`}>
+        <rect x="-8" y="-30" width="16" height="42" rx="8" fill="url(#fg-caution)" transform="rotate(-32 0 10)" />
+        <rect x="-8" y="-30" width="16" height="42" rx="8" fill="url(#fg-warn)" />
+        <rect x="-8" y="-30" width="16" height="42" rx="8" fill="url(#fg-danger)" transform="rotate(32 0 10)" />
+        <circle cx="0" cy="10" r="6" fill="url(#fg-primary)" />
+      </g>
+
+      {/* 2. Typography — 「가」 */}
+      <text x={xs[1]} y="78" textAnchor="middle" fill="url(#fg-white)" style={{ fontFamily: T.font, fontWeight: W.extrabold, fontSize: '54px' }}>가</text>
+
+      {/* 3. Spacing — 둥근 자 위 SP 눈금(4 · 8 · 12 · 16 · 24 간격) */}
+      <g transform={`translate(${xs[2] - 32} 46)`}>
+        <rect x="0" y="0" width="64" height="26" rx="13" fill="url(#fg-white)" />
+        {[4, 8, 12, 16, 24].reduce((acc, g) => [...acc, acc[acc.length - 1] + g * 0.72], [10]).slice(0, 6).map((tx, i) => (
+          <rect key={i} x={tx} y={i % 2 ? 7 : 5} width="3" height={i % 2 ? 9 : 13} rx="1.5" fill={i === 5 ? T.primary : N.neutral40} />
+        ))}
+      </g>
+
+      {/* 4. Icon — 관제 카메라(둥근 몸통 · 가리개 · 짙은 렌즈 · 받침) */}
+      <g transform={`translate(${xs[3]} 54) rotate(14)`}>
+        <rect x="-5" y="10" width="10" height="22" rx="5" fill="url(#fg-white)" />
+        <rect x="-26" y="-12" width="46" height="26" rx="13" fill="url(#fg-white)" />
+        <rect x="-29" y="-17" width="50" height="14" rx="7" fill="url(#fg-white)" />
+        <ellipse cx="20" cy="1" rx="9" ry="11" fill="url(#fg-white)" />
+        <ellipse cx="21" cy="1" rx="6" ry="7.5" fill="url(#fg-lens)" />
+        <ellipse cx="18.5" cy="-2" rx="2" ry="1.6" fill={N.neutral99} fillOpacity="0.75" />
+      </g>
+
+      {/* 5. Elevation — 겹친 판 셋(위로 갈수록 밝게 · 맨 위 파랑) */}
+      <g transform={`translate(${xs[4]} 60)`}>
+        <rect x="-26" y="2" width="44" height="22" rx="8" fill="url(#fg-white)" opacity="0.55" />
+        <rect x="-21" y="-10" width="44" height="22" rx="8" fill="url(#fg-white)" opacity="0.8" />
+        <rect x="-16" y="-22" width="44" height="22" rx="8" fill="url(#fg-primary)" />
+      </g>
+
+      {/* 6. Motion — 우리 easing(standard) 곡선을 두꺼운 관으로 + 끝 구슬 */}
+      <g transform={`translate(${xs[5]} 58)`}>
+        <path d={curve} stroke={N.neutral60} strokeWidth="9" strokeLinecap="round" fill="none" />
+        <path d={curve} stroke="url(#fg-white)" strokeWidth="7" strokeLinecap="round" fill="none" />
+        <circle cx={ex1} cy={ey1} r="9" fill="url(#fg-primary)" />
+      </g>
+
+      {xs.map((x, i) => (
+        <text key={labels[i]} x={x} y="122" textAnchor="middle" fill={N.neutral60} style={{ fontFamily: T.font, fontWeight: W.medium, fontSize: '12px' }}>{labels[i]}</text>
+      ))}
+    </svg>
   );
 }
 
@@ -2513,7 +2600,7 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
           모든 디자인 요소의 기반이 되는 가장 원자적인 단위들로 컬러, 타이포그래피, 스페이싱, 그리드 등 시각적 언어의 최소 단위들로 구성됩니다.
         </p>
 
-        {/* 3D Abstract Banner (Pure CSS & SVG Vector Graphic) */}
+        {/* Foundation 기호 줄 — 우리 여섯 축(FoundationGlyphs 머리말) */}
         <div style={{
           width: '100%',
           height: '180px',
@@ -2527,63 +2614,7 @@ function MockUI({ componentId, componentName, activeSubTab, onNavigate }) {
           marginBottom: SP[48],
           border: '1px solid #2e2e2e'
         }}>
-          <svg width="600" height="120" viewBox="0 0 600 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="clayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="100%" stopColor="#c3daf2" />
-              </linearGradient>
-              <radialGradient id="claySphere" cx="30%" cy="30%" r="70%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="50%" stopColor="#dbebfa" />
-                <stop offset="100%" stopColor="#abc2db" />
-              </radialGradient>
-              <linearGradient id="slateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="100%" stopColor="#b3cce6" />
-              </linearGradient>
-              <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-                <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#4a5568" floodOpacity="0.12"/>
-              </filter>
-            </defs>
-
-            {/* 1. Star Object */}
-            <g transform="translate(80, 60)" filter="url(#shadow)">
-              <circle cx="0" cy="0" r="30" fill="#e6f0fa" opacity="0.5"/>
-              <path d="M-5 -25 L5 -25 L5 25 L-5 25 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2" transform="rotate(0)"/>
-              <path d="M-5 -25 L5 -25 L5 25 L-5 25 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2" transform="rotate(45)"/>
-              <path d="M-5 -25 L5 -25 L5 25 L-5 25 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2" transform="rotate(90)"/>
-              <path d="M-5 -25 L5 -25 L5 25 L-5 25 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2" transform="rotate(135)"/>
-              <circle cx="0" cy="0" r="7" fill="#f8fafc" stroke="#4a5568" strokeWidth="1.2"/>
-            </g>
-
-            {/* Wireframe Overlap circle */}
-            <g transform="translate(160, 60)" filter="url(#shadow)">
-              <circle cx="0" cy="0" r="28" stroke="#4a5568" strokeWidth="1.2" fill="none" opacity="0.7"/>
-              <ellipse cx="0" cy="0" rx="28" ry="10" stroke="#4a5568" strokeWidth="1.2" fill="none" opacity="0.5"/>
-              <ellipse cx="0" cy="0" rx="10" ry="28" stroke="#4a5568" strokeWidth="1.2" fill="none" opacity="0.5"/>
-            </g>
-
-            {/* 2. Blue Sphere */}
-            <circle cx="220" cy="60" r="30" fill="url(#claySphere)" stroke="#4a5568" strokeWidth="1.2" filter="url(#shadow)"/>
-
-            {/* 3. Pink Half Circles */}
-            <g transform="translate(310, 60)" filter="url(#shadow)">
-              <path d="M-22 -30 C-10 -30 -2 -15 -2 0 C-2 15 -10 30 -22 30 C-22 30 -22 -30 -22 -30 Z" fill="url(#slateGrad)" stroke="#4a5568" strokeWidth="1.2" opacity="0.6"/>
-              <path d="M-10 -30 C2 -30 10 -15 10 0 C10 15 2 30 -10 30 C-10 30 -10 -30 -10 -30 Z" fill="url(#slateGrad)" stroke="#4a5568" strokeWidth="1.2" opacity="0.8"/>
-              <path d="M2 -30 C14 -30 22 -15 22 0 C22 15 14 30 2 30 C2 30 2 -30 2 -30 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2"/>
-            </g>
-
-            {/* 4. Orange Hourglass/Curve */}
-            <g transform="translate(400, 60)" filter="url(#shadow)">
-              <path d="M-28 -28 L28 -28 C10 0 10 0 28 28 L-28 28 C-10 0 -10 0 -28 -28 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2" opacity="0.8"/>
-              <path d="M-28 -28 C-10 -10 10 -10 28 -28 L28 -18 C10 0 -10 0 -28 -18 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2"/>
-              <path d="M-28 28 C-10 10 10 10 28 28 L28 18 C10 0 -10 0 -28 18 Z" fill="url(#clayGrad)" stroke="#4a5568" strokeWidth="1.2"/>
-            </g>
-
-            {/* 5. Purple Sphere */}
-            <circle cx="490" cy="60" r="30" fill="url(#claySphere)" stroke="#4a5568" strokeWidth="1.2" filter="url(#shadow)"/>
-          </svg>
+          <FoundationGlyphs />
         </div>
 
         {/* Base Material List */}
@@ -9059,7 +9090,8 @@ function NoticePlayground({ activeSubTab }) {
           <div>
             <div style={{ ...TYPE.label2, fontWeight: W.semibold, color: '#888', marginBottom: SP[12] }}>변형 (Variant)</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
-              <PlaygroundRadioOption label="pill — 알약 크롬 있음(타이틀바 등)" checked={variant === 'pill'} onChange={() => setVariant('pill')} />
+              <PlaygroundRadioOption label="pill — 알약 크롬(배경 구분)" checked={variant === 'pill'} onChange={() => setVariant('pill')} />
+              <PlaygroundRadioOption label="capsule — 테 없는 알약(타이틀바 · iOS 결)" checked={variant === 'capsule'} onChange={() => setVariant('capsule')} />
               <PlaygroundRadioOption label="plain — 크롬 없음(패널 헤더 등)" checked={variant === 'plain'} onChange={() => setVariant('plain')} />
             </div>
           </div>

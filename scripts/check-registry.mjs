@@ -84,6 +84,23 @@ for (const [id, m] of Object.entries(LIBRARY_TEMPLATES)) {
   if (!m.title) problems.push(`${id} — ② title 없음`);
   if (!m.description) problems.push(`${id} — ② description 없음`);
   if (!Array.isArray(m.uses) || m.uses.length === 0) problems.push(`${id} — ② uses 비어 있음(plan_screen 추천 정확도가 떨어짐)`);
+  // interactions[].notes 는 **문자열 배열**입니다 — 문자열이면 Library.jsx 가 it.notes.map 에서 화면 전체를 깹니다
+  //   (it.notes?.length > 0 은 문자열에도 참). 2026-11-04 library-nvr-settings 에서 실제로 깨져 verify:screen 이 「screen-root 없음」으로만 말했습니다.
+  for (const [i, it] of (m.interactions || []).entries()) {
+    if (it.notes !== undefined && !(Array.isArray(it.notes) && it.notes.every((n) => typeof n === 'string'))) {
+      problems.push(`${id} — ② interactions[${i}].notes 는 문자열 배열이어야 합니다(문자열이면 화면이 깨집니다)`);
+    }
+  }
+  // devList(개발 목록 · 2026-11-06)도 같은 이유로 **문자열 배열**입니다 — Library 페이지가 map 하고 key 로 문장을 씁니다(같은 문장 두 줄이면 key 충돌).
+  if (m.devList !== undefined) {
+    if (!(Array.isArray(m.devList) && m.devList.every((d) => typeof d === 'string' && d.trim()))) {
+      problems.push(`${id} — ② devList 는 빈 칸 없는 문자열 배열이어야 합니다(문자열이면 화면이 깨집니다)`);
+    } else if (new Set(m.devList).size !== m.devList.length) {
+      problems.push(`${id} — ② devList 에 같은 줄이 두 번 있습니다`);
+    } else if (m.devList.some((d) => d.includes('**'))) {
+      problems.push(`${id} — ② devList 에 마크다운(**) — 화면이 평문으로 그려 별표가 그대로 보입니다`);
+    }
+  }
 }
 
 // ⑤ 변경 기록의 성격(kind) — CHANGELOG_KIND 에 없는 값은 화면이 **조용히 '문서'로 떨어뜨립니다**

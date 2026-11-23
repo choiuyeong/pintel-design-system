@@ -62,6 +62,18 @@ export default function AutoProposalsScreen({ onNavigate }) {
                   {p.sourceId && <button type="button" className="pds-focus" onClick={() => onNavigate && onNavigate(p.sourceId)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: SEM.label.alternative, fontFamily: T.font, ...TYPE.caption1 }}>원본 열기</button>}
                 </div>
                 {p.note && <span style={{ ...TYPE.caption1, color: SEM.label.assistive }}>{p.note}</span>}
+                {p.review && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: SP[6], marginTop: SP[4], padding: SP[12], borderRadius: R[6], background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderLeft: `3px solid ${T.primaryStrong}` }}>
+                    <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.neutral }}>리뷰 · {p.review.at} ({p.review.by})</span>
+                    <span style={{ ...TYPE.caption1, color: SEM.label.normal }}>{p.review.verdict}</span>
+                    <ul style={{ margin: 0, paddingLeft: SP[16], display: 'flex', flexDirection: 'column', gap: SP[2] }}>
+                      {p.review.points.map((pt, i) => (
+                        <li key={i} style={{ ...TYPE.caption1, color: SEM.label.alternative }}>{pt}</li>
+                      ))}
+                    </ul>
+                    {p.review.caveat && <span style={{ ...TYPE.caption1, color: SEM.label.assistive }}>{p.review.caveat}</span>}
+                  </div>
+                )}
               </div>
             );
           })}

@@ -118,6 +118,7 @@ export const ICONS = [
   { name: 'add',                label: '더하기',           usage: '확대 · 늘리기(지도 확대 버튼 — 승인 전 시안 library-auto-gis-tilt 만)' },
   { name: 'remove',             label: '빼기',             usage: '축소 · 줄이기(지도 축소 버튼 — 승인 전 시안 library-auto-gis-tilt 만)' },
   { name: 'videocam',           label: '녹화',             usage: '수동 녹화 켬/끔 · library-nvr' },
+  { name: 'videocam_off',       label: '연결 끊김',        usage: '연결 끊긴 영상 채널 · library-nvr' },
   { name: 'image',              label: '스냅샷',           usage: '스냅샷(정지 화면 저장) · library-nvr' },
   { name: 'volume_up',          label: '소리',             usage: '영상 소리 켬/끔 · library-nvr' },
   { name: 'mic',                label: '마이크',           usage: '양방향 음성 켬/끔 · library-nvr' },
@@ -125,6 +126,9 @@ export const ICONS = [
   { name: 'desktop_windows',    label: '모니터',           usage: '모니터별 장치 보기 — 뜻 가정(목업) · library-nvr 만' },
   { name: 'label',              label: '태그',             usage: '태그별 장치 보기 — 뜻 가정(목업) · library-nvr 만' },
   { name: 'place',              label: '위치',             usage: '위치별 장치 보기 — 뜻 가정(목업) · library-nvr 만' },
+  { name: 'file_download',      label: '내보내기',         usage: '목록을 파일로 내보내기(엑셀) · library-nvr-settings' },
+  { name: 'file_upload',        label: '가져오기',         usage: '파일에서 목록 가져오기(엑셀 일괄 등록) · library-nvr-settings' },
+  { name: 'vertical_align_top', label: '맨 위로',          usage: '긴 목록을 보다가 처음으로 올라가는 떠 있는 버튼 · library-nvr-settings' },
   { name: 'dome_cam',           label: '돔 카메라',        usage: '고정형 돔 카메라 표식(승인 전 시안 library-auto-gis-tilt 만)' },
   { name: 'schedule',           label: '시간 / 일정',      usage: '시간 입력·스케줄' },
   { name: 'lock',               label: '잠김 / 변경 불가',  usage: '바꿀 수 없는 항목 표시(메뉴 설정 고정 항목). 일시 대기는 schedule 로 가릅니다' },
@@ -165,6 +169,8 @@ export const ICONS = [
   { name: 'flip_camera_ios',    label: '카메라 전환',      usage: '카메라 점검모드로 전환(카메라+회전, Figma flip_camera_ios)' },
   { name: 'play',               label: '재생',             usage: '영상 재생(삼각형). 스냅샷 위 원형 재생 버튼(Play button) 및 재생 컨트롤에 사용' },
   { name: 'pause',              label: '일시정지',         usage: '영상 일시정지(두 세로 바). 재생 중 Play button 전환 상태 및 일시정지 컨트롤에 사용' },
+  { name: 'skip_previous',      label: '이전 건너뛰기',    usage: '재생 조작의 이전 구간 · 이전 녹화로 건너뛰기(⏮). play 의 둥근 삼각을 뒤집고 세로 바 — NVR 재생 2026-11-11' },
+  { name: 'skip_next',          label: '다음 건너뛰기',    usage: '재생 조작의 다음 구간 · 다음 녹화로 건너뛰기(⏭). skip_previous 의 짝' },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────

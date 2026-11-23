@@ -22,7 +22,9 @@ export { EVENT_BADGE_SEV } from '../data/event-severity.js';
 import { EVENT_BADGE_SEV } from '../data/event-severity.js';
 // 상자 규격은 공용 Badge 가 단일 출처입니다 — 두 배지가 각자 수치를 들면 반드시 어긋납니다.
 //   여기서는 그대로 재수출만 합니다(기존 import 경로 유지).
-export { BADGE_BOX, BADGE_SIZE as EVENT_BADGE_SIZE } from './Badge.jsx';
+//   ⚠ xs 는 빼고 냅니다(2026-11-04) — 이벤트명 + 등급 배지는 「어디서든 lg」(Badge.jsx 크기 주석) · xs 는 목록 행의 부가 속성 표식 전용입니다.
+export { BADGE_BOX } from './Badge.jsx';
+export const EVENT_BADGE_SIZE = Object.fromEntries(Object.entries(BADGE_SIZE).filter(([k]) => k !== 'xs'));
 
 /**
  * 이벤트 배지 — 항상 좌상단에 배치(부모가 position:absolute 컨텍스트). 색 = 위험 단계.
@@ -46,7 +48,9 @@ export { BADGE_BOX, BADGE_SIZE as EVENT_BADGE_SIZE } from './Badge.jsx';
  */
 export function EventBadge({ severity = 'danger', size = 'default', shape = 'pill', label, grade = true, showIcon = false, onClick, ariaLabel }) {
   const s = EVENT_BADGE_SEV[severity] || EVENT_BADGE_SEV.danger;
-  const z = BADGE_SIZE[BADGE_SIZE_ALIAS[size] || size] || BADGE_SIZE.default;
+  const key = BADGE_SIZE_ALIAS[size] || size;
+  if (key === 'xs' && import.meta.env?.DEV) console.warn('[EventBadge] size="xs" 는 받지 않습니다 — default 로 그립니다(xs 는 목록 행의 부가 속성 표식 전용).');
+  const z = EVENT_BADGE_SIZE[key] || BADGE_SIZE.default;
   const interactive = typeof onClick === 'function';
   // 등급 포함 전체 문구 — 화면에 보이는 글자(grade=false 면 등급 생략)와 보조기술용 문구를 나눕니다.
   const full = label ? `${label} · ${s.label}` : s.label;

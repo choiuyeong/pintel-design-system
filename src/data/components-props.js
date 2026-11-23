@@ -302,6 +302,11 @@ export const COMPONENT_PROPS = {
       {
         "name": "ariaLabel",
         "type": "any"
+      },
+      {
+        "name": "look",
+        "type": "string",
+        "default": "\"default\""
       }
     ]
   },
@@ -362,6 +367,11 @@ export const COMPONENT_PROPS = {
         "default": "\"default\""
       },
       {
+        "name": "look",
+        "type": "string",
+        "default": "\"default\""
+      },
+      {
         "name": "onChange",
         "type": "function"
       },
@@ -414,6 +424,11 @@ export const COMPONENT_PROPS = {
       {
         "name": "ariaLabel",
         "type": "any"
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "default": "\"default\""
       },
       {
         "name": "style",
@@ -524,6 +539,16 @@ export const COMPONENT_PROPS = {
       {
         "name": "style",
         "type": "object"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false"
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "default": "\"default\""
       }
     ]
   },
@@ -560,9 +585,24 @@ export const COMPONENT_PROPS = {
         "default": "null"
       },
       {
+        "name": "headHeight",
+        "type": "any",
+        "default": "null"
+      },
+      {
         "name": "bordered",
         "type": "boolean",
         "default": "true"
+      },
+      {
+        "name": "stickyHead",
+        "type": "boolean",
+        "default": "false"
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "default": "\"default\""
       },
       {
         "name": "style",
@@ -820,6 +860,11 @@ export const COMPONENT_PROPS = {
       {
         "name": "width",
         "type": "any"
+      },
+      {
+        "name": "shape",
+        "type": "string",
+        "default": "\"rounded\""
       },
       {
         "name": "onClick",
@@ -1137,6 +1182,16 @@ export const COMPONENT_PROPS = {
       {
         "name": "combobox",
         "type": "any"
+      },
+      {
+        "name": "shape",
+        "type": "string",
+        "default": "\"default\""
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "default": "\"default\""
       }
     ]
   },
@@ -1175,6 +1230,11 @@ export const COMPONENT_PROPS = {
         "name": "block",
         "type": "boolean",
         "default": "false"
+      },
+      {
+        "name": "look",
+        "type": "string",
+        "default": "\"default\""
       }
     ]
   },
@@ -1363,6 +1423,11 @@ export const COMPONENT_PROPS = {
       {
         "name": "width",
         "type": "ReactNode"
+      },
+      {
+        "name": "look",
+        "type": "string",
+        "default": "\"default\""
       }
     ]
   },

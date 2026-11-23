@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { pruneFlags } from './prune-flags.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -33,7 +34,7 @@ const checkOnly = process.argv.includes('--check');
 const SCREENS = {
   'library-dashboard':    { file: 'src/components/Library.jsx', fn: 'PrevaxDashboardScreen' },
   'library-signup':       { file: 'src/components/Library.jsx', fn: 'SignupScreen' },
-  'library-login':        { file: 'src/components/Library.jsx', fn: 'LoginScreen' },
+  'library-login':        { file: 'src/components/Library.jsx', fn: 'LoginScreen', include: ['Field', 'EyeIcon', 'ClearButton'] },
   'library-selective':    { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveScreen', include: ['BatchActionRow'] },
   'library-selective-active': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
   'library-selective-eventdetail': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveEventDetailScreen' },
@@ -51,7 +52,10 @@ const SCREENS = {
   'library-event-popup-live': { file: 'src/components/Library.jsx', fn: 'PrevaxEventPopupLiveScreen', include: ['EventPopupWindow'] },
   // GIS 관제 하단 띠는 가로형 미니 카드(GisMiniCard · 2026-10-02)이고, 선택 표면 · 사진 배정은 모듈 함수에서 받습니다 — 함께 싣지 않으면 MCP 코드에 카드가 빠집니다.
   // 지도 그림(GisMapArt)과 3D 카메라(Camera3DArt)도 모듈 함수입니다 — 빼면 MCP 코드에 이름만 있고 그림이 없습니다(2026-10-21).
-  'library-gis-monitor':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox', 'GisMapArt'] },
+  // prune — 원본 GIS 는 시안 8개와 같은 함수라 **시안 분기를 걷어 내고** 싣습니다(mcp/prune-flags.mjs · 2026-11-16 오너 「개발자가 MCP 링크 가지고 있으니까 잘 반영되도록」).
+  //   이 이름들은 원본(RENDERERS 의 <PrevaxGisScreen />)에서 늘 비어 있는 시안 prop 입니다 — 시안을 하나 더 만들면 그 prop 을 여기 더하세요.
+  //   tilt 는 상태지만 바꾸는 단추(3D 보기)가 시안에만 있어 원본에서 늘 false 입니다.
+  'library-gis-monitor':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'GisCardFrameEdge', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox', 'GisMapArt'], prune: ['autoTilt', 'autoTidy', 'autoPinShape', 'autoLegendLite', 'autoMiniStamp', 'autoPinHit', 'mapImage', 'tilt'] },
   'library-auto-gis-pin-shape':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox'] },
   'library-auto-gis-legend-lite':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox'] },
   'library-auto-gis-mini-stamp':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox'] },
@@ -59,17 +63,17 @@ const SCREENS = {
   'library-auto-gis-dark-map':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox'] },
   'library-auto-gis-tidy':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'cardMotion', 'selectionStyles', 'assignScenes', 'gisCamPinBox'] },
   // 시안에만 얹은 그림(GisCamFaultTag 등)은 **이 시안의 include 에는 넣고 원본(library-gis-monitor)에는 넣지 않습니다**(DESIGN.md 「Library 시안 옵션」 · 2026-10-22).
-  'library-auto-gis-tilt':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisMiniCard', 'GisCardFrameEdge', 'GisStripPager', 'GisPoleBox', 'gisPoleBox', 'cardMotion', 'selectionStyles', 'assignScenes', 'GisMapArt', 'Camera3DArt', 'cam3dDims', 'cam3dRot', 'cam3dLens', 'gisCamPinBox', 'gisCamAim', 'gisCamFov', 'gisCamHeads', 'GisLightLayer', 'gisLightFrame', 'gisLightMarks', 'hull2d', 'gisGroundEllipse', 'GisCamFaultTag', 'GisMapTag', 'GisEventTimeline', 'GisEventStats', 'GisCamListHead', 'GisCamNo', 'GisEvtLines', 'GisPanelRule', 'GisPanelHead', 'gisFrost', 'gisBackdrop'] },
+  'library-auto-gis-tilt':  { file: 'src/components/Library.jsx', fn: 'PrevaxGisScreen', include: ['GisLegendMarks', 'GisClipProgress', 'Camera3DClay', 'GisFaceDetail', 'GisComplexLots', 'gisInkGray', 'GisMiniCard', 'GisCardFrameEdge', 'GisStripPager', 'GisPoleBox', 'gisPoleBox', 'cardMotion', 'selectionStyles', 'assignScenes', 'GisMapArt', 'Camera3DArt', 'cam3dDims', 'cam3dRot', 'cam3dLens', 'gisCamPinBox', 'gisCamAim', 'gisCamFov', 'gisCamHeads', 'GisLightLayer', 'gisLightFrame', 'gisLightMarks', 'hull2d', 'gisGroundEllipse', 'GisCamFaultTag', 'GisMapTag', 'GisEventTimeline', 'GisEventStats', 'GisCamListHead', 'GisCamNo', 'GisEvtLines', 'GisPanelRule', 'GisPanelHead', 'gisFrost', 'gisBackdrop', 'gisLift', 'gisMute', 'gisPersp', 'gisTagDepthK', 'GisEventHud', 'gisMapGlass', 'LiquidRim', 'gisMemoArt', 'gisPaintPan'] },
   'library-settings':     { file: 'src/components/Library.jsx', fn: 'PrevaxSettingsScreen' },
   'library-data-retention': { file: 'src/components/Library.jsx', fn: 'PrevaxSettingsScreen' },
   'library-events':       { file: 'src/components/Library.jsx', fn: 'PrevaxSettingsScreen' },
   'library-alarm-settings': { file: 'src/components/Library.jsx', fn: 'PrevaxAlarmSettingsScreen' },
   'library-history':      { file: 'src/components/Library.jsx', fn: 'PrevaxHistoryScreen' },
-  'library-stats':        { file: 'src/components/Library.jsx', fn: 'PrevaxStatsScreen' },
+  'library-stats':        { file: 'src/components/Library.jsx', fn: 'PrevaxStatsScreen', include: ['twoDigits'] },
   'library-ux-agent':     { file: 'src/components/Library.jsx', fn: 'UxAgentReportScreen' },
   'library-changelog':    { file: 'src/components/Changelog.jsx', fn: 'ChangelogScreen' },
   'library-agent-skills': { file: 'src/components/AgentSkills.jsx', fn: 'AgentSkillsScreen' },
-  'library-event-search': { file: 'src/components/Library.jsx', fn: 'PrevaxEventSearchScreen' },
+  'library-event-search': { file: 'src/components/Library.jsx', fn: 'PrevaxEventSearchScreen', include: ['twoDigits'] },
   'library-camera-form':  { file: 'src/components/Library.jsx', fn: 'PrevaxCameraFormScreen' },
   'library-camera-form2': { file: 'src/components/Library.jsx', fn: 'PrevaxCameraFormScreen2' },
   'library-event-def-add': { file: 'src/components/Library.jsx', fn: 'PrevaxEventDefAddScreen' },
@@ -89,7 +93,7 @@ const SCREENS = {
   'library-vms-display3': { file: 'src/components/Library.jsx', fn: 'PrevaxVmsDisplayScreen3' },
   'library-vms-display4': { file: 'src/components/Library.jsx', fn: 'PrevaxVmsDisplayScreen4' },
   'library-tile-split': { file: 'src/components/Library.jsx', fn: 'PrevaxTileSplitScreen' },
-  'library-dashboard2': { file: 'src/components/Library.jsx', fn: 'PrevaxDashboard2Screen' },
+  'library-dashboard2': { file: 'src/components/Library.jsx', fn: 'PrevaxDashboard2Screen', include: ['npuGlass', 'gisBackdrop', 'LiquidRim', 'PadLargeTitle'] },
   'library-dashboard3': { file: 'src/components/DashboardShadcnRaw.jsx', fn: 'PrevaxDashboard3Screen' },
   'library-unassigned2': { file: 'src/components/Library.jsx', fn: 'PrevaxUnassigned2Screen' },
   'library-ai-verify': { file: 'src/components/Library.jsx', fn: 'PrevaxAiVerifyScreen' },
@@ -98,13 +102,13 @@ const SCREENS = {
   // ⚠ ArriveRow(좌측 목록 줄의 열림)도 모듈 스코프입니다 — 2026-10-01 에 빠진 채 실려 태그만 있고 정의가 없었습니다(하네스 코치 지적).
   'library-selective-ai': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
   'library-selective-ai-real': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
-  'library-selective-ai-npu': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes', 'SideBarColumn', 'NpuAlertPanel', 'npuAlertCounts', 'NpuCamEventList', 'npuCamEvents', 'GisPanelHead', 'useNpuClip', 'NpuClipControls', 'NpuEventVideoWindow', 'npuGlass', 'npuClipInset', 'npuSideInset', 'GisCamNo', 'GisEvtLines', 'gisFrost', 'GisPanelRule'] },
-  'library-selective-ai-npu2': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes', 'SideBarColumn', 'NpuAlertPanel', 'npuAlertCounts', 'NpuCamEventList', 'npuCamEvents', 'GisPanelHead', 'useNpuClip', 'NpuClipControls', 'NpuEventVideoWindow', 'npuGlass', 'npuClipInset', 'npuSideInset', 'GisCamNo', 'GisEvtLines', 'gisFrost', 'GisPanelRule', 'NpuCamGrid', 'VideoGridBar'] },
+  'library-selective-ai-npu': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes', 'SideBarColumn', 'NpuLoginPanel', 'NpuIosSpinner', 'Field', 'EyeIcon', 'ClearButton', 'NpuAlertPanel', 'NpuToggleSet', 'NpuSettingsPage', 'NpuSettingsWindow', 'NpuSettingsBody', 'NpuSettingRow', 'npuSettingsGroups', 'npuDefaultPrefs', 'npuAlertCounts', 'NpuCamEventList', 'npuCamEvents', 'GisPanelHead', 'useNpuClip', 'NpuClipControls', 'NpuEventVideoWindow', 'npuGlass', 'npuClipInset', 'npuSideInset', 'GisCamNo', 'GisEvtLines', 'gisFrost', 'GisPanelRule'] },
+  'library-selective-ai-npu2': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes', 'SideBarColumn', 'NpuLoginPanel', 'NpuIosSpinner', 'Field', 'EyeIcon', 'ClearButton', 'NpuAlertPanel', 'NpuToggleSet', 'NpuSettingsPage', 'NpuSettingsWindow', 'NpuSettingsBody', 'NpuSettingRow', 'npuSettingsGroups', 'npuDefaultPrefs', 'npuAlertCounts', 'NpuCamEventList', 'npuCamEvents', 'GisPanelHead', 'useNpuClip', 'NpuClipControls', 'NpuEventVideoWindow', 'npuGlass', 'npuClipInset', 'npuSideInset', 'GisCamNo', 'GisEvtLines', 'gisFrost', 'GisPanelRule', 'NpuCamGrid', 'VideoGridBar', 'LiquidRim'] },
   'library-auto-selective-row-keys': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
   'library-auto-batch-count-blue': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
   'library-auto-ai-real-fast': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
   'library-auto-ai-real-fast-full': { file: 'src/components/Library.jsx', fn: 'PrevaxSelectiveActiveScreen', include: ['EvtCard', 'TypedCaption', 'ArriveRow', 'BatchActionRow', 'BatchActionWindow', 'cardMotion', 'selectionStyles', 'aiRingVars', 'assignScenes'] },
-  'library-event-search-ai': { file: 'src/components/Library.jsx', fn: 'PrevaxEventSearchScreen' },
+  'library-event-search-ai': { file: 'src/components/Library.jsx', fn: 'PrevaxEventSearchScreen', include: ['twoDigits'] },
   'library-menu-setting': { file: 'src/components/Library.jsx', fn: 'PrevaxMenuSettingScreen' },
   'library-permission-gates': { file: 'src/components/Library.jsx', fn: 'PrevaxPermissionGatesScreen' },
   'library-landing-setting': { file: 'src/components/Library.jsx', fn: 'PrevaxLandingSettingScreen' },
@@ -115,7 +119,12 @@ const SCREENS = {
   'library-rag-pipeline': { file: 'src/components/RagPipeline.jsx', fn: 'RagPipelineScreen' },
   'library-auto-proposals': { file: 'src/components/AutoProposals.jsx', fn: 'AutoProposalsScreen' },
   'library-gis-web': { file: 'src/components/Library.jsx', fn: 'PrevaxGisWebScreen', include: ['GisMapArt', 'Camera3DArt', 'cam3dDims', 'cam3dRot'] },
-  'library-nvr': { file: 'src/components/Library.jsx', fn: 'PrevaxNvrScreen', include: ['VideoGridBar'] },
+  'library-nvr': { file: 'src/components/Library.jsx', fn: 'PrevaxNvrScreen', include: ['PadLargeTitle', 'nvrTabs', 'nvrPageIn', 'VideoGridBar', 'gisFrost', 'gisBackdrop', 'GisCardFrameEdge', 'npuGlass', 'nvrTool', 'NvrWellEdge', 'NvrWellLight', 'LiquidRim'] },
+  'library-nvr-settings': { file: 'src/components/Library.jsx', fn: 'PrevaxNvrSettingsScreen', include: ['nvrNum', 'nvrTabs', 'nvrPageIn', 'nvrTabGo', 'nvrTabScreen', 'nvrTool', 'npuGlass', 'gisFrost', 'gisBackdrop', 'LiquidRim', 'NvrWellEdge', 'NvrWellLight', 'GisCardFrameEdge'] },
+  'library-nvr-log': { file: 'src/components/Library.jsx', fn: 'PrevaxNvrLogScreen', include: ['PadLargeTitle', 'twoDigits', 'nvrTabs', 'nvrPageIn', 'nvrTabGo', 'nvrTabScreen', 'npuGlass', 'gisFrost', 'gisBackdrop', 'LiquidRim', 'NvrWellEdge', 'NvrWellLight', 'GisCardFrameEdge'] },
+  'library-nvr-status': { file: 'src/components/Library.jsx', fn: 'PrevaxNvrStatusScreen', include: ['PadLargeTitle', 'nvrNum', 'nvrTabs', 'nvrPageIn', 'nvrTabGo', 'nvrTabScreen', 'npuGlass', 'gisFrost', 'gisBackdrop', 'LiquidRim', 'NvrWellEdge', 'NvrWellLight', 'GisCardFrameEdge'] },
+  'library-fast-search': { file: 'src/components/Library.jsx', fn: 'PrevaxFastSearchScreen', include: ['GisMapArt'] },
+  'library-nvr-playback': { file: 'src/components/Library.jsx', fn: 'PrevaxNvrPlaybackScreen', include: ['nvrTabs', 'nvrPageIn', 'nvrTabGo', 'nvrTabScreen', 'nvrTool', 'VideoGridBar', 'gisBackdrop', 'npuGlass', 'LiquidRim'] },
 };
 
 function extractFn(srcRaw, fn) {
@@ -133,7 +142,8 @@ function extractFn(srcRaw, fn) {
     ? (src.endsWith('\n}') ? src.length : -1)     // 파일 마지막 함수(끝 개행 없음)
     : bodyFrom + rel + 2;                          // `}` 포함
   if (stop === -1) return null;
-  return src.slice(m.index, stop).trimEnd();
+  // data-asset — Library 페이지 「요소 내려받기」 판의 꼬리표(2026-11-11 · 화면 동작 · 이식 대상 아님 · WPF 로 옮기지 않음) — 원본 공유 함수에 달려 있어도 MCP 코드에서는 걷어냅니다(코치 K-23).
+  return src.slice(m.index, stop).trimEnd().replace(/\s+data-asset=\{`[^`]*`\}/g, '');
 }
 
 // 얇은 래퍼(본문이 다른 컴포넌트 하나만 반환)면 그 컴포넌트 정의까지 함께 싣는다.
@@ -161,7 +171,7 @@ function validate(id, fn, code, wrapped, included = 0) {
 const fileCache = {};
 const TEMPLATE_CODE = {};
 const problems = [];
-for (const [id, { file, fn, include = [] }] of Object.entries(SCREENS)) {
+for (const [id, { file, fn, include = [], prune = null }] of Object.entries(SCREENS)) {
   const src = fileCache[file] || (fileCache[file] = readFileSync(join(root, file), 'utf8'));
   const code = extractFn(src, fn);
   if (!code) { problems.push(`${id}: ${fn} 추출 실패(함수 선언을 못 찾음)`); continue; }
@@ -172,7 +182,8 @@ for (const [id, { file, fn, include = [] }] of Object.entries(SCREENS)) {
   let ok = true;
   for (const name of include) {
     // 컴포넌트(<Name) 또는 **함수 호출(Name()** 로 쓰여야 합니다 — 선택 표면 · 링 색 같은 값 헬퍼는 함수로 둡니다(2026-10-02 selectionStyles · aiRingVars).
-    if (!new RegExp(`<${name}\\b|\\b${name}\\(`).test(full)) {
+    //   + 조건으로 고른 컴포넌트 값(`cond ? Camera3DClay : Camera3DArt` — 2026-11-12 클레이 카메라). 이름만 한 번 나오는 것(주석)은 여전히 안 셉니다.
+    if (!new RegExp(`<${name}\\b|\\b${name}\\(|[?:]\\s*${name}\\b`).test(full)) {
       problems.push(`${id}: include 로 지정한 ${name} 이 화면 코드에 없습니다 — 이름을 확인하세요`);
       ok = false; break;
     }
@@ -181,9 +192,12 @@ for (const [id, { file, fn, include = [] }] of Object.entries(SCREENS)) {
     full += `\n\n// ── 화면이 쓰는 헬퍼 컴포넌트 (${name})\n${helper}`;
   }
   if (!ok) continue;
+  if (prune) {
+    try { full = pruneFlags(full, prune); } catch (e) { problems.push(`${id}: 시안 분기 걷어 내기 실패 — ${e.message}`); continue; }
+  }
   const bad = validate(id, fn, full, Boolean(w), include.length);
   if (bad) { problems.push(`${id}: ${bad}`); continue; }
-  TEMPLATE_CODE[id] = { fn, file, code: full, ...(w ? { wraps: w.name } : {}), ...(include.length ? { includes: include } : {}) };
+  TEMPLATE_CODE[id] = { fn, file, code: full, ...(w ? { wraps: w.name } : {}), ...(include.length ? { includes: include } : {}), ...(prune ? { pruned: prune } : {}) };
 }
 if (problems.length > 0) {
   console.error(`[gen-template-code] ❌ 추출 문제 ${problems.length}건`);

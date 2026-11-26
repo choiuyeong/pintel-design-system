@@ -35,11 +35,32 @@ function CustomCursor() {
     };
   }, []);
 
+  // 모양 — 검지 조준선(가운데 = 가리키는 점): 네 귀퉁이 꺾쇠(검지 박스의 모서리) + 가운데 점 + 십자 눈금 넷.
+  //   오너 2026-11-24 「포인터를 좀더 보안 쪽 느낌나는거로 바꿔줘」(직전 11-23 내비게이션 화살표 → 교체) · 모양은 에이전트 해석(오너 확인 전).
+  //   관제 화면의 검지 박스와 같은 말(꺾쇠 모서리)이라 「잡아낸다」로 읽히게 했습니다.
+  //   누를 수 있는 것 위(hover)에서는 꺾쇠가 안으로 조여 「잠금」 · 청록으로 바뀌고 바깥 고리가 한 바퀴 훑습니다(모션 저감이면 훑지 않음 — index.css).
   return (
     <div
       className={`custom-cursor ${isHovering ? 'hover' : ''}`}
       style={{ left: position.x, top: position.y }}
-    />
+    >
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <circle className="custom-cursor-scan" cx="18" cy="18" r="15" />
+        <g className="custom-cursor-brackets">
+          <path d="M6 12 V6 H12" />
+          <path d="M24 6 H30 V12" />
+          <path d="M30 24 V30 H24" />
+          <path d="M12 30 H6 V24" />
+        </g>
+        <g className="custom-cursor-ticks">
+          <path d="M18 10 V13.5" />
+          <path d="M18 22.5 V26" />
+          <path d="M10 18 H13.5" />
+          <path d="M22.5 18 H26" />
+        </g>
+        <circle className="custom-cursor-dot" cx="18" cy="18" r="1.6" />
+      </svg>
+    </div>
   );
 }
 

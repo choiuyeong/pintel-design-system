@@ -199,11 +199,11 @@
     <SolidColorBrush x:Key="Pintel.Semantic.Material.Dimmer" Color="{StaticResource Pintel.Semantic.Material.Dimmer.Color}"/>
 
     <!-- Event severity — 선별관제 위험도 3밴드 (3) · 출처 src/data/event-severity.js -->
-    <Color x:Key="Pintel.EventSeverity.Danger.Color">#F0436A</Color>  <!-- 위험 — 침입·사고 등 즉시 조치 -->
+    <Color x:Key="Pintel.EventSeverity.Danger.Color">#F5483C</Color>  <!-- 위험 — 침입·사고 등 즉시 조치 -->
     <SolidColorBrush x:Key="Pintel.EventSeverity.Danger" Color="{StaticResource Pintel.EventSeverity.Danger.Color}"/>
-    <Color x:Key="Pintel.EventSeverity.Warning.Color">#FF7847</Color>  <!-- 경고 — 배회·이상 징후 확인 필요 -->
+    <Color x:Key="Pintel.EventSeverity.Warning.Color">#FF9408</Color>  <!-- 경고 — 배회·이상 징후 확인 필요 -->
     <SolidColorBrush x:Key="Pintel.EventSeverity.Warning" Color="{StaticResource Pintel.EventSeverity.Warning.Color}"/>
-    <Color x:Key="Pintel.EventSeverity.Caution.Color">#F5EFE0</Color>  <!-- 주의 — 참고·낮은 우선순위 -->
+    <Color x:Key="Pintel.EventSeverity.Caution.Color">#F3F4F5</Color>  <!-- 주의 — 참고·낮은 우선순위 -->
     <SolidColorBrush x:Key="Pintel.EventSeverity.Caution" Color="{StaticResource Pintel.EventSeverity.Caution.Color}"/>
     <Color x:Key="Pintel.EventSeverity.Text.Color">#1A1A1F</Color>  <!-- 채움 위 글자 — 세 단계 공통(어두운 글자) -->
     <SolidColorBrush x:Key="Pintel.EventSeverity.Text" Color="{StaticResource Pintel.EventSeverity.Text.Color}"/>
@@ -601,12 +601,12 @@
     <Thickness x:Key="Pintel.Button.Padding.IconXs">0,0,0,0</Thickness>  <!-- 공용 padding: 0px · 높이 24 · 아이콘 12 -->
 
     <!-- Badge tone — 5종 × (Fg · Bg) · 글자는 4.5 까지 흰 쪽으로 올린 색 · 채움 원색 10% · 공용 src/data/badge.js -->
-    <SolidColorBrush x:Key="Pintel.Badge.Tone.Danger.Fg" Color="#F25F80"/>
-    <SolidColorBrush x:Key="Pintel.Badge.Tone.Danger.Bg" Color="#1AF0436A"/>
-    <SolidColorBrush x:Key="Pintel.Badge.Tone.Warning.Fg" Color="#FF7847"/>
-    <SolidColorBrush x:Key="Pintel.Badge.Tone.Warning.Bg" Color="#1AFF7847"/>
-    <SolidColorBrush x:Key="Pintel.Badge.Tone.Caution.Fg" Color="#F5EFE0"/>
-    <SolidColorBrush x:Key="Pintel.Badge.Tone.Caution.Bg" Color="#1AF5EFE0"/>
+    <SolidColorBrush x:Key="Pintel.Badge.Tone.Danger.Fg" Color="#F76359"/>
+    <SolidColorBrush x:Key="Pintel.Badge.Tone.Danger.Bg" Color="#1AF5483C"/>
+    <SolidColorBrush x:Key="Pintel.Badge.Tone.Warning.Fg" Color="#FF9408"/>
+    <SolidColorBrush x:Key="Pintel.Badge.Tone.Warning.Bg" Color="#1AFF9408"/>
+    <SolidColorBrush x:Key="Pintel.Badge.Tone.Caution.Fg" Color="#F3F4F5"/>
+    <SolidColorBrush x:Key="Pintel.Badge.Tone.Caution.Bg" Color="#1AF3F4F5"/>
     <SolidColorBrush x:Key="Pintel.Badge.Tone.Primary.Fg" Color="#4D94FF"/>
     <SolidColorBrush x:Key="Pintel.Badge.Tone.Primary.Bg" Color="#1A0066FF"/>
     <SolidColorBrush x:Key="Pintel.Badge.Tone.PrimaryStrong.Fg" Color="#4791FF"/>

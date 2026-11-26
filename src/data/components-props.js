@@ -20,6 +20,11 @@ export const COMPONENT_PROPS = {
         "default": "\"default\""
       },
       {
+        "name": "labelSize",
+        "type": "string",
+        "default": "\"default\""
+      },
+      {
         "name": "disabled",
         "type": "boolean",
         "default": "false"
@@ -79,6 +84,11 @@ export const COMPONENT_PROPS = {
         "default": "\"default\""
       },
       {
+        "name": "labelSize",
+        "type": "string",
+        "default": "\"default\""
+      },
+      {
         "name": "disabled",
         "type": "boolean",
         "default": "false"
@@ -134,6 +144,11 @@ export const COMPONENT_PROPS = {
       },
       {
         "name": "shape",
+        "type": "string",
+        "default": "\"default\""
+      },
+      {
+        "name": "labelSize",
         "type": "string",
         "default": "\"default\""
       },
@@ -1235,6 +1250,11 @@ export const COMPONENT_PROPS = {
         "name": "look",
         "type": "string",
         "default": "\"default\""
+      },
+      {
+        "name": "fit",
+        "type": "boolean",
+        "default": "false"
       }
     ]
   },

@@ -124,6 +124,7 @@
     </Style>
 
     <!-- 2026-11-16 웹 공용 Button 에 tonal 변형(테 없는 채움)이 생겼습니다. 이 파일에는 아직 Tonal 스타일이 없습니다(미반영) · 색 브러시 5키는 PintelTokens.generated.xaml 에 있습니다. -->
+    <!-- 2026-11-26 웹 공용 Button 에 글자 크기 축 labelSize 가 생겼습니다(값 하나 · xs = caption2 11px · src/data/button.js BUTTON_LABEL_SIZE). 이 파일에는 스타일이 없습니다(미반영) · FontSize 가 Button 의 진짜 속성이라 호출부에서 FontSize="{StaticResource Pintel.Size.Caption2}" 한 속성만 덮습니다(Height · Padding 은 size 표 그대로). 11px 알약 칸 곁의 단추에만 씁니다. -->
     <!-- ── 변형 8종 ────────────────────────────────────────────────────────────
          각 변형은 Bg · Fg · Bd · Ring(Tag) 넷을 지정하고, hover 는 Style.Triggers 가 BgHover 로 바꿉니다.
          hover 를 템플릿 트리거에 두지 않는 이유: 색이 변형마다 달라 템플릿에서는 고를 수가 없습니다. -->

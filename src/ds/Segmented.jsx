@@ -4,6 +4,7 @@
  * 전역 CSS 필요(index.css): .pds-segmented-item(hover · focus-visible) · .pds-segmented-thumb(glass 눌림 렌즈) — 없어도 선택 · 이동은 동작합니다.
  * 문서/ MCP code 는 gen-component-code.mjs 가 이 파일에서 생성합니다.
  */
+import { useLayoutEffect, useRef, useState } from 'react';
 import { SP, R, CH, TYPE, SEM, STATE, MO, W } from '../data/tokens';
 
 // 알파 섞기 — tokens 에 내보낸 것이 없어 공용 Switch 와 같은 지역 함수입니다(glass 의 손잡이 · 렌즈 색).
@@ -32,12 +33,16 @@ const hexA = (hex, a) => {
  *   ←→ 로 옮깁니다. 항목마다 Tab 을 먹게 만들면 옵션 4개짜리 컨트롤이 툴바의 Tab 순서를 삼킵니다.
  *
  * @param {Array}    items     [{ value, label }] 또는 문자열 배열. 2~4개를 권합니다.
- * @param {string}   value     선택된 값
+ * @param {string}   value     선택된 값. 항목에 없는 값(null 등)이면 **아직 안 고름** — 손잡이 없이 트랙만 그리고 Tab 은 첫 칸으로 들어옵니다.
  * @param {function} onChange  (next: string) => void. 없으면 읽기 전용입니다.
  * @param {string}   size      'sm'(24) | 'default'(32). 기본 default.
  * @param {boolean}  disabled  비활성(50% 불투명 · 조작 불가)
  * @param {string}   ariaLabel 그룹 이름(무엇을 고르는 것인지). 예: '기간 선택'
  * @param {boolean}  block     줄 폭을 다 채웁니다(칸은 똑같이 나눔). 폼 행에서 위아래 Select · 입력과 오른쪽 끝을 맞출 때 씁니다(2026-10-07 선별관제 「조치 여부」).
+ * @param {boolean}  fit       칸 폭 = **글자 폭 + 같은 좌우 여백**(칸마다 폭이 다름). 기본(false)은 칸 폭이 모두 같습니다(가장 긴 글자 기준).
+ *                              글자 길이가 크게 다르면(「정탐 · 조치」 · 「오탐」) 같은 폭 칸에서 짧은 쪽만 여백이 커 보여 좌우가 안 맞습니다 — 그때 씁니다.
+ *                              손잡이는 고른 칸의 실제 위치 · 폭을 재서 따라갑니다(2026-11-24 공군NPU 판정 · 오너 「여기 좌우패딩을 잘 좀 시각적으로 맞추어줘봐」).
+ *                              ⚠ HIG Segmented controls 는 「칸 폭은 보통 같게」라 기본은 그대로 두고 필요한 자리에서만 켭니다. block 과 함께 쓰지 않습니다(block 이 이김).
  * @param {string}   look      'default'(각진 트랙 · 테 1px) | 'glass'(iOS 26 결 — 테 없는 알약 트랙 · 알약 손잡이 · 누르는 동안 유리 렌즈). 기본 default.
  *
  * 모양 축(look) 'glass' — 공용 Switch look="glass" 와 같은 결입니다(2026-11-16 GIS 영상 모드 · 오너 「좀 이상한데 더 IOS를 반영하고 생각해서 만들어줘」 · 오너 확인 대기).
@@ -63,12 +68,26 @@ export const SEGMENTED_SIZE = {
 /** 트랙 안쪽 여백 — 알약이 트랙에 닿지 않게 하는 최소치. 규격값(2)이고 우리 축의 첫 칸입니다. */
 export const SEGMENTED_PAD = SP[2];
 
-export function Segmented({ items = [], value, onChange, size = 'default', disabled = false, ariaLabel, block = false, look = 'default' }) {
+export function Segmented({ items = [], value, onChange, size = 'default', disabled = false, ariaLabel, block = false, look = 'default', fit = false }) {
   const s = SEGMENTED_SIZE[size] || SEGMENTED_SIZE.default;
   const glass = look === 'glass';
   const opts = items.map((it) => (typeof it === 'string' ? { value: it, label: it } : it));
   const interactive = !disabled && typeof onChange === 'function';
-  const at = Math.max(0, opts.findIndex((o) => o.value === value));
+  // 고른 값이 항목에 없으면(아직 안 고름 · null) **손잡이를 그리지 않습니다** — 전에는 첫 칸에 손잡이가 서서 「첫 항목을 고른 것」처럼 보였습니다
+  //   (2026-11-24 공군NPU 판정 — 저장 전에는 정탐 · 오탐 어느 쪽도 고르지 않은 상태가 있어야 함). 값이 항목에 있는 기존 호출부는 그대로입니다.
+  const found = opts.findIndex((o) => o.value === value);
+  const at = Math.max(0, found);
+  // fit — 칸마다 폭이 달라 손잡이를 1/n 로 못 옮깁니다. 고른 칸의 자리 · 폭을 재서 씁니다(그리기 전 · layout effect).
+  const useFit = fit && !block;
+  const itemRefs = useRef([]);
+  const [fitBox, setFitBox] = useState(null);
+  const labelsKey = opts.map((o) => o.label).join('|');
+  useLayoutEffect(() => {
+    if (!useFit || found < 0) { setFitBox(null); return; }
+    const el = itemRefs.current[found];
+    if (el) setFitBox({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [useFit, found, labelsKey, size]);
+  const itemPx = useFit ? (size === 'sm' ? SP[12] : SP[16]) : s.px;
 
   const move = (delta) => {
     if (!interactive || opts.length === 0) return;
@@ -89,7 +108,7 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
         //   ⚠ 전에는 inline-flex + 칸마다 flex:1 이라, 글자 길이가 다르면 칸은 같은 폭인데 긴 글자가 칸 밖으로 넘쳤습니다
         //     (2026-10-20 실측 「육각기둥(입체)」 5px · 「테두리만」 3px 넘침 — 「일별 · 주별 · 월별」처럼 길이가 같은 글자에서는 안 보였습니다).
         //   block(줄 채움)은 전과 같습니다 — 폭 100% 를 n 등분하고, minmax(0, …) 라 좁으면 전처럼 칸이 줄어듭니다.
-        display: block ? 'grid' : 'inline-grid', gridTemplateColumns: `repeat(${Math.max(1, opts.length)}, minmax(0, 1fr))`, alignItems: 'center',
+        display: block ? 'grid' : 'inline-grid', gridTemplateColumns: useFit ? `repeat(${Math.max(1, opts.length)}, auto)` : `repeat(${Math.max(1, opts.length)}, minmax(0, 1fr))`, alignItems: 'center',
         ...(block ? { width: '100%' } : null),
         height: `${s.h}px`, padding: SEGMENTED_PAD, boxSizing: 'border-box',
         ...(glass ? {
@@ -110,14 +129,14 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
           ⚠ 폭은 1/n 입니다 — 칸 폭이 같아야 성립하므로 트랙을 같은 폭 열의 그리드로 둡니다(위 display 주석). */}
       {/* ⚠ 두 겹입니다(Switch 의 손잡이 · 렌즈와 같은 짜임) — **바깥 = 자리**(인라인 translateX · transition), **안 = 모양**(색 · 모서리 · glass 렌즈는 CSS).
           자리를 CSS 로 옮기면 MCP 로 받은 쪽(gen-component-code 는 index.css 를 싣지 않음)에서 손잡이가 첫 칸에 멈춥니다(2026-11-16 코치 — 한때 그렇게 바꿨다 되돌림). */}
-      {opts.length > 0 ? (
+      {opts.length > 0 && found >= 0 && (!useFit || fitBox) ? (
         <span
           aria-hidden="true"
           style={{
-            position: 'absolute', top: SEGMENTED_PAD, bottom: SEGMENTED_PAD, left: SEGMENTED_PAD,
-            width: `calc((100% - ${SEGMENTED_PAD} * 2) / ${opts.length})`,
-            transform: `translateX(${at * 100}%)`,
-            transition: `transform ${glass ? MO.normal : MO.fast} ${glass ? MO.enterExpressive : MO.standard}`,
+            position: 'absolute', top: SEGMENTED_PAD, bottom: SEGMENTED_PAD,
+            ...(useFit
+              ? { left: `${fitBox.left}px`, width: `${fitBox.width}px`, transition: `left ${glass ? MO.normal : MO.fast} ${glass ? MO.enterExpressive : MO.standard}, width ${glass ? MO.normal : MO.fast} ${glass ? MO.enterExpressive : MO.standard}` }
+              : { left: SEGMENTED_PAD, width: `calc((100% - ${SEGMENTED_PAD} * 2) / ${opts.length})`, transform: `translateX(${at * 100}%)`, transition: `transform ${glass ? MO.normal : MO.fast} ${glass ? MO.enterExpressive : MO.standard}` }),
             pointerEvents: 'none',
           }}
         >
@@ -136,12 +155,13 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
         return (
           <button
             key={o.value}
+            ref={(el) => { itemRefs.current[i] = el; }}
             type="button"
             className="pds-segmented-item"
             role="radio"
             aria-checked={on}
             // roving tabIndex — 그룹 전체가 Tab 한 번입니다(위 머리말 참고).
-            tabIndex={interactive ? (on || (at < 0 && i === 0) ? 0 : -1) : -1}
+            tabIndex={interactive ? (on || (found < 0 && i === 0) ? 0 : -1) : -1}
             disabled={!interactive}
             onClick={interactive ? () => onChange(o.value) : undefined}
             onKeyDown={(e) => {
@@ -156,7 +176,7 @@ export function Segmented({ items = [], value, onChange, size = 'default', disab
               //   (2026-11-16 실측 잉크 위 3.5 · 아래 6.0 → 위 2 를 주면 4.5 · 5.0 · 오너 「상하 패딩도 균일하게 맞춰줘」).
               //   default(12px · 32)는 패딩 없이 위 7 · 아래 8(−1)이고 2 를 주면 +1 로 반대쪽 치우침이라 0 그대로입니다.
               //   높이는 그대로(border-box) — 칸 · 트랙 높이 축(24 · 32)은 안 바뀝니다. 글꼴을 바꾸면 다시 재세요(AiVerdictBadge 의 같은 처리 참고).
-              height: '100%', boxSizing: 'border-box', padding: `${s.padTop} ${s.px} 0`,
+              height: '100%', boxSizing: 'border-box', padding: `${s.padTop} ${itemPx} 0`,
               // 바탕은 인라인으로 주지 않습니다 — index.css .pds-segmented-item 이 투명 + hover(STATE.hoverOverlay)를 줍니다.
               //   ⚠ 전에는 여기 background:'transparent' 가 있어 CSS hover 를 **늘 덮었습니다**(인라인이 이김 — 모든 Segmented 에서 hover ΔL* 0 · 2026-11-16 결과물 리뷰 실측).
               border: 'none', borderRadius: glass ? R.full : R[6],

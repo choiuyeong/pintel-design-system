@@ -51,7 +51,7 @@
 |---|---|---|
 | ① 콘텐츠 층에 안 씀 | ✔ | 영상 칸 · 표 본문은 유리가 아닙니다(표는 꺼진 우물 · 영상 칸은 둥근 모서리만). 유리는 패널 · 머리 줄 · 탭 · 도구 · 컨트롤러에만 있습니다. |
 | ② 아껴 씀 | ✔ (2차 대조 후) | 한 구역에 유리 하나 + 주인공 조작부 하나로 줄였습니다. NVR UI 는 왼쪽 패널(사이드바)과 PTZ 컨트롤러, NVR 설정은 머리 줄과 고른 하위 탭 알약입니다(하위 탭 줄은 유리가 아니라 패널 면). 1차 대조 때는 구역마다 넷이었습니다. |
-| ③ 유리 위 유리 금지 | ✔ 정리 · 예외 둘 | 2026-11-05 오너 「유리 위 유리 정리」로 걷었습니다. NVR 설정 머리 줄 안의 도구 받침 · 수 읽개는 받침 없이 가는 칸막이로만 나눴고, NVR UI 패널 안의 줌 캡슐은 평평한 바탕(흰 6% · 빛 테 없음), 프리셋 판은 판 없이 위 가는 선 하나로 바꿨습니다. **예외 둘:** ⓐ PTZ 컨트롤러(흰 유리 꽃잎 · 구슬)가 패널 유리 위에 있습니다. ⓑ PTZ 꺼짐 검정 유리막(npuGlass 검정 30% · 흐림 1.5 — 오너 2026-11-04 「검정색 유리막」 지시)도 패널 유리 위입니다. ⓐ 는 오너가 그림으로 직접 지시한 주인공 조작부, ⓑ 는 「여기는 꺼짐」을 말하는 상태 막이라 남겼습니다. 애플 기준이면 손잡이처럼 **조작하는 동안만** 유리가 되는 쪽(슬라이더 · 토글 손잡이 예외)이 더 맞습니다. |
+| ③ 유리 위 유리 금지 | ✔ 정리 · 예외 셋 | 2026-11-05 오너 「유리 위 유리 정리」로 걷었습니다. NVR 설정 머리 줄 안의 도구 받침 · 수 읽개는 받침 없이 가는 칸막이로만 나눴고, NVR UI 패널 안의 줌 캡슐은 평평한 바탕(흰 6% · 빛 테 없음), 프리셋 판은 판 없이 위 가는 선 하나로 바꿨습니다. **예외 셋:** ⓐ PTZ 컨트롤러(흰 유리 꽃잎 · 구슬)가 패널 유리 위에 있습니다. ⓑ PTZ 꺼짐 검정 유리막(npuGlass 검정 30% · 흐림 1.5 — 오너 2026-11-04 「검정색 유리막」 지시)도 패널 유리 위입니다. ⓐ 는 오너가 그림으로 직접 지시한 주인공 조작부, ⓑ 는 「여기는 꺼짐」을 말하는 상태 막이라 남겼습니다. 애플 기준이면 손잡이처럼 **조작하는 동안만** 유리가 되는 쪽(슬라이더 · 토글 손잡이 예외)이 더 맞습니다. ⓒ 공군NPU 닫힌 탭 오로라 숫자 원(검정 55 → 72% · 흐림 20 · 채도 160%)도 유리 탭(흐림 12) 위입니다 — 오너 2026-11-25 「17뒤는 검정 블러 강한 유리로 만들어줘」로 흐림을 말로 짚어 남김 · 효과는 있음 ↔ 없음 픽셀 차 평균 3.4 / 255 · Library 기본(오로라) 한정 · pds-glass 닮. |
 | ④ 영상 위 글자 · 어둡게 층 | ✔ | 영상 칸 위 이름 · 스트림 글자는 검정 72 → 60% 그라데이션 위에 있습니다(애플 권고 35% 보다 진함 · 밝은 사진에서 4.5:1 실측). |
 | ⑤ 색은 아껴서 | ✔ | 컨트롤러를 흰 톤 하나로 바꿨고 파랑은 끄는 중 손잡이 불 하나만 남았습니다. 저장 버튼 파랑은 「확정」 의미라 유지합니다. |
 | ⑥ 동심 모서리 · 둥근 컨트롤 | ✔ · 메모 하나 | 패널 16 − 들임 8 = 장치 목록 8 · 고른 탭 알약 · 꽃잎 모서리 9 · 줌 캡슐 알약 · 영상 칸 12. 메모: 바깥 창 틀(PREVAX 창)이 R10 이라 안쪽 판 16 보다 작습니다. 제품은 Windows 창이라 창 모서리를 OS 가 정하므로 그대로 둡니다. |
@@ -78,3 +78,30 @@
 
 - DESIGN.md 유리 절에 원칙 ①③⑩을 **참고 규칙**으로 가리켰습니다. 검사로 강제하지는 않습니다.
 - 수치(테 두께 · 빛 세기)는 여전히 에이전트 해석입니다. 애플 문서에 없습니다.
+
+## 7. 목록 · 폼 · 글 칸 (2026-11-24)
+
+공군NPU 사이드바 조치 묶음을 「iOS 가이드라인을 따라」 다시 짤 때 대조한 줄입니다. 하네스 코치가 애플 JSON 원문(`tutorials/data/design/human-interface-guidelines/{layout,lists-and-tables,text-fields,typography}.json`)에서 키워드가 걸린 문단만 뽑았습니다 — 쪽 전체 정독이 아닙니다.
+
+| 우리 결정 | 애플 원문 | 판정 |
+|---|---|---|
+| 읽는 줄 · 누르는 것을 따로 묶음 | Layout — "Group related items … negative space, container shapes, or separator lines" | 근거 있음 |
+| 안내 글자를 묶음 아래 한 줄로 | Lists and tables — "the grouped style uses headers, footers, and additional space to separate groups of data" | 근거 있음(목록 묶음의 footer 를 폼 상태 글자에 옮긴 것은 해석) |
+| 입력 칸에 보이는 라벨 | Text fields — "Because placeholder text disappears when people start typing, it can also be useful to include a separate label describing the field" | 근거 있음 — 첫 판은 라벨을 뺐다가 되살림 |
+| 글자 크기 둘(13 · 12) | Typography — "Adjust font weight, size, and color … visualize hierarchy" 까지 | 근거 아님(오너 확정 둘의 결과) |
+
+규칙 쪽 줄: DESIGN.md 「여러 건을 한 번에 저장할 때」 — 「조치 묶음은 셋으로 나뉩니다」.
+
+### 7-1. 같은 날 셋째 판 — 메인 에이전트가 원문을 직접 읽고 더한 줄 (2026-11-24)
+
+오너 「여기에 IOS의 UIUX를 적용할 수 있도록 더 강력하게 검토하고 수정해줘」. 받은 쪽: `segmented-controls · buttons · lists-and-tables · text-fields · layout · color` 여섯 쪽의 문단 글(쪽 전체 정독은 아님 — 낱말이 걸린 문단).
+
+| 우리 결정 | 애플 원문 | 판정 |
+|---|---|---|
+| 판정 = 세그먼트 컨트롤 · 글자만(체크 · ✕ 그림을 뺌) | Segmented controls — "Prefer using either text or images — not a mix of both — in a single segmented control" · "In general, keep segment size consistent" | 근거 있음 |
+| 「판정」 라벨을 남김 | Segmented controls — "A segmented control that displays text labels doesn’t need introductory text" | 원문은 라벨이 꼭 필요하지 않다는 쪽 — 아래 줄과 라벨 기둥을 맞추려고 남김(에이전트 값) |
+| 안내 글자 색 — **파랑 유지(오너 확정)** · 회색은 제안 | Color — "Avoid using the same color to mean different things … if you use your brand color to indicate that a borderless button is interactive, using the same or similar color to stylize noninteractive text is confusing" · "To emphasize primary actions, apply color to the background rather than to symbols or text" | 원문은 회색 쪽 — 첫 값은 파랑을 뺐다가 같은 턴에 되돌림(오너가 자리를 짚어 두 번 정한 값 · 결정 대기 npu-batch-flow ⓗ) |
+| 강조 단추는 저장 하나 | Buttons — "In general, use a button that has a prominent visual style for the most likely action in a view" · "Use style — not size — to visually distinguish the preferred choice among multiple options" | 근거 있음 |
+| 조치내역 칸의 보이는 라벨 | Text fields — "Because placeholder text disappears when people start typing, it can also be useful to include a separate label describing the field to remind people of its purpose" | 근거 있음(직접 확인) |
+| 읽는 줄 셋을 묶음 칸 하나로 · 줄 사이 선 | Layout — "Group related items … you might use negative space, container shapes, or separator lines" | 근거 있음 |
+| 알약 모양 · 칸 면 12% · 라벨 왼쪽 · 내용 오른쪽 끝(iOS 설정의 묶음 목록 줄 — 오너가 「전부 iOS 목록 줄로」를 고름) | (받은 문단에 없음 — Lists and tables 는 「grouped style uses headers, footers, and additional space」까지) | 근거 아님 — iOS 목록 줄 · iOS 26 단추의 모습을 기억으로 옮긴 에이전트 값 |

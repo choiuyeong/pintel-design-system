@@ -50,17 +50,17 @@ const CASES = [
   //   이 조합이 목록에 없어서 흰 글자 2.97:1 이 오래 안 잡혔다(check:all 은 계속 "critical 실패 0" 이라고 답했다).
   //   ⚠ 지금은 critical:false 다 — 글자색을 어둡게 할지(공용 팔레트는 그대로) 사람이 정해야 하는 지점이라
   //      게이트로 올리면 결정 전에 빌드가 멈춘다. 결정 뒤 critical 을 지워(=true) 게이트로 승격할 것.
-  { label: '배지 글자(EventBadge.danger.tx) / 위험 채움(#F0436A)', fg: EVENT_BADGE_SEV.danger.tx, bg: EVENT_BADGE_SEV.danger.token, critical: false },
-  { label: '배지 글자(EventBadge.warning.tx) / 경고 채움(#FF7847)', fg: EVENT_BADGE_SEV.warning.tx, bg: EVENT_BADGE_SEV.warning.token, critical: false },
-  { label: '배지 글자(EventBadge.caution.tx) / 주의 채움(#F5EFE0)', fg: EVENT_BADGE_SEV.caution.tx, bg: EVENT_BADGE_SEV.caution.token, critical: false },
+  { label: '배지 글자(EventBadge.danger.tx) / 위험 채움(#F5483C)', fg: EVENT_BADGE_SEV.danger.tx, bg: EVENT_BADGE_SEV.danger.token, critical: false },
+  { label: '배지 글자(EventBadge.warning.tx) / 경고 채움(#FF9408)', fg: EVENT_BADGE_SEV.warning.tx, bg: EVENT_BADGE_SEV.warning.token, critical: false },
+  { label: '배지 글자(EventBadge.caution.tx) / 주의 채움(#F3F4F5)', fg: EVENT_BADGE_SEV.caution.tx, bg: EVENT_BADGE_SEV.caution.token, critical: false },
   // 등급 띠(선별관제 28px 세로 띠) — **배지와 같은 채움 위 같은 글자**인데 목록에 없었다.
   //   배지만 2026-08-19 에 tx 로 옮기고 띠는 화면에서 `isLight()` 로 흰/검을 다시 골라,
   //   위험 3.67 · 경고 2.97 이 **띠에만** 남아 있었다(2026-09-30 발견). 이제 공용 SeverityBand 가
   //   정본 tx 를 쓰므로 값은 배지와 같지만, **다시 갈라지면 여기서 잡히도록** 줄을 남긴다.
   //   ⚠ 이 자리에는 글자만이 아니라 **아이콘**도 들어간다 — 비텍스트 대비 기준은 3:1 이다.
-  { label: '등급 띠 글자·아이콘 / 위험 채움(#F0436A)', fg: EVENT_BADGE_SEV.danger.tx, bg: EVENT_BADGE_SEV.danger.token, critical: false },
-  { label: '등급 띠 글자·아이콘 / 경고 채움(#FF7847)', fg: EVENT_BADGE_SEV.warning.tx, bg: EVENT_BADGE_SEV.warning.token, critical: false },
-  { label: '등급 띠 글자·아이콘 / 주의 채움(#F5EFE0)', fg: EVENT_BADGE_SEV.caution.tx, bg: EVENT_BADGE_SEV.caution.token, critical: false },
+  { label: '등급 띠 글자·아이콘 / 위험 채움(#F5483C)', fg: EVENT_BADGE_SEV.danger.tx, bg: EVENT_BADGE_SEV.danger.token, critical: false },
+  { label: '등급 띠 글자·아이콘 / 경고 채움(#FF9408)', fg: EVENT_BADGE_SEV.warning.tx, bg: EVENT_BADGE_SEV.warning.token, critical: false },
+  { label: '등급 띠 글자·아이콘 / 주의 채움(#F3F4F5)', fg: EVENT_BADGE_SEV.caution.tx, bg: EVENT_BADGE_SEV.caution.token, critical: false },
   // 공용 Badge tone(바탕 = tone 10% · 글자 = tone)을 **등급 위험색**으로 쓴 칩 — 렌더 실측(probe:contrast)에서만 잡히던 것을 정적으로도 냅니다.
   //   밴드 머리 칩 4.24(compliance 44) · 공군NPU 카메라별 목록 머리 3.93 → 2026-10-27 오너 지시로 공용 모양(tone + dot)으로 되돌림 · 렌더 3.82(probe:contrast --click)
   //   → 같은 날 목록 바탕을 어둡게 해(normalAlternative 70%) 계산 약 4.51 — 겨우 통과 → 오너 영역 그림으로 목록이 판과 같은 유리 블록(밝기는 판보다 약 4 낮음)이 되어 렌더 4.04 미달(공용 수정 대기).

@@ -2605,6 +2605,15 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         ],
       },
       {
+        name: 'labelSize',
+        title: '글자 크기 축 (Label size)',
+        type: 'enum',
+        conditions: [
+          { condition: 'default — size 축이 정한 글자(xs · sm 13px / default · lg 14px)' },
+          { condition: 'xs — 11px(TYPE.caption2 고정 · Segmented sm 과 같은 글자 · 값 이름은 공용 사이 한 사다리: sm = 12px · xs = 11px). 글자만 줄고 높이 · 좌우 여백은 size 그대로 · variant · disabled 와 무관 · size xs · sm 에서만(default · lg 의 14px 단추에는 쓰지 않음 · icon 크기는 글자가 없어 무효). 같은 판에서 11px 알약 칸(Segmented sm) 바로 아래 · 곁에 서는 단추에만(공군NPU 카메라별 이벤트 「이 카메라 일괄처리」 · 2026-11-26 — 이 경계는 에이전트 해석 · 오너 확인 전) · XAML 은 스타일 없이 FontSize 한 속성' },
+        ],
+      },
+      {
         name: 'padding',
         title: '내부 여백',
         type: 'SpacingMap',
@@ -2691,6 +2700,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
       '화면 전용 CSS 클래스로 버튼 만들지 말 것(.prevax-toolbtn 사례) → 클래스를 남기면 그 자리에서 계속 되살아납니다',
       'style 로 --pds-btn-* 변수를 덮지 말 것 → BUTTON_VARIANT(src/data/button.js)를 고칩니다(예외 1곳 NVR PTZ 줌 · ghost 올림 결정 대기)',
       'style 로 borderRadius 를 덮지 말 것 → shape="circle"(정사각) | "pill"(글자 버튼 알약)',
+      'style 로 fontSize 를 덮지 말 것 → labelSize="xs"(11px — 11px 알약 칸 바로 아래 · 곁에 설 때만)',
     ],
     examples: [
       "<button className='ds-btn ds-btn-primary'>저장</button>",
@@ -4304,7 +4314,7 @@ export function TextArea({
     name: 'Control.Segmented',
     description: '여러 옵션 중 하나를 빠르게 선택하는 세그먼트 버튼 컨트롤입니다. (예: 일별/주별/월별)',
     overview: '기간이나 보기 방식 등 2~4개의 옵션 중 하나를 즉시 선택하는 컨트롤입니다. 드롭다운보다 직관적으로 모든 옵션을 한눈에 보여줍니다.',
-    behavior: '선택되지 않은 옵션을 클릭하면 해당 위치로 하이라이트 박스가 부드럽게 이동(Sliding)하며 활성 상태가 변경됩니다. 칸은 모두 같은 폭이고, 줄을 채우지 않을 때는 가장 긴 옵션 글자에 맞춰 넓어집니다(글자 길이가 달라도 넘치지 않음).',
+    behavior: '선택되지 않은 옵션을 클릭하면 해당 위치로 하이라이트 박스가 부드럽게 이동(Sliding)하며 활성 상태가 변경됩니다. 칸은 모두 같은 폭이고, 줄을 채우지 않을 때는 가장 긴 옵션 글자에 맞춰 넓어집니다(글자 길이가 달라도 넘치지 않음). value 가 items 에 없으면(null) 아직 안 고름입니다 — 손잡이 없이 트랙만 그리고 Tab 은 첫 칸으로 들어옵니다. 처음에 아무것도 고르지 않은 선택(판정)에만 쓰고, 필터와 보기 전환은 항상 값을 줍니다. fit 을 켜면 칸 폭이 글자 폭 + 같은 좌우 여백이 됩니다(글자 길이가 크게 다른 칸 — 같은 폭이면 짧은 쪽 여백만 커 보임).',
     usage: '차트의 데이터 집계 단위(일별/주별/월별)나 목록의 보기 방식 등을 전환할 때 사용합니다.',
     properties: [
       {
@@ -5186,16 +5196,16 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
   'event-badge-default': {
     name: '이벤트 배지 (Event Badge)',
     description: '영상 셀 위에 이벤트 발생과 위험 단계를 알리는 오버레이 배지입니다. 위치는 항상 좌상단, 색상으로 위험 단계(위험/경고/주의)를 구분하며 크기는 sm·default·lg 3단계입니다(상자 규격은 공용 Badge 에서 재수출).',
-    overview: '선별관제 영상 그리드에서 이벤트가 검지된 셀을 즉시 식별하기 위한 표기 규칙입니다. 표기법은 두 가지로 고정됩니다 — (1) 위치: 항상 좌상단(카메라 식별 정보는 우상단으로 분리), (2) 색상: 위험 단계를 색으로 표현합니다. 위험 단계는 위험(#F0436A)·경고(#FF7847)·주의(#F5EFE0) 3색으로, 선별관제 모니터링 위험도 3밴드와 동일한 팔레트를 사용합니다. 배경은 컬러 채움이며 글씨는 대비 색(밝은 배경엔 어두운 글씨)입니다. 색만으로 구분하지 않도록 한글 라벨(위험/경고/주의)을 항상 함께 표기합니다(색맹 접근성). 기본은 텍스트 전용이며, 필요 시 showIcon으로 아이콘을 켤 수 있습니다.',
+    overview: '선별관제 영상 그리드에서 이벤트가 검지된 셀을 즉시 식별하기 위한 표기 규칙입니다. 표기법은 두 가지로 고정됩니다 — (1) 위치: 항상 좌상단(카메라 식별 정보는 우상단으로 분리), (2) 색상: 위험 단계를 색으로 표현합니다. 위험 단계는 위험(#F5483C)·경고(#FF9408)·주의(#F3F4F5) 3색으로, 선별관제 모니터링 위험도 3밴드와 동일한 팔레트를 사용합니다. 배경은 컬러 채움이며 글씨는 대비 색(밝은 배경엔 어두운 글씨)입니다. 색만으로 구분하지 않도록 한글 라벨(위험/경고/주의)을 항상 함께 표기합니다(색맹 접근성). 기본은 텍스트 전용이며, 필요 시 showIcon으로 아이콘을 켤 수 있습니다.',
     behavior: '상자 규격(padding·radius·border·gap)은 공용 Badge 에서 그대로 재수출합니다(BADGE_BOX·BADGE_SIZE) — 두 배지가 각자 수치를 들면 반드시 어긋나기 때문입니다. 높이를 고정하지 않고 줄 상자 + 세로 패딩 + 1px 투명 테두리가 높이를 정하며, 모서리는 pill 입니다. 실측 높이는 sm 20 · default 22 · lg 30 이고, 글자는 sm 11px · default 12px · lg 14px 입니다. lg 만 글자를 한 단 키운 것은 "영상 위에서 멀리서 읽는" 목적 때문이며(세로 패딩을 6 으로 줄여 높이 34 는 유지 — 오버레이 배지를 쓰는 화면 레이아웃이 안 움직입니다), sm·default 는 세로 패딩만 다른 shadcn 방식 그대로입니다. 그래서 같은 화면에서 영상 위 배지(lg 30 · 14px · 좌우 12)와 창 헤더 배지(default 22 · 12px · 좌우 8)는 높이와 글자가 함께 한 단 차이 납니다. 배지는 부모 영상 셀의 좌상단에 고정 배치되며, 셀 가장자리에서 여백은 12px(SP[12]) 기준입니다(카메라 식별·타임스탬프 등 OSD 오버레이도 동일 12px).',
     usage: '선별관제 실시간 영상 그리드(F-2·F-6·F-9)에서 이벤트가 발생한 카메라 셀 좌상단에 배치합니다. 카메라명·CH 등 식별 정보는 우상단, 타임스탬프는 하단 중앙에 두어 코너 역할을 분리합니다.',
     properties: [
       {
         name: 'severity', title: '위험 단계', type: "'danger' | 'warning' | 'caution'",
         conditions: [
-          { condition: 'danger — 위험(#F0436A · 어두운 글씨). 침입·사고 등 즉시 조치 대상' },
-          { condition: 'warning — 경고(#FF7847 · 어두운 글씨). 배회·이상 징후 등 확인 필요' },
-          { condition: 'caution — 주의(#F5EFE0 · 어두운 글씨). 참고·낮은 우선순위' },
+          { condition: 'danger — 위험(#F5483C · 어두운 글씨). 침입·사고 등 즉시 조치 대상' },
+          { condition: 'warning — 경고(#FF9408 · 어두운 글씨). 배회·이상 징후 등 확인 필요' },
+          { condition: 'caution — 주의(#F3F4F5 · 어두운 글씨). 참고·낮은 우선순위' },
           { condition: '글자색·굵기는 정본 EVENT_BADGE_SEV[sev].tx · .weight 에서만 옵니다 — ⚠ 여기에 숫자를 베껴 적지 마세요(흰 글씨는 2026-08-19 에 폐기됐는데 이 줄에 한 달 넘게 남아 있었습니다)' },
         ]
       },
@@ -5218,7 +5228,7 @@ export function Toast({ type = 'neutral', message, showIcon = true, duration = 3
       },
       { name: 'showIcon', title: '아이콘 표시', type: 'boolean', conditions: [{ condition: '기본 false — 텍스트 전용. true 일 때만 상태 아이콘을 붙입니다. 글리프는 정본 `src/data/event-severity.js` 의 `EVENT_BADGE_SEV[sev].icon` 에서만 옵니다 — ⚠ 여기에 이름을 베껴 적지 마세요(정본이 바뀌면 이 줄만 낡고, 이 필드는 MCP 가 다른 에이전트에게 구현 근거로 실어 보냅니다). 산문 설명은 DESIGN.md 「등급 띠」 한 곳에 둡니다. ⚠ 폴백(`|| 기본 아이콘`)을 두지 마세요 — 매핑이 빠지면 위험에 경고 글리프를 조용히 그립니다' }] },
     ],
-    webCode: `// React Event Badge — 위치: 항상 좌상단 · 색상(배경): 위험 단계(선별관제 3밴드 팔레트)\n//  ⚠ 이 스니펫은 공용(src/ds/EventBadge.jsx)의 규격을 그대로 옮긴 것입니다.\n//     레포 안에서는 베끼지 말고 import 해서 쓰세요 — 옮겨 적으면 수치가 갈립니다.\n//     실제로 이 스니펫은 height 28/24 · radius 10 · lineHeight 1, 그리고 흰 글씨·굵기 500 고정으로 공용과 어긋나 있었습니다(2026-09-30 정정).\n\n// 위험 단계별 컬러 채움 배경 + 어두운 글씨 (그림자 없음) · 굵기도 등급이 정합니다\nconst SEV = {\n  danger:  { label: '위험', bg: '#F0436A', tx: '#1a1a1f', weight: 700 },\n  warning: { label: '경고', bg: '#FF7847', tx: '#1a1a1f', weight: 600 },\n  caution: { label: '주의', bg: '#F5EFE0', tx: '#1a1a1f', weight: 600 },\n};\n\n// 높이는 고정하지 않습니다 — 줄 상자 + 세로 패딩 + 테두리 2 가 높이를 정합니다.\n//   sm 14+4+2 = 20 · default 16+4+2 = 22 · lg 20+8+2 = 30\n//   ⚠ lineHeight 를 1 로 누르면 줄 상자가 글자 크기와 같아져 높이가 4px 낮아집니다.\nconst SIZE = {\n  sm:      { fontSize: 11, lineHeight: '14px', py: 2, px: 8 },\n  default: { fontSize: 12, lineHeight: '16px', py: 2, px: 8 },\n  lg:      { fontSize: 14, lineHeight: '20px', py: 4, px: 12 },   // 글자 한 단 큼 + 좌우 넓음(pill 곱면 보정) → 높이 30\n};\n\nexport function EventBadge({ severity = 'danger', size = 'default', label }) {\n  const s = SEV[severity], z = SIZE[size] || SIZE.default;\n  return (\n    <span style={{\n      position: 'absolute', top: 12, left: 12,         // 항상 좌상단(여백 12px)\n      display: 'inline-flex', alignItems: 'center', gap: 4,\n      padding: z.py + 'px ' + z.px + 'px', borderRadius: 9999,   // pill — 좌우는 단계별(pill 곱면 보정)\n      border: '1px solid transparent',                 // 자리를 잡아 색만 바뀌어도 크기가 안 흔들립니다\n      background: s.bg, color: s.tx,                   // 색 = 위험 단계\n      fontSize: z.fontSize, lineHeight: z.lineHeight, fontWeight: s.weight, whiteSpace: 'nowrap',\n    }}>\n      {label || s.label}\n    </span>\n  );\n}`
+    webCode: `// React Event Badge — 위치: 항상 좌상단 · 색상(배경): 위험 단계(선별관제 3밴드 팔레트)\n//  ⚠ 이 스니펫은 공용(src/ds/EventBadge.jsx)의 규격을 그대로 옮긴 것입니다.\n//     레포 안에서는 베끼지 말고 import 해서 쓰세요 — 옮겨 적으면 수치가 갈립니다.\n//     실제로 이 스니펫은 height 28/24 · radius 10 · lineHeight 1, 그리고 흰 글씨·굵기 500 고정으로 공용과 어긋나 있었습니다(2026-09-30 정정).\n\n// 위험 단계별 컬러 채움 배경 + 어두운 글씨 (그림자 없음) · 굵기도 등급이 정합니다\nconst SEV = {\n  danger:  { label: '위험', bg: '#F5483C', tx: '#1a1a1f', weight: 700 },\n  warning: { label: '경고', bg: '#FF9408', tx: '#1a1a1f', weight: 600 },\n  caution: { label: '주의', bg: '#F3F4F5', tx: '#1a1a1f', weight: 600 },\n};\n\n// 높이는 고정하지 않습니다 — 줄 상자 + 세로 패딩 + 테두리 2 가 높이를 정합니다.\n//   sm 14+4+2 = 20 · default 16+4+2 = 22 · lg 20+8+2 = 30\n//   ⚠ lineHeight 를 1 로 누르면 줄 상자가 글자 크기와 같아져 높이가 4px 낮아집니다.\nconst SIZE = {\n  sm:      { fontSize: 11, lineHeight: '14px', py: 2, px: 8 },\n  default: { fontSize: 12, lineHeight: '16px', py: 2, px: 8 },\n  lg:      { fontSize: 14, lineHeight: '20px', py: 4, px: 12 },   // 글자 한 단 큼 + 좌우 넓음(pill 곱면 보정) → 높이 30\n};\n\nexport function EventBadge({ severity = 'danger', size = 'default', label }) {\n  const s = SEV[severity], z = SIZE[size] || SIZE.default;\n  return (\n    <span style={{\n      position: 'absolute', top: 12, left: 12,         // 항상 좌상단(여백 12px)\n      display: 'inline-flex', alignItems: 'center', gap: 4,\n      padding: z.py + 'px ' + z.px + 'px', borderRadius: 9999,   // pill — 좌우는 단계별(pill 곱면 보정)\n      border: '1px solid transparent',                 // 자리를 잡아 색만 바뀌어도 크기가 안 흔들립니다\n      background: s.bg, color: s.tx,                   // 색 = 위험 단계\n      fontSize: z.fontSize, lineHeight: z.lineHeight, fontWeight: s.weight, whiteSpace: 'nowrap',\n    }}>\n      {label || s.label}\n    </span>\n  );\n}`
   },
   'ai-verdict-badge-default': {
     name: 'AI 판정 배지 (AI Verdict Badge)',

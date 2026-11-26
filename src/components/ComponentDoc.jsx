@@ -695,7 +695,7 @@ function renderComponentThumbnail(id) {
       return (
         <BrowserFrame>
           <div style={{ width: '120px', aspectRatio: '16 / 9', borderRadius: R[4], position: 'relative', background: 'linear-gradient(160deg,#1c2230,#0c0f16)', overflow: 'hidden' }}>
-            <span style={{ position: 'absolute', top: '5px', left: '5px', display: 'inline-flex', alignItems: 'center', height: '13px', padding: '0 5px', borderRadius: '7px', background: '#F0436A', color: '#fff', fontSize: '8px', fontWeight: 500 }}>위험</span>
+            <span style={{ position: 'absolute', top: '5px', left: '5px', display: 'inline-flex', alignItems: 'center', height: '13px', padding: '0 5px', borderRadius: '7px', background: '#F5483C', color: '#fff', fontSize: '8px', fontWeight: 500 }}>위험</span>
             <span style={{ position: 'absolute', top: '5px', right: '5px', fontSize: '7px', color: '#9aa3b2', fontWeight: 600 }}>CAM 07</span>
           </div>
         </BrowserFrame>
@@ -746,7 +746,7 @@ function BadgeGuidePage({ doc, scrollRef }) {
       ex: <div style={{ display: 'inline-flex', gap: SP[8], background: '#0c0c0e', padding: SP[8], borderRadius: R[6] }}><EventBadge severity="danger" size="S" /><EventBadge severity="warning" size="S" /><EventBadge severity="caution" size="S" /></div>,
       when: '영상 셀 위 이벤트·위험 단계',
       form: '채움 · pill · 좌상단 · 여백 12px',
-      color: '선별관제 팔레트(위험 #F0436A · 경고 #FF7847 · 주의 #F5EFE0)',
+      color: '선별관제 팔레트(위험 #F5483C · 경고 #FF9408 · 주의 #F3F4F5)',
     },
     {
       name: 'Content Badge (DsBadge)',
@@ -8521,7 +8521,7 @@ function TopNavigationPlayground({ activeSubTab }) {
           {/* 타이틀바 스트립(흰 패널) — 실제 PrevaxTitleBar 구조 */}
           <div style={{ position: 'absolute', left: '100px', top: '118px', width: '560px', height: '44px', background: '#fff', border: '1px solid #e4e4e7', borderRadius: R[8], zIndex: 2 }} />
           {/* 1. 브랜드·권한(좌) */}
-          <div style={{ position: 'absolute', left: '116px', top: '132px', width: '16px', height: '16px', borderRadius: '50%', background: `linear-gradient(135deg, ${T.primary}, ${T.primaryStrong})`, zIndex: 3 }} />
+          <img src="/brand/favicon-hex.svg" alt="" style={{ position: 'absolute', left: '116px', top: '132px', width: '16px', height: '16px', zIndex: 3 }} />
           <div style={{ position: 'absolute', left: '140px', top: '131px', zIndex: 3, fontSize: TYPE.label2.fontSize, fontWeight: W.bold, color: '#18181b' }}>PREVAX 4</div>
           <div style={{ position: 'absolute', left: '210px', top: '135px', width: '72px', height: '8px', background: SEM.label.neutral, borderRadius: R[4], zIndex: 3 }} />
           {/* 2. 경고 배너(중앙) */}

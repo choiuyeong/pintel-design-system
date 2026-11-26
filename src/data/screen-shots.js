@@ -110,9 +110,9 @@ export const SCREEN_SHOTS = {
     "path": "screens/library-auto-gis-tilt.jpg",
     "w": 1280,
     "h": 720,
-    "bytes": 97991,
-    "srcHash": "5f92461a",
-    "capturedAt": "2026-11-17"
+    "bytes": 100814,
+    "srcHash": "c5bdb94d",
+    "capturedAt": "2026-11-23"
   },
   "library-auto-selective-row-keys": {
     "path": "screens/library-auto-selective-row-keys.jpg",
@@ -471,6 +471,14 @@ export const SCREEN_SHOTS = {
     "bytes": 101110,
     "srcHash": "380bf2ef",
     "capturedAt": "2026-09-30"
+  },
+  "library-selective-ai-npu": {
+    "path": "screens/library-selective-ai-npu.jpg",
+    "w": 1280,
+    "h": 720,
+    "bytes": 79398,
+    "srcHash": "d39658f9",
+    "capturedAt": "2026-11-24"
   },
   "library-selective-ai-real": {
     "path": "screens/library-selective-ai-real.jpg",

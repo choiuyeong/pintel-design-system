@@ -114,7 +114,11 @@ export function PrevaxTitleBar({ datetime, warning = '3개 카메라 비활성�
   return (
     <div style={{ position: 'relative', height: LAYOUT.shell.titleBar, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${SP[12]}`, background: SEM.background.elevatedAlternative, borderBottom: '1px solid #000' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], minWidth: 0, flex: 1 }}>
-        <span style={{ width: '16px', height: '16px', borderRadius: '50%', background: `linear-gradient(135deg, ${T.primary}, ${T.primaryStrong})`, flexShrink: 0 }} />
+        {/* 제목 막대 로고 = 육각 P(public/brand/favicon-hex.svg — 탭 아이콘 · 로그인 로고와 같은 파일 하나) — 오너 2026-11-26 제목 막대 그림(파란 원 + PREVAX) + 「여기에도 다 적용해줘」.
+            전에는 파란 그라디언트 원(16)이었습니다. 옆 글자가 이름을 말하므로 alt 는 비웁니다(장식). ⚠ 파일 경로라 이 코드를 다른 곳으로 옮기면 그림 파일도 같이 옮겨야 합니다 —
+            SVG 를 여기 다시 적지 않은 이유는 값이 두 곳이 되기 때문입니다(그라디언트를 하루에 세 번 고쳤습니다). WPF(xaml/components/PintelDsTopNavigation.xaml)는 로고 없이 글자만입니다.
+            ⚠ 이 표식은 조합(파랑 바탕 · 육각 안 P)을 남의 표식에서 가져왔고 주인 · 상표는 알아보지 않았습니다(public/brand/README.md). 제품(WPF)으로 옮길 때 이 파일을 따라 옮기지 말고 회사 로고 자산을 쓰세요 — 제품에 설지는 오너 결정 대기(favicon-hex ⓕ). */}
+        <img src="/brand/favicon-hex.svg" alt="" style={{ width: '16px', height: '16px', flexShrink: 0 }} />
         <span style={{ fontSize: '13px', fontWeight: W.bold, color: '#fff' }}>PREVAX 4</span>
         <span style={{ fontSize: '12px', color: SEM.label.disable, whiteSpace: 'nowrap' }}>| 마스터 ( 최고 관리자 )</span>
       </div>

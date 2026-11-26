@@ -34,6 +34,7 @@ export const BUTTON_SIZE = {
   //   ⚠ 호출부에서 글자 크기를 덮지 마세요 — 크기 축을 고르면 글자가 따라옵니다.
   //   ⚠ `DESIGN.md` 「타이포 3층」의 "표·입력 라벨 = caption1 12px" 는 버튼에 걸리지 않습니다.
   //     버튼은 이 표가 정합니다.
+  //   ⚠ 표 밖 값은 하나뿐입니다 — labelSize(아래 BUTTON_LABEL_SIZE) = caption2 11px(Seed t1 11/15 · Seed Action Button 표에 없는 우리 확장). 그 밖의 버튼 글자는 여전히 이 표가 정합니다.
   xs: { height: CH.xs, padding: `0 ${SP[8]}`, gap: SP[4], type: TYPE.label2, icon: 12 },
   sm: { height: CH.sm, padding: `0 ${SP[12]}`, gap: SP[6], type: TYPE.label2, icon: 14 },
   default: { height: CH.default, padding: `0 ${SP[16]}`, gap: SP[8], type: TYPE.label1, icon: 16 },
@@ -73,3 +74,12 @@ export const BUTTON_VARIANT = {
   success: { bg: 'transparent', fg: T.positive, bd: hexA(T.positive, 0.45), bgHover: hexA(T.positive, 0.12), ring: hexA(T.positive, 0.5), weight: W.medium },
   link: { bg: 'transparent', fg: T.primaryStrong, bd: 'transparent', bgHover: 'transparent', ring: T.primaryStrong, weight: W.medium },
 };
+
+// 글자 크기 축(labelSize) — 크기 축(size)이 정한 글자 대신 **caption2(11px)로 고정**해 쓰는 자리용입니다(오너 2026-11-26 「알약 안에 있는 텍스트들은 사이즈를 줄여볼까?」 → 「1번에 b안으로 진행」).
+//   값은 하나 — 'xs' = TYPE.caption2(11px · 공용 Segmented sm 의 글자와 같은 값). 쓰는 자리: 같은 판에서 11px 알약 칸(Segmented sm) 바로 아래 · 곁에 서는 xs 단추가 13px 라 더 커 보이던 공군NPU 「이 카메라 일괄처리」.
+//   ⚠ 값 이름이 'xs' 인 이유 — 글자 크기 값 이름은 공용 사이에 한 사다리입니다(sm = caption1 12px · xs = caption2 11px · Checkbox labelSize 'sm' = 12px). 처음엔 'sm' = 11px 로 냈다가
+//     Checkbox 의 'sm'(12px) · 같은 Button 의 size sm(13px)과 다른 단을 가리켜 같은 날 고쳤습니다(코치 K-91). Button 에 'sm'(12px) 칸은 만들지 않았습니다 — 쓰는 자리가 없는 축.
+//   ⚠ 높이 · 좌우 여백은 size 축 그대로입니다(글자만) — 높이까지 줄이는 축이 아닙니다. size xs · sm 에서만 씁니다(default · lg 의 14px 단추에는 쓰지 않음 · icon* 은 글자가 없어 무효).
+//     11px 는 우리 글자 축의 가장 작은 단입니다 — 「11px 알약 칸 곁의 단추에만」이라는 경계는 에이전트 해석 · 오너 확인 전(오너 확정은 「일괄처리 단추만 11px」까지). XAML(PintelDsButton)에는 스타일이 없습니다(그 파일 주석).
+//   ⚠ 호출부 style 로 fontSize 를 덮지 말고 이 축을 쓰세요(DESIGN.md 「호출부에서 덮지 말고 축을 넓히세요」).
+export const BUTTON_LABEL_SIZE = { default: null, xs: TYPE.caption2 };

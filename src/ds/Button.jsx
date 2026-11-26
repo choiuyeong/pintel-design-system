@@ -16,7 +16,7 @@
  *   그래서 색만 CSS 변수로 내려보내고 상태 규칙은 index.css 의 `.pds-btn` 이 담당합니다.
  *   (onMouseEnter 로 흉내 내면 키보드 포커스를 구분하지 못해 focus-visible 이 깨집니다.)
  *
- * 축 4개 — Figma 컴포넌트 속성과 1:1로 대응시키기 위한 구조입니다(Code Connect 선행 조건).
+ * 축 5개 — Figma 컴포넌트 속성과 1:1로 대응시키기 위한 구조입니다(Code Connect 선행 조건).
  *   variant : default · heavy · secondary · outline · ghost · quiet · tonal(테 없는 채움 · 2026-11-16 · 오너 확인 전) · destructive · success · link
  *             heavy 는 shadcn 에 없는 우리 확장입니다 — **선택됨이 두 단계로 겹칠 때** 하위 단계를
  *                한 톤 눌러(Primary Heavy) 표시합니다. 같은 primary 를 두 줄에 나란히 쓰면
@@ -27,9 +27,10 @@
  *   size    : xs(24) · sm(32) · default(36) · lg(40) · icon(36 정사각) · icon-sm(32) · icon-xs(24)
  *   state   : disabled (hover·focus·active 는 CSS 가 처리)
  *   shape   : default · circle(정사각만) · pill(R.full — 글자 버튼 알약 · 2026-11-10 NVR · 오너 확인 대기)
+ *   labelSize : default(size 축이 정한 글자) · xs(11px · TYPE.caption2 고정 — Segmented sm 과 같은 글자 · 글자만 줄고 높이 · 여백은 그대로 · size xs · sm 에서만 · 2026-11-26 · 값은 src/data/button.js BUTTON_LABEL_SIZE)
  */
 import { SP, TYPE, W, T, SEM, N, CH , STATE, R } from '../data/tokens';
-import { BUTTON_SIZE, BUTTON_VARIANT } from '../data/button.js';
+import { BUTTON_SIZE, BUTTON_VARIANT, BUTTON_LABEL_SIZE } from '../data/button.js';
 
 const hexA = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -60,11 +61,13 @@ export const BUTTON_SHAPE = { default: null, circle: '50%', pill: R.full };
 //   보이는 글자만 「자세히 보기 ↔ 접기」로 바꾸면 그 관계가 전달되지 않습니다.
 //   기본값 undefined 라 넘기지 않은 버튼에는 속성 자체가 붙지 않습니다(펼침이 아닌 버튼에 붙으면 거짓말이 됩니다).
 export function Button({
-  variant = 'default', size = 'sm', shape = 'default', disabled = false,
+  variant = 'default', size = 'sm', shape = 'default', labelSize = 'default', disabled = false,
   type = 'button', onClick, title, ariaLabel, ariaExpanded, ariaPressed, children, style,
 }) {
   const z = BUTTON_SIZE[size] || BUTTON_SIZE.sm;
   const v = BUTTON_VARIANT[variant] || BUTTON_VARIANT.default;
+  // 모르는 값은 조용히 기본 글자로 떨어집니다 — 개발 중에는 알립니다(처음 낸 값 이름 'sm' 을 'xs' 로 바꾼 직후라 옛 이름이 남기 쉽습니다 · 2026-11-26).
+  if (!(labelSize in BUTTON_LABEL_SIZE) && import.meta.env?.DEV) console.warn(`[Button] labelSize="${labelSize}" 는 받지 않습니다 — size 축의 글자로 그립니다(받는 값: default · xs).`);
   return (
     <button
       type={type} onClick={onClick} disabled={disabled} title={title} aria-label={ariaLabel}
@@ -87,6 +90,8 @@ export function Button({
         padding: z.padding,
         gap: z.gap,
         ...z.type,
+        // labelSize — 글자만 caption2(11px)로(값은 button.js · 호출부 style 로 덮지 않게 낸 축 · 2026-11-26)
+        ...(BUTTON_LABEL_SIZE[labelSize] || null),
         fontWeight: v.weight,
         textDecoration: variant === 'link' ? 'underline' : 'none',
         textUnderlineOffset: variant === 'link' ? '4px' : undefined,

@@ -488,9 +488,9 @@ html::-webkit-scrollbar-thumb:hover {
 
 /* GIS 하단 실시간 이벤트 패널 */
 @keyframes gis-live-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(240,67,106,0.55); }
-  70%  { box-shadow: 0 0 0 5px rgba(240,67,106,0); }
-  100% { box-shadow: 0 0 0 0 rgba(240,67,106,0); }
+  0%   { box-shadow: 0 0 0 0 rgba(245,72,60,0.55); }
+  70%  { box-shadow: 0 0 0 5px rgba(245,72,60,0); }
+  100% { box-shadow: 0 0 0 0 rgba(245,72,60,0); }
 }
 /* GIS 지도 핀의 맥박 — 「방금 들어온 건의 카메라」 하나에만 붙습니다(화면에 맥박은 이것 하나 · 2026-10-07 오너 「지도가 1차」).
    색은 핀이 --pin-color 로 넘깁니다(등급 색). 모션 저감에서는 전역 규칙이 1회로 끊습니다. */
@@ -550,7 +550,7 @@ html::-webkit-scrollbar-thumb:hover {
 .gis-map-ripple--late { width: 180px; height: 180px; border-width: 1px; background: none; box-shadow: none; animation-delay: var(--ripple-late-delay, 250ms); animation-duration: var(--ripple-late-dur, 1600ms); }
 .gis-live-dot {
   width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
-  background: #F0436A; animation: gis-live-pulse 1.8s ease-out infinite;
+  background: #F5483C; animation: gis-live-pulse 1.8s ease-out infinite;
 }
 .gis-ev-card {
   flex-shrink: 0; width: 176px; position: relative; overflow: hidden;
@@ -1326,6 +1326,13 @@ html::-webkit-scrollbar-thumb:hover {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* 도착 알림 — 멀리서 누른 단추의 결과가 「여기에 생겼다」를 한 번 말하고 사라지는 옅은 면(공군NPU 일괄처리 대상 줄 · 2026-11-24).
+   색은 화면이 변수로 넘깁니다(STATE.selectedTintSurface) — 여기 리터럴을 적지 않습니다. 끝은 투명이라 남는 것이 없습니다.
+   모션 저감: 전역 규칙이 1ms 로 끝내 면이 보이지 않습니다 — 언제 쓰고 안 쓰는지는 DESIGN.md 「도착 알림 면」. */
+@keyframes pds-arrive-tint {
+  from { background: var(--pds-arrive-tint); }
+  to { background: transparent; }
+}
 
 /* Popup(모달) — 네이티브 <dialog> 라 딤은 ::backdrop 이 그립니다.
    ⚠ 딤 색은 공용 토큰(material.dimmer)을 CSS 변수로 받습니다 — ::backdrop 은 인라인 스타일이
@@ -1681,27 +1688,45 @@ a, button, .doc-inner-tab, .ds-sidebar-category-title, .header-tab {
   cursor: none !important;
 }
 
+/* 문서 사이트 포인터 — 검지 조준선(오너 2026-11-24 「포인터를 좀더 보안 쪽 느낌나는거로」 · 직전 11-23 내비게이션 화살표 · 그 전 27px 고리 · 모양은 에이전트 해석).
+   가운데가 가리키는 점이라 -50% 로 당깁니다. 색은 primaryStrong(#3385FF) → hover accentCyan(#1FC8E6) — 이 파일의 커서 값은 전부터 리터럴입니다(토큰 CSS 변수에 이 둘이 없음).
+   꺾쇠는 관제 화면 검지 박스의 모서리와 같은 말입니다. hover = 꺾쇠가 조여 「잠금」 + 바깥 고리 한 바퀴 훑음. */
 .custom-cursor {
   position: fixed;
   top: 0;
   left: 0;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  border: 2px solid rgba(0, 102, 255, 0.8);
-  background-color: rgba(0, 102, 255, 0.1);
+  width: 36px;
+  height: 36px;
   pointer-events: none;
   z-index: 9999;
   transform: translate(-50%, -50%);
-  transition: width var(--pintel-duration-base) var(--pintel-easing-standard), height var(--pintel-duration-base) var(--pintel-easing-standard), background-color var(--pintel-duration-base) var(--pintel-easing-standard), border-color var(--pintel-duration-base) var(--pintel-easing-standard);
+  filter: drop-shadow(0 0 4px rgba(0, 102, 255, 0.6));
+  transition: filter var(--pintel-duration-base) var(--pintel-easing-standard);
+}
+.custom-cursor svg { display: block; overflow: visible; }
+.custom-cursor-brackets path, .custom-cursor-ticks path {
+  stroke: #3385FF; stroke-width: 2; stroke-linecap: square;
+  transition: stroke var(--pintel-duration-base) var(--pintel-easing-standard);
+}
+.custom-cursor-ticks path { stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+.custom-cursor-brackets {
+  transform-box: view-box; transform-origin: 18px 18px;
+  transition: transform var(--pintel-duration-base) var(--pintel-easing-standard);
+}
+.custom-cursor-dot { fill: #FFFFFF; transition: fill var(--pintel-duration-base) var(--pintel-easing-standard); }
+.custom-cursor-scan {
+  stroke: #1FC8E6; stroke-width: 1; stroke-dasharray: 18 76.25; opacity: 0;
+  transform-box: view-box; transform-origin: 18px 18px;
+  transition: opacity var(--pintel-duration-base) var(--pintel-easing-standard);
 }
 
-.custom-cursor.hover {
-  width: 43px;
-  height: 43px;
-  background-color: rgba(0, 102, 255, 0.2);
-  border-color: rgba(0, 102, 255, 0.4);
-}
+.custom-cursor.hover { filter: drop-shadow(0 0 7px rgba(31, 200, 230, 0.7)); }
+.custom-cursor.hover .custom-cursor-brackets { transform: scale(0.78); }
+.custom-cursor.hover .custom-cursor-brackets path, .custom-cursor.hover .custom-cursor-ticks path { stroke: #1FC8E6; }
+.custom-cursor.hover .custom-cursor-dot { fill: #1FC8E6; }
+.custom-cursor.hover .custom-cursor-scan { opacity: 0.8; animation: custom-cursor-scan 1.2s linear infinite; }
+@keyframes custom-cursor-scan { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .custom-cursor.hover .custom-cursor-scan { animation: none; } }
 /* Unified Document Section */
 .doc-unified-content {
   display: flex;

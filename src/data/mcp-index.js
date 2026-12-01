@@ -322,7 +322,7 @@ export const MCP_AUDIT = {
     },
     {
       "name": "lookup_term",
-      "bytes": 4200,
+      "bytes": 4262,
       "knobs": 2,
       "kb": "4KB",
       "tok": "≈1.1k토큰"

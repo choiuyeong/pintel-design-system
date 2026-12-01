@@ -148,7 +148,7 @@ async function init() {
   wellLight.position.set(1.02, 0, 0);
   body.add(wellLight);
   const badgeAnchor = new THREE.Object3D();
-  badgeAnchor.position.set(-0.6, 0.9, 0);   // 가리개 위 끝(0.66)보다 조금 위 — 배지가 머리를 덮지 않게
+  badgeAnchor.position.set(-0.6, 0.9, 0);   // 가리개 위 끝(0.66)보다 조금 위 — 배지가 머리를 덮지 않게(덮지 않게 올리는 양 · 뒤쪽으로 미는 양은 Library cam3dDims().BADGE_UP · BADGE_BACK 이 더함 · 2026-12-01)
   body.add(badgeAnchor);
 
   const { H } = CAM_GL;

@@ -53,7 +53,11 @@ const files = [];
 // 링(0 0 0 Npx …) 인지 — 첫 세 값이 0 이면 퍼짐만 있는 윤곽선입니다.
 const isRing = (v) => /^0\s+0\s+0\s+/.test(v.trim());
 // 검정 그림자인지 — rgba(0,0,0,a) 또는 #000 계열. 아니면 색 글로우입니다.
-const isBlack = (v) => /rgba\(\s*0\s*,\s*0\s*,\s*0\s*,/.test(v) || /#000(000)?\b/i.test(v);
+//   ⚠ 2026-11-26 사각 둘을 메웠습니다(코치 K-95 · K-96) — 둘 다 축 밖인데 「색 글로우」로 빠져 래칫이 못 봤습니다(그때 해당 0건 → 숫자 불변):
+//     ① hexA(SEM.static.black, a) · hexA('#000', a) 처럼 **헬퍼로 쓴 검정**
+//     ② 「${SEM.shadow.raised}, ${SEM.shadow.overlay}」 처럼 **축 토큰 두 겹 이상**(축은 한 겹 · WPF DropShadowEffect 하나).
+const isBlack = (v) => /rgba\(\s*0\s*,\s*0\s*,\s*0\s*,/.test(v) || /#000(000)?\b/i.test(v) || /hexA\(\s*(SEM\.static\.black|N\.\w*[Bb]lack|'#000(000)?')/.test(v);
+const axisLayers = (v) => (v.match(/SEM\.shadow\.[a-zA-Z]+/g) || []).length;
 
 const hits = [];
 let tokenized = 0;
@@ -71,6 +75,8 @@ for (const p of files) {
       const value = (m[1] !== undefined ? m[1] : m[2]).trim();
       if (!value || value === 'none') continue;
       if (isRing(value)) { rings += 1; continue; }
+      if (axisLayers(value) >= 2) { hits.push({ at: `${rel}:${i + 1}`, value }); continue; }
+      if (axisLayers(value) === 1 && !isBlack(value)) { tokenized += 1; continue; }
       if (!isBlack(value)) { glows += 1; continue; }
       if (AXIS.has(norm(value))) { rawOnAxis += 1; continue; }
       hits.push({ at: `${rel}:${i + 1}`, value });

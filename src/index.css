@@ -201,8 +201,10 @@ body {
   display: inline-block;
   width: 24px;
   height: 24px;
-  background: linear-gradient(135deg, #0066FF 0%, #3385FF 100%);
-  border-radius: 6px;
+  /* 육각 P 로고 — 오너 2026-11-26 사이트 머리 그림 + 「여기 옆에도 로고넣어줘」(전에는 파랑 그라데이션 네모 6px 모서리).
+     탭 아이콘 · 제목 막대 · 로그인과 같은 파일(public/brand/favicon-hex.svg · 대장 public/brand/README.md). 원형 마크라 모서리 값은 뺌. */
+  background: url('/brand/favicon-hex.svg') center / contain no-repeat;
+  flex-shrink: 0;
 }
 
 .ds-header-nav {
@@ -2474,9 +2476,9 @@ a, button, .doc-inner-tab, .ds-sidebar-category-title, .header-tab {
 }
 
 /* 지도 위 유리 묶음 안 도구(GIS 눕혀 보기 시안 · 2026-11-18 「iOS 같이 · 위에 컨텐츠들도 같이」) — 묶음이 유리라 단추는 바탕 없이
-   (docs/liquid-glass-reference.md ③ 유리 위 유리 금지 · ⑧ 한 배경에 무리) · 올림 흰 8% · 누름 흰 12%(STATE.pressedOverlay 와 같은 값) · 켜진 토글은 옅은 알약 흰 14%. */
+   (docs/liquid-glass-reference.md ③ 유리 위 유리 금지 · ⑧ 한 배경에 무리) · 올림 흰 6%(STATE.hoverOverlay — 공용 ghost 와 같은 값 · 2026-12-01 오너 「지도 단추도 6%로 맞춰줘」 · 전 8%) · 누름 흰 12%(STATE.pressedOverlay) · 켜진 토글은 옅은 알약 흰 14%. */
 .prevax-iconbtn.pds-map-glassbtn { background: transparent; border-radius: 9999px; }
-.prevax-iconbtn.pds-map-glassbtn:hover { background: rgba(255, 255, 255, 0.08); }
+.prevax-iconbtn.pds-map-glassbtn:hover { background: var(--pintel-hover-overlay); }
 .prevax-iconbtn.pds-map-glassbtn:active { background: var(--pintel-pressed-overlay); }
 .prevax-iconbtn.pds-map-glassbtn[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); }
 .prevax-iconbtn.pds-map-glassbtn[aria-pressed="true"]:hover { background: rgba(255, 255, 255, 0.22); }   /* 켜진 토글도 올리면 한 단(결과물 리뷰 예측 — 켜진 것만 반응이 없었음 · C-30) */

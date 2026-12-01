@@ -2267,6 +2267,26 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   //   holoUI(시안이면 늘 켜짐) — 블랙 지도 · 신호기 · 홀로그램 이름표 · 화각 · 카드 · 빛 알약 · 클릭 물결 · 카드 ↔ 신호기 연결.
   //   tilt(3D 보기 버튼) — 눕힘 · 끌어서 옮기기 · 다가가기 · 넓힌 땅(GIS_EXT)만. 평면엔 넓힌 땅이 없어 옮기면 가장자리가 비므로 끕니다.
   const holoUI = Boolean(autoTilt);
+  // 범례 오른쪽 아래(시안 옵션 「범례: 오른쪽 아래」 · 2026-12-01) — 왼쪽 위 기둥에서 빼고 축척 기둥에서 그림.
+  const legendCorner = holoUI && legendLook === 'corner';
+  // 위 가운데(top) — 범례를 지도 위 줄 가운데에(오너 2026-12-01 범례 캡처 + 「이거를 상단 가운데에 못 끼워 넣나?」). 아래 IIFE 의 격자 줄 주석.
+  const legendTop = holoUI && legendLook === 'top';
+  useLayoutEffect(() => {
+    const row = topRowRef.current, tools = toolsRef.current;
+    if (!legendTop || !row || !tools) return undefined;
+    const check = () => {
+      const hud = row.firstElementChild, leg = row.querySelector('[aria-label="지도 범례"]');
+      if (!hud || !leg) return;
+      const gap = parseFloat(SP[12]), w = row.clientWidth;
+      // 격자 1fr · auto · 1fr — 범례 오른쪽 끝 = 가운데 자리 또는 막대에 밀린 자리 중 더 오른쪽. 그 끝이 도구 왼쪽(틈 12)을 넘지 않아야 한 줄.
+      const legRight = Math.max(w / 2 + leg.offsetWidth / 2, hud.offsetWidth + gap + leg.offsetWidth);
+      setLegendTopRow(legRight <= w - tools.offsetWidth - gap ? 1 : 2);
+    };
+    const ro = new ResizeObserver(check);
+    [row, row.firstElementChild, tools].forEach((el) => el && ro.observe(el));
+    check();
+    return () => ro.disconnect();
+  }, [legendTop]);
   // 아래 띠를 바닥 · 좌우에서 띄우는 거리(시안 · 원근) — 띠와 축척 위젯이 **이 한 값**을 봅니다(두 곳에 숫자로 적지 않음).
   const BAND_LIFT = holoUI ? SP[12] : '0px';
   // 다가가기(카메라 이동) — 핀이나 카드를 누르면 그 자리로 미끄러지며 살짝 다가가고(배율 0.7 → 0.86) 덜 눕습니다(52 → 46°).
@@ -2315,6 +2335,11 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   // 카드 ↔ 신호기 연결(눕혀 보기 시안) — 어느 쪽이든 마우스가 올라간 카메라 번호. 카드를 누르면 지도가 그 신호기를 가운데로 미끄러져 옵니다.
   const [hoverCam, setHoverCam] = useState(null);
   const mapAreaRef = useRef(null);
+  // 범례 「위 가운데」가 위 줄에 들어가는지(시안) — 들어가면 1 · 아니면 2(둘째 줄 가운데). 카메라를 골라 왼쪽 패널이 열리면 지도가 약 270 좁아져
+  //   막대 · 범례 · 위 오른쪽 도구가 한 줄에 안 들어가고 범례가 도구와 겹쳤음(오너 2026-12-01 캡처 · 「다크 모드」 앞을 덮음). 폭은 고정값이 아니라 실측(막대 폭은 고른 종류 수 · 도구 폭은 라벨에 따라 바뀜).
+  const topRowRef = useRef(null);
+  const toolsRef = useRef(null);
+  const [legendTopRow, setLegendTopRow] = useState(1);
   const flyToCam = (n) => {
     const el = mapAreaRef.current; const pos = CAM_POS[n];
     if (!el || !pos) return;
@@ -2943,7 +2968,10 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
         }}>
         <Icon name="dome_cam" size={14} color={on ? SEM.static.white : SEM.label.alternative} />
         {cams}
-        {count > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: '-6px', right: '-6px', minWidth: '18px', height: '18px', padding: `0 ${SP[4]}`, boxSizing: 'border-box', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption2, fontWeight: W.bold, background: tone || N.neutral40, color: tone === SEV_D ? EVENT_BADGE_SEV.danger.tx : (tone === SEV_W ? EVENT_BADGE_SEV.warning.tx : SEM.static.white) }}>{count}</span>}
+        {/* 건수 배지 — 시안(눕혀 보기)은 한 자리도 알약(최소 폭 27 = 높이 18 × 1.5 · 옆 6 — 범례 견본과 한 벌 · 오너 2026-12-01 「핀도 알약으로 맞춰줘」 · DESIGN 「견본 = 지도에 실제로 있는 숫자 배지」).
+            원본 GIS 는 그대로(최소 18 = 높이 · 한 자리 원 — 공용 PushBadge 규격). 「최소 폭 = 높이 × 1.5」는 에이전트 값 — 범례 24 / 16 · 3D 카메라 배지 30 / 20 과 한 규칙.
+            시안 값(top −10)의 내력은 DESIGN.md 「건수 배지는 가리키는 물체를 덮지 않습니다」. */}
+        {count > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: holoUI ? '-10px' : '-6px', right: '-6px', minWidth: holoUI ? '27px' : '18px', height: '18px', padding: `0 ${holoUI ? SP[6] : SP[4]}`, boxSizing: 'border-box', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption2, fontWeight: W.bold, background: tone || N.neutral40, color: tone === SEV_D ? EVENT_BADGE_SEV.danger.tx : (tone === SEV_W ? EVENT_BADGE_SEV.warning.tx : SEM.static.white) }}>{count}</span>}
       </div>
     </div>
   );
@@ -3282,7 +3310,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 {/* 맥박은 **따로 한 겹** — 핀 자체에 걸면 애니메이션 box-shadow 가 선택 고리(파랑)를 덮습니다. */}
                 {/* 시안 — 신호기(머리 · 빛줄기). 평면에서도 같은 모양입니다(빛줄기 = 지도 핀의 줄기). 빛 번짐까지 svg 칸 안(여백 BC.m). */}
                 {holoUI && (
-                  <svg data-asset={`카메라 아이콘-${pinStyle}-${camBody}`} width={MK.w} height={MK.h} viewBox={`0 0 ${MK.w} ${MK.h}`} aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+                  <svg data-asset={`카메라 아이콘-${pinStyle}-${camBody}`} width={MK.w} height={MK.h + (cm ? cam3dDims().BADGE_ROOM : 0)} viewBox={`0 ${cm ? -cam3dDims().BADGE_ROOM : 0} ${MK.w} ${MK.h + (cm ? cam3dDims().BADGE_ROOM : 0)}`} aria-hidden="true" style={{ position: 'absolute', left: 0, top: cm ? -cam3dDims().BADGE_ROOM : 0, pointerEvents: 'none' }}>
                     <defs>
                       <linearGradient id={`${mkGrad}-beam`} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={mkTone} stopOpacity={0.95} />
@@ -3961,6 +3989,28 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
           {(() => {
             const stack = holoUI && evtPlace === 'map';
             const markOn = holoUI && legendLook !== 'now';
+            // 위 가운데(top) — 위 줄을 세 칸 격자(1fr · auto · 1fr)로: 막대는 왼쪽 칸 · 범례는 가운데 칸 = **지도 가운데**. 막대가 왼쪽 칸보다 길면(1379 폭에서 막대 494 > 칸 487)
+            //   격자가 그만큼만 범례를 오른쪽으로 비켜 세웁니다(겹치지 않음 · 고정 left 50% 였다면 막대와 8 겹침 · CDP). 격자 감쌈은 지도 폭 전체라 pointer-events none ·
+            //   누름 막기 · data-map-ui 는 판(막대 · 범례)에만 — 빈 자리는 지도 끌기 · 휠 그대로(DESIGN 「옮긴 판」 · 코치 K-97). 오른쪽 칸은 위 오른쪽 도구 묶음 자리(비움).
+            if (legendTop) return (
+              <div ref={topRowRef} style={{ position: 'absolute', left: SP[12], right: SP[12], top: SP[12], zIndex: Z.dropdown, display: 'grid', gridTemplateColumns: '1fr auto 1fr', columnGap: SP[12], rowGap: SP[8], alignItems: 'start', pointerEvents: 'none' }}>
+                {stack ? (
+                  <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ justifySelf: 'start', position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', pointerEvents: 'auto', cursor: 'default' }}>
+                    <GisEventHud stats={eventStats} kinds={evtKinds} order={evtOrder} glass={gisMapGlass()} />
+                  </div>
+                ) : <span />}
+                {/* 한 줄에 안 들어가면(legendTopRow 2 — 위 useLayoutEffect) 둘째 줄 · 지도 가운데. */}
+                <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ pointerEvents: 'auto', cursor: 'default', ...(legendTopRow === 2 ? { gridRow: 2, gridColumn: '1 / -1', justifySelf: 'center' } : null) }}>
+                  <GisLegendMarks look="corner" stack camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} />
+                </div>
+              </div>
+            );
+            // 오른쪽 아래(corner) — 왼쪽 위에는 막대만 남기고 범례는 아래 축척 기둥에서 그립니다(같은 이름 legendCorner).
+            if (legendCorner) return stack ? (
+              <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', left: SP[12], top: SP[12], zIndex: Z.dropdown, display: 'flex', flexDirection: 'column', cursor: 'default' }}>
+                <GisEventHud stats={eventStats} kinds={evtKinds} order={evtOrder} glass={gisMapGlass()} />
+              </div>
+            ) : null;
             const legend = markOn ? <GisLegendMarks look={legendLook} stack={stack} camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} /> : (
           <div className={holoUI ? 'pds-glass' : undefined} title={autoLegendLite ? '숫자 = 미처리 건수 · 맥박 = 방금 들어옴' : undefined} style={{ position: 'absolute', left: SP[12], top: SP[12], display: 'flex', alignItems: 'center', gap: autoLegendLite ? SP[8] : SP[12], padding: `${SP[4]} ${SP[8]}`, borderRadius: R[6], background: 'rgba(20,20,23,0.78)', ...TYPE.caption2, color: SEM.label.neutral, ...(holoUI ? { ...gisMapGlass(), ...TYPE.caption1, height: `${CH.lg}px`, padding: `0 ${SP[12]}`, gap: SP[12], borderRadius: R.full, color: SEM.label.alternative } : null), ...(stack ? { position: 'relative', left: 'auto', top: 'auto' } : null) }}>
             {/* 시안(holoUI)은 카메라 색 기준(camPins 주석)대로 — 위험 빨강 · 미처리 10건 이상 주황 · 그 밖 미처리 회색 · 없음 어두운 회색. 원본은 그대로(위험 · 경고 · 없음). */}
@@ -3990,21 +4040,23 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
           })()}
 
           {/* 우상단 컨트롤 — Figma Icon button (아이콘 + 라벨) */}
-          <div className={holoUI ? 'pds-glass' : undefined} style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: SP[8], ...(holoUI ? { ...gisMapGlass(), gap: SP[2], padding: SP[4], borderRadius: R.full } : null) }}>
+          <div ref={toolsRef} className={holoUI ? 'pds-glass' : undefined} style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: SP[8], ...(holoUI ? { ...gisMapGlass(), gap: SP[2], padding: SP[4], borderRadius: R.full } : null) }}>
             {holoUI && <LiquidRim k={0.8} sheen />}
             {mapControls.map((c) => {
               // 높이 26 은 클릭 높이 축(24 · 32 · 36 · 40) 밖이었습니다 — 지도 위에 얹히는 작은 컨트롤이라 24 로.
               // 글자도 raw 12px 대신 공용 caption1 을 씁니다(같은 12px 이지만 줄높이가 축을 따릅니다).
               // 「다크 모드」만 실제로 동작합니다(켜고 끄기 · aria-pressed). 켜진 동안 라벨을 한 단 밝혀 상태가 보이게 합니다.
               // 「3D 보기」(시안 autoTilt)도 같은 방식의 토글입니다.
+              // 꺼진 단추 글자 · 아이콘 = label.alternative(범례 이름과 같은 196 · 전 assistive 154 — 오너 2026-12-01 「A로 맞춰줘」) · 켜짐은 흰 글자 + 옅은 알약.
+              // 시안 글자 굵기 400(전 500) — 위 줄 범례 · 막대 이름과 같게(오너 2026-12-01 「텍스트 크기 굵기를 가운데 콘텐츠들과 맞춰 통일 시켜줘」) · 켜짐은 밝기와 옅은 알약이 말함. 원본은 500 그대로.
               const toggle = c.key === 'dark' || c.key === 'tilt';
               const state = c.key === 'tilt' ? tilt : darkMap;
               const on = toggle && state;
               const flip = c.key === 'tilt' ? () => { setTilt((v) => !v); setPan({ x: 0, y: 0 }); setFocusCam(null); } : () => setDarkMap((v) => !v);
               return (
                 <button key={c.key} type="button" className={holoUI ? 'prevax-iconbtn pds-map-glassbtn' : 'prevax-iconbtn'} aria-pressed={toggle ? state : undefined} onClick={toggle ? flip : undefined} style={holoUI ? { height: `${CH.sm}px`, padding: `0 ${SP[12]}`, gap: SP[6], position: 'relative', zIndex: 2 } : { height: `${CH.xs}px`, padding: `${SP[2]} ${SP[4]}`, gap: SP[4] }}>
-                  <Icon name={c.icon} size={14} color={holoUI ? (on ? SEM.label.strong : SEM.label.assistive) : SEM.static.white} />
-                  <span style={{ ...TYPE.caption1, fontWeight: W.medium, ...(holoUI ? { color: on ? SEM.label.strong : SEM.label.assistive } : { letterSpacing: '-0.3px', color: on ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.6)' }) }}>{c.label}</span>
+                  <Icon name={c.icon} size={14} color={holoUI ? (on ? SEM.label.strong : SEM.label.alternative) : SEM.static.white} />
+                  <span style={{ ...TYPE.caption1, fontWeight: holoUI ? W.regular : W.medium, ...(holoUI ? { color: on ? SEM.label.strong : SEM.label.alternative } : { letterSpacing: '-0.3px', color: on ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.6)' }) }}>{c.label}</span>
                 </button>
               );
             })}
@@ -4022,7 +4074,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 계산하지 않고 적어 둔 자리라 **조용히 어긋납니다.**
               ⚠ 시안(holoUI)은 아래 띠를 BAND_LIFT 만큼 띄우므로 같은 값을 더합니다.
               ✦ 2026-10-20 — 이제 **띠 높이를 재서**(stripH · ResizeObserver) 따라갑니다. 위 147 / 43 은 재기 전 첫 그림에서만 씁니다. 재는 동안에는 전환을 걸지 않습니다(매 프레임 따라감). */}
-          <div style={{ position: 'absolute', right: '12px', bottom: `calc(${stripH != null ? stripH + 10 : (evPanelOpen ? 147 : 43)}px + ${BAND_LIFT})`, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: SP[4], color: darkMap ? SEM.label.alternative : '#3a3a3c', ...TYPE.caption2, transition: stripH != null ? 'none' : `bottom ${MO.layout} ${evPanelOpen ? MO.enter : MO.exit}` }}>
+          <div style={{ position: 'absolute', right: '12px', bottom: `calc(${stripH != null ? stripH + 10 : (evPanelOpen ? 147 : 43)}px + ${BAND_LIFT})`, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: holoUI ? SP[8] : SP[4], color: darkMap ? SEM.label.alternative : '#3a3a3c', ...TYPE.caption2, transition: stripH != null ? 'none' : `bottom ${MO.layout} ${evPanelOpen ? MO.enter : MO.exit}` }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: SP[4] }}>
               {/* 축척 막대 — 글자와 같은 색(currentColor). 어두운 지도 시안에서는 글자색을 밝게 바꿔 막대도 따라옵니다. */}
               <div style={{ width: '70px', height: '5px', borderLeft: '2px solid currentColor', borderRight: '2px solid currentColor', borderBottom: '2px solid currentColor' }} />
@@ -4032,13 +4084,27 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             {autoTilt && mapTiles && (mapTiles.note || mapTiles.attribution) && (
               <span style={{ ...TYPE.caption2, color: mapTiles.note ? T.cautionary : SEM.label.alternative, whiteSpace: 'nowrap' }}>{mapTiles.note || mapTiles.attribution}</span>
             )}
-            {/* 확대 · 축소(시안 · 3D 보기) — 공용 Button secondary icon-sm 둘(+ / −) · 끝 단계에서 꺼짐. 축척 위젯과 한 기둥이라 아래 띠 높이를 같이 따라갑니다.
+            {/* 확대 · 축소(시안 · 3D 보기) — 유리 알약 안 공용 Button ghost circle icon-sm 둘(+ / − · 2026-12-01 — 전에는 secondary 각진 네모 · 아래 「오른쪽 아래 한 줄」) · 끝 단계에서 꺼짐. 축척 위젯과 한 기둥이라 아래 띠 높이를 같이 따라갑니다.
                 pointerdown 을 지도로 올리지 않습니다 — 올리면 지도가 「끌기 아님」으로 보고 물결 + 다가가기 해제를 냅니다(DESIGN 「지도 창 안 컨트롤」).
                 키보드로 끝 단계에 닿으면(버튼이 꺼짐) 포커스를 반대쪽 버튼으로(DESIGN 「누르면 자기를 지우는 것은 포커스 갈 곳을 함께」). */}
-            {holoUI && tilt && (
-              <div onPointerDown={(e) => e.stopPropagation()} style={{ display: 'flex', gap: SP[4], marginBottom: SP[4] }}>
-                <Button variant="secondary" size="icon-sm" ariaLabel="지도 축소" title="지도 축소(휠 아래)" disabled={zoomIdx === 0} onClick={(e) => { const next = Math.max(0, zoomIdx - 1); setZoomIdx(next); if (e.detail === 0 && next === 0) e.currentTarget.parentElement.querySelector('[aria-label="지도 확대"]')?.focus(); }}><Icon name="remove" size={16} /></Button>
-                <Button variant="secondary" size="icon-sm" ariaLabel="지도 확대" title="지도 확대(휠 위)" disabled={zoomIdx === ZOOM_STEPS.length - 1} onClick={(e) => { const next = Math.min(ZOOM_STEPS.length - 1, zoomIdx + 1); setZoomIdx(next); if (e.detail === 0 && next === ZOOM_STEPS.length - 1) e.currentTarget.parentElement.querySelector('[aria-label="지도 축소"]')?.focus(); }}><Icon name="add" size={16} /></Button>
+            {/* 오른쪽 아래 한 줄 — 범례(시안 옵션 「범례: 오른쪽 아래」 · ⓐ · 12-01 한때 기본 → 같은 날 위 가운데(top)로) + 확대 · 축소. 오너 2026-12-01 「오른쪽 아래로 기본 바꾸고 확대 단추도 유리로 맞춰줘」 · 「그리고 IOS에 정갈하게 맞춰줘봐」.
+                iOS 지도 컨트롤처럼 **같은 재질 · 같은 높이 · 한 줄**: 범례 알약 40 · 확대 알약 40(원 단추 32 + 안쪽 4 — 위 오른쪽 컨트롤 알약과 같은 짜임) · 둘 사이 8 · 오른쪽 끝 맞춤.
+                확대는 공용 Button ghost · circle(유리 위 흰 글리프 · 꺼짐 · 포커스 링은 공용) — 전에는 secondary 각진 회색 네모 32 가 유리 범례 바로 아래 놓여 「부조화」로 읽혔음(결과물 리뷰 예측).
+                옮긴 판이라 둘 다 data-map-ui · pointerdown 막기(DESIGN 「옮긴 판」 · 코치 K-97). */}
+            {(legendCorner || (holoUI && tilt)) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
+                {legendCorner && (
+                  <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ cursor: 'default' }}>
+                    <GisLegendMarks look="corner" stack camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} />
+                  </div>
+                )}
+                {holoUI && tilt && (
+                  <div data-map-ui onPointerDown={(e) => e.stopPropagation()} className="pds-glass" style={{ position: 'relative', display: 'flex', gap: SP[2], padding: SP[4], borderRadius: R.full, cursor: 'default', ...gisMapGlass() }}>
+                    <LiquidRim k={0.8} sheen />
+                    <Button variant="ghost" shape="circle" size="icon-sm" ariaLabel="지도 축소" title="지도 축소(휠 아래)" disabled={zoomIdx === 0} onClick={(e) => { const next = Math.max(0, zoomIdx - 1); setZoomIdx(next); if (e.detail === 0 && next === 0) e.currentTarget.parentElement.querySelector('[aria-label="지도 확대"]')?.focus(); }}><Icon name="remove" size={16} /></Button>
+                    <Button variant="ghost" shape="circle" size="icon-sm" ariaLabel="지도 확대" title="지도 확대(휠 위)" disabled={zoomIdx === ZOOM_STEPS.length - 1} onClick={(e) => { const next = Math.min(ZOOM_STEPS.length - 1, zoomIdx + 1); setZoomIdx(next); if (e.detail === 0 && next === ZOOM_STEPS.length - 1) e.currentTarget.parentElement.querySelector('[aria-label="지도 축소"]')?.focus(); }}><Icon name="add" size={16} /></Button>
+                  </div>
+                )}
               </div>
             )}
             <span style={{ fontVariantNumeric: 'tabular-nums' }}>Zoom: {holoUI && tilt ? (tileOn ? mapTiles.z + Math.log2((mapTiles.size || 256) / 256) - 2 : 16) + zoomIdx : 18} | {tileOn ? `${mapTiles.center[0].toFixed(5)}, ${mapTiles.center[1].toFixed(5)}` : '126.80327, 37.38044'}</span>
@@ -16586,12 +16652,12 @@ function gisMapGlass() {
 
 // 지도 위 이벤트 현황 막대(눕혀 보기 시안 · 오너 2026-11-18 「총 이벤트 현황 부분을 지도 위로」 → 「디자인도 달라야하고 그리고 현황에 표시되는 이벤트도 선택할 수 있는 UX가 필요해」).
 //   왼쪽 패널 숫자판(GisEventStats — 칸 · 큰 숫자 · 2 × 2)을 옮긴 것이 아니라 **지도 위 한 줄 막대**입니다 — 지도는 보는 면이라 덩어리(칸)를 얹지 않고
-//   글자 높이의 알약 띠 하나로: 「⚠ 합계 N건」 | 종류마다 등급 점 · 이름 · 숫자(label1 굵게 + 「건」) | 「그 외 N건」 | 고르기 단추.
+//   글자 높이의 알약 띠 하나로: 「(이벤트 글리프) 합계 N건」 | 종류마다 등급 점 · 이름 · 숫자(label1 600 · 단위 없음) | 「그 외」 등급 점 · 숫자 | 고르기 단추(2026-12-01 — 그 전은 종류마다 「건」).
 //   고르기: 끝의 공용 Button(ghost · icon-xs · edit · 원형) → 공용 Popover(look 'glass' — 지도 위 유리 · 화살표 없음 · 모서리 16 · 2026-11-18 「고르기 목록도 위 유리처럼 iOS로」) 안 공용 Checkbox 목록(종류마다 등급 점 · 건수 · 0건도 고를 수 있음) · 「기본으로」.
 //     최대 5개(HUD_MAX) — 다 고르면 나머지는 꺼짐(막대가 지도를 가로지르지 않게) · 0개도 됨(합계만).
 //     기본 = 등급 순(위험 → 경고 → 주의, 같은 등급 안은 많은 순 — 패널 숫자판과 같은 줄 세우기) 앞 4종. 고른 것은 늘 그 순서로 서고, 안 고른 종류의 건수는 「그 외」에 모입니다(합계와 맞게).
 //     고른 것은 이 막대 안 상태입니다(목업 — 사용자별 저장은 제품에서 정함 · 기획 없음). 지도 핀 · 아래 띠는 거르지 않습니다(현황에 보일 것만 고름).
-//   부르는 자리: PrevaxGisScreen 지도 겹 범례 아래(holoUI · evtPlace map) — 설명 주석을 그 자리에 두지 않는 것은 원본 GIS MCP 코드로 시안 주석이 새지 않게(코치 K-41).
+//   부르는 자리: PrevaxGisScreen 지도 겹 맨 위 줄(범례 위 · 범례 「오른쪽 아래」면 막대만 · holoUI · evtPlace map) — 설명 주석을 그 자리에 두지 않는 것은 원본 GIS MCP 코드로 시안 주석이 새지 않게(코치 K-41).
 //   지도 위 겹이라 누름 · 휠 · 키(Esc — 고르기 판을 닫으며 고른 카메라까지 풀던 것)가 지도로 가지 않게 부르는 쪽 감쌈 div 와 지도 처리기가 막습니다(data-map-ui · DESIGN 「지도 창 안에 누를 것」) · 커서도 지도의 끌기 손이 아니라 기본.
 //   테 선 · 위 빛 줄은 두지 않습니다(사례집 T16 · C-34 — 윗변 줄이 면보다 +16 이었음) · 지도와는 면 밝기(유리 62%)로 갈림. 숫자 굵기 600(C-68 — 작은 숫자 700 은 무겁다).
 // 시안 범례 「지도 표식 · 접기」(GIS 눕혀 보기 시안 · 옵션 「범례」 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」).
@@ -16609,6 +16675,12 @@ function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD,
   ];
   const fold = look === 'fold';
   const show = !fold || open;
+  // bare(글자 한 줄 · ⓑ) — 오너 2026-12-01 막대 · 범례 캡처 + 「이거 위계가 마음에 안드는데 아래 목록은 다른 방법이 없을까?」 → 안 다섯 가운데 「ⓐ랑 ⓑ 옵션으로 만들어줘」. 유리 판 · 빛 테를 빼고 막대 아래에 배지 + 이름만. 판이 막대 하나만 남아 위계가 크기 없이 생깁니다(11-18 「같은 크기」 결정과 안 부딪힘 — 쌍둥이 알약이 아님).
+  //   글자 시작선은 막대 글자와 같은 12(padding-left) · 지도 위 가독은 글자 그늘(text-shadow — 부양 그림자 축 밖이 아님). 높이는 내용이 정함.
+  //   corner(오른쪽 아래 · ⓐ)는 모양이 표식(mark)과 같고 자리만 다릅니다 — 놓는 자리는 화면(축척 기둥)이 정합니다.
+  const bare = look === 'bare';
+  // 견본 배지 = 알약(최소 폭 24 = 높이 16 의 1.5배 · 옆 6) — 한 자리(3 · 2)도 원이 아니라 알약(오너 2026-12-01 (범례 「3 위험」 캡처) 「여기 알약으로 바꿔줘」 · 전: 최소 폭 16 · 옆 4 라 한 자리는 원).
+  //   → 같은 날 「핀도 알약으로 맞춰줘」로 지도 핀 배지도 알약(아이콘 핀 27 / 18 · 3D 카메라 배지 30 / 20 — 최소 폭 = 높이 × 1.5) · 견본 · 핀 한 벌.
   // 안쪽 여백 = 가장자리 요소의 위 여백(동심 · 오너 2026-11-23 「상하 좌우 패딩을 균일하게」 · verify:screen ⑥ 이 잽니다).
   //   표식: 견본 배지 16 → 위 12 · 옆 12 · **제 폭**(오너 2026-11-24 「여긴 공백이 너무 많아」 — 위 막대 폭에 맞춰 늘이고 space-between 으로 나누니 항목 사이가 78 ~ 80 이었음).
   //     항목 사이는 위 막대와 같은 리듬(gap 12). 11-18 「막대와 같은 폭」은 표식 판에서는 이 지시로 바뀝니다(높이 40 · caption1 은 그대로).
@@ -16618,7 +16690,7 @@ function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD,
   //     단추 안 왼쪽 12(막대 · 표식과 같은 시작선) · 오른쪽 10(꺾쇠 글리프 안 여백 ≈ 2 를 빼서 잉크 12).
   const pad = fold ? (open ? `0 ${SP[12]} 0 0` : '0') : `0 ${SP[12]}`;
   return (
-    <div className="pds-glass" role="group" aria-label="지도 범례" style={{ position: stack ? 'relative' : 'absolute', left: stack ? 'auto' : SP[12], top: stack ? 'auto' : SP[12], alignSelf: fold && open ? 'stretch' : 'flex-start', display: 'flex', alignItems: 'center', justifyContent: fold ? 'space-between' : 'flex-start', gap: SP[12], ...gisMapGlass(), ...TYPE.caption1, height: `${CH.lg}px`, padding: pad, borderRadius: R.full, color: SEM.label.alternative, whiteSpace: 'nowrap' }}>
+    <div className={bare ? undefined : 'pds-glass'} role="group" aria-label="지도 범례" style={{ position: stack ? 'relative' : 'absolute', left: stack ? 'auto' : SP[12], top: stack ? 'auto' : SP[12], alignSelf: fold && open ? 'stretch' : 'flex-start', display: 'flex', alignItems: 'center', justifyContent: fold ? 'space-between' : 'flex-start', gap: SP[12], ...(bare ? null : gisMapGlass()), ...TYPE.caption1, height: bare ? 'auto' : `${CH.lg}px`, padding: bare ? `0 ${SP[12]}` : pad, borderRadius: R.full, color: SEM.label.alternative, whiteSpace: 'nowrap', ...(bare ? { textShadow: `0 1px 3px ${hexA(SEM.static.black, 0.9)}` } : null) }}>
       {fold && (
         <button type="button" className="pds-focus" aria-expanded={open} onClick={() => setOpen((v) => !v)}
           onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
@@ -16631,11 +16703,11 @@ function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD,
         <span key={l.t} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
           {l.icon
             ? <Icon name={l.icon} size={14} color={SEM.label.alternative} />
-            : <span aria-hidden="true" style={{ boxSizing: 'border-box', minWidth: '16px', height: '16px', padding: `0 ${SP[4]}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: R.full, background: l.bg, color: l.fg, ...TYPE.caption2, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.n}</span>}
+            : <span aria-hidden="true" style={{ boxSizing: 'border-box', minWidth: '24px', height: '16px', padding: `0 ${SP[6]}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: R.full, background: l.bg, color: l.fg, ...TYPE.caption2, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.n}</span>}
           {l.t}
         </span>
       ))}
-      <LiquidRim k={0.8} sheen />
+      {!bare && <LiquidRim k={0.8} sheen />}
     </div>
   );
 }
@@ -16662,37 +16734,45 @@ function GisEventHud({ stats: base, kinds = null, order = 'sev', glass }) {
   const short = (v) => (v >= 10000 ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : full(v));
   const toggle = (label, on) => setPicked((p) => { const cur = (p ?? defaults).filter((l) => sorted.some((e) => e.label === l)); return on ? (cur.includes(label) || cur.length >= HUD_MAX ? cur : [...cur, label]) : cur.filter((x) => x !== label); });   // 상한은 여기서도 — 꺼짐(disabled)은 그린 때 값이라 빠르게 연달아 누르면 넘었음(CDP 6개)
   const bar = <span aria-hidden="true" style={{ alignSelf: 'stretch', width: '1px', margin: `${SP[10]} 0`, background: hexA(SEM.static.white, 0.12) }} />;
-  const num = (v, big = false) => (
+  // iOS 결 정돈(오너 2026-12-01 막대 캡처 + 「여기도 다시한번 IOS에 정갈하게 맞춰줘」) — 숫자 · 이름 · 점만 남기고 반복을 걷음:
+  //   ① 종류의 단위 「건」을 뺌(종류마다 붙던 「건」 여섯 번이 숫자보다 많은 잉크였음 · 읽는 값은 aria-label 에 「N건」 그대로) — 같은 날 아래 「통일」로 합계도 뺌
+  //   ② (합계 앞 글리프는 그대로 — 「경고」가 아니라 웹 GIS 세로 메뉴 「이벤트」와 같은 글리프 · 오너 2026-10-23 「총 이벤트 현황 앞에 아이콘 하나 넣어 줘」 · DESIGN 「머리 아이콘」.
+  //      처음엔 「경고로 읽힌다」며 뺐다가 오너 결정이라 되살림 · 코치 K-101) ③ 묶음 안은 붙이고 묶음 사이는 벌림(점 ↔ 이름 6 · 이름 ↔ 숫자 4 / 종류 사이 16 — 전에는 안 6 · 사이 12 라 이웃 종류의 숫자와 이름이 붙어 읽힘).
+  //   값(16 · 4)과 「정갈하게」를 이 둘로 읽은 것은 에이전트 해석입니다. 「건」을 빼는 것은 이 막대와 시안 카메라 목록(GisEventTimeline) 두 곳입니다(고르기 판 행 · 패널 숫자판 · 유형별 건수 칩은 그대로).
+  // 이름 색도 범례와 같게 label.alternative(전 label.normal — 오너 2026-12-01 위 줄 캡처 「텍스트 다른거 같은데?」 · 크기 · 굵기 · 글꼴 · 자간은 같았고 이름 밝기만 232 대 196 이었음). 숫자는 흰 600 그대로(위계는 숫자 밝기).
+  // 위 줄 글자 통일(오너 2026-12-01 위 줄 캡처 「텍스트 크기 굵기를 가운데 콘텐츠들과 맞춰 통일 시켜줘」) — 숫자도 12(caption1 · 전 label1 14) · 굵기 600 은 그대로(가운데 범례의 숫자 배지도 굵음 · 이름은 모두 12 · 400).
+  // 통일(오너 2026-12-01 막대 캡처 「여기도 통일성 맞춰줘」) — 합계도 종류와 같은 짜임: 이름 caption1 + 숫자 label1 600 · 「건」 없음(전: 합계만 body1 + 「건」).
+  //   합계의 무게는 크기 · 단위가 아니라 자리(맨 앞) · 이벤트 글리프 · 구분선으로(에이전트 해석). 낭독은 「이벤트 현황 합계 N건」 그대로.
+  const num = (v) => (
     <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: SP[2] }}>
-      <span style={{ ...(big ? TYPE.body1 : TYPE.label1), fontWeight: W.semibold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{short(v)}</span>
-      <span style={{ ...TYPE.caption1, color: SEM.label.normal }}>건</span>
+      <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{short(v)}</span>
     </span>
   );
+  const pair = { display: 'inline-flex', alignItems: 'center', gap: SP[4] };
   return (
-    <div role="group" aria-label={`이벤트 현황 합계 ${full(total)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[12], height: `${CH.lg}px`, padding: `0 ${SP[8]} 0 ${SP[12]}`, borderRadius: R.full, whiteSpace: 'nowrap', position: 'relative', isolation: 'isolate' }}>
+    <div role="group" aria-label={`이벤트 현황 합계 ${full(total)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[16], height: `${CH.lg}px`, padding: `0 ${SP[8]} 0 ${SP[12]}`, borderRadius: R.full, whiteSpace: 'nowrap', position: 'relative', isolation: 'isolate' }}>
       {/* 유리는 막대 자신이 아니라 뒤 겹에 — 뒤 흐림(backdrop-filter)이 걸린 요소 안의 고르기 판은 그 요소 밖(지도)을 흐리지 못해 판 뒤 이름표가 또렷이 비쳤습니다(2026-11-18 CDP 캡처). */}
       <span aria-hidden="true" className="pds-glass" style={{ position: 'absolute', inset: 0, zIndex: -1, borderRadius: 'inherit', ...glass }} />
       <LiquidRim k={0.8} sheen />
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
         <Icon name="warning_triangle" size={14} color={SEM.label.alternative} />
-        <span style={{ ...TYPE.caption1, color: SEM.label.normal }}>합계</span>
-        {num(total, true)}
+        <span style={pair}><span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>합계</span>{num(total)}</span>
       </span>
       {shown.length > 0 && bar}
       {shown.map((e) => (
         <span key={e.label} aria-label={`${e.label} ${full(e.count)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
           <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: R.full, background: e.color }} />
-          <span aria-hidden="true" style={{ ...TYPE.caption1, color: SEM.label.normal }}>{e.label}</span>
-          <span aria-hidden="true">{num(e.count)}</span>
+          <span aria-hidden="true" style={pair}><span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>{e.label}</span>{num(e.count)}</span>
         </span>
       ))}
       {restSum > 0 && (
         <span aria-label={`그 외 ${full(restSum)}건`} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
           <span aria-hidden="true" style={{ display: 'inline-flex', gap: SP[2] }}>{restSev.map((t) => <span key={t} style={{ width: '6px', height: '6px', borderRadius: R.full, background: t }} />)}</span>
-          <span aria-hidden="true" style={{ ...TYPE.caption1, color: SEM.label.alternative }}>그 외</span>
-          <span aria-hidden="true">{num(restSum)}</span>
+          <span aria-hidden="true" style={pair}><span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>그 외</span>{num(restSum)}</span>
         </span>
       )}
+      {/* 연필은 늘 오른쪽 끝(동심 8) — 범례 옵션 「이전」은 막대가 범례 폭(549)으로 늘어나 연필 뒤가 49 비었음(코치 K-101 · CDP). 늘지 않으면 auto = 0. */}
+      <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>
       <Popover open={open} onClose={() => setOpen(false)} width={264} look="glass"
         anchor={<Button variant="ghost" size="icon-xs" shape="circle" ariaLabel="현황에 보일 이벤트 고르기" ariaExpanded={open} title="현황에 보일 이벤트 고르기" onClick={() => setOpen((v) => !v)}><Icon name="edit" size={14} color="currentColor" /></Button>}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], padding: SP[4], whiteSpace: 'normal' }}>
@@ -16722,6 +16802,7 @@ function GisEventHud({ stats: base, kinds = null, order = 'sev', glass }) {
           </div>
         </div>
       </Popover>
+      </span>
     </div>
   );
 }
@@ -17357,7 +17438,7 @@ function NpuLoginPanel({ onLogin, onCollapse }) {
 }
 
 // 환경설정 — 오너 2026-11-19 (톱니 캡처) 「여기도 환경설정 많을 상황 다양화 해줘」 → 옵션 「환경설정」으로 세 모양을 견줌(원본 슬라이드 · 오너 승인 자리).
-//   내용(넷 묶음 · 열넷 줄)은 **시연용** — 기획에 환경설정 정의가 없습니다(명세 6절). 묶음: 알림 · 표시 · 담당 · 계정.
+//   내용은 다섯 묶음 열다섯 줄 — 넷(열세 줄)은 시연용(기획 없음 · 명세 6절), 「정보」 두 줄(PREVAX 버전 정보 · RELEASE 버전 정보)은 제품 ProgramInfo.xaml 출처(값은 오너 캡처 · 2026-11-26). 묶음: 알림 · 표시 · 담당 · 계정 · 정보.
 //   inline(펼침) — 톱니를 누르면 알림 판 계정 줄 아래로 설정이 펼쳐짐(grid 0fr ↔ 1fr) · 판 안에서 끝남 · 길면 판 안에서 스크롤.
 //   push(밀어 넣기 · 기본) — iOS 설정처럼 사이드바 전체가 설정 화면으로 넘어감(오른쪽에서 밀려 들어옴) · 머리 「‹ 알림」으로 돌아감 · 묶음마다 inset grouped 목록.
 //   window(창) — 관제 화면 위 가운데 설정 창(왼쪽 묶음 목록 · 오른쪽 내용) · 묶음이 많아질 때 가장 넓음 · Esc · 닫기.
@@ -17386,6 +17467,12 @@ function npuSettingsGroups() {
     { k: 'pw', type: 'nav', label: '비밀번호 변경', icon: 'lock', value: '' },
     { k: 'logout', type: 'action', label: '로그아웃' },
   ] },
+  // 정보 — 오너 2026-11-26 버전 정보 캡처 + 「아니 저기 저 환경설정에 넣어달라고」(공군NPU 환경설정 그림). 제품 설정 › 정보 › 프로그램 정보(ProgramInfo.xaml)의 버전 두 줄만 옮김(라이선스 패널은 안 옮김 · 결정 대기 program-info).
+  //   라벨은 제품 resources.xml 원문(t_prevax_info · t_release_info) · 값은 오너 캡처. 맨 아래 자리 · 아이콘(label · calendar_today — 세트에 info 가 없음)은 에이전트 선택.
+  { key: 'about', title: '정보', icon: 'label', rows: [
+    { k: 'ver', type: 'info', label: 'PREVAX 버전 정보', icon: 'label', value: '4.0.0.0' },
+    { k: 'release', type: 'info', label: 'RELEASE 버전 정보', icon: 'calendar_today', value: '20261119_001' },
+  ] },
   ];
 }
 // 줄 하나 — 묶음 안 inset grouped 줄(이름 왼쪽 · 조작 오른쪽 · 줄 사이 선).
@@ -17407,6 +17494,7 @@ function NpuSettingRow({ row, val, setVal, first, onLogout }) {
       {row.type === 'switch' && <Switch size="sm" look="glass" checked={val} onChange={setVal} ariaLabel={row.label} />}
       {row.type === 'slider' && <Slider value={val} onChange={setVal} ariaLabel={row.label} />}
       {row.type === 'seg' && <Segmented size="sm" look="glass" items={row.items} value={val} onChange={setVal} ariaLabel={row.label} />}
+      {row.type === 'info' && <span style={{ ...TYPE.label2, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{row.value}</span>}
       {row.type === 'nav' && (
         <Button variant="ghost" size="xs" ariaLabel={`${row.label}${row.value ? ` ${row.value}` : ''}`}>
           {row.value}<Icon name="arrow_forward" size={12} color="currentColor" />
@@ -17418,7 +17506,7 @@ function NpuSettingRow({ row, val, setVal, first, onLogout }) {
 // 묶음들 — only 를 주면 그 묶음 하나만(창 모양의 오른쪽).
 // 설정 처음 값 — 화면(PrevaxSelectiveActiveScreen npuPrefs)이 한 번 만들어 판 토글 · 설정 화면 세 모양이 **같은 값**을 씁니다(코치 K-55 — 전에는 설정 안 알림음 · Q-light 가 판 토글과 따로 놀았고 닫으면 처음 값으로 돌아갔음).
 function npuDefaultPrefs() {
-  return Object.fromEntries(npuSettingsGroups().flatMap((g) => g.rows.map((r) => [r.k, r.type === 'switch' ? r.on : r.value])));
+  return Object.fromEntries(npuSettingsGroups().flatMap((g) => g.rows.filter((r) => r.type !== 'info').map((r) => [r.k, r.type === 'switch' ? r.on : r.value])));
 }
 function NpuSettingsBody({ only = null, onLogout, prefs, setPref }) {
   const vals = prefs;
@@ -18489,6 +18577,12 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
         onKeyDown={(k) => { if (k.key === 'Escape' && open) { k.preventDefault(); toggle(); } }}>
         {/* 오로라 빛 번짐 — 버튼이 아니라 **버튼 뒤 겹**에 둡니다. 버튼에 인라인 box-shadow 를 주면 .pds-focus 포커스 링(box-shadow)이 덮여 사라집니다
             (2026-11-25 처음엔 버튼에 넣어 다섯 모양 모두 링이 사라졌음 — 다른 모양에는 'none' 이 들어가서 · 코치 K-75 · 이 함수 머리말 「인라인 box-shadow 를 주지 않습니다」). */}
+        {/* 떠 있는 그림자 — 오너 2026-11-26 오로라 탭 그림 + 「이거 좀 떠있는거 처럼 뒤에 그림자 조금 강하게 넣어줘」. ⚠ 그림자 축 밖 값 — 0 16px 40px α.85(축 overlay 와 모양은 같고 진하기만 50 → 85%). 오너 2026-11-26 「밝은 영상 위에서 약함 — 축 밖 값으로 더 진하게?」에 「네」 · 85% 는 에이전트 값(compliance 2절 · 축 밖 68 → 69 = 기준선 안). raw 로 적는 이유: hexA() 로 쓰면 check:shadow 가 못 세어 축 밖 값이 숨습니다.
+            overlay(α.5)는 밝은 영상 위에서 약했음(켬 ↔ 끔 최대 28 · 아래 평균 13.7 / 255 → α.85 에서 49 · 23.2).
+            ⚠ 축은 단일 레이어라 두 단을 겹치지 않습니다 — raised 를 더해 봤지만 켬 ↔ 끔 차가 최대 28 → 30 으로 거의 같았고 WPF DropShadowEffect 로 못 냄(코치 K-95).
+            오로라(gem — Library 기본)에서만 · 닫힌 동안만(열면 바 버튼으로 붙음). 확정 모양 「빨간 탭」 · 나머지 셋은 그대로. 번짐과 같은 이유로 버튼이 아니라 뒤 겹에 둡니다(포커스 링). */}
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: floatGap, borderRadius: tabR, pointerEvents: 'none',
+          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.85)', opacity: gem && !open ? 1 : 0, transition: `opacity ${MO.normal} ${MO.standard}` }} />
         <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: floatGap, borderRadius: tabR, pointerEvents: 'none',
           boxShadow: `${glow(sev.token, 18)}, ${glow(deep, 36)}`, opacity: aurora && !open ? 1 : 0, transition: `opacity ${MO.normal} ${MO.standard}` }} />
         <button ref={tabRef} type="button" className="pds-focus" aria-expanded={open}
@@ -18606,7 +18700,7 @@ function SideBarColumn({ open, onToggle, title = '사이드바', width = 336, co
 
 // 이벤트 전체 내역 — **테슬라 경로 목록**처럼(눕혀 보기 시안 · 오너 2026-10-22 「여기도 2번째 사진의 테슬라같이 수정해 줘」 — Tesla 경로 계획 화면 참고 그림).
 //   ① 위 탭: 글자만 · 고른 것만 흰 글자 + 아래 2px 막대(「Fastest · Best Amenities」) — 전에는 색 점 Badge 칩 줄
-//   ② 요약 줄: 큰 건수 + 「미조치 N건」(「6 hr 56 min · 372 mi」 줄)
+//   ② 요약 줄: 큰 건수 + 「미조치 N건」(「6 hr 56 min · 372 mi」 줄 · 10-22) → 2026-12-01 「여기도 좀 맞춰줘」로 「전체 N · 미조치 N」 짝(막대와 같은 짜임 · 에이전트 해석 · 오너 확인 전)
 //   ③ 목록: 왼쪽 **핀**(등급 색 · 조치완료는 회색 — 테슬라의 마지막 회색 핀)과 핀을 잇는 **세로선** · 가운데 유형(굵게) / 조치 상태 · 오른쪽 시각 / 경과.
 //   원본 GIS 관제는 그대로(Badge 칩 + 행) — 시안 그림이라 PrevaxGisScreen 밖 모듈 함수(원본 include 밖).
 /**
@@ -18659,16 +18753,32 @@ function GisEventTimeline({ events, filtered, counts, filter, onFilter, shownTs,
               style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: SP[4], height: `${CH.xs}px`, padding: `0 ${SP[10]}`, boxSizing: 'border-box', borderRadius: R.full, cursor: 'pointer', whiteSpace: 'nowrap', ...TYPE.caption1, fontWeight: on ? W.semibold : W.regular, color: on ? SEM.label.strong : SEM.label.assistive,
                 background: frost ? frost.background : 'transparent', border: frost ? frost.border : '1px solid transparent',
                 transition: `color ${MO.fast} ${MO.standard}, background ${MO.fast} ${MO.standard}` }}>
-              {t.label}<span style={{ fontVariantNumeric: 'tabular-nums', color: on ? SEM.label.normal : SEM.label.alternative }}>{t.count}</span>
+              {t.label}<span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: W.semibold, color: on ? SEM.label.strong : SEM.label.assistive }}>{t.count}</span>
             </span>
           );
         })}
       </div>
-      {/* ② 요약 */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8], padding: `${SP[10]} ${SP[16]} ${SP[4]}` }}>
-        <span style={{ ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{filtered.length}건</span>
-        <span style={{ ...TYPE.caption1, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>미조치 {filtered.filter((e) => !isDone(e)).length}건{filter ? ` · 전체 ${events.length}건 · 미조치 ${openN}건` : ''}</span>
-      </div>
+      {/* ② 요약 — 지도 위 현황 막대와 같은 짜임(오너 2026-12-01 목록 캡처 「여기도 좀 맞춰줘」 · 앞서 막대 「여기도 통일성 맞춰줘」):
+          이름 caption1 + 숫자 label1 600 · 「건」 없음 · 짝 안 4 · 짝 사이 16 (전: 「8건」 label1 700 + 「미조치 4건」 caption1 한 덩어리 · 탭 숫자 400). 탭 숫자 600 이되 안 고른 탭은 이름과 같은 색(고른 것만 흰 글자 · 10-22).
+          ⚠ 10-22 테슬라 그림의 「큰 수 + 회색 부연」을 뒤집은 것 — 오너 「그대로 둬」로 확정(2026-12-01 · ⓔ · 코치 K-102).
+          숫자 12(caption1 · 전 label1 14 — 오너 2026-12-01 「카메라 패널 목록 요약의 숫자도 위 줄처럼 12px로 맞춰줘」 · 위 줄 막대와 다시 한 짜임).
+          거른 동안은 뒤에 전체 기준을 옅게(전체 N · 미조치 N). 낭독은 aria-label 로 「N건」. 짜임을 막대에서 옮겨 온 것은 에이전트 해석. */}
+      {(() => {
+        const openF = filtered.filter((e) => !isDone(e)).length;
+        const pairOf = (name, v, dim = false) => (
+          <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'baseline', gap: SP[4] }}>
+            <span style={{ ...TYPE.caption1, color: dim ? SEM.label.alternative : SEM.label.normal }}>{name}</span>
+            <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.strong, fontVariantNumeric: 'tabular-nums' }}>{v}</span>
+          </span>
+        );
+        return (
+          <div role="group" aria-label={`${filter || '전체'} ${filtered.length}건 · 미조치 ${openF}건${filter ? ` · 전체 ${events.length}건 · 미조치 ${openN}건` : ''}`} style={{ display: 'flex', alignItems: 'baseline', gap: SP[16], padding: `${SP[10]} ${SP[16]} ${SP[4]}` }}>
+            {pairOf(filter || '전체', filtered.length)}
+            {pairOf('미조치', openF, true)}
+            {filter && <span aria-hidden="true" style={{ ...TYPE.caption1, color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>전체 {events.length} · 미조치 {openN}</span>}
+          </div>
+        );
+      })()}
       {/* ③ 목록 */}
       {/* 미래적인 결(오너 2026-11-12 「여기 부분에도 그라데이션을 넣고 좀 미래적인 느낌으로 만들어줘」 — 6건 · 미조치 목록 그림):
           ① 목록 바탕 = 위에서 옅은 흰빛이 내려와 사라지는 그라데이션(흰 4% → 0 · 40%)
@@ -18787,14 +18897,22 @@ const GIS_TILE_W = 168;   // 200 → 168(오너 「너무 커졌어 조금 영�
  *   ⚠ 치수는 **원통 반지름 RB 하나와 비율**입니다(DESIGN.md 「맞닿는 부품 치수는 기준값 하나와 비율」) — 따로 적지 마세요.
  * @param gid    이 카메라 defs id 의 접두(같은 문서 안에서 겹치지 않게)
  * @param cx     기둥이 서는 x(부모 svg 좌표) · top 그림 위 끝 y · bottom 기둥 아래 끝 y(땅 점)
+ *               ⚠ count 를 넘기면 cx = 부모 svg 의 가로 가운데 · svg y 0 = 칸 위끝이어야 합니다 — 배지를 그 칸 안으로 묶는 식(폭 2 × cx · Math.max(10, …))의 전제(2026-12-01).
  * @param sc     배율(단위 그림 ≈ 35 × 27) · flip 좌우 뒤집기(기본은 렌즈가 오른쪽)
  * @param tone   물들일 색(tint 일 때) · tint 몸통 물들이기 · dim 한 단 어둡게(이벤트 없음) · hot LED 빛 번짐 · led LED 고리 색
  * @param count  등 쪽 건수 배지(없으면 null) · badge 배지 바탕 · badgeTx 배지 글자
  */
 // 3D 카메라 그림의 기준 치수(그림 단위) — Camera3DArt 와 렌즈 자리(cam3dLens · GIS 화각 「빛줄기」)가 **같이 읽습니다**(따로 적으면 어긋남 · 2026-10-22).
 //   RB 원통 반지름(모든 치수의 기준) · CY 축 높이 · FX 앞면 x · BX 몸통 뒤끝 x · BR 모서리(몸통 그림과 몸통 자르기가 같이 씀) · TILT_DEG 숙임 30°.
+//   · BADGE_UP · BADGE_BACK 만 화면 px(sc 를 곱하지 않음 · 배지 높이 20 · 반높이 10 과 한 짝 — 배지 높이를 바꾸면 같이). 배지 자리는 그림마다 svg 칸 안으로 묶입니다(Math.max(10, …) · 폭 2 × cx).
 function cam3dDims() {
-  return { RB: 5, CY: 16, FX: 30, BX: 7, BR: 1.8, TILT_DEG: 30 };
+  // BADGE_UP — 건수 배지를 가리개 등 위 닻에서 위로 올리는 양(화면 px · 배지 높이 20 과 같은 좌표). 닻에 배지 가운데를 두면 아래 절반(10)이 카메라 머리를 덮어
+  //   알약(폭 30)이 된 뒤에는 렌즈만 겨우 보였습니다(오너 2026-12-01 핀 캡처 「요런 부분들은 카메라랑 벳지랑 너무 겹치는데」). 8 올려 겹침 2 — 배지 밑변이 가리개 등에 닿아 「등에 붙은」 모양은 남김(8 은 에이전트 값).
+  // BADGE_BACK — 배지를 닻에서 카메라 뒤쪽(렌즈 반대)으로 미는 양(화면 px). 위로만 올리니 배지가 카메라 · 기둥 한가운데 위에 얹혀 막대사탕처럼 좌우 대칭이었습니다
+  //   (오너 2026-12-01 「너무 정가운데로 정렬되어있는데」). 카메라는 렌즈 쪽으로 숙여 있어 뒤쪽 위가 가장 높은 모서리 — 알림 배지처럼 그 모서리에 걸칩니다(뒤집힌 카메라는 반대쪽 · 값은 에이전트 값).
+  // BADGE_ROOM — 시안 핀 svg 가 칸(MK) 위로 더 갖는 그림 여유(화면 px). 배지는 칸 위끝(y 0)까지만 올라가고(아래 그림들의 Math.max(10, …)), 그 위로 빛 번짐(σ3 · 약 6)과
+  //   폴 머리 가리킴 1.2배(묶음 반높이의 0.2 · 약 7)가 나갑니다 — 칸 밖은 잘려 윗변이 평평해졌음(코치 K-104 · 계산). 칸 크기 · 이름표 · 고장 칩 자리는 그대로 두고 svg 만 위로 넓힘.
+  return { RB: 5, CY: 16, FX: 30, BX: 7, BR: 1.8, TILT_DEG: 30, BADGE_UP: 8, BADGE_BACK: 8, BADGE_ROOM: 16 };
 }
 // 그림 단위 점을 받침 관절 위(PV)를 축으로 숙임만큼 돌립니다 — Camera3DArt 의 숙인 묶음과 같은 변환.
 //   deg — 숙임 각(기본 cam3dDims 의 30°). 눕혀 보기 시안은 빛이 떨어지는 쪽으로 머리를 돌려 이 각을 핀마다 바꿉니다(gisCamAim).
@@ -18887,7 +19005,9 @@ function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = fals
   const tc = (c) => (tint ? `color-mix(in srgb, ${tone} 58%, ${c})` : c);   // 몸통 물들이기(회색 단계마다 tone 58%)
   const t = `translate(${cx.toFixed(2)} ${top}) scale(${(flip ? -sc : sc).toFixed(4)} ${sc.toFixed(4)}) translate(-20 0)`;
   const poleTop = top + 27 * sc;
-  const bx = cx + (flip ? -1 : 1) * (bk[0] - 20) * sc, by = top + bk[1] * sc;
+  // 배지는 svg 칸 안에 머뭅니다(칸 밖은 잘림 · DESIGN 「세운 svg 는 칸 밖으로 나가면 안 됩니다」 · 칸 가운데 = cx 라 폭 = 2 × cx · 배지 높이 20 의 반 = 10).
+  const bw = Math.max(30, 16 + 7 * String(count ?? '').length);
+  const bx = Math.min(2 * cx - bw / 2, Math.max(bw / 2, cx + (flip ? -1 : 1) * ((bk[0] - 20) * sc - cam3dDims().BADGE_BACK))), by = Math.max(10, top + bk[1] * sc - cam3dDims().BADGE_UP);
   const id = (k) => `${gid}-${k}`;
   const u = (k) => `url(#${gid}-${k})`;
   return (
@@ -18958,8 +19078,8 @@ function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = fals
       </g>
       {count != null && (
         <g>
-          {/* 건수 배지 — 모서리 둥근 직사각형(높이 20 · 모서리 R[8] · 폭은 자릿수에 맞춤) · 글자 label2(13 · 2026-10-29 오너 「이벤트 수 텍스트를 줄이고」로 label1 14 에서 한 단) · 테두리 없음(오너 2026-10-20 · 내력은 DESIGN.md) */}
-          <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx={parseFloat(R[8])} fill={badge} />
+          {/* 건수 배지 — 알약(높이 20 · 모서리 10 · 최소 폭 30 — 2026-12-01 「핀도 알약으로」 · 전: 모서리 R[8] 둥근 직사각형 · 폭은 자릿수에 맞춤 · 오너 10-20) · 글자 label2(13 · 2026-10-29 오너 「이벤트 수 텍스트를 줄이고」로 label1 14 에서 한 단) · 테두리 없음(오너 2026-10-20 · 내력은 DESIGN.md) */}
+          <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} />
           <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
         </g>
       )}
@@ -18992,7 +19112,9 @@ function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
   const tc = (c) => (tint ? `color-mix(in srgb, ${tone} 66%, ${c})` : c);
   const t = `translate(${cx.toFixed(2)} ${top}) scale(${(flip ? -sc : sc).toFixed(4)} ${sc.toFixed(4)}) translate(-20 0)`;
   const poleTop = top + 27 * sc;
-  const bx = cx + (flip ? -1 : 1) * (bk[0] - 20) * sc, by = top + bk[1] * sc;
+  // 배지는 svg 칸 안에 머뭅니다(칸 밖은 잘림 · DESIGN 「세운 svg 는 칸 밖으로 나가면 안 됩니다」 · 칸 가운데 = cx 라 폭 = 2 × cx · 배지 높이 20 의 반 = 10).
+  const bw = Math.max(30, 16 + 7 * String(count ?? '').length);
+  const bx = Math.min(2 * cx - bw / 2, Math.max(bw / 2, cx + (flip ? -1 : 1) * ((bk[0] - 20) * sc - cam3dDims().BADGE_BACK))), by = Math.max(10, top + bk[1] * sc - cam3dDims().BADGE_UP);
   const id = (k) => `${gid}-${k}`;
   const u = (k) => `url(#${gid}-${k})`;
   // 점토 세 단 — 흰 점토는 맑게(그늘도 neutral60 · 탁한 회색으로 내리지 않음), 검은 점토는 가운데를 한 단 들어 형태가 보이게.
@@ -19068,7 +19190,7 @@ function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
         </g>
       </g>
       {/* 건수 배지 — 지도 색 「빛」(glow)이면 알약 + 위가 밝은 세로 그라데이션(등급 색 → 흰빛 40%) + 등급 색 빛 번짐(LED 처럼 켜진 면 · 2026-11-16).
-          회색 배지(미처리 · 위험 아님)는 번짐 없이 그라데이션만(색 아끼기). 이전(glow 끔)은 모서리 8 · 단색. */}
+          회색 배지(미처리 · 위험 아님)는 번짐 없이 그라데이션만(색 아끼기). 이전(glow 끔)은 단색 — 모서리는 2026-12-01 부터 빛 유무와 관계없이 알약 10(전 8). */}
       {count != null && glow && (
         <defs>
           <linearGradient id={`${gid}-bdg`} x1="0" y1="0" x2="0" y2="1">
@@ -19080,8 +19202,8 @@ function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
       )}
       {count != null && (
         <g>
-          {glow && badgeTx !== SEM.static.white && <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
-          <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx={glow ? 10 : parseFloat(R[8])} fill={glow ? `url(#${gid}-bdg)` : badge} />
+          {glow && badgeTx !== SEM.static.white && <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
+          <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={glow ? `url(#${gid}-bdg)` : badge} />
           <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
         </g>
       )}
@@ -19124,7 +19246,9 @@ function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
   const hoodD = `M${BHX} ${f2(TOPY)} H${f2(HX)} A${f2(RH * FK)} ${f2(RH)} 0 0 0 ${f2(seamX)} ${SEAMY} H${BHX} A2.6 ${f2((SEAMY - TOPY) / 2)} 0 0 1 ${BHX} ${f2(TOPY)} Z`;
   const t = `translate(${cx.toFixed(2)} ${top}) scale(${(flip ? -sc : sc).toFixed(4)} ${sc.toFixed(4)}) translate(-20 0)`;
   const poleTop = top + 27 * sc;
-  const bx = cx + (flip ? -1 : 1) * (bk[0] - 20) * sc, by = top + bk[1] * sc;
+  // 배지는 svg 칸 안에 머뭅니다(칸 밖은 잘림 · DESIGN 「세운 svg 는 칸 밖으로 나가면 안 됩니다」 · 칸 가운데 = cx 라 폭 = 2 × cx · 배지 높이 20 의 반 = 10).
+  const bw = Math.max(30, 16 + 7 * String(count ?? '').length);
+  const bx = Math.min(2 * cx - bw / 2, Math.max(bw / 2, cx + (flip ? -1 : 1) * ((bk[0] - 20) * sc - cam3dDims().BADGE_BACK))), by = Math.max(10, top + bk[1] * sc - cam3dDims().BADGE_UP);
   const id = (k) => `${gid}-${k}`;
   const u = (k) => `url(#${gid}-${k})`;
   // 광원 하나 — 화면에서 왼쪽 위 → 오른쪽 아래(0.355 · 0.935). 그림 좌표로 되돌립니다: 뒤집기(가로 부호) → 숙임(거꾸로 돌림).
@@ -19209,7 +19333,7 @@ function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
           <path d={hoodD} fill={u('sk')} />
         </g>
       </g>
-      {/* 건수 배지 — 클레이 1 과 같음(지도 색 「빛」이면 알약 + 세로 그라데이션 + 등급 색 번짐 · 이전은 모서리 8 · 단색) */}
+      {/* 건수 배지 — 클레이 1 과 같음(지도 색 「빛」이면 세로 그라데이션 + 등급 색 번짐 · 이전은 단색 · 모서리는 늘 알약 10 — 2026-12-01 전엔 이전이 모서리 8) */}
       {count != null && glow && (
         <defs>
           <linearGradient id={`${gid}-bdg`} x1="0" y1="0" x2="0" y2="1">
@@ -19219,10 +19343,11 @@ function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
           <filter id={`${gid}-bdgglow`} x="-60%" y="-80%" width="220%" height="260%"><feGaussianBlur stdDeviation="3" /></filter>
         </defs>
       )}
+      {/* 건수 배지 = 알약(최소 폭 30 = 높이 20 × 1.5 · 모서리 10 — 오너 2026-12-01 「핀도 알약으로 맞춰줘」 · 범례 견본과 한 벌). 전: 폭 16 + 6 × 자릿수(한 자리 22) · 빛 없을 때 모서리 8(둥근 사각). 네 그림(Art · Clay · Soft · GL) 같은 식. */}
       {count != null && (
         <g>
-          {glow && badgeTx !== SEM.static.white && <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
-          <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx={glow ? 10 : parseFloat(R[8])} fill={glow ? `url(#${gid}-bdg)` : badge} />
+          {glow && badgeTx !== SEM.static.white && <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
+          <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={glow ? `url(#${gid}-bdg)` : badge} />
           <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
         </g>
       )}
@@ -19250,8 +19375,9 @@ function Camera3DGL(props) {
   const { RB, CY } = cam3dDims();
   const size = 2 * CAM_GL.H * CAM_GL.K * sc;
   const jy = top + (CY + RB + 0.5) * sc;   // 관절(그림 가운데)
-  // 건수 배지 = 3D 에서 가리개 뒤 윗면을 투영한 자리(보는 각도가 바뀌어도 배지가 등에 붙어 있게)
-  const bx = cx + shot.badge[0] * (size / 2), by = jy + shot.badge[1] * (size / 2);
+  // 건수 배지 = 3D 에서 가리개 뒤 윗면을 투영한 자리(보는 각도가 바뀌어도 배지가 등에 붙어 있게) 에서 BADGE_UP 만큼 위 · BADGE_BACK 만큼 뒤쪽(cam3dDims — 카메라를 덮지 않게 · 한가운데 대칭 아니게 · 2026-12-01)
+  const bw = Math.max(30, 16 + 7 * String(count ?? '').length);   // 칸 안에 머묾(위 세 그림과 같은 묶음)
+  const bx = Math.min(2 * cx - bw / 2, Math.max(bw / 2, cx + shot.badge[0] * (size / 2) + (flip ? 1 : -1) * cam3dDims().BADGE_BACK)), by = Math.max(10, jy + shot.badge[1] * (size / 2) - cam3dDims().BADGE_UP);
   const poleTop = top + 27 * sc;
   const u = (k) => `url(#${gid}-${k})`;
   return (
@@ -19281,8 +19407,8 @@ function Camera3DGL(props) {
         <image href={url} x={cx - size / 2} y={jy - size / 2} width={size} height={size} preserveAspectRatio="none" />
         {count != null && (
           <g>
-            {glow && badgeTx !== SEM.static.white && <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx="10" fill={badge} opacity={0.75} filter={u('bdgglow')} />}
-            <rect x={bx - (16 + 6 * String(count).length) / 2} y={by - 10} width={16 + 6 * String(count).length} height="20" rx={glow ? 10 : parseFloat(R[8])} fill={glow ? u('bdg') : badge} />
+            {glow && badgeTx !== SEM.static.white && <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} opacity={0.75} filter={u('bdgglow')} />}
+            <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={glow ? u('bdg') : badge} />
             <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
           </g>
         )}
@@ -21831,10 +21957,10 @@ function PrevaxNvrScreen({ surface = 'grad', ptzLook = 'mini', listLook = 'glass
                 </div>
                 {/* 줌 올림(오너 2026-11-09 「확대 축소에도 호버할 때 인터랙션을 넣어 줘」) — 공용 ghost 의 hover 는 불투명 면(elevatedAlternative)이라 반투명 캡슐(흰 8.8%) 위에서
                     L* +0.1 로 안 보였습니다(결과물 리뷰어 예측 ① 2026-11-09). 꽃잎과 같은 말로 — 올리면 흰 6% 한 단 밝게(STATE.hoverOverlay = --pintel-hover-overlay · 꽃잎 --petal-hover 와 같은 값).
-                    반투명 캡슐인 미니멀 · 흰 유리(WG)에서만 — 「이전」 캡슐은 불투명 판이라 공용 그대로. ⚠ 호출부에서 공용 변수를 덮은 자리입니다(docs/design-guide-compliance.md 기록) — 공용 ghost hover 를 오버레이로 바꿀지는 오너 확인 전이라 이 화면만. */}
+                    → 2026-12-01 오너 「응 흰 반투명으로 바꿔줘」로 **공용 ghost 의 올림 자체가 STATE.hoverOverlay** 가 되어 이 자리의 덮기(--pds-btn-bg-hover)를 걷었습니다 — 이제 모든 캡슐에서 공용 그대로. */}
                 {ZOOMS.map((z) => (
                   <div key={z.key} style={{ position: 'absolute', left: `${ZOOM_X}px`, top: `${z.cy - CH.sm / 2}px` }}>
-                    <Button variant="ghost" size="icon-sm" shape="circle" ariaLabel={z.aria} disabled={!ptzOn} onClick={() => setPtzLast(z.aria)} style={WG ? { '--pds-btn-bg-hover': 'var(--pintel-hover-overlay)' } : undefined}><Icon name={z.icon} size={16} color={WG ? SEM.static.white : SEM.label.normal} /></Button>
+                    <Button variant="ghost" size="icon-sm" shape="circle" ariaLabel={z.aria} disabled={!ptzOn} onClick={() => setPtzLast(z.aria)}><Icon name={z.icon} size={16} color={WG ? SEM.static.white : SEM.label.normal} /></Button>
                   </div>
                 ))}
                 {/* 라벨 — 캡슐 위(확대) · 아래(축소) 가운데 · 캡슐과 틈 SP[4]. 위 라벨은 아래 끝을 캡슐 위 끝에 맞춰(bottom) 글자 줄 높이를 가정하지 않습니다. */}
@@ -24080,10 +24206,13 @@ const RENDERERS = {
       { key: 'evtOrder', label: '현황 순서', items: [{ value: 'sev', label: '등급 순' }, { value: 'count', label: '많은 순' }], default: 'sev' },
       // 이벤트 현황 자리 — 지도 위(기본 · 오너 2026-11-18 「지도 위로 한번 바꿔줘봐」 · 범례 아래 한 줄) · 왼쪽 패널(직전 — 2 × 2).
       { key: 'evtPlace', label: '이벤트 현황', items: [{ value: 'map', label: '지도 위' }, { value: 'panel', label: '왼쪽 패널' }], default: 'map' },
-      // 범례 — 지도 표식(기본 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」 · 지도의 숫자 배지를 그대로) · 접기(단추 하나) · 이전(직전 기본 — 민 점 + 문장).
-      { key: 'legend', label: '범례', items: [{ value: 'mark', label: '지도 표식' }, { value: 'fold', label: '접기' }, { value: 'now', label: '이전' }], default: 'mark' },
+      // 범례 — 지도 표식(직전 기본 · 2026-12-01 부터 기본은 오른쪽 아래 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」 · 지도의 숫자 배지를 그대로) · 접기(단추 하나) · 이전(직전 기본 — 민 점 + 문장).
+      // 범례 2026-12-01 「위계가 마음에 안드는데」 → 오른쪽 아래(ⓐ — 표식 모양 그대로 자리만 축척 옆) · 글자 한 줄(ⓑ — 유리 판 없이 막대 아래).
+      // 2026-12-01 오너 「오른쪽 아래로 기본 바꾸고」 — 기본 corner(직전 기본 지도 표식은 옵션으로 남김).
+      // 2026-12-01 오너 「이거를 상단 가운데에 못 끼워 넣나?」 — 기본 top(위 가운데 · 직전 기본 오른쪽 아래는 옵션으로 남김).
+      { key: 'legend', label: '범례', items: [{ value: 'top', label: '위 가운데' }, { value: 'corner', label: '오른쪽 아래' }, { value: 'mark', label: '지도 표식' }, { value: 'bare', label: '글자 한 줄' }, { value: 'fold', label: '접기' }, { value: 'now', label: '이전' }], default: 'top' },
     ],
-    render: ({ opt } = {}) => { const look = opt?.mapLook ?? 'image'; return <PrevaxGisScreen autoTilt mapTiles={look === 'tiles' ? gisTileSpec(opt?.tileSrc) : null} mapColor={opt?.mapColor ?? 'light'} tagShort={opt?.tagShort} camLook={opt?.camLook ?? 'gl'} camTier={opt?.camTier} faceLook={opt?.faceLook} evtKinds={opt?.evtKinds === '4' ? null : (opt?.evtKinds ?? '9')} evtOrder={opt?.evtOrder} evtPlace={opt?.evtPlace ?? 'map'} legendLook={opt?.legend ?? 'mark'} mapLook={look === 'neon' || look === 'tiles' ? 'image' : look} mapImage={look === 'image' ? '/maps/gis-tilt-bg.jpg' : look === 'neon' && import.meta.env.DEV ? '/maps/gis-tilt-neon.jpg' : null} mapFlat={look === 'neon' ? { k: 2.6, ratio: 971 / 756 } : null} pinStyle={opt?.pin} fovStyle={opt?.fov} camBody={opt?.camBody} tileBadge={opt?.badge} camState={opt?.camState} tagStyle={opt?.tag} faultTone={opt?.faultTone} camFinish={opt?.camFinish === 'auto' || opt?.camFinish == null ? (look === 'black' ? 'black' : 'white') : opt.camFinish} camCount={opt?.camCount} cardFrame={opt?.card} stripNav={opt?.nav} poleSet={opt?.pole} camSize={opt?.camSize} />; },
+    render: ({ opt } = {}) => { const look = opt?.mapLook ?? 'image'; return <PrevaxGisScreen autoTilt mapTiles={look === 'tiles' ? gisTileSpec(opt?.tileSrc) : null} mapColor={opt?.mapColor ?? 'light'} tagShort={opt?.tagShort} camLook={opt?.camLook ?? 'gl'} camTier={opt?.camTier} faceLook={opt?.faceLook} evtKinds={opt?.evtKinds === '4' ? null : (opt?.evtKinds ?? '9')} evtOrder={opt?.evtOrder} evtPlace={opt?.evtPlace ?? 'map'} legendLook={opt?.legend ?? 'top'} mapLook={look === 'neon' || look === 'tiles' ? 'image' : look} mapImage={look === 'image' ? '/maps/gis-tilt-bg.jpg' : look === 'neon' && import.meta.env.DEV ? '/maps/gis-tilt-neon.jpg' : null} mapFlat={look === 'neon' ? { k: 2.6, ratio: 971 / 756 } : null} pinStyle={opt?.pin} fovStyle={opt?.fov} camBody={opt?.camBody} tileBadge={opt?.badge} camState={opt?.camState} tagStyle={opt?.tag} faultTone={opt?.faultTone} camFinish={opt?.camFinish === 'auto' || opt?.camFinish == null ? (look === 'black' ? 'black' : 'white') : opt.camFinish} camCount={opt?.camCount} cardFrame={opt?.card} stripNav={opt?.nav} poleSet={opt?.pole} camSize={opt?.camSize} />; },
   },
   'library-auto-gis-tidy': { render: () => <PrevaxGisScreen autoTidy /> },
   'library-event-search-ai': { render: () => <PrevaxEventSearchScreen ai /> },

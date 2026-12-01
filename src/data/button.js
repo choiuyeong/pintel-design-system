@@ -9,7 +9,7 @@
  * ⚠ 상태(hover·focus-visible·active)의 **규칙**은 여기 없습니다 — index.css 의 `.pds-btn` 이 담당합니다.
  *   여기 있는 것은 그 규칙이 쓸 **색**뿐입니다(bgHover · ring).
  */
-import { CH, SP, TYPE, T, SEM, N, W } from './tokens.js';
+import { CH, SP, TYPE, T, SEM, N, W, STATE } from './tokens.js';
 
 const hexA = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -59,11 +59,15 @@ export const BUTTON_VARIANT = {
   heavy: { bg: T.primaryHeavy, fg: N.neutral99, bd: T.primaryHeavy, bgHover: T.primary, ring: T.primaryStrong, weight: W.medium },
   secondary: { bg: SEM.line.border, fg: SEM.label.neutral, bd: SEM.line.solidNormal, bgHover: SEM.line.solidNormal, ring: SEM.line.normalStrong, weight: W.medium },
   outline: { bg: 'transparent', fg: SEM.label.normal, bd: SEM.line.solidNormal, bgHover: SEM.background.elevatedAlternative, ring: SEM.line.normalStrong, weight: W.medium },
-  ghost: { bg: 'transparent', fg: SEM.label.secondary, bd: 'transparent', bgHover: SEM.background.elevatedAlternative, ring: SEM.line.normalStrong, weight: W.medium },
+  // ghost 의 올림 = 흰 6% 오버레이(STATE.hoverOverlay · 오너 2026-12-01 「응 흰 반투명으로 바꿔줘」). 바탕이 없는 버튼이라 아래 면이 무엇이든 한 단 밝아져야 합니다 —
+  //   전에는 불투명 elevatedAlternative(#141417)라 그보다 밝은 면(카드 · 유리) 위에서는 올림이 거의 안 보이거나 오히려 어두워졌습니다
+  //   (NVR PTZ 줌 · GIS 눕혀 보기 확대 알약 L* +1.5 — compliance 「공용 Button ghost 의 올림」).
+  ghost: { bg: 'transparent', fg: SEM.label.secondary, bd: 'transparent', bgHover: STATE.hoverOverlay, ring: SEM.line.normalStrong, weight: W.medium },
   // quiet — ghost 에 **연한 테두리**만 더한 것입니다. 두 개 중 하나를 고르는 쌍에서 **안 고른 쪽**에 씁니다(고른 쪽 secondary).
   //   오너 지시 2026-10-08 「상세정보 이벤트 판정에서 선택 안 된 것은 스트로크 좀 연하게」 — ghost 는 테두리가 없어 안 고른 쪽이
   //   「버튼이 사라진 것」처럼 보였습니다. 호출부에서 borderColor 를 덮지 않고 변형을 넓혔습니다(화면 조립 규칙 「축을 넓히세요」).
   //   테두리 = SEM.line.solidAlternative — secondary 의 solidNormal 보다 한 단계 연합니다.
+  //   ⚠ 2026-12-01 부터 올림은 ghost 와 다릅니다(ghost = 흰 6% · quiet · outline = 불투명 elevatedAlternative 그대로 — 바탕이 투명한데 올림이 가라앉는 같은 결함 · 오너 확인 대기 · 코치 K-99).
   quiet: { bg: 'transparent', fg: SEM.label.secondary, bd: SEM.line.solidAlternative, bgHover: SEM.background.elevatedAlternative, ring: SEM.line.normalStrong, weight: W.medium },
   // tonal — **테 없이 한 단 밝은 채움**(SEM.fill.normal — iOS 의 tertiary 채움 rgba(118,118,128,.24)와 거의 같은 값). iOS 결 화면의 보조 동작에 씁니다.
   //   secondary 의 1px 테(solidNormal)는 어두운 판 위에서 「스트로크」로 짚혔습니다(사례 C-48 「여기 스트로크를 빼고 좀더 ios 느낌나게」 · C-50).

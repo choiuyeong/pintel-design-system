@@ -190,7 +190,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Quiet: Ghost 에 연한 테두리만 더한 것. 둘 중 하나를 고르는 쌍에서 안 고른 쪽(고른 쪽 Secondary). 2026-10-08 오너 지시. 공용 src/data/button.js quiet. -->
+    <!-- Quiet: Ghost 모양에 연한 테두리를 더한 것(2026-12-01 부터 올림 BgHover 는 Ghost 와 다름 · Ghost 흰 6% · Quiet 불투명 그대로). 둘 중 하나를 고르는 쌍에서 안 고른 쪽(고른 쪽 Secondary). 2026-10-08 오너 지시. 공용 src/data/button.js quiet. -->
     <Style x:Key="Pintel.Button.Quiet" TargetType="Button" BasedOn="{StaticResource Pintel.Button.Base}">
         <Setter Property="Background" Value="{StaticResource Pintel.Button.Quiet.Bg}"/>
         <Setter Property="Foreground" Value="{StaticResource Pintel.Button.Quiet.Fg}"/>

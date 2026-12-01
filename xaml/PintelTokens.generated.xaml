@@ -563,7 +563,7 @@
     <SolidColorBrush x:Key="Pintel.Button.Ghost.Bg" Color="Transparent"/>
     <SolidColorBrush x:Key="Pintel.Button.Ghost.Fg" Color="#8A8A92"/>
     <SolidColorBrush x:Key="Pintel.Button.Ghost.Bd" Color="Transparent"/>
-    <SolidColorBrush x:Key="Pintel.Button.Ghost.BgHover" Color="#141417"/>
+    <SolidColorBrush x:Key="Pintel.Button.Ghost.BgHover" Color="#0FFFFFFF"/>
     <SolidColorBrush x:Key="Pintel.Button.Ghost.Ring" Color="#85C2C4C8"/>
     <SolidColorBrush x:Key="Pintel.Button.Quiet.Bg" Color="Transparent"/>
     <SolidColorBrush x:Key="Pintel.Button.Quiet.Fg" Color="#8A8A92"/>

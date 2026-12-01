@@ -904,7 +904,7 @@ export const COMPONENT_DOCS = {
     "behavior": "변형 값에 따라 좌측 아이콘과 강조 색상이 자동으로 전환되며, 본문은 여러 줄로 늘어나도 박스 높이가 내용에 맞춰 확장됩니다. 인라인 요소이므로 부모 영역의 너비를 따라 가득 차도록 배치됩니다.",
     "usage": "신호 연동 실패나 CCTV 연결 끊김 같은 장애 상황에는 error 변형을, 차량 정체 임계치 접근 등 주의가 필요한 상황에는 caution 변형을 사용하세요. 폼 영역 내 입력 안내에는 info를, 설정 저장 완료 알림에는 success를 활용하면 관제 흐름에서 상태를 일관되게 전달할 수 있습니다.",
     "tokensUsed": ["variant 색: info #3385FF · caution #FFA938 · error #FF6363 · success #1ED45A", "컨테이너 배경 #1e1e1e · 보더 #2e2e2e · radius 8", "좌측 상태색 accent 보더", "본문 Body 14px · 보조 #888"],
-    "aliases": ["영역 경고", "인라인 알림", "상태 메시지", "주의 배너", "오류 안내", "정보 안내", "section message", "inline alert", "banner"],
+    "aliases": ["영역 경고", "인라인 알림", "상태 메시지", "주의 배너", "오류 안내", "정보 안내", "콜아웃", "섹션 메시지", "인라인 안내", "안내 상자", "section message", "inline alert", "banner", "callout"],
     "antiPatterns": ["타이틀바·탭 위 전역 경고 배너로 사용 금지(영역 내부 인라인 전용)", "작은 인라인 칩/배지를 즉흥 제작하지 말 것 → 이 컴포넌트 사용", "잠깐 떴다 사라지는 일시 알림용으로 사용하지 말 것(인라인 지속 메시지 전용)"],
     "examples": ["<SectionMessage variant='caution' title='정체 임계치 접근'>강변북로 평균 속도가 기준치 이하입니다.</SectionMessage>", "<SectionMessage variant='error' title='신호 연동 실패'>제어기 연결이 끊어졌습니다. 네트워크를 확인하세요.</SectionMessage>"],
     "code": "import { SectionMessage } from '@pintel/ui';\n\nfunction SignalPanel() {\n  return (\n    <div>\n      <SectionMessage variant='error' title='신호 연동 실패'>\n        교차로 12번 신호 제어기와의 연결이 끊어졌습니다. 네트워크 상태를 확인하세요.\n      </SectionMessage>\n\n      <SectionMessage variant='caution' title='정체 임계치 접근'>\n        강변북로 구간의 평균 속도가 기준치 이하로 떨어지고 있습니다.\n      </SectionMessage>\n\n      <SectionMessage variant='success' title='설정 저장 완료'>\n        관제 구역 설정이 정상적으로 반영되었습니다.\n      </SectionMessage>\n    </div>\n  );\n}"
@@ -2581,7 +2581,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: 'quiet 변형 — 고르는 쌍의 안 고른 쪽',
         type: 'enum',
         conditions: [
-          { condition: 'variant="quiet": ghost 에 연한 테두리(SEM.line.solidAlternative)만 더한 것. 둘 중 하나를 고르는 버튼 쌍에서 안 고른 쪽에 씁니다(고른 쪽은 secondary · 상태는 aria-pressed 로도 말함).' },
+          { condition: 'variant="quiet": ghost 모양에 연한 테두리(SEM.line.solidAlternative)를 더한 것(2026-12-01 부터 올림은 ghost 와 다름 — ghost 흰 6% · quiet 불투명 그대로). 둘 중 하나를 고르는 버튼 쌍에서 안 고른 쪽에 씁니다(고른 쪽은 secondary · 상태는 aria-pressed 로도 말함).' },
           { condition: '⚠ 쌍에서 ghost 를 쓰지 마세요 — 테두리가 없어 안 고른 쪽이 사라진 것처럼 보입니다. 호출부에서 borderColor 를 덮지 말고 이 변형을 씁니다(2026-10-08 오너 「선택 안 된 것은 스트로크 연하게」).' },
         ],
       },
@@ -2698,7 +2698,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
       '수동 상태 표시(경과 시간·미열람 등)를 버튼처럼 보이게 만들지 말 것(보조 텍스트로)',
       'size 축 밖 높이(28·30) 금지 → 실제로 이벤트 조회 한 패널 안에서 28·30·32 가 섞여 기준선이 흔들렸습니다',
       '화면 전용 CSS 클래스로 버튼 만들지 말 것(.prevax-toolbtn 사례) → 클래스를 남기면 그 자리에서 계속 되살아납니다',
-      'style 로 --pds-btn-* 변수를 덮지 말 것 → BUTTON_VARIANT(src/data/button.js)를 고칩니다(예외 1곳 NVR PTZ 줌 · ghost 올림 결정 대기)',
+      'style 로 --pds-btn-* 변수를 덮지 말 것 → BUTTON_VARIANT(src/data/button.js)를 고칩니다(예외 0곳 — NVR PTZ 줌의 덮기는 2026-12-01 공용 ghost 올림을 STATE.hoverOverlay 로 고치며 걷음)',
       'style 로 borderRadius 를 덮지 말 것 → shape="circle"(정사각) | "pill"(글자 버튼 알약)',
       'style 로 fontSize 를 덮지 말 것 → labelSize="xs"(11px — 11px 알약 칸 바로 아래 · 곁에 설 때만)',
     ],

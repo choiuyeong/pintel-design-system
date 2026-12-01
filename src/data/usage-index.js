@@ -3387,11 +3387,6 @@ export const USAGE_BY_TOKEN = {
     "library-event-popup-live",
     "library-tile-split"
   ],
-  "TYPE.body1": [
-    "library-auto-gis-tilt",
-    "library-selective-ai-npu",
-    "library-selective-ai-npu2"
-  ],
   "TYPE.display3": [
     "library-ux-agent",
     "library-agent-skills",
@@ -3413,6 +3408,10 @@ export const USAGE_BY_TOKEN = {
   "SPACE.tight": [
     "library-event-popup",
     "library-event-popup-live"
+  ],
+  "TYPE.body1": [
+    "library-selective-ai-npu",
+    "library-selective-ai-npu2"
   ],
   "TYPE.body2Reading": [
     "library-agent-skills",
@@ -6515,7 +6514,6 @@ export const USAGE_BY_SCREEN = {
       "T.positive",
       "T.primary",
       "T.primaryStrong",
-      "TYPE.body1",
       "TYPE.caption1",
       "TYPE.caption2",
       "TYPE.heading2",

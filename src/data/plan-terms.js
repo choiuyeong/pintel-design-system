@@ -387,7 +387,17 @@ export const PLAN_TERMS = [
     source: 'design/event-activation-mgmt-architecture.md',
   },
 
+
   // ───────────────────────── 공용 화면이 아직 없는 용어(추정 금지) ─────────────────────────
+  {
+    term: '프로그램 정보',
+    aliases: ['버전 정보', '릴리즈 정보', 'RELEASE 버전', '라이선스 정보', '라이센스 정보', 'ProgramInfo', '제품 정보'],
+    meaning: '설정 > 정보 아래의 고정 항목. 제품 버전(PREVAX 버전 · RELEASE 버전) 패널과 라이선스(패키지 · 사용자 · 카메라 사용 · 만료일 · 체험 남은 날) 패널을 보여 줍니다. 권한 게이트가 없어 어떤 계정으로도 열립니다.',
+    kind: 'screen',
+    maps: [],
+    note: '공용 화면 없음 — 제품 화면만 존재(PINTEL/Lib/Page/Setting/environment_settings/ProgramInfo.xaml). Library 설정 화면에는 메뉴 이름뿐입니다. 공군NPU 슬라이드 환경설정의 「정보」 묶음(버전 두 줄)은 시연용 사이드바 설정이라 이 화면이 아닙니다 — 대체하지 말고, 만들 때는 제품 ProgramInfo.xaml 에서 출발합니다(2026-11-26).',
+    source: 'analysis/menu-setting-research.md :429 · :545 · design/menu-setting-architecture.md C-5 · C-11',
+  },
   {
     term: '다중 모니터 관제',
     aliases: ['다중 모니터', '멀티 모니터', '다른 모니터에 창 생성', 'DXWindow', '멀티윈도우'],

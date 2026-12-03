@@ -45,6 +45,20 @@ if (!TRACKED) {
     }
   }
 }
+// 복사본 색 낡음(보고만 · 2026-12-02 코치 K-112) — public/asset3d/*.html 은 빌드 때 이 레포 토큰을 구워 넣은 **복사본**입니다.
+//   :root 의 hex 가 tokens.js · event-severity.js 의 어떤 값과도 같지 않으면 이 레포 토큰이 바뀐 뒤 다시 복사하지 않은 것입니다.
+//   실패로 치지 않는 이유: 고치는 손이 레포 밖(원본 재빌드)입니다 — check:screens 와 같은 처리. 원본 재빌드로 낡는 길은 이 검사가 못 봅니다(README).
+{
+  const known = new Set(['src/data/tokens.js', 'src/data/event-severity.js'].flatMap((f) => (existsSync(join(root, f)) ? [...readFileSync(join(root, f), 'utf8').matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => m[0].toUpperCase()) : [])));
+  const a3 = join(pub, 'asset3d');
+  if (existsSync(a3)) {
+    for (const n of readdirSync(a3).filter((x) => x.endsWith('.html'))) {
+      const rootBlock = (readFileSync(join(a3, n), 'utf8').match(/:root\s*\{([^}]*)\}/) || [])[1] || '';
+      const stale = [...rootBlock.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)].filter((m) => !known.has(m[2].toUpperCase())).map((m) => `${m[1]} ${m[2]}`);
+      if (stale.length) console.log(`[check-asset-license] ⚠ asset3d/${n} — 토큰에 없는 색 ${stale.length}개(${stale.join(' · ')}) · 이 레포 토큰이 바뀐 뒤 다시 복사하지 않았을 수 있음(보고만 — 원본 재빌드 후 복사)`);
+    }
+  }
+}
 if (bad.length) {
   console.error(`[check-asset-license] ❌ 사용 확인 전 파일이 ${TRACKED ? "git 에 올라가" : "배포물에"} 있습니다: ${bad.join(' · ')} — 오너에게 확인받고 README 사용 칸을 「확인됨(날짜 · 누가)」으로 바꾼 뒤 다시 빌드하세요.`);
   process.exit(1);

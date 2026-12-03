@@ -1918,7 +1918,7 @@ function gisGroundEllipse(c, u, v, k = 1, n = 24) {
 // 화각 빛 겹(눕혀 보기 시안 · 「3D 불빛」 spot · 「빛줄기」 beam) — **3D 면 밖 2D 겹**입니다(3D 면에 세운 빛이 카메라 판을 지우는 Chrome 함정 · DESIGN.md).
 //   점의 자리는 그리지 않고 비워 두고, 화면이 rAF 로 gisLightFrame 을 불러 표식의 화면 자리로 채웁니다. pins = 연결 끊기지 않은 카메라.
 //   ⚠ PrevaxGisScreen 밖 모듈 함수입니다 — 원본 GIS 관제 MCP 코드로 그림이 새지 않게(시안 include 에만 · DESIGN.md 「Library 시안 옵션」).
-//   초점 — 고른 카메라가 있거나 위험이 막 들어온 빨강 카메라(5초)가 있으면 **그 카메라들만 빛을 그대로** 두고 나머지 빛은 LIGHT_DIM 으로 흐립니다
+//   초점 — 고른 카메라가 있거나 위험이 막 들어온 빨강 카메라(RED_HOLD_MS)가 있으면 **그 카메라들만 빛을 그대로** 두고 나머지 빛은 LIGHT_DIM 으로 흐립니다
 //   (오너 2026-10-22 「하나를 클릭해서 선택된 카메라가 있을 때, 이벤트가 들어와서 빨강 카메라들이 있을 때 나머지의 불빛은 흐려지게」). 빨강이 꺼지면(5초) 다시 밝아짐 · 옅어짐은 MO.base 전환.
 //   주황(10건↑)은 초점이 아닙니다(오너 말 그대로 「선택 · 빨강」만) — 초점이 없으면 모두 그대로.
 // enter — 확대 단계 전환(morph) 동안 숨기고 끝나면 다시 켜는 스타일(PrevaxGisScreen · 줌 동안 빛 자리 재기를 쉬는 것과 짝 · 겹 자체에 걸어야 screen 섞기가 유지됩니다).
@@ -2091,66 +2091,122 @@ function gisLightFrame(svg, cache) {
 //   이전 모양: 등급 색 얇은 테두리 + 왼쪽 빛 막대 + 빛 번짐 + 11px 자간 넓힌 글자 — 작은 판 하나에 장식 셋이 겹쳐 싸 보였습니다(고장 이름표는 점선까지).
 //   번호판: 장식을 빼고 ① 번호는 **채운 번호 칩**(색은 카메라 건수 배지와 같은 규칙 — 위험 · 10건↑만 색 · 나머지 회색 · 고른 것은 파랑 판 위 흰 칩)
 //   ② 이름은 12px semibold 평문 ③ 판은 중립 유리(흰 8% 실선 · 공용 그림자 raised · 위 안쪽 빛 줄) ④ 판 아래 6px 줄기가 카메라를 가리킵니다(떠 있는 글자가 아니라 「이 카메라의」 이름표).
-//   치수: 높이 24(클릭 높이 축 xs) · 판 모서리 R[8] · 칩 18 높이 · 모서리 R[6](안쪽 여백 2 와 동심) · compact(아이콘만)는 24 × 24 정사각.
+//   치수: 높이 24(클릭 높이 축 xs) · 판 알약(2026-12-02 · 전 R[8]) · 칩 18 높이 알약(판 12 − 들임 3 = 9 · 전 R[6]) · compact(아이콘만)는 24 원(전 정사각).
 //   그림은 PrevaxGisScreen 밖 모듈 함수(원본 include 밖 · 시안 include 안 — DESIGN.md 「Library 시안 옵션」).
 //   accent — 판을 그 색으로 옅게 물들이고 테두리도 그 색(고장 「경고」 · 2026-10-22 「좀 더 경각심을 주는 컬러가 있으려나?」). 없으면 중립 판.
 //   번호 칩은 **중립**입니다(오너 2026-10-22 「이벤트 발생 건수와 카메라명 앞의 번호가 너무 비슷한데?」) — 전에는 건수 배지와 같은 색(sevChip)이라
 //     「13」(건수)과 「03」(카메라 번호)이 같은 모양 · 같은 색으로 읽혔습니다. 색은 건수 배지에만 · 번호는 흰 10% 칩 위 보조 글자(굵기 medium) — 아이디로 읽히게.
 //   under — 판 **아래 왼쪽 끝에 맞춘** 덧붙임(폴 카메라 상자 GisPoleBox · 오너 2026-10-29 「카메라명 왼쪽에 맞춰 정렬해 줘」) · stemLen — 줄기 길이(기본 6 · under 가 있으면 그 줄을 지나 카메라까지).
-function GisMapTag({ bottom, onPick, passive = false, labelGlass, glassTop, selected = false, lead = null, leadBg = hexA(SEM.static.white, 0.1), leadFg = SEM.label.alternative, compact = false, stem = true, accent = null, under = null, stemLen = 6, lift = null, neon = false, glow = null, halo = true, depth = 1, depthMove = true, children }) {
+function GisMapTag({ bottom, onPick, passive = false, labelGlass, glassTop, selected = false, lead = null, leadBg = hexA(SEM.static.white, 0.1), leadFg = SEM.label.alternative, compact = false, stem = true, accent = null, under = null, stemLen = 6, lift = null, neon = false, glow = null, halo = true, depth = 1, depthMove = true, tail = null, tailPad = null, pop = false, children }) {
+  // tailPad — 끝 표식이 원(고른 이름표의 닫기 ✕ · 18)이면 오른쪽 여백 2(테 포함 3 = 원 위 여백 3 · 동심 — 왼쪽 번호 칩과 같은 들임 · 오너 2026-12-03 「여기 옆에도 X 또는 esc 버튼을 넣어줘」).
+  // 글자 크기 한 벌(오너 2026-12-03 (「02 VMS_199_002 │ 돔 2」 캡처) 「텍스트들의 사이즈를 통일하는건 어때?」) — 번호 칩도 이름 · 카메라 수와 같은 caption1(12 · 전 caption2 11). 칩 높이 18 · 알약 24 그대로.
+  // pop — 나타날 때 **카메라 머리(건수 배지 자리)에서 솟듯** 커지며 떠오름(시안 이름표 보이기 「마우스 올림」 · 오너 2026-12-03 「나오면서 인터렉션 … 부드러운 인터렉션 넣어줘」).
+  //   판 · 줄기 · 상자를 크기 0 인 판(닻과 같은 자리)으로 감싸 그 판만 움직입니다 — 판 자신의 scale(depth) · lift(gis-morph-lift)와 겹치지 않게.
+  //   기준점 = 줄기 아래 끝(카메라 머리 위) · 0.85 → 1 + 아래 4px → 0 + 투명 → 불투명 · MO.base · MO.enter · fill backwards(끝난 뒤 남는 값 없음 — 쌓임 맥락을 남기지 않음).
+  //   사라질 때는 바로 빠짐(가리킴을 떼는 순간 지도가 비어야 다음 핀을 읽음). 모션 저감은 전역 규칙이 1ms 로.
+  // tail — 이름 뒤 **끝 표식**(시안 「폴 장비」 꺼짐 글리프 · 오너 2026-12-03 「3가지가 이렇게 보이는거 좀 이상한데」 → 「아이콘을 이름표 끝으로」) — 이름 앞 · 상태 뒤(DESIGN Alignment).
+  //   끝이 글자가 아니라 글리프(14)라 오른쪽 여백 10 → 4(테 포함 5 = 글리프 위 여백 5 · 동심 · CDP 실측). 번호만(이름 줄임)일 때도 번호 칩 뒤에 붙습니다.
   // glow(색) — 지도 색 「빛」의 상태 판(연결 끊김 · 2026-11-16 「그 연결끊김도 좀 보완해줘」): **테 없는 둥근 유리** + 그 색 엷은 물 + 그 색 빛 번짐.
   //   halo — 빛 번짐 켬/끔(기본 켬 · 끊김 무채 칩은 끔 · 2026-11-17 「무채 흰색」).
   //   depth — 눕힌 지도의 원근을 되돌리는 배율(모듈 함수 gisTagDepthK · 1 = 그대로). 판 아래 끝(under 가 있으면 상자 아래 끝)을 축으로 줄이고 키워
   //     카메라에 붙은 자리는 그대로 두고 판 크기만 어디서나 같게 합니다(오너 2026-11-17 ⓐ 「이름표만 크기 고정」 · 배지는 카메라와 함께 원근).
   //     depthMove — 판 크기가 면과 같은 박자(MO.settle)로 따라감 · 끄는 동안과 놓은 직후는 false — 2026-11-18 부터 끄는 동안은 화면을 다시 그리지 않아(gisPaintPan) 깊이가 끌기 전 값에 머물다 놓을 때 전환 없이 맞춥니다(코치 K-41 · K-46).
   //     줄기는 판 밖이라 상자(under)가 있으면 판 아래 끝이 옮긴 만큼 길이를 고칩니다((상자 + 틈) × (depth − 1)).
-  //   accent(물든 판 + 같은 색 1px 테 · 모서리 8)의 테가 어두운 지도 위에서 스트로크로 읽혔습니다(리뷰 T16 · 사례 C-48).
+  //   accent(물든 판 + 같은 색 1px 테 · 모서리 8 — 12-02 부터 알약)의 테가 어두운 지도 위에서 스트로크로 읽혔습니다(리뷰 T16 · 사례 C-48).
   // neon — 지도 색 「빛」: 고른 이름표를 파랑으로 꽉 칠한 판(82%) 대신 **어두운 유리 + 파랑 엷은 물 + 파랑 테 + 파랑 빛 번짐**(켜진 판 · 2026-11-16).
   //   꽉 찬 파랑 판이 지도에서 가장 큰 색 덩어리라 낡은 「선택 강조」로 읽혔습니다. 글자는 흰색 그대로 · 테 · 번짐이 고름을 말합니다.
   const lit = selected && neon;
   // lift — 카메라 몸이 확대 반응(PrevaxGisScreen zoomCue)으로 줄고 클 때 판 · 줄기가 몸 위 끝을 따라가는 스타일(없으면 null).
-  return (
+  const body = (
     <>
       {stem && <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: `${bottom - stemLen}px`, width: '1px', height: `${(stemLen + (under ? (gisPoleBox().size + gisPoleBox().gap) * (depth - 1) : 0)).toFixed(1)}px`, transition: depth !== 1 && depthMove ? `height ${MO.settle} ${MO.standard}` : undefined, transform: 'translateX(-50%)', pointerEvents: 'none', background: selected ? `linear-gradient(180deg, ${T.primaryStrong}, ${hexA(T.primaryStrong, 0)})` : `linear-gradient(180deg, ${hexA(SEM.static.white, 0.45)}, ${hexA(SEM.static.white, 0)})`, ...lift }} />}
       <span aria-hidden="true" onClick={passive ? undefined : onPick} style={{
         position: 'absolute', left: 0, bottom: `${bottom}px`, transform: 'translateX(-50%)', cursor: passive ? 'default' : 'pointer', pointerEvents: passive ? 'none' : undefined,
         whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: SP[6], boxSizing: 'border-box', height: `${CH.xs}px`,
-        ...(compact ? { width: `${CH.xs}px`, padding: 0 } : { padding: lead != null && children == null ? `0 ${SP[2]}` : `0 ${SP[8]} 0 ${lead != null ? SP[2] : SP[8]}` }),   // 번호만(children 없음 · 이름표 줄임) — 칩 양옆 2
-        borderRadius: glow ? R.full : R[8], ...TYPE.caption1, color: selected ? SEM.static.white : SEM.label.normal,
+        ...(compact ? { width: `${CH.xs}px`, padding: 0 } : { padding: lead != null && children == null && !tail ? `0 ${SP[2]}` : `0 ${tailPad ?? (tail ? SP[4] : SP[10])} 0 ${lead != null ? SP[2] : SP[10]}` }),   // 번호만(children 없음 · 이름표 줄임) — 칩 양옆 2
+        // 판 = 알약(오너 2026-12-02 (이름표 캡처) 「여기 저 2개도 뭔가 바뀌어야할거 같은데」 → 보기 A 「A로 해줘」 — 그 아래 건수 배지 · 위 줄 범례가 알약이라 한 줄기에 네모 · 알약이 섞였음 · 전 R[8]).
+        //   동심: 번호 칩(18 · 알약)이 왼쪽 가장자리라 옆 = 위 = 3(테 1 + 2). 글자 끝은 알약 끝 곡선이 글자 높이에서 약 1.6 파고들어 8 → 10(테 포함 11).
+        //   compact(아이콘만 24 × 24)는 원이 됨(빛 판 glow 는 전부터 알약).
+        borderRadius: R.full, ...TYPE.caption1, color: selected ? SEM.static.white : SEM.label.normal,
         background: glow ? `linear-gradient(${hexA(glow, 0.16)}, ${hexA(glow, 0.08)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.3)}` : lit ? `linear-gradient(${hexA(T.primary, 0.3)}, ${hexA(T.primary, 0.14)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)}` : selected ? hexA(T.primary, 0.82) : (accent ? `linear-gradient(${hexA(accent, 0.2)}, ${hexA(accent, 0.2)}), ${hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)}` : hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24)),
         backdropFilter: labelGlass.filter, WebkitBackdropFilter: labelGlass.filter,
         border: `1px solid ${glow ? 'transparent' : selected ? hexA(T.primaryStrong, 0.9) : (accent ? hexA(accent, 0.7) : hexA(SEM.static.white, 0.08))}`, boxShadow: `${SEM.shadow.raised}, inset 0 1px 0 ${hexA(SEM.static.white, glassTop)}${lit ? `, 0 0 14px ${hexA(T.primaryStrong, 0.45)}` : ''}${glow && halo ? `, 0 0 12px ${hexA(glow, 0.4)}` : ''}`,
         ...lift,
         ...(depth !== 1 ? { scale: depth.toFixed(3), transformOrigin: under ? `50% calc(100% + ${gisPoleBox().size + gisPoleBox().gap}px)` : '50% 100%', transition: depthMove ? `scale ${MO.settle} ${MO.standard}` : 'none' } : null),
       }}>
-        {lead != null && <GisCamNo bg={leadBg} fg={leadFg}>{lead}</GisCamNo>}
+        {lead != null && <GisCamNo pill bg={leadBg} fg={leadFg}>{lead}</GisCamNo>}
         {children}
+        {tail}
         {under && <span style={{ position: 'absolute', left: '-1px', top: `calc(100% + ${SP[4]})`, display: 'inline-flex' }}>{under}</span>}
       </span>
     </>
   );
+  return pop ? <span style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, transformOrigin: `0 ${-(bottom - stemLen)}px`, animation: `gis-tag-pop ${MO.base} ${MO.enter} backwards` }}>{body}</span> : body;
 }
-// 폴 카메라 상자(눕혀 보기 시안 · 오너 2026-10-28 「폴에 붙은 카메라는 표기하고 여기 VMS 밑에 박스로 표시」) — 이름표(GisMapTag) 아래 상자 안 돔 카메라 아이콘(dome_cam · 14) + 카메라 수 — 높이 · 글자 · 모서리는 이름표 판과 같음(24 · caption1 semibold · R[8] · 2026-10-29).
+// 폴 카메라 상자(눕혀 보기 시안 · 오너 2026-10-28 「폴에 붙은 카메라는 표기하고 여기 VMS 밑에 박스로 표시」) — 이름표(GisMapTag) 아래 상자 안 돔 카메라 아이콘(dome_cam · 16 — 12-02 전 14) + 카메라 수 — 높이 · 글자 · 모서리는 이름표 판과 같음(24 · caption1 semibold · 2026-10-29 · 모서리는 12-02 부터 둘 다 알약).
 //   판과 같은 유리(이름표 유리 · 흰 8% 테두리 · 위 빛 줄) · 누르는 것이 아니라 표식(passive).
 //   자리는 GisMapTag 의 under — 판 아래 **왼쪽 끝에 맞춤**(오너 2026-10-29 「카메라명 왼쪽에 맞춰 정렬해 줘」 · 처음엔 판 가운데 아래였음). 이름표는 상자 + 4 만큼 위로 올라가고 줄기는 판에서 카메라까지 길게(stemLen). 고른 카메라는 판처럼 파랑.
 //   치수는 함수로(0열 const 는 MCP 코드에 안 실림 — 부르는 쪽이 이름표를 올리는 높이도 여기서 받습니다).
 function gisPoleBox() {
   return { size: CH.xs, gap: 4 };   // 높이 = 이름표 판과 같은 24(오너 2026-10-29 「카메라 아이콘이 들어가 있는 부분의 크기를 카메라명과 같게 키워 줘」 · 처음 20) · 확대 16 · 17 의 아이콘 칩 32 와 다른 것은 2026-11-17 오너 결정(DESIGN.md 「줌 단계 사이 높이」)
 }
-//   count — 그 폴에 붙은 카메라 수(오너 2026-10-29 「카메라 아이콘 오른쪽에 붙어 있는 카메라 수도 표시할 거야」) — 아이콘 오른쪽 숫자 · 상자는 알약 폭(높이 20 그대로).
-function GisPoleBox({ labelGlass, glassTop, selected = false, count = null }) {
+//   count — 그 폴에 붙은 카메라 수(오너 2026-10-29 「카메라 아이콘 오른쪽에 붙어 있는 카메라 수도 표시할 거야」) — 아이콘 오른쪽 숫자 · 상자는 알약 폭(높이 24 — 10-29 부터).
+// 폴 장비 목업(시안 · 오너 2026-12-03 「카메라 폴대에 추가적인 장비를 넣어서 상태를 보고싶은데」 → 「비상벨 스피커로 GIS 시안에 넣어줘」) — 폴마다 비상벨 · 스피커 하나씩 · 값 = 끊긴 지 몇 분(null = 정상).
+//   ⚠ 목업입니다. 제품 DB 에 장비 종류 · 상태(equipment_status_info — 오류 종류별) · 위치(map_equipment_info)는 있지만, 비상벨이 장비 종류인지는 미확인이고
+//     장비를 폴 · 카메라에 묶는 키는 없습니다(사전 「동일개소」). 상태도 실제로는 오류 종류별인데 여기는 정상 · 연결 끊김 둘만.
+//   비상벨 「호출 중」(눌림)은 상태가 아니라 이벤트라 넣지 않았습니다 — 비상벨 연동 L-2 · 경고 방송 M-4 는 4.1 제외 확정(dev-scope §1-4 · coverage-matrix :180).
+//   끊김 폴 = CAM_POLE 의 둘째(스피커 8분) · 셋째(비상벨 21분) — 「폴 카메라 1개」에서 05 · 09, 「6개」에서 04 · 05.
+//   모듈 함수인 이유: 원본(library-gis-monitor) MCP 코드에 시안 목업이 실리지 않게(시안 include 에만 · 코치 K-114). 같은 이유로 PrevaxGisScreen 안 쓰는 자리(POLE · 이름표 조건 · 패널 「폴 장비」)에는 주석을 두지 않고 여기에 적습니다:
+//     지도(옵션 「이름표 보이기」 = 「늘」에서) — 「마우스 올림」(시안 기본)은 글리프가 폴 상자 「돔 N │ 글리프」로(GisPoleBox 머리).
+//     「늘」의 지도 — **이상 있는 장비만** 이름표 끝(GisMapTag tail)에 꺼짐 글리프(빗금을 구운 notifications_off · volume_off · 14) · 정상 장비는 지도에 그리지 않음(정상까지 그리면 지도가 장비 아이콘으로 덮임).
+//       처음엔 폴 상자 숫자 뒤(칸막이 + 글리프)였는데 이름표 · 상자(돔 1 │ 글리프) · 건수 배지 세 조각이 쌓여 보였음(오너 2026-12-03 캡처 「3가지가 이렇게 보이는거 좀 이상한데」 → 보기 「아이콘을 이름표 끝으로」).
+//       그래서 ① 글리프는 이름표 끝 ② 폴 상자는 전날 모습(돔 + 카메라 수) ③ 이 옵션이 켜져 있으면 **카메라 1대뿐인 폴은 상자 생략**(「돔 1」은 더할 정보가 없음 — 이름표 + 건수 배지 둘만 · 옵션 끔은 직전 모습 그대로).
+//       색 — 카메라 끊김 칩과 같은 축(지도 색 「빛」 = 무채 · 「이전」 = 노랑 T.cautionary · 고른 이름표는 흰색) · 무엇이 문제인지는 글리프의 빗금이 말함.
+//     이름표(「늘」) — 장비 이상 폴은 이벤트가 없어도 이름표를 띄움(글리프가 설 자리).
+//     패널 — 고른 카메라가 폴에 붙어 있으면 차트 아래 · 내역 위에 비상벨 · 스피커 한 줄씩(아이콘 · 이름 · 오른쪽 끝 상태 · 차트와 같은 위 구분선 · 좌우 16).
+//       이 패널의 1차는 이벤트 장면 · 판정이라 그 아래 구획 · 지도에는 이상만 · 패널은 정상까지. 상태 글자 정상 = 흐린 회색 · 끊김 = 지도 상자와 같은 색 축 + 꺼짐 글리프.
+function gisPoleEquip(camPole, on) {
+  if (!on) return null;
+  const kinds = [{ key: 'bell', icon: 'notifications', off: 'notifications_off', label: '비상벨' }, { key: 'speaker', icon: 'volume_up', off: 'volume_off', label: '스피커' }];
+  const data = Object.fromEntries(Object.keys(camPole).map(Number).map((n, i) => [n, { bell: i === 2 ? 21 : null, speaker: i === 1 ? 8 : null }]));
+  const bad = (n) => (data[n] ? kinds.filter((k) => data[n][k.key] != null).map((k) => ({ icon: k.off, label: k.label, min: data[n][k.key] })) : []);
+  return { kinds, data, bad };
+}
+// 이름표 보이기(옵션 tagReveal · 시안 기본 「마우스 올림」 · 오너 2026-12-03 「이벤트 발생 숫자랑 카메라 연결 끊김 말고 평소에 안보이다가 호버하면 카메라명과 카메라 대수가 나오게 해줘」):
+//   평소 지도에는 건수 배지 · 끊김 칩만 · 이름표(+ 아래 폴 상자 = 카메라 수 · 장비 상태)는 가리킨 핀 · 고른 핀에 **이름표 한 알약**으로(폴 상자 줄 없이 이름표 끝에 「돔 N │ 장비」 — 고름 C-128 · 가리킴 오너 「호버도 한 알약으로 맞춰줘」). 끊긴 카메라는 가리키면 끊김 판이 펼쳐지므로 이름표를 겹쳐 띄우지 않음.
+//   가리켜 뜬 판은 클릭을 먹지 않음(passive — 이웃 핀을 가리지 않게) · 이 모드에서는 카메라 1대 폴도 이름표 끝에 「돔 1」(장비 상태가 설 자리).
+//   「늘」은 직전 모습(이벤트 · 장비 이상 카메라에 늘 · 장비 글리프는 이름표 끝 · 「폴 장비」 켬이면 1대 폴 상자 생략).
+//   가리키는 동안 건수 배지를 숨김(오너 2026-12-03 「2번으로 해줘」 — 결정 대기 gis-pole-equip ⓕ 보기 2): 그때 가리킴 = 이름표 + 폴 상자 둘(지금은 한 알약) · 떼면 건수 배지가 돌아옴.
+//     고른 핀은 **이름표 한 알약**(번호 · 이름 │ 돔 + 카메라 수 │ 장비 꺼짐 — 폴 상자 줄 없이 카메라 머리 바로 위 · 오너 같은 날 「클릭하면 아무것도 안나오는데?」 → 「이름표 한 조그만창으로 보여줘」).
+//       경위: 「클릭됐을 떄 이렇게 떠있는게 최선인가?」(이름표 + 「돔 2」 상자 두 줄이 상자 한 줄만큼 떠 지도 글자 위에 걸림) → 「고르면 지도 이름표 없앰」 → 고른 카메라가 옅은 파란 빛줄기만 남아 안 보임 → 한 알약.
+//       숫자로 끝나면 오른쪽 여백 4 + 6 = 10(글자 끝 · 이름표와 같음) · 글리프로 끝나면 4(동심). 가리킨 핀도 같은 한 알약(오너 「호버도 한 알약으로 맞춰줘」 · 색은 전 폴 상자 축 — 돔 label.alternative · 칸막이 흰 18% · 글리프 cautionary/빛 무채). GisPoleBox 는 이제 「늘」 모드에서만.
+//       정상 장비까지는 오른쪽 패널(「폴 장비」 칸 맨 위 「카메라 N대」). 고른 핀 건수 배지는 숨김(「고른 동안도 건수 배지 숨겨줘」 · ⓖ ① — 이름표가 서 있으니 「뜬 동안 둘 이하」).
+//       그 칸은 옵션 「폴 장비」를 꺼도 여러 대 폴이면 섭니다(카메라 줄만) — 지도 표식을 빼고 패널에 맡길 때 패널 칸이 서는 조건이 더 좁으면 정보가 조용히 사라짐(코치 K-119). 가리킬 때만 이름표. 건수 배지도 숨김(「고른 동안도 건수 배지 숨겨줘」 · ⓖ ①).
+//     건수 배지 색은 주황 · 빨강 둘(회색 없음) — 3D 카메라 배지(art.badge)와 줌 < 1 의 묶음 · 아이콘 칩 배지(mapChip — tone 없으면 시안은 SEV_W)가 같은 술어(코치 K-121 · 테두리는 전처럼 10건↑ · 위험만 색).
+//     배지 숨김은 **이름표가 뜬 조건(핀마다 tagUp 한 변수) 또는 고름에서 파생** — 조건을 배지 쪽에 다시 적으면 이름표 모양 · 장비 조건이 바뀔 때 「둘」이 조용히 셋 · 하나가 됨(코치 K-117).
+//       이름표 모양 「이전(glow)」은 tagReveal 을 따르지 않아(늘 on · sev) 배지도 숨지 않음 — 결정 대기 ⓖ ③.
+//     가리킴(hoverCam)은 지도 핀 · 아래 줄 카드 · 키보드 포커스가 함께 세움 — 카드를 가리켜도 그 핀 배지가 숨음(에이전트 해석 · ⓖ).
+// bad — 그 폴의 **이상 있는 주변 장비**(gisPoleEquip().bad) · 카메라 수 뒤 얇은 칸막이 + 꺼짐 글리프(오너 2026-12-03 「카메라 대수랑 주변장비 상태랑 같이 있게 해줘」).
+//   끝이 글리프라 오른쪽 여백 6 → 4(왼쪽 돔과 같은 여백 · 동심). 색 — 카메라 끊김 칩과 같은 축(빛 = 무채 · 이전 = T.cautionary · 고름 = 흰색).
+function GisPoleBox({ labelGlass, glassTop, selected = false, count = null, bad = null, lit = false }) {
   const { size } = gisPoleBox();
+  const badTone = selected ? SEM.static.white : (lit ? SEM.label.normal : T.cautionary);
   return (
-    <span aria-hidden="true" style={{ pointerEvents: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: `${size}px`, height: `${size}px`, gap: SP[4], padding: count != null ? `0 ${SP[8]} 0 ${SP[6]}` : 0, boxSizing: 'border-box', borderRadius: R[8], ...TYPE.caption1, fontWeight: W.semibold, fontVariantNumeric: 'tabular-nums', color: selected ? SEM.static.white : SEM.label.alternative, background: selected ? hexA(T.primary, 0.82) : hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24), backdropFilter: labelGlass.filter, WebkitBackdropFilter: labelGlass.filter, border: `1px solid ${selected ? hexA(T.primaryStrong, 0.9) : hexA(SEM.static.white, 0.08)}`, boxShadow: `inset 0 1px 0 ${hexA(SEM.static.white, glassTop)}`  }}>
-      <Icon name="dome_cam" size={14} color="currentColor" />
-      {count != null && <span style={{ color: selected ? SEM.static.white : SEM.label.normal }}>{count}</span>}
+    <span aria-hidden="true" style={{ pointerEvents: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: `${size}px`, height: `${size}px`, gap: SP[4], padding: count != null ? `0 ${bad?.length ? SP[4] : SP[6]} 0 ${SP[4]}` : 0, boxSizing: 'border-box', borderRadius: R.full, ...TYPE.caption1, fontWeight: W.semibold, fontVariantNumeric: 'tabular-nums', color: selected ? SEM.static.white : SEM.label.alternative, background: selected ? hexA(T.primary, 0.82) : hexA(SEM.background.normalAlternative, labelGlass.alpha + 0.24), backdropFilter: labelGlass.filter, WebkitBackdropFilter: labelGlass.filter, border: `1px solid ${selected ? hexA(T.primaryStrong, 0.9) : hexA(SEM.static.white, 0.08)}`, boxShadow: `inset 0 1px 0 ${hexA(SEM.static.white, glassTop)}`  }}>
+      {/* 알약(오너 2026-12-02 「A로 해줘」) — 돔 아이콘 14 → 16: 14 에서는 렌즈 구멍(반지름 1.4)이 안 보여 위 막대 + 둥근 돔이 「ㅎ」으로 읽혔음(오너 캡처 「ㅎ 2」).
+          글리프 잉크가 칸 위쪽(4 ~ 17 / 24)이라 1 내려 잉크 위 = 아래 · 옆 여백은 잉크 기준 왼쪽 ≈ 오른쪽 ≈ 위(동심 · DESIGN 「알약 안쪽 여백」). */}
+      <Icon name="dome_cam" size={16} color="currentColor" style={{ transform: 'translateY(1px)' }} />
+      {/* 숫자가 바뀌면(가리킨 머리 1/3 → 2/3 · 오너 2026-12-03 「카메라도 1/3 2/3 변할 때도 부드러운 인터렉션」) 값을 key 로 다시 붙여 아래 4px 에서 굴러 올라옴(MO.fast · MO.enter · 개별 속성 translate 라 위 transform 0.5px 와 안 겹침). */}
+      {count != null && <span key={String(count)} style={{ color: selected ? SEM.static.white : SEM.label.normal, lineHeight: 1, transform: 'translateY(0.5px)', animation: `gis-count-roll ${MO.fast} ${MO.enter} backwards` }}>{count}</span>}
+      {bad?.length > 0 && <span style={{ alignSelf: 'center', width: '1px', height: '12px', background: hexA(SEM.static.white, selected ? 0.4 : 0.18) }} />}
+      {bad?.map((b) => <Icon key={b.icon} name={b.icon} size={14} color={badTone} />)}
     </span>
   );
 }
 //   plate — 「이름표 모양: 번호판」이면 GisMapTag 판으로(번호 칩 중립 · 노랑 경고 아이콘 · 「연결 끊김」 · N분) · 아니면 이전 모양(점선 테두리).
 //   alert — 「고장 색: 경고」(시안 기본): 판을 T.cautionary(노랑)로 옅게 물들이고 테두리 노랑 · 아이콘 14 · 「은은」은 중립 판 + 노랑 아이콘 12.
 //     경각심은 색을 바꾸는 것이 아니라 **면(물든 판 + 테두리)**에서 나옵니다(같은 날 빨강으로 해 본 결과 — 빨강 토큰 셋이 비슷해 색만 바꿔서는 차이가 작았음).
-//   lit — 지도 색 「빛」(2026-11-16 「그 연결끊김도 좀 보완해줘」): 둥근 유리 판(GisMapTag glow) · 테 없음 · 아이콘은 「!」(error) 대신 **카메라 빗금(videocam_off)** —
+//   lit — 지도 색 「빛」(2026-11-16 「그 연결끊김도 좀 보완해줘」): 둥근 유리 판(GisMapTag glow) · 테 없음 · 아이콘은 「!」(error) 대신 **카메라 빗금(videocam_off → 2026-12-02 오너 2026-12-02 「카메라 관련해서 아이콘들은 이걸로 써줘」로 돔 카메라 꺼짐 dome_cam_off)** —
 //     색은 **무채**(2026-11-17 오너 「이거 컬러 바꿀순 없을까?」 → 「무채 흰색」 · 번짐 없음) — 노랑에 노랑 번짐이 주황으로 읽혀 경고 산호(#FF7847 · 11-16)와 같은 계열이 됐습니다. NVR 끊김 칸(C-38)과 같은 기호 · 같은 무채.
 //     경각심은 흐린 카메라 몸(45%)과 늘 떠 있는 고장 칩(기호)이 맡습니다 — 타이틀바 「카메라 비활성화」는 다른 상태(active_status)라 근거가 아닙니다. 빛 판에서는 옵션 「고장 색」이 걸리지 않습니다.
 //     「무엇이 문제인지」를 기호가 말합니다(NVR 끊김 칸 C-38 「iOS같이 미니멀하게」에서 받아들인 기호). 지도 색 「이전」 · 원본은 노랑(T.cautionary · 10-22) — 경고 산호와 다른 뜻.
@@ -2159,7 +2215,8 @@ function GisCamFaultTag({ n, minutes, bottom, onPick, labelGlass, glassTop, comp
     return (
       <GisMapTag lift={lift} depth={depth} depthMove={depthMove} bottom={bottom} onPick={onPick} passive={passive} labelGlass={labelGlass} glassTop={glassTop} compact={compact} stem={!compact} glow={SEM.static.white} halo={false}
         lead={compact ? null : String(n).padStart(2, '0')}>
-        <Icon name="videocam_off" size={14} color={SEM.label.alternative} />
+        {/* 카메라 아이콘 = 돔 카메라(오너 2026-12-02 (돔 카메라 칩 캡처) 「카메라 관련해서 아이콘들은 이걸로 써줘」 · 전 videocam_off) — 끊김은 빗금을 구운 dome_cam_off(범례 끊김 배지와 같은 아이콘 · 처음엔 선을 겹쳐 그렸다가 코치 K-108 로 세트에 굽기). */}
+        <Icon name="dome_cam_off" size={14} color={SEM.label.alternative} />
         {!compact && <span style={{ fontWeight: W.medium }}>연결 끊김</span>}
         {!compact && <span style={{ color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>{minutes}분</span>}
       </GisMapTag>
@@ -2244,7 +2301,7 @@ function GisTileLayer({ tiles, cy = '50%' }) {
   );
 }
 
-function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinHit, autoTidy, autoTilt, pinStyle = 'cam', fovStyle = 'fill', camBody = 'tone', tileBadge = 'photo', camState = 'none', tagStyle = 'glow', faultTone = 'calm', camFinish = 'white', camCount = '32', cardFrame = 'flat', stripNav = 'edge', poleSet = 'one', camSize = 'base', mapLook = 'black', mapImage = null, mapFlat = null, mapTiles = null, evtKinds = null, evtOrder = 'sev', faceLook = 'pod', camTier = 'same', camLook = 'soft', tagShort = 'auto', mapColor = 'prev', evtPlace = 'panel', legendLook = 'now' } = {}) {
+function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinHit, autoTidy, autoTilt, pinStyle = 'cam', fovStyle = 'fill', camBody = 'tone', tileBadge = 'photo', camState = 'none', tagStyle = 'glow', faultTone = 'calm', camFinish = 'white', camCount = '32', cardFrame = 'flat', stripNav = 'edge', poleSet = 'one', camSize = 'base', mapLook = 'black', mapImage = null, mapFlat = null, mapTiles = null, evtKinds = null, evtOrder = 'sev', faceLook = 'pod', camTier = 'same', camLook = 'soft', tagShort = 'auto', mapColor = 'prev', evtPlace = 'panel', legendLook = 'now', poleEquip = 'off', tagReveal = 'always' } = {}) {
   // 지도 그림의 색 — **어두운 지도**입니다(오너 지시 2026-10-19 「GIS 의 맵을 다크 모드로 적용해 줘」 · 시안 A `library-auto-gis-dark-map` 채택).
   //   어두운 관제 화면에서 지도만 밝은 베이지라 화면의 대부분을 차지하는 면이 핀 · 선택보다 먼저 눈에 들어왔고 경고 핀 색이 묻혔습니다.
   //   지도를 화면과 같은 톤으로 눌러 핀 · 선택이 먼저 보이게 합니다.
@@ -2275,15 +2332,16 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     const row = topRowRef.current, tools = toolsRef.current;
     if (!legendTop || !row || !tools) return undefined;
     const check = () => {
-      const hud = row.firstElementChild, leg = row.querySelector('[aria-label="지도 범례"]');
-      if (!hud || !leg) return;
-      const gap = parseFloat(SP[12]), w = row.clientWidth;
-      // 격자 1fr · auto · 1fr — 범례 오른쪽 끝 = 가운데 자리 또는 막대에 밀린 자리 중 더 오른쪽. 그 끝이 도구 왼쪽(틈 12)을 넘지 않아야 한 줄.
-      const legRight = Math.max(w / 2 + leg.offsetWidth / 2, hud.offsetWidth + gap + leg.offsetWidth);
-      setLegendTopRow(legRight <= w - tools.offsetWidth - gap ? 1 : 2);
+      const leg = row.querySelector('[aria-label="지도 범례"]');
+      if (!leg) return;
+      const first = row.firstElementChild, hud = first && !first.contains(leg) ? first : null;   // 막대가 지도 위에 없으면(이벤트 현황: 왼쪽 패널) 범례가 첫 요소
+      const w = row.clientWidth;
+      // 막대 + 사이 8 + 범례 의 오른쪽 끝이 위 오른쪽 도구의 왼쪽(틈 12)을 넘지 않아야 한 줄.
+      const legRight = (hud ? hud.offsetWidth + parseFloat(SP[8]) : 0) + leg.offsetWidth;
+      setLegendTopRow(legRight <= w - tools.offsetWidth - parseFloat(SP[12]) ? 1 : 2);
     };
     const ro = new ResizeObserver(check);
-    [row, row.firstElementChild, tools].forEach((el) => el && ro.observe(el));
+    [row, row.firstElementChild, row.lastElementChild, tools].forEach((el) => el && ro.observe(el));
     check();
     return () => ro.disconnect();
   }, [legendTop]);
@@ -2313,7 +2371,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   //   → 클레이 2(직전 시안 기본 · 오너 2026-11-23 스튜디오 조명 클레이 그림 「이런 느낌으로 하나 보완해줘봐」 · 모듈 함수 Camera3DSoft — 광원 하나 · 앞으로 나온 가리개 · 움푹한 렌즈). 클레이(직전 기본)는 옵션으로 남습니다.
   //   → 3D(새 시안 기본 · 오너 2026-11-24 「진짜 3D로 그린 저 버전을 적용해줘」 · 모듈 함수 Camera3DGL — Three.js 로 실제 3D 렌더한 그림 · 찍기 전에는 비움 · WebGL 없을 때만 클레이 2).
   const CamArt = holoUI ? gisMemoArt(camLook === 'prev' ? Camera3DArt : camLook === 'clay' ? Camera3DClay : camLook === 'soft' ? Camera3DSoft : Camera3DGL) : null;
-  // 지도 색(시안 옵션 · 오너 2026-11-16 「컬러가 미래지향적이지 않고 촌스러운데」) — 'light' = ① 몸통은 흰 클레이 그대로(등급 색 물들임 없음 · 고른 것만 파랑 — 테슬라 「평소 회색 모델 · 색은 빛만」) ② 건수 배지는 알약 + 위가 밝은 그라데이션 + 빛 번짐 ③ 색 빛은 위험 · 고른 것만(경고는 흰빛) · 흰빛 쪽으로 올림 ④ 고른 이름표는 유리 + 파랑 테 · 번짐. 'prev' = 직전. 함수 기본 prev(원본 · MCP).
+  // 지도 색(시안 옵션 · 오너 2026-11-16 「컬러가 미래지향적이지 않고 촌스러운데」) — 'light' = ① 몸통은 흰 클레이 그대로(등급 색 물들임 없음 · 고른 것만 파랑 — 테슬라 「평소 회색 모델 · 색은 빛만」 · 위험 RED_HOLD_MS 동안은 예외 — 검지한 카메라 몸통 빨강 · DESIGN 1342 · 12-03) ② 건수 배지는 알약 + 위가 밝은 그라데이션 + 빛 번짐 ③ 색 빛은 위험 · 고른 것만(경고는 흰빛) · 흰빛 쪽으로 올림 ④ 고른 이름표는 유리 + 파랑 테 · 번짐. 'prev' = 직전. 함수 기본 prev(원본 · MCP).
   const lightColor = holoUI && mapColor === 'light';
   const camK = (holoUI && camSize === 'small' ? 0.7 : 1) * (sameCam ? 0.8 : 1);
   //   → 같은 날 「카메라 아이콘들이 최대 줌 인 됐을 때가 제일 크고 아웃될 수록 작아지게」: 같은 크기는 그대로(카메라끼리 같음)이되 **확대 단계를 따라 함께 커짐** —
@@ -2400,7 +2458,17 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     const d = panRef.current;
     if (!d || d.id !== e.pointerId) return;
     if (d.moved) { if (tilt) { swallowClick.current = true; d.el.releasePointerCapture?.(e.pointerId); if (d.raf) cancelAnimationFrame(d.raf); if (d.live) { panByHand.current = true; setPan(d.live); } } }
-    else { addRipple(e, d.el); setFocusCam(null); }
+    else {
+      setFocusCam(null);
+      // 빈 지도 누름 = 선택 해제(iOS 지도 · pickCam 머리말) — 핀 · 머리 띠 · 이름표 · 지도 단추 위에서 뗀 것은 제외(그쪽 클릭이 따로 처리).
+      //   10-22 에 이 길을 뺐던 이유 둘을 막습니다(코치 K-126): ① 해제 누름에는 **물결을 그리지 않음** — 패널이 닫혀 지도가 262px 넓어지면 물결이 누른 자리에서 벗어남(10-22 실측 · iOS 지도도 빈 곳 탭에 물결 없음)
+      //   ② **저장 안 한 판정(judge ≠ 저장값)이 있으면 풀지 않음** — 짧은 끌기 실수로 판정을 잃지 않게(그때는 물결만 · 해제는 ✕ · Esc).
+      const hit = e.target.closest?.('[role="button"], [role="group"], button, [data-map-ui], [style*="cursor: pointer"]');
+      const onUi = Boolean(hit && hit !== d.el && d.el.contains(hit));
+      const unsaved = judge != null && shownEv != null && judge !== savedVerdict[shownEv.ts];
+      if (selected != null && !onUi && !unsaved) clearPick();
+      else addRipple(e, d.el);
+    }
     panRef.current = null; setPanning(false);
   };
   // 휠 확대 · 축소 — 네이티브 리스너(passive:false)라야 페이지가 같이 스크롤되지 않습니다. 트랙패드의 잦은 작은 휠은 모아서(80) 한 단계.
@@ -2600,7 +2668,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   };
   const freshCam = ringTs ? evByTs[ringTs]?.camNo : null;
   // 카메라 색 기준(시안 holoUI · 오너 2026-10-20 「위험 이벤트가 들어오고 있는 건 빨강 · 미처리가 10개 이상 주황」) — **여기가 단일 출처**입니다.
-  //   ① 고른 카메라 = 파랑(선택 전용 색) ② 위험(침입 · 화재 · 쓰러짐)이 **들어온 뒤 5초** = 빨강(아래 RED_HOLD_MS) ③ 미처리 BACKLOG_HOT(10)건 이상 = 산호(**경고 등급 색 SEV_W #FF7847** · 11-16 전 #C9847A — 오너 「노랑 말고 기존의 주황」 · T.cautionary #FFA938 은 노랑으로 보여 기각)
+  //   ① 고른 카메라 = 파랑(선택 전용 색) ② 위험(침입 · 화재 · 쓰러짐)이 **들어온 뒤 RED_HOLD_MS(12-03 부터 8초 · 같은 날 잠시 2초 · 그 전 5초)** = 빨강 ③ 미처리 BACKLOG_HOT(10)건 이상 = 산호(**경고 등급 색 SEV_W #FF7847** · 11-16 전 #C9847A — 오너 「노랑 말고 기존의 주황」 · T.cautionary #FFA938 은 노랑으로 보여 기각)
   //   ④ 그 밖 미처리 = 회색 + 숫자 ⑤ 미처리 없음 = 어두운 회색 · 숫자 없음. 「방금 들어온 건」은 이제 색을 바꾸지 않고 맥박 고리로만 말합니다(주황과 헷갈려서).
   //   ⚠ CAM_BACKLOG 는 **목업**입니다 — 실시간 띠(최근 몇 건) 밖에 쌓인 지난 미처리. 지금 띠만으로는 카메라당 1~2건이라 주황이 나올 일이 없어 시안에만 둡니다(원본 화면은 0).
   const BACKLOG_HOT = 10;
@@ -2612,17 +2680,18 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   const manyPoles = holoUI && poleSet === 'six';
   const CAM_POLE = !holoUI ? {} : (manyPoles
     ? Object.fromEntries(Object.keys(CAM_POS).map(Number).map((n) => [n, gisCamHeads(n, 'six').length]).filter(([, c]) => c > 1))
-    : { 2: 2, 5: 3, 9: 1, 14: 2 });
+    : Object.fromEntries([2, 5, 9, 14].map((n) => [n, poleSet === 'off' ? ({ 2: 2, 5: 3, 9: 1, 14: 2 })[n] : gisCamHeads(n, 'one').length])));   // 그림(머리 수)에서 냄 — 따로 적으면 숫자와 그림이 어긋남(12-03 「2대인곳은 카메라 두대」 · 코치 K-124) · 「끔」은 전 목업 그대로(머리 하나 · 결정 대기 ⓡ)
+  const POLE = holoUI && gisPoleEquip(CAM_POLE, poleEquip === 'on');
   // 연결 끊긴 카메라(목업 · 카메라 번호 → 끊긴 지 몇 분) — 실시간 · 지난 기록 · 들어오는 건(BASE_RT · HISTORY · INCOMING)과 미처리 목업에 **한 번도 안 나오는** 카메라로 골랐습니다(끊긴 카메라에서 새 이벤트가 들어오면 모순).
   const CAM_FAULT = holoUI && camState !== 'none' ? { 13: 12, 6: 3 } : {};
   // 빨강은 **들어온 순간의 신호**입니다(시안 · 오너 2026-10-20 「빨강색은 5초간 인터랙션을 다 하면 꺼지도록」).
   //   위험 건이 새로 들어온 카메라만 RED_HOLD_MS 동안 빨강(땅 고리 퍼짐 · LED 빛)이고, 지나면 꺼져 다음 기준(10건 이상 주황 · 그 밖 회색 + 숫자)으로 내려갑니다.
-  //   같은 카메라에 위험 건이 또 들어오면 다시 5초. 처음 열 때 이미 있던 위험 건도 그 순간부터 5초입니다. 원본 화면(holoUI 아님)은 전처럼 늘 빨강입니다.
+  //   같은 카메라에 위험 건이 또 들어오면 다시 RED_HOLD_MS. 처음 열 때 이미 있던 위험 건도 그 순간부터 RED_HOLD_MS 입니다. 원본 화면(holoUI 아님)은 전처럼 늘 빨강입니다.
   //   ⚠ 「새로 들어옴」은 위험 건의 ts 로 셉니다(seenDanger) — 판정해 띠에서 빠진 건은 다시 세지 않습니다.
   //   ⚠ 끝나는 시각을 **상태(redUntil)** 로 두고, 가장 빠른 끝에 맞춰 타이머 하나를 겁니다(정리 · 다시 걸기가 안전).
   //     카메라별 타이머를 ref 에 두었더니 개발 모드(StrictMode)의 효과 두 번 실행에서 정리 단계가 타이머를 다 지우고
   //     seenDanger 는 남아 다시 걸리지 않아, 처음부터 있던 위험 카메라가 **영영 빨강**이었습니다(2026-10-20 CDP 시계열 실측).
-  const RED_HOLD_MS = 5000;
+  const RED_HOLD_MS = 8000;   // 8초(오너 2026-12-03 「빨간 효과 8초 유지해줘」 · 앞서 같은 날 「…카메라도 빨갛게 2초간 되는거 어떄?」 → 보기 「위험 등급만, 5초→2초」로 잠시 2초 · 그 전 5초 · 시안만 — 원본은 늘 빨강)
   const [redUntil, setRedUntil] = useState({});
   const seenDanger = useRef(new Set());
   const dangerKey = stripCards.filter((c) => !handled.has(c.ts) && BAND_OF[c.evt].label === '위험').map((c) => `${c.camNo}:${c.ts}`).join(',');
@@ -2702,12 +2771,12 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
     const danger = open.some((c) => BAND_OF[c.evt].label === '위험');
     const count = open.length + (CAM_BACKLOG[n] || 0);
     const sev = count ? (danger ? EVENT_BADGE_SEV.danger : EVENT_BADGE_SEV.warning) : null;
-    const red = danger && (!holoUI || redUntil[n] != null);   // 빨강이 켜져 있음(시안은 들어온 뒤 5초만 · 끝난 항목은 위 효과가 지움)
+    const red = danger && (!holoUI || redUntil[n] != null);   // 빨강이 켜져 있음(시안은 들어온 뒤 RED_HOLD_MS 만 · 끝난 항목은 위 효과가 지움)
     return { n, pos: CAM_POS[n], open, count, sev, danger, red, heavy: !red && count >= BACKLOG_HOT, fault: CAM_FAULT[n] ?? null };
   });
   // 축소 클러스터(눕혀 보기 시안 · 오너 2026-10-29 「축소되면 클러스터링 되게 해 줘」) — 확대 단계가 1 보다 작으면(Zoom 16 · 17) 화면에서 가까운 카메라를 한 덩이로 묶습니다.
   //   묶는 기준은 **화면 거리**(CLUSTER_PX 64) — 땅 위 격자 칸 = 64 / 면 배율(세로는 눕힘 cos 까지 되돌림)이라 축소할수록 칸이 넓어져 더 많이 묶입니다. 칸에 둘 이상이면 덩이.
-  //   고른 카메라는 묶지 않습니다(고른 것이 사라지지 않게). 덩이의 색은 안의 가장 급한 것(위험 5초 빨강 → 10건↑ 주황 → 회색) · 누르면 그 자리로 다가가며 확대 1(Zoom 18)로.
+  //   고른 카메라는 묶지 않습니다(고른 것이 사라지지 않게). 덩이의 색은 안의 가장 급한 것(위험 RED_HOLD_MS 빨강 → 10건↑ 주황 → 테두리 흰 16% · 건수 배지는 시안에서 주황 — 12-03 「회색 은 없이」) · 누르면 그 자리로 다가가며 확대 1(Zoom 18)로.
   //   묶인 카메라는 핀 · 화각 · 빛을 그리지 않습니다(덩이가 대신 말함). ⚠ 격자 묶음이라 칸 경계 양쪽의 가까운 두 대는 따로 남을 수 있습니다(근사 · 목업).
   const [mapWH, setMapWH] = useState(null);
   useEffect(() => {
@@ -2824,22 +2893,25 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
   //   ③ Esc(지도 안에 포커스가 있을 때). 풀면 패널이 닫히고 다가가기도 물러납니다. ✕ 로 풀면 포커스는 방금 풀린 카메라 핀으로(✕ 가 패널과 함께 사라져 BODY 로 떨어지지 않게).
   //   ⚠ 「빈 땅을 누르면 해제」는 넣었다가 뺐습니다 — 패널이 닫히며 지도가 262px 넓어져 **누른 자리의 물결이 262px 왼쪽에** 그려졌고(코치 CDP 실측),
   //     물러나기(아무것도 잃지 않는 보기 동작)였던 빈 땅 클릭이 선택(저장 안 한 판정 포함)까지 잃게 만들었습니다(DESIGN.md 「누른 자리 피드백 + 레이아웃 변경」).
+  //     → 2026-12-03 오너 「선택 해제도 iOS식으로 해줘」로 되살림(② 다시 누름은 이제 그대로) — 이유 둘은 onPanUp 에서 막음: 해제 누름은 물결 없음 · 저장 안 한 판정이 있으면 해제 안 함(코치 K-126).
   //   ⚠ 원본 GIS 관제(holoUI 아님)는 그대로입니다 — 원본에 올릴지는 오너 확인 전.
   const clearPick = () => { setSelected(null); setSelTs(null); setFocusCam(null); setPickHead(null); };
   // 폴 카메라 하나씩 고르기(눕혀 보기 시안 · 오너 2026-10-29 「폴에 달린 카메라가 각각 선택되게 해 줘」) — pickHead = 고른 머리 key(gisCamHeads · 「5h1」).
-  //   그 폴이 골라져 있을 때만 뜻이 있습니다(headOn) — 다른 카메라를 고르거나 풀면 저절로 무효 · 같은 머리를 다시 누르면 풀림(카메라 다시 누름과 같은 규칙).
+  //   그 폴이 골라져 있을 때만 뜻이 있습니다(headOn) — 다른 카메라를 고르거나 풀면 저절로 무효 · 같은 머리를 다시 누르면 그대로(12-03 「선택 해제도 iOS식으로 해줘」 — 전에는 풀림 · 해제는 빈 지도 · 패널 X · Esc).
   //   ⚠ 이벤트 · 가운데 패널은 여전히 폴(카메라 번호) 단위입니다 — 머리마다 따로 쌓인 이벤트 자료가 없습니다(목업).
   const [pickHead, setPickHead] = useState(null);
   // 가리킨 머리(오너 2026-10-29 「카메라에 호버할 때 어떤 카메라 클릭할지 알아보는 인터렉션이 필요해」) — 머리 띠의 호버 · 포커스. 그 머리에 흰 빛 무리 + LED 켜짐 · 그 머리 빛만 밝게 · 폴 상자에 「n/3」 미리 보기.
   const [hoverHead, setHoverHead] = useState(null);
   const headOn = holoUI && pickHead && gisCamHeads(selected, poleSet).some((h) => h.key === pickHead) ? pickHead : null;
   const pickPoleHead = (pin, key) => {
-    if (pin.n === selected && headOn === key) { clearPick(); return; }
+    if (pin.n === selected && headOn === key) return;   // 같은 머리 다시 누름 = 그대로(iOS 지도 · 「선택 해제도 iOS식으로 해줘」 — 전에는 풀림)
     if (pin.n !== selected) pickCam(pin);
     setPickHead(key);
   };
   const pickCam = (pin) => {
-    if (holoUI && pin.n === selected) { clearPick(); return; }
+    // 선택 해제는 iOS 지도 방식(오너 2026-12-03 「선택된 카메라 선택이 해제될땐 어떻게 해제시키는게 IOS 의 방식이야?」 → 「선택 해제도 iOS식으로 해줘」):
+    //   ① 같은 카메라를 다시 눌러도 **그대로**(전에는 토글로 풀림) ② **빈 지도를 누르면 풀림**(onPanUp — 끌기 · 핀 · 지도 단추는 제외) ③ 패널 X · Esc 는 그대로.
+    if (holoUI && pin.n === selected) return;
     if (pin.open.length) pickEv(pin.open[0]); else { setSelected(pin.n); setSelTs(null); }
     if (tilt) { flyToCam(pin.n); setFocusCam(pin.n); }
   };
@@ -2969,9 +3041,9 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
         <Icon name="dome_cam" size={14} color={on ? SEM.static.white : SEM.label.alternative} />
         {cams}
         {/* 건수 배지 — 시안(눕혀 보기)은 한 자리도 알약(최소 폭 27 = 높이 18 × 1.5 · 옆 6 — 범례 견본과 한 벌 · 오너 2026-12-01 「핀도 알약으로 맞춰줘」 · DESIGN 「견본 = 지도에 실제로 있는 숫자 배지」).
-            원본 GIS 는 그대로(최소 18 = 높이 · 한 자리 원 — 공용 PushBadge 규격). 「최소 폭 = 높이 × 1.5」는 에이전트 값 — 범례 24 / 16 · 3D 카메라 배지 30 / 20 과 한 규칙.
+            원본 GIS 는 그대로(최소 18 = 높이 · 한 자리 원 — 공용 PushBadge 규격). 「최소 폭 = 높이 × 1.5」는 에이전트 값 — 범례 30 / 20(12-02 · 전 24 / 16) · 3D 카메라 배지 30 / 20 과 한 규칙.
             시안 값(top −10)의 내력은 DESIGN.md 「건수 배지는 가리키는 물체를 덮지 않습니다」. */}
-        {count > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: holoUI ? '-10px' : '-6px', right: '-6px', minWidth: holoUI ? '27px' : '18px', height: '18px', padding: `0 ${holoUI ? SP[6] : SP[4]}`, boxSizing: 'border-box', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption2, fontWeight: W.bold, background: tone || N.neutral40, color: tone === SEV_D ? EVENT_BADGE_SEV.danger.tx : (tone === SEV_W ? EVENT_BADGE_SEV.warning.tx : SEM.static.white) }}>{count}</span>}
+        {count > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: holoUI ? '-10px' : '-6px', right: '-6px', minWidth: holoUI ? '27px' : '18px', height: '18px', padding: `0 ${holoUI ? SP[6] : SP[4]}`, boxSizing: 'border-box', borderRadius: R.full, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption2, fontWeight: W.bold, background: tone || (holoUI ? SEV_W : N.neutral40), color: tone === SEV_D ? EVENT_BADGE_SEV.danger.tx : (tone === SEV_W || holoUI ? EVENT_BADGE_SEV.warning.tx : SEM.static.white) }}>{count}</span>}
       </div>
     </div>
   );
@@ -3048,7 +3120,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
 
   // 맵 오버레이 컨트롤 — Figma "Icon button"(아이콘 + 라벨). 아이콘 20px 흰색, 라벨 15px SemiBold 60% white.
   const mapControls = [
-    { key: 'camera', icon: 'nest_cam_outdoor', label: '카메라' },
+    { key: 'camera', icon: holoUI ? 'dome_cam' : 'nest_cam_outdoor', label: '카메라' },   // 시안 = 돔 카메라(오너 2026-12-02 (돔 카메라 칩 캡처) 「카메라 관련해서 아이콘들은 이걸로 써줘」) · 원본은 그대로
     { key: 'dark', icon: 'brightness_4', label: '다크 모드' },
     { key: 'route', icon: 'location_searching', label: '경로 테스트' },
     ...(autoTilt ? [{ key: 'tilt', icon: 'flip_camera_ios', label: '3D 보기' }] : []),
@@ -3098,8 +3170,6 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             // 연결 끊긴 카메라의 **몸통은 다른 카메라와 같은 블랙**이고 노랑(T.cautionary)은 위에 뜬 고장 아이콘에만 씁니다
             //   (오너 2026-10-22 「고장 연결 끊김 카메라들은 노랑색으로 처리하자」 → 「연결 끊긴 카메라도 블랙 계열로 되게 아이콘만 떠 있게 해 줘」 — 몸통 · LED · 땅 고리까지 노랑이던 것을 되돌림).
             const mkTone = on ? T.primaryStrong : (pin.red ? SEV_D : (pin.heavy ? SEV_W : (pin.sev ? N.neutral70 : N.neutral40)));
-            // 건수 배지(카메라 등 쪽) 색 — 위험 · 주황 바탕엔 등급의 어두운 글자. (번호판의 번호 칩은 2026-10-22 부터 중립이라 이 값을 쓰지 않습니다 — 건수와 번호가 같아 보였음.)
-            const sevChip = calm ? { bg: N.neutral40, fg: SEM.static.white } : { bg: mkTone, fg: pin.red ? EVENT_BADGE_SEV.danger.tx : EVENT_BADGE_SEV.warning.tx };
             const camBox = gisCamPinBox(sameCam || Boolean(pin.sev), holoUI ? gisCamHeads(pin.n, poleSet).length : 1, camKOf(sameCam || Boolean(pin.sev)));   // 같은 크기(sameCam)면 모든 카메라가 이벤트 칸 크기 × 0.8   // 머리 크기 · 카메라 배율 · 카메라 칸 높이(모듈 함수 — 화각 「빛줄기」가 렌즈 자리를 같은 값으로 잼)
             const { BC } = camBox;
             // 지도 핀(옵션 · pinStyle 'pin' · 한때 기본)은 **끝이 땅 점을 바로 짚어** 빛줄기가 없습니다 — 칸 높이 = 여백 + 핀 높이(2.75 × 머리 반지름) + 1.
@@ -3254,8 +3324,11 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 led: hot ? mkTone : (pin.fault != null ? N.neutral22 : N.neutral50),   // 연결 끊김은 LED 고리만 꺼짐(아주 어둡게 · 색 없음)   // 꺼진 LED — 연한 앞면(6차)에 맞춰 한 단 밝게 · 연결 끊김은 아주 어둡게(죽은 고리)
                 // 배지는 **등급 색 그대로**입니다 — 몸통이 같은 색으로 물들어도 바꾸지 않습니다.
                 //   ⚠ 짙은 회색 + 흰 숫자로 바꿔 봤으나 오너가 되돌렸습니다(2026-10-20 「숫자 기존 배경색 좋은데 다시 돌려놔 줘」 · 기각).
-                badge: on ? T.primary : sevChip.bg,
-                badgeTx: on ? SEM.static.white : sevChip.fg,   // 빨강 · 주황 바탕엔 어두운 글자(sevChip)
+                // 건수 배지는 **주황 · 빨강 둘뿐 · 회색 없음**(오너 2026-12-03 (주황 「13」 캡처) 「누적된곳은 회색 빼고 다 이미지 같은 색깔로 쓰자」 → (회색 「6」 캡처) 「이벤트 누적수는 회색 은 없이 주황과 빨강만 존재하는거야」).
+                //   빨강 = 위험이 들어온 뒤 RED_HOLD_MS(pin.red · 전과 같음) · 그 밖은 건수와 상관없이 주황(SEV_W — 1 ~ 9 회색 · 10건↑ 주황 구분은 배지 색에서 사라짐). 어두운 글자(등급 tx).
+                //   ↩ 바로 앞 판(같은 날)은 「회색 빼고」를 「회색은 두고 나머지를 주황」으로 잘못 읽어 빨강을 주황으로 바꿨었음.
+                badge: on ? T.primary : (pin.red ? SEV_D : SEV_W),
+                badgeTx: on ? SEM.static.white : (pin.red ? EVENT_BADGE_SEV.danger.tx : EVENT_BADGE_SEV.warning.tx),
               };
             })() : null;
             // 머리가 여럿인 폴은 **머리마다 누르는 자리**(아래 hit)라 핀 칸 자체는 묶음(group)일 뿐 누르는 것이 아닙니다(누르는 것 안에 누르는 것을 넣지 않게).
@@ -3263,6 +3336,8 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             const headC = mp ? [mp.cx, mp.cy] : (pz ? pz.fc : (cg ? [hexCx, cg.ty] : [hexCx, hexCy]));   // 건수의 자리(앞면 가운데 · 3D 기둥은 윗면 가운데)
             const headBottom = pz ? pz.bc[1] + BC.hex : (cg ? cg.bottomY : hexCy + BC.hex);   // 빛줄기가 시작하는 머리 아래(3D 기둥은 앞 아래 모서리)
             const mkGrad = `mk-${pin.n}`;
+            const tagUp = holoUI && tagStyle === 'plate' && (tagReveal === 'hover' ? (on || ((hoverCam === pin.n || (hoverHead || '').startsWith(`${pin.n}h`)) && pin.fault == null)) : (on || (!autoTidy && pin.sev) || (holoUI && POLE && POLE.bad(pin.n).length > 0)));
+            const poleBoxOn = holoUI && tagReveal !== 'hover' && CAM_POLE[pin.n] > (POLE ? 1 : 0);
             const tagLift = holoUI && !fx ? zoomCue(pin, { x: parseFloat(pin.pos[0]), y: parseFloat(pin.pos[1]) }, MK.h) : null;   // 이름표가 몸의 확대 반응을 따라감(zoomCue liftH)
             // ⚠ 구조: 크기 0 인 **닻**(좌표) 아래에 핀(누르는 것)과 이름표가 **형제**로 섭니다. 전에는 이름표가 핀 버튼 안에 있어
             //   28px 버튼 밖으로 글자가 넘쳤고, verify:screen 이 그것을 「잘림」으로 셌습니다(2026-10-08 · 실제로는 다 보임).
@@ -3299,7 +3374,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 // 키보드 포커스도 「가리킴」입니다 — 마우스로만 드러나던 고장 이름표 펼침 · 카드 연결 빛이 Tab 으로도 드러나게(공용 Tooltip 「키보드에도 떠야 합니다」 · 2026-10-22).
                 onFocus={holoUI ? () => setHoverCam(pin.n) : undefined}
                 onBlur={holoUI ? () => setHoverCam((h) => (h === pin.n ? null : h)) : undefined}
-                aria-label={`[${pin.n}] ${camName(pin.n)} · ${pin.fault != null ? `연결 끊김 ${pin.fault}분 · ` : ''}${pin.sev ? `미처리 ${pin.count}건 · ${pin.sev.label}` : '이벤트 없음'}`}
+                aria-label={`[${pin.n}] ${camName(pin.n)} · ${pin.fault != null ? `연결 끊김 ${pin.fault}분 · ` : ''}${holoUI && POLE ? POLE.bad(pin.n).map((b) => `${b.label} 연결 끊김 ${b.min}분 · `).join('') : ''}${pin.sev ? `미처리 ${pin.count}건 · ${pin.sev.label}` : '이벤트 없음'}`}
                 title={`[${pin.n}] ${camName(pin.n)}${pin.fault != null && camState === 'label' ? ` · 연결 끊김 ${pin.fault}분` : ''}`}
                 onClick={multi ? undefined : () => pickCam(pin)}
                 onKeyDown={multi ? undefined : (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCam(pin); } }}
@@ -3404,7 +3479,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                               가리킨 머리만 1.2배(머리 가운데 축 · 같은 날 「너무 호버 인터렉션이 강해」로 1.3 → 1.2 · 빛 무리 0.6 → 0.4 · transform-box fill-box) + 뒤의 둥근 흰 빛 무리(hov 그라디언트 — CSS drop-shadow 는 SVG 묶음 칸에서 사각형으로 잘려 뺌) · 켜짐(hot · LED 흰빛). 머리 띠(누르는 칸)는 그대로라 이웃 머리 클릭을 가리지 않습니다. */}
                           {/* 지도 색 「빛」 — 연결 끊긴 카메라는 몸이 꺼진 듯 흐리게(45%) · 떠 있는 노랑 빗금 칩만 또렷(오너 10-22 「연결 끊긴 카메라도 … 아이콘만 떠 있게」 · 11-16 「그 연결끊김도 좀 보완해줘」 — 흰 클레이가 정상 카메라와 같아 보였음). */}
                           <g style={{ ...(heads.length > 1 ? { transformBox: 'fill-box', transformOrigin: '50% 50%', transform: hovHead ? 'scale(1.2)' : 'none', transition: `transform ${MO.fast} ${MO.standard}` } : null), ...(lightColor && pin.fault != null ? { opacity: 0.45 } : null) }}>
-                            <CamArt gid={heads.length > 1 ? `${mkGrad}-${i}` : mkGrad} cx={hexCx} top={top} bottom={last ? MK.h : top} sc={CAM_S} tone={mkTone} count={pin.sev && ev ? pin.count : null} finish={camFinish} glow={lightColor} {...art} {...(lightColor && !on ? { tint: false } : {})} {...(offHead || quietHead ? { tint: false, hot: false, led: N.neutral50 } : {})} {...(offHead && ev && pin.red ? { hot: true, led: SEV_D } : {})} {...((hovHead || (heads.length === 1 && hoverCam === pin.n)) && headOn !== key ? { hot: true, dim: false, led: SEM.static.white } : {})} flip={flip} tiltDeg={tiltDeg} part={poleSplit ? 'head' : 'all'} />
+                            <CamArt gid={heads.length > 1 ? `${mkGrad}-${i}` : mkGrad} cx={hexCx} top={top} bottom={last ? MK.h : top} sc={CAM_S} tone={mkTone} count={pin.sev && ev && !(tagReveal === 'hover' && (tagUp || on)) ? pin.count : null} countFrom={gisSlotFrom(pin.n, pin.count)} finish={camFinish} glow={lightColor} {...art} {...(lightColor && !on ? { tint: Boolean(pin.red && ev) } : {})} bodyTone={SEV_D} bodyOn={Boolean(pin.red) && ev && !on} {...(offHead || quietHead ? { tint: false, hot: false, led: N.neutral50 } : {})} {...(offHead && ev && pin.red ? { hot: true, led: SEV_D } : {})} {...((hovHead || (heads.length === 1 && hoverCam === pin.n)) && headOn !== key ? { hot: true, dim: false, led: SEM.static.white } : {})} flip={flip} tiltDeg={tiltDeg} part={poleSplit ? 'head' : 'all'} />
                           </g>
                         </Fragment>
                       );
@@ -3452,7 +3527,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                     키보드는 로빙 탭 — 폴 하나에 Tab 정지 하나(고른 머리 · 없으면 맨 위) · ↑↓ 로 머리 사이 이동(폴 6개 옵션에서 정지가 18개가 되지 않게 · 코치 2026-10-29). */}
                 {multi && cm.heads.map(({ key, i, top }) => (
                   <div key={`hit-${key}`} data-head-hit={key} role="button" tabIndex={(headOn && headOn.startsWith(`${pin.n}h`) ? headOn === key : i === 0) ? 0 : -1} className="pds-focus" aria-pressed={headOn === key}
-                    aria-label={`[${pin.n}] ${camName(pin.n)} · 폴 카메라 ${i + 1}/${cm.heads.length}(위에서 ${i + 1}번째)${i === cm.heads.findIndex((h) => h.ev) && pin.sev ? ' · 이벤트 검지' : ''}`}
+                    aria-label={`[${pin.n}] ${camName(pin.n)} · 폴 카메라 ${i + 1}/${cm.heads.length}(위에서 ${i + 1}번째)${i === cm.heads.findIndex((h) => h.ev) && pin.sev ? ' · 이벤트 검지' : ''}${holoUI && POLE && i === 0 ? POLE.bad(pin.n).map((b) => ` · ${b.label} 연결 끊김 ${b.min}분`).join('') : ''}`}
                     title={`[${pin.n}] ${camName(pin.n)} · 폴 카메라 ${i + 1}/${cm.heads.length}`}
                     onClick={() => pickPoleHead(pin, key)}
                     onPointerEnter={() => setHoverHead(key)}
@@ -3497,9 +3572,33 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 )}
                 {/* 「이름표 모양: 번호판」(시안 기본) — 번호 칩은 중립(건수 배지와 구분 · GisMapTag 머리말) · 고른 것만 파랑 판 위 흰 칩. */}
                 {/* 폴 카메라 — 이름표 아래 왼쪽 끝에 돔 아이콘 + 카메라 수 상자(GisPoleBox · GisMapTag under). 이름표가 상자 줄만큼 올라가고 줄기는 판에서 카메라까지. */}
-                {(on || (!autoTidy && pin.sev)) && holoUI && tagStyle === 'plate' && (
-                  <GisMapTag lift={tagLift} depth={holoUI && tilt && mapWH ? gisTagDepthK(pin, TILT, panNow, mapWH) : 1} depthMove={!panning && !panByHand.current} bottom={CAM_POLE[pin.n] ? MK.h + 6 + gisPoleBox().size + gisPoleBox().gap : MK.h + 6} stemLen={CAM_POLE[pin.n] ? 6 + gisPoleBox().size + gisPoleBox().gap : 6}
-                    under={CAM_POLE[pin.n] ? <GisPoleBox labelGlass={LABEL_GLASS} glassTop={GLASS.top} selected={on} count={hoverHead && hoverHead.startsWith(`${pin.n}h`) ? `${Number(hoverHead.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : (on && headOn ? `${Number(headOn.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : CAM_POLE[pin.n])} /> : null} onPick={() => pickCam(pin)} labelGlass={LABEL_GLASS} glassTop={GLASS.top} selected={on}
+                                {tagUp && (
+                  <GisMapTag lift={tagLift} depth={holoUI && tilt && mapWH ? gisTagDepthK(pin, TILT, panNow, mapWH) : 1} depthMove={!panning && !panByHand.current} bottom={poleBoxOn ? MK.h + 6 + gisPoleBox().size + gisPoleBox().gap : MK.h + 6} stemLen={poleBoxOn ? 6 + gisPoleBox().size + gisPoleBox().gap : 6}
+                    tail={holoUI && tagReveal === 'hover' && (CAM_POLE[pin.n] || on) ? (
+                      <>
+                        {CAM_POLE[pin.n] > 0 && (<>
+                        <span style={{ alignSelf: 'center', width: '1px', height: '12px', background: hexA(SEM.static.white, on ? 0.4 : 0.18) }} />
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4], marginRight: on || (POLE && POLE.bad(pin.n).length > 0) ? 0 : SP[6], fontWeight: W.semibold, fontVariantNumeric: 'tabular-nums' }}>
+                          <Icon name="dome_cam" size={16} color={on ? SEM.static.white : SEM.label.alternative} style={{ transform: 'translateY(1px)' }} />
+                          <span key={String(hoverHead && hoverHead.startsWith(`${pin.n}h`) ? hoverHead : headOn)} style={{ lineHeight: 1, transform: 'translateY(0.5px)', animation: `gis-count-roll ${MO.fast} ${MO.enter} backwards` }}>{hoverHead && hoverHead.startsWith(`${pin.n}h`) ? `${Number(hoverHead.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : (headOn ? `${Number(headOn.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : `${CAM_POLE[pin.n]}대`)}</span>
+                        </span>
+                        </>)}
+                        {POLE && POLE.bad(pin.n).length > 0 && <span style={{ alignSelf: 'center', width: '1px', height: '12px', background: hexA(SEM.static.white, on ? 0.4 : 0.18) }} />}
+                        {POLE && POLE.bad(pin.n).map((b) => <Icon key={b.icon} name={b.icon} size={14} color={on ? SEM.static.white : (lightColor ? SEM.label.normal : T.cautionary)} />)}
+                        {on && (
+                          <span role="button" tabIndex={0} aria-label="선택 해제 (Esc)" title="선택 해제 (Esc)" className="pds-hit24 pds-focus"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => { e.stopPropagation(); clearPick(); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); clearPick(); } }}
+                            style={{ position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '18px', height: '18px', borderRadius: R.full, cursor: 'pointer' }}>
+                            {/* 원 안 ✕ 글리프 하나(iOS xmark.circle.fill) — 바탕 원을 따로 깔면 글리프의 원과 겹쳐 흰 덩어리로 읽혔음(12-03 확대 캡처). 흰 72% — 이름 글자보다 한 단 낮게. */}
+                            <Icon name="cancel" size={18} color={hexA(SEM.static.white, 0.72)} />
+                          </span>
+                        )}
+                      </>
+                    ) : (holoUI && tagReveal !== 'hover' && POLE && POLE.bad(pin.n).length > 0 ? POLE.bad(pin.n).map((b) => <Icon key={b.icon} name={b.icon} size={14} color={on ? SEM.static.white : (lightColor ? SEM.label.normal : T.cautionary)} />) : null)}
+                    tailPad={holoUI && tagReveal === 'hover' && on ? SP[2] : null}
+                    under={poleBoxOn ? <GisPoleBox labelGlass={LABEL_GLASS} glassTop={GLASS.top} selected={on} count={hoverHead && hoverHead.startsWith(`${pin.n}h`) ? `${Number(hoverHead.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : (on && headOn ? `${Number(headOn.split('h')[1]) + 1}/${CAM_POLE[pin.n]}` : `${CAM_POLE[pin.n]}대`)} /> : null} onPick={() => pickCam(pin)} labelGlass={LABEL_GLASS} glassTop={GLASS.top} selected={on} passive={holoUI && tagReveal === 'hover' && !on} pop={holoUI && tagReveal === 'hover'}
                     lead={String(pin.n).padStart(2, '0')} neon={lightColor}
                     leadBg={on ? hexA(SEM.static.white, 0.22) : undefined}
                     leadFg={on ? SEM.static.white : undefined}>
@@ -3598,7 +3697,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                   borderRadius: R[4], cursor: 'pointer',
                   background: on ? desat(T.primary, SURFACE_KEEP) : 'transparent', color: on ? SEM.static.white : SEM.label.alternative,
                 }}>
-                  <Icon name="nest_cam_outdoor" size={14} color={on ? SEM.static.white : SEM.label.assistive} />
+                  <Icon name={holoUI ? 'dome_cam' : 'nest_cam_outdoor'} size={14} color={on ? SEM.static.white : SEM.label.assistive} />
                   <span style={{ ...TYPE.caption1, fontWeight: on ? W.semibold : W.regular, fontVariantNumeric: 'tabular-nums' }}>[{n}] {name}</span>
                 </div>
               );
@@ -3621,10 +3720,10 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
               : { background: SEM.background.panel, borderRight: `1px solid ${SEM.line.border}` }) }}>
             {/* 패널 타이틀 — 시안은 오른쪽 끝에 선택 해제 ✕(공용 Button ghost icon-xs · 닫기 선례와 같은 cancel 글리프) · 원본은 그대로. */}
             <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[12]} ${SP[16]}`, ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>
-              {/* 시안 — 「[2] VMS_199_002」 대괄호 대신 지도 · 카드와 같은 번호 칩(GisCamNo). */}
+              {/* 시안 — 「[2] VMS_199_002」 대괄호 대신 지도 · 카드와 같은 번호 칩(GisCamNo pill — 지도 이름표 · 하단 카드와 같은 알약). */}
               {holoUI ? (
                 <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: SP[8] }}>
-                  <GisCamNo>{String(selected).padStart(2, '0')}</GisCamNo>VMS_199_{String(selected).padStart(3, '0')}
+                  <GisCamNo pill>{String(selected).padStart(2, '0')}</GisCamNo>VMS_199_{String(selected).padStart(3, '0')}
                 </span>
               ) : <span style={{ flex: 1, minWidth: 0 }}>[{selected}] VMS_199_{String(selected).padStart(3, '0')}</span>}
               {holoUI && (
@@ -3695,7 +3794,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                       <div aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '78%', height: '62%', pointerEvents: 'none', background: `radial-gradient(ellipse at 0% 0%, ${hexA(SEM.static.black, 0.5)} 0%, ${hexA(SEM.static.black, 0.26)} 38%, ${hexA(SEM.static.black, 0)} 72%)` }} />
                       {/* 판정 배지는 알약(shape pill) — 바로 위 모드 손잡이 · 아래 진행 알약과 같은 결(2026-11-16 「더 정갈하게」). */}
                       <span style={{ position: 'absolute', left: SP[8], top: SP[8], display: 'inline-flex', borderRadius: R.full, background: hexA(SEM.background.normalNormal, 0.78), backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
-                        <AiVerdictBadge verdict={aiOf(shownEv.ts).v} reason={aiOf(shownEv.ts).r} width="auto" shape="pill" />
+                        <AiVerdictBadge verdict={aiOf(shownEv.ts).v} reason={aiOf(shownEv.ts).r} width="auto" shape="pill" style={{ padding: `0 ${SP[10]}` }} />
                       </span>
                     </>
                   )) : (
@@ -3763,6 +3862,30 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
             <div style={{ padding: `${SP[12]} ${SP[16]}`, borderTop: `1px solid ${SEM.line.border}` }}>
               <CamHourlyChart cam={selected} openCount={camEvents.filter((e) => !isDone(e)).length} onCard={holoUI} />
             </div>
+            {holoUI && ((POLE && POLE.data[selected]) || CAM_POLE[selected] > 1) && (
+              <div style={{ padding: `${SP[12]} ${SP[16]}`, borderTop: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column', gap: SP[4] }}>
+                <span style={{ ...TYPE.caption1, fontWeight: W.medium, color: SEM.label.secondary }}>{POLE && POLE.data[selected] ? '폴 장비' : '폴 카메라'}</span>
+                {CAM_POLE[selected] > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], height: `${CH.xs}px`, ...TYPE.caption1 }}>
+                    <Icon name="dome_cam" size={16} color={SEM.label.alternative} />
+                    <span style={{ color: SEM.label.normal }}>카메라</span>
+                    <span style={{ marginLeft: 'auto', color: SEM.label.normal, fontVariantNumeric: 'tabular-nums' }}>{CAM_POLE[selected]}대</span>
+                  </div>
+                )}
+                {POLE && POLE.data[selected] && POLE.kinds.map((k) => {
+                  const min = POLE.data[selected][k.key];
+                  const off = min != null;
+                  const tone = off ? (lightColor ? SEM.label.normal : T.cautionary) : SEM.label.assistive;
+                  return (
+                    <div key={k.key} style={{ display: 'flex', alignItems: 'center', gap: SP[8], height: `${CH.xs}px`, ...TYPE.caption1 }}>
+                      <Icon name={off ? k.off : k.icon} size={16} color={off ? tone : SEM.label.alternative} />
+                      <span style={{ color: SEM.label.normal }}>{k.label}</span>
+                      <span style={{ marginLeft: 'auto', color: tone, fontWeight: off ? W.semibold : W.regular, fontVariantNumeric: 'tabular-nums' }}>{off ? `연결 끊김 ${min}분` : '정상'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {/* 이벤트 전체 내역 — 시안은 테슬라 경로 목록(모듈 함수 GisEventTimeline) · 원본은 그대로(아래). */}
             {holoUI ? (
               <GisEventTimeline events={camEvents} filtered={filteredCamEvents} counts={evCounts} filter={evFilter} onFilter={setEvFilter} shownTs={shownEv?.ts} onPick={pickEv} isDone={isDone} verdictOf={(ts) => savedVerdict[ts]} bandOf={BAND_OF} glassTop={GLASS.top} />
@@ -3942,7 +4065,7 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
           </div>
           </div>
           {/* 화각 「빛줄기」 겹 — 렌즈 표식 → 호 끝 표식 둘의 **화면 자리**를 프레임마다 재서 빛(삼각형)을 그립니다(아래 효과 · 3D 면 밖이라 Chrome 의 3D 겹침 문제 없음).
-              렌즈 쪽이 진하고 땅 쪽으로 옅어짐 · 색은 화각과 같은 규칙(평소 회색 · 위험 5초 · 10건↑ · 고른 것만 색) · 겹 전체 screen 섞기(빛이 더해지는 느낌) · 누름을 막지 않습니다.
+              렌즈 쪽이 진하고 땅 쪽으로 옅어짐 · 색은 화각과 같은 규칙(평소 회색 · 위험 RED_HOLD_MS · 10건↑ · 고른 것만 색) · 겹 전체 screen 섞기(빛이 더해지는 느낌) · 누름을 막지 않습니다.
               빛 겹은 땅 면과 세운 판 면 **사이**입니다(standSplit · 아래 세운 판 면) — 카메라 · 이름표가 빛 앞에 섭니다(오너 2026-10-22 「앞에 있는 카메라가 뒤에 있는 빛보다 앞에」). */}
           {beamOn && <GisLightLayer svgRef={beamSvgRef} mode={fovStyle} pins={shownPins.filter((pin) => pin.fault == null)} selected={selected} sevD={SEV_D} sevW={SEV_W} poleSet={poleSet} headOn={headOn} hoverHead={hoverHead} lit={lightColor} enter={{ opacity: lightHide ? 0 : 1, transition: lightHide ? 'none' : `opacity ${MO.base} ${MO.standard}` }} />}
           {/* 세운 판 면 — 빛 겹 위에 카메라 · 이름표를 다시 세웁니다(위 renderPin 주석 · 땅 면과 같은 스타일). */}
@@ -3989,19 +4112,20 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
           {(() => {
             const stack = holoUI && evtPlace === 'map';
             const markOn = holoUI && legendLook !== 'now';
+            // (→ 2026-12-02 「여기 2개를 좀 가깝게 붙여줘」로 격자 · 가운데를 걷고 **막대 바로 옆 사이 8**(flex) — 아래 석 줄은 가운데 판의 기록 · 빈 자리 pointer-events none · 판에만 data-map-ui 는 그대로)
             // 위 가운데(top) — 위 줄을 세 칸 격자(1fr · auto · 1fr)로: 막대는 왼쪽 칸 · 범례는 가운데 칸 = **지도 가운데**. 막대가 왼쪽 칸보다 길면(1379 폭에서 막대 494 > 칸 487)
             //   격자가 그만큼만 범례를 오른쪽으로 비켜 세웁니다(겹치지 않음 · 고정 left 50% 였다면 막대와 8 겹침 · CDP). 격자 감쌈은 지도 폭 전체라 pointer-events none ·
             //   누름 막기 · data-map-ui 는 판(막대 · 범례)에만 — 빈 자리는 지도 끌기 · 휠 그대로(DESIGN 「옮긴 판」 · 코치 K-97). 오른쪽 칸은 위 오른쪽 도구 묶음 자리(비움).
             if (legendTop) return (
-              <div ref={topRowRef} style={{ position: 'absolute', left: SP[12], right: SP[12], top: SP[12], zIndex: Z.dropdown, display: 'grid', gridTemplateColumns: '1fr auto 1fr', columnGap: SP[12], rowGap: SP[8], alignItems: 'start', pointerEvents: 'none' }}>
+              <div ref={topRowRef} style={{ position: 'absolute', left: SP[12], right: SP[12], top: SP[12], zIndex: Z.dropdown, display: 'flex', flexDirection: legendTopRow === 2 ? 'column' : 'row', alignItems: 'flex-start', gap: SP[8], pointerEvents: 'none' }}>
                 {stack ? (
-                  <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ justifySelf: 'start', position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', pointerEvents: 'auto', cursor: 'default' }}>
+                  <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', pointerEvents: 'auto', cursor: 'default' }}>
                     <GisEventHud stats={eventStats} kinds={evtKinds} order={evtOrder} glass={gisMapGlass()} />
                   </div>
-                ) : <span />}
-                {/* 한 줄에 안 들어가면(legendTopRow 2 — 위 useLayoutEffect) 둘째 줄 · 지도 가운데. */}
-                <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ pointerEvents: 'auto', cursor: 'default', ...(legendTopRow === 2 ? { gridRow: 2, gridColumn: '1 / -1', justifySelf: 'center' } : null) }}>
-                  <GisLegendMarks look="corner" stack camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} />
+                ) : null}
+                {/* 막대 바로 옆(사이 8 — 오너 2026-12-02 위 줄 캡처 「여기 2개를 좀 가깝게 붙여줘」 · 전: 지도 가운데라 막대와 벌어짐). 한 줄에 안 들어가면(legendTopRow 2 — 위 useLayoutEffect) 막대 아래 줄 · 왼쪽 맞춤. */}
+                <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ pointerEvents: 'auto', cursor: 'default' }}>
+                  <GisLegendMarks look="corner" stack camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} faultCount={Object.keys(CAM_FAULT).length} pendingCount={camPins.reduce((a, p) => a + p.count, 0)} />
                 </div>
               </div>
             );
@@ -4011,11 +4135,11 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 <GisEventHud stats={eventStats} kinds={evtKinds} order={evtOrder} glass={gisMapGlass()} />
               </div>
             ) : null;
-            const legend = markOn ? <GisLegendMarks look={legendLook} stack={stack} camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} /> : (
+            const legend = markOn ? <GisLegendMarks look={legendLook} stack={stack} camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} faultCount={Object.keys(CAM_FAULT).length} pendingCount={camPins.reduce((a, p) => a + p.count, 0)} /> : (
           <div className={holoUI ? 'pds-glass' : undefined} title={autoLegendLite ? '숫자 = 미처리 건수 · 맥박 = 방금 들어옴' : undefined} style={{ position: 'absolute', left: SP[12], top: SP[12], display: 'flex', alignItems: 'center', gap: autoLegendLite ? SP[8] : SP[12], padding: `${SP[4]} ${SP[8]}`, borderRadius: R[6], background: 'rgba(20,20,23,0.78)', ...TYPE.caption2, color: SEM.label.neutral, ...(holoUI ? { ...gisMapGlass(), ...TYPE.caption1, height: `${CH.lg}px`, padding: `0 ${SP[12]}`, gap: SP[12], borderRadius: R.full, color: SEM.label.alternative } : null), ...(stack ? { position: 'relative', left: 'auto', top: 'auto' } : null) }}>
             {/* 시안(holoUI)은 카메라 색 기준(camPins 주석)대로 — 위험 빨강 · 미처리 10건 이상 주황 · 그 밖 미처리 회색 · 없음 어두운 회색. 원본은 그대로(위험 · 경고 · 없음). */}
             {(holoUI
-              ? [{ c: EVENT_BADGE_SEV.danger.token, t: '위험', sq: true }, { c: SEV_W, t: `미처리 ${BACKLOG_HOT}건 이상` }, { c: N.neutral70, t: '미처리' }, { c: N.neutral40, t: '없음' }, ...(camState !== 'none' ? [lightColor ? { icon: 'videocam_off', t: '연결 끊김' } : { c: T.cautionary, t: '연결 끊김' }] : [])]
+              ? [{ c: EVENT_BADGE_SEV.danger.token, t: '위험', sq: true }, { c: SEV_W, t: `미처리 ${BACKLOG_HOT}건 이상` }, { c: N.neutral70, t: '미처리' }, { c: N.neutral40, t: '없음' }, ...(camState !== 'none' ? [lightColor ? { icon: 'dome_cam_off', t: '연결 끊김' } : { c: T.cautionary, t: '연결 끊김' }] : [])]
               : [{ c: EVENT_BADGE_SEV.danger.token, t: '위험', sq: true }, { c: EVENT_BADGE_SEV.warning.token, t: '경고' }, { c: N.neutral40, t: autoLegendLite ? '없음' : '이벤트 없음' }]).map((l) => (
               <span key={l.t} style={{ display: 'inline-flex', alignItems: 'center', gap: holoUI ? SP[6] : SP[4] }}>
                 {/* 시안 점은 위 막대와 같은 6px · 테 없음(오너 2026-11-18 「원도 스트로크 빼는게 낫지 않나?」 — 흰 테 8px 점이 막대의 민 점 6px 과 다른 모양이었습니다). 원본은 그대로. */}
@@ -4076,8 +4200,12 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
               ✦ 2026-10-20 — 이제 **띠 높이를 재서**(stripH · ResizeObserver) 따라갑니다. 위 147 / 43 은 재기 전 첫 그림에서만 씁니다. 재는 동안에는 전환을 걸지 않습니다(매 프레임 따라감). */}
           <div style={{ position: 'absolute', right: '12px', bottom: `calc(${stripH != null ? stripH + 10 : (evPanelOpen ? 147 : 43)}px + ${BAND_LIFT})`, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: holoUI ? SP[8] : SP[4], color: darkMap ? SEM.label.alternative : '#3a3a3c', ...TYPE.caption2, transition: stripH != null ? 'none' : `bottom ${MO.layout} ${evPanelOpen ? MO.enter : MO.exit}` }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: SP[4] }}>
-              {/* 축척 막대 — 글자와 같은 색(currentColor). 어두운 지도 시안에서는 글자색을 밝게 바꿔 막대도 따라옵니다. */}
-              <div style={{ width: '70px', height: '5px', borderLeft: '2px solid currentColor', borderRight: '2px solid currentColor', borderBottom: '2px solid currentColor' }} />
+              {/* 축척 막대 — 글자와 같은 색(currentColor). 어두운 지도 시안에서는 글자색을 밝게 바꿔 막대도 따라옵니다.
+                  시안(holoUI)은 작게 — 70 × 5 · 선 2 → 48 × 4 · 선 1(오너 2026-12-02 (오른쪽 아래 캡처) 「플러스 마이너스 버튼이 위로 올라가고 축적비 저표시는 좀 작아지게 해줘」).
+                  글자는 caption2(11 — 타이포 축의 가장 작은 칸)라 그대로. 「100m」는 배율을 따라 바뀌지 않는 목업 값입니다(전부터 — 막대 길이를 줄여도 뜻이 더 틀어지지 않음). */}
+              <div style={holoUI
+                ? { width: '48px', height: '4px', borderLeft: '1px solid currentColor', borderRight: '1px solid currentColor', borderBottom: '1px solid currentColor' }
+                : { width: '70px', height: '5px', borderLeft: '2px solid currentColor', borderRight: '2px solid currentColor', borderBottom: '2px solid currentColor' }} />
               <span>100m</span>
             </div>
             {/* 타일 출처 표기(실제 타일 · 제공처 조건 — OSM · VWorld 모두 출처 표시를 요구) · 인증키가 없으면 그 사실을 같은 자리에. */}
@@ -4091,11 +4219,12 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                 iOS 지도 컨트롤처럼 **같은 재질 · 같은 높이 · 한 줄**: 범례 알약 40 · 확대 알약 40(원 단추 32 + 안쪽 4 — 위 오른쪽 컨트롤 알약과 같은 짜임) · 둘 사이 8 · 오른쪽 끝 맞춤.
                 확대는 공용 Button ghost · circle(유리 위 흰 글리프 · 꺼짐 · 포커스 링은 공용) — 전에는 secondary 각진 회색 네모 32 가 유리 범례 바로 아래 놓여 「부조화」로 읽혔음(결과물 리뷰 예측).
                 옮긴 판이라 둘 다 data-map-ui · pointerdown 막기(DESIGN 「옮긴 판」 · 코치 K-97). */}
+            {/* 시안은 이 줄(확대 · 축소 · 범례 오른쪽 아래)이 기둥 맨 위 — 축척 막대 위로(order −1 · 오너 2026-12-02 「플러스 마이너스 버튼이 위로 올라가고」). 원본은 순서 그대로. */}
             {(legendCorner || (holoUI && tilt)) && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], order: holoUI ? -1 : undefined }}>
                 {legendCorner && (
                   <div data-map-ui onPointerDown={(e) => e.stopPropagation()} style={{ cursor: 'default' }}>
-                    <GisLegendMarks look="corner" stack camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} />
+                    <GisLegendMarks look="corner" stack camState={camState} sevD={SEV_D} sevW={SEV_W} backlogHot={BACKLOG_HOT} faultCount={Object.keys(CAM_FAULT).length} pendingCount={camPins.reduce((a, p) => a + p.count, 0)} />
                   </div>
                 )}
                 {holoUI && tilt && (
@@ -4148,7 +4277,11 @@ function PrevaxGisScreen({ autoPinShape, autoLegendLite, autoMiniStamp, autoPinH
                   {/* 멈춘 점 — 맥박은 지도 핀 하나에만 둡니다(위 CAM_POS 주석). */}
                   <span className="gis-live-dot" style={{ animation: 'none' }} />
                   <span style={{ ...TYPE.label2, fontWeight: W.bold, color: SEM.label.strong, letterSpacing: '0.01em' }}>실시간 이벤트</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', ...TYPE.caption2, fontWeight: W.bold, color: SEM.label.strong, background: T.primary, borderRadius: R[10], padding: `${SP[2]} ${SP[8]}`, fontVariantNumeric: 'tabular-nums', minWidth: '16px', justifyContent: 'center' }}>{stripCards.length}</span>
+                  {/* 건수 배지 — 시안은 파랑(T.primary) → 회색 알약(N.neutral40 + 흰 글자 · 30 × 20 · caption1 700 — 범례 「미처리 이벤트」 · 지도 기본 건수 배지와 같은 한 벌).
+                      오너 2026-12-02 (머리 캡처) 「여기의 컬러도 수정이 필요할거 같은데」 — 시안에서 파랑은 고름 · 켬(고른 이름표 · 켜진 도구)의 색이라 건수 하나만 파랑이었음. 빨강 점(실시간)은 그대로. 원본은 그대로. */}
+                  <span style={holoUI
+                    ? { boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '30px', height: '20px', padding: `0 ${SP[4]}`, borderRadius: R.full, background: N.neutral40, color: SEM.static.white, ...TYPE.caption1, fontWeight: W.bold, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }
+                    : { display: 'inline-flex', alignItems: 'center', ...TYPE.caption2, fontWeight: W.bold, color: SEM.label.strong, background: T.primary, borderRadius: R[10], padding: `${SP[2]} ${SP[8]}`, fontVariantNumeric: 'tabular-nums', minWidth: '16px', justifyContent: 'center' }}>{stripCards.length}</span>
                 </span>
               )}
               trailing={holoUI
@@ -16653,7 +16786,7 @@ function gisMapGlass() {
 // 지도 위 이벤트 현황 막대(눕혀 보기 시안 · 오너 2026-11-18 「총 이벤트 현황 부분을 지도 위로」 → 「디자인도 달라야하고 그리고 현황에 표시되는 이벤트도 선택할 수 있는 UX가 필요해」).
 //   왼쪽 패널 숫자판(GisEventStats — 칸 · 큰 숫자 · 2 × 2)을 옮긴 것이 아니라 **지도 위 한 줄 막대**입니다 — 지도는 보는 면이라 덩어리(칸)를 얹지 않고
 //   글자 높이의 알약 띠 하나로: 「(이벤트 글리프) 합계 N건」 | 종류마다 등급 점 · 이름 · 숫자(label1 600 · 단위 없음) | 「그 외」 등급 점 · 숫자 | 고르기 단추(2026-12-01 — 그 전은 종류마다 「건」).
-//   고르기: 끝의 공용 Button(ghost · icon-xs · edit · 원형) → 공용 Popover(look 'glass' — 지도 위 유리 · 화살표 없음 · 모서리 16 · 2026-11-18 「고르기 목록도 위 유리처럼 iOS로」) 안 공용 Checkbox 목록(종류마다 등급 점 · 건수 · 0건도 고를 수 있음) · 「기본으로」.
+//   고르기: 끝의 공용 Button(tonal · icon-xs · edit · 원형 — 12-02 원 바탕 · 전 ghost) → 공용 Popover(look 'glass' — 지도 위 유리 · 화살표 없음 · 모서리 16 · 2026-11-18 「고르기 목록도 위 유리처럼 iOS로」) 안 공용 Checkbox 목록(종류마다 등급 점 · 건수 · 0건도 고를 수 있음) · 「기본으로」.
 //     최대 5개(HUD_MAX) — 다 고르면 나머지는 꺼짐(막대가 지도를 가로지르지 않게) · 0개도 됨(합계만).
 //     기본 = 등급 순(위험 → 경고 → 주의, 같은 등급 안은 많은 순 — 패널 숫자판과 같은 줄 세우기) 앞 4종. 고른 것은 늘 그 순서로 서고, 안 고른 종류의 건수는 「그 외」에 모입니다(합계와 맞게).
 //     고른 것은 이 막대 안 상태입니다(목업 — 사용자별 저장은 제품에서 정함 · 기획 없음). 지도 핀 · 아래 띠는 거르지 않습니다(현황에 보일 것만 고름).
@@ -16661,17 +16794,27 @@ function gisMapGlass() {
 //   지도 위 겹이라 누름 · 휠 · 키(Esc — 고르기 판을 닫으며 고른 카메라까지 풀던 것)가 지도로 가지 않게 부르는 쪽 감쌈 div 와 지도 처리기가 막습니다(data-map-ui · DESIGN 「지도 창 안에 누를 것」) · 커서도 지도의 끌기 손이 아니라 기본.
 //   테 선 · 위 빛 줄은 두지 않습니다(사례집 T16 · C-34 — 윗변 줄이 면보다 +16 이었음) · 지도와는 면 밝기(유리 62%)로 갈림. 숫자 굵기 600(C-68 — 작은 숫자 700 은 무겁다).
 // 시안 범례 「지도 표식 · 접기」(GIS 눕혀 보기 시안 · 옵션 「범례」 · 오너 2026-11-23 「여기가 좀 어색한데 더 생각해줘봐」).
-//   견본 = 지도 카메라 등 쪽 숫자 배지와 같은 색(sevChip — 위험 · 주황 바탕엔 등급 어두운 글자 · 회색 N.neutral40 + 흰 글자). 숫자 3 · 12 · 2 는 보기용.
+//   견본 = 지도 카메라 등 쪽 숫자 배지와 같은 색(12-03 부터 주황 SEV_W + 어두운 글자 · 빨강은 위험 RED_HOLD_MS · (12-03 전) 회색 N.neutral40 + 흰 글자). 숫자는 둘 다 실제 값(미처리 합계 · 끊긴 대수 — 12-02 오후부터 · 그 전 견본 숫자 3 · 12 · 2).
 //   크기 · 폭은 위 현황 막대와 한 벌(높이 CH.lg 40 · caption1 · 기둥 stretch — DESIGN 11-18 오너 결정). 접기는 닫혔을 때만 제 폭(단추 하나).
 //   ⚠ 모듈 컴포넌트입니다 — 원본 GIS 와 같은 화면 함수 안에 두면 원본 MCP 코드에 시안 함수 호출이 남습니다(코치 K-57). 시안 include 에만 싣습니다.
-function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD, sevW, backlogHot = 10 }) {
+function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD, sevW, backlogHot = 10, faultCount = null, pendingCount = null }) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(false);
+  // 쉽게 읽히게(오너 2026-12-02 「가운데 좀 더 쉽게 이해할 수 있게 해주던가 아니면 왼쪽이랑 합쳐줘」 — 앞서 「미처리 건수랑 미처리 10건이상이랑 차이가 뭐야?」):
+  //   (같은 날 아래 「미처리 이거 꼭 보여줘야하나?」 → A 로 제목 · 구분선 · 미처리 두 항목을 걷음 — 아래 ① ② 는 그 전 판의 기록)
+  //   ① 맨 앞에 제목 「카메라 미처리」 + 구분선(왼쪽 막대의 「합계 |」와 같은 짜임) — 이 줄이 **카메라 배지의 열쇠**이고 배지 숫자가 미처리 건수임을 먼저 말함
+  //   ② 이름을 색 기준이 읽히게 — 「위험」 → 「위험 발생」(위험 이벤트가 들어온 뒤 5초) · 「미처리 10건 이상」 → 「10건 이상」 · 「미처리 건수」 → 「10건 미만」(회색 = 1 ~ 9건 · 전 이름은 숫자의 뜻을 말해 색 기준이 안 읽혔음).
+  //   막대와 합치지 않은 이유: 막대 = 이벤트 종류별 건수 · 범례 = 카메라 배지 색 열쇠(뜻이 다름) · 합치면 약 880 폭이라 위 오른쪽 도구와 한 줄에 못 섬. 제목 · 이름은 에이전트 문구(기획 없음 — prevax_gui/docs/plan 에 지도 범례 정의 0건).
   const items = [
-    { t: '위험', bg: sevD, fg: EVENT_BADGE_SEV.danger.tx, n: 3 },
-    { t: `미처리 ${backlogHot}건 이상`, bg: sevW, fg: EVENT_BADGE_SEV.warning.tx, n: 12 },
-    { t: '미처리 건수', bg: N.neutral40, fg: SEM.static.white, n: 2 },
-    ...(camState !== 'none' ? [{ t: '연결 끊김', icon: 'videocam_off' }] : []),
+    // 미처리 이벤트 = **지도 전체의 미처리 합계**(카메라 배지 숫자의 합 · 실제 값) — 오너 2026-12-02 「위험 발생말고 그냥 미처리 이벤트 연결 끊김 두개만 보여주는건 어때?」 → 「네 지도 전체 미처리 합계」.
+    //   빨강 견본 「위험 발생」(5초 기준을 이름에 못 담던 것 · 견본 숫자 3)을 걷음 — 이제 범례의 두 숫자는 모두 실제 값(미처리 합계 · 끊긴 대수). 「미처리 이벤트」는 기획에 있는 말(F-2 미처리 이벤트 배지 · 사전).
+    //   알약 색은 지도 기본 배지와 같은 색 — (12-03 전) 회색 → 12-03 부터 주황(아래 항목 · 「…회색 은 없이 주황과 빨강만…」). 빨강(위험 직후 5초) · 주황(10건 이상)은 범례에서 설명하지 않음 — 같은 배지의 강조라 숫자와 색으로 읽힘. sevD · sevW · backlogHot 은 이제 범례에서 안 씀.
+    { t: '미처리 이벤트', bg: sevW, fg: EVENT_BADGE_SEV.warning.tx, n: pendingCount ?? 0, unit: '건' },   // 견본 = 지도 기본 배지 주황(오너 2026-12-03 「…회색 은 없이 주황과 빨강만…」 · 전 회색 N.neutral40)
+    // 미처리 두 항목(주황 10건 이상 · 회색 10건 미만)은 뺌(오너 2026-12-02 「미처리 이거 꼭 보여줘야하나?」 → 보기 A) — 배지 숫자가 이미 미처리 건수를 말하고
+    //   주황 · 회색 차이는 숫자와 색으로 읽힘 · 범례에는 숫자로 알 수 없는 상태(위험 발생 · 연결 끊김)만. 지도 위 배지 색 · 숫자는 그대로. backlogHot · sevW 는 이제 범례에서 안 씀.
+    // 연결 끊김 = **실제 대수**(오너 2026-12-02 「연결 끊김이 있으면 숫자로 표기 안돼?」) — 지도에서 끊긴 카메라 수(CAM_FAULT · 시안 목업). 처음엔 현황 막대처럼 이름 뒤 흰 숫자였으나
+    //   같은 날 오너 「숫자 위치의 통일성도 안맞고」 → 보기 B 로 알약 안 · 이름 앞 → 같은 날 오후 「여기 숫자가 뒤로가게 IOS에선…」로 알약 안 · **이름 뒤**(아래 JSX 주석).
+    ...(camState !== 'none' ? [{ t: '연결 끊김', icon: 'dome_cam_off', count: faultCount, unit: '대' }] : []),
   ];
   const fold = look === 'fold';
   const show = !fold || open;
@@ -16679,18 +16822,29 @@ function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD,
   //   글자 시작선은 막대 글자와 같은 12(padding-left) · 지도 위 가독은 글자 그늘(text-shadow — 부양 그림자 축 밖이 아님). 높이는 내용이 정함.
   //   corner(오른쪽 아래 · ⓐ)는 모양이 표식(mark)과 같고 자리만 다릅니다 — 놓는 자리는 화면(축척 기둥)이 정합니다.
   const bare = look === 'bare';
-  // 견본 배지 = 알약(최소 폭 24 = 높이 16 의 1.5배 · 옆 6) — 한 자리(3 · 2)도 원이 아니라 알약(오너 2026-12-01 (범례 「3 위험」 캡처) 「여기 알약으로 바꿔줘」 · 전: 최소 폭 16 · 옆 4 라 한 자리는 원).
+  // ↩ 되돌림(2026-12-02 오너 「벳지안에 숫자왜 없어졌어?」 → 보기 A 「A」 — 숫자를 다시 넣음 · 「미처리 건수」는 그 숫자를 설명하는 말이라 숫자 없이는 뜻이 비었음). 아래 줄은 하루 동안의 기록:
+  // (12-01) 견본 배지 = **숫자 없는** 색 알약 24 × 16(오너 2026-12-01 「첫번째 숫자랑 뒤의 벳지 숫자랑 뭔가 통일 감이 없어 보이는데」 → 보기 ① 「1」 — 견본의 예시 숫자 3 · 12 · 2 가
+  //   바로 옆 현황 막대의 실제 건수와 같은 숫자 모양이라 둘을 같은 종류로 비교하게 했음 · 범례는 색의 뜻만 말함 · 11-23 「견본 = 실제 숫자 배지」는 모양 · 색까지로 좁힘). 
+  // (12-01 ~ 12-02 오전 · 지금 크기는 아래 「배지 크기 · 알약 안 여백」) 견본 배지 = 알약(최소 폭 24 = 높이 16 의 1.5배 · 옆 6) — 한 자리(3 · 2)도 원이 아니라 알약(오너 2026-12-01 (범례 「3 위험」 캡처) 「여기 알약으로 바꿔줘」 · 전: 최소 폭 16 · 옆 4 라 한 자리는 원).
   //   → 같은 날 「핀도 알약으로 맞춰줘」로 지도 핀 배지도 알약(아이콘 핀 27 / 18 · 3D 카메라 배지 30 / 20 — 최소 폭 = 높이 × 1.5) · 견본 · 핀 한 벌.
   // 안쪽 여백 = 가장자리 요소의 위 여백(동심 · 오너 2026-11-23 「상하 좌우 패딩을 균일하게」 · verify:screen ⑥ 이 잽니다).
-  //   표식: 견본 배지 16 → 위 12 · 옆 12 · **제 폭**(오너 2026-11-24 「여긴 공백이 너무 많아」 — 위 막대 폭에 맞춰 늘이고 space-between 으로 나누니 항목 사이가 78 ~ 80 이었음).
+  //   표식: 견본 배지 20(12-02 · 전 16) → 위 10 · 왼쪽 12(글자 · 막대 시작선) · 오른쪽 10(알약 = 위 · 12-02 오후 ④) · **제 폭**(오너 2026-11-24 「여긴 공백이 너무 많아」 — 위 막대 폭에 맞춰 늘이고 space-between 으로 나누니 항목 사이가 78 ~ 80 이었음).
   //     항목 사이는 위 막대와 같은 리듬(gap 12). 11-18 「막대와 같은 폭」은 표식 판에서는 이 지시로 바뀝니다(높이 40 · caption1 은 그대로).
   //   접기: 여닫는 단추가 **알약 높이를 꽉 채웁니다**(옆 0 = 위 0 · 동심). 처음엔 공용 Button xs 를 8 들여 넣었는데(옆 8 = 위 8),
   //     그러면 글자가 8 + 단추 안 8 = 16(잉크 18)에서 시작해 위 막대(잉크 13) · 표식(12)보다 6 안쪽이었습니다(결과물 리뷰 실측 · 「범례」 13px 500 도 이웃 12px 400 과 갈림).
   //     그래서 공용 Button 이 아닌 단추입니다 — 이유: 알약을 채우는 높이 40 · 글자 caption1 이 버튼 규격(lg 40 = 옆 24 · label1) 밖. 같은 막대 「그 외」 칸과 같은 처리(pds-focus · hover 흰 오버레이).
   //     단추 안 왼쪽 12(막대 · 표식과 같은 시작선) · 오른쪽 10(꺾쇠 글리프 안 여백 ≈ 2 를 빼서 잉크 12).
-  const pad = fold ? (open ? `0 ${SP[12]} 0 0` : '0') : `0 ${SP[12]}`;
+  // 배지 크기 · 알약 안 여백(오너 2026-12-02 범례 캡처 「벳지 크기 맞춰주고 위 아래 좌우 패딩 좀 잘 맞춰줘 IOS 형식으로」):
+  //   ① 두 배지 같은 크기 — 폭 bw × 높이 20(지도 3D 카메라 배지 30 × 20 과 같은 **상자** 크기 — 숫자는 견본 12 · 지도 13(label2) · 아이콘 핀 look 은 27 × 18 · 11 그대로 · 끊김 10대 이상이면 견본만 38 폭 · 오너 확인 전(결정 대기 ⓗ) · 전 24 × 16 과 33 × 16). bw 는 끊김 대수 자릿수로 정해 **둘에 같이** 줌(한 자리 30 · 두 자리 38).
+  //   ② 배지 안 — 끊김 아이콘 12 가 높이 20 안에서 위 · 아래 4 · 옆 4(전 높이 16 안 위 · 아래 2 · 옆 6 이라 위아래만 답답) · 숫자 12 · 700(위 줄 글자 12 와 한 크기 · 전 11).
+  //   ③ 알약 안 — (12-02 오전 · 숫자가 이름 앞일 때) 왼쪽 여백 10 = 위 여백 10((40 − 20) / 2 · DESIGN 「알약 안쪽 여백 — 안쪽 면은 옆 = 위」 동심) · 오른쪽은 글자 끝이라 12.
+  //      지금은 숫자가 이름 뒤라 좌우가 뒤집힘(아래 ④).
+  const bw = Math.max(30, 22 + 8 * String(faultCount ?? '').length, 12 + 8 * String(pendingCount ?? '').length);   // 끊김(아이콘 + 숫자) · 미처리(숫자) 중 넓은 쪽 — 둘에 같이
+  // ④ (12-02 오후) 숫자 알약이 이름 **뒤**로 가면서(아래 JSX 주석) 가장자리가 뒤집힘 — 오른쪽 끝 = 알약이라 오른쪽 10 = 위 10(동심) · 왼쪽 끝 = 글자라 12(막대 글자 시작선과 같음).
+  //   그래서 corner · mark 가 같은 여백이 됨(전: corner 왼 10 · 오른 12 / mark 12 · 12). 접기는 열렸을 때 오른쪽 끝이 알약이라 10.
+  const pad = fold ? (open ? `0 ${SP[10]} 0 0` : '0') : `0 ${SP[10]} 0 ${SP[12]}`;
   return (
-    <div className={bare ? undefined : 'pds-glass'} role="group" aria-label="지도 범례" style={{ position: stack ? 'relative' : 'absolute', left: stack ? 'auto' : SP[12], top: stack ? 'auto' : SP[12], alignSelf: fold && open ? 'stretch' : 'flex-start', display: 'flex', alignItems: 'center', justifyContent: fold ? 'space-between' : 'flex-start', gap: SP[12], ...(bare ? null : gisMapGlass()), ...TYPE.caption1, height: bare ? 'auto' : `${CH.lg}px`, padding: bare ? `0 ${SP[12]}` : pad, borderRadius: R.full, color: SEM.label.alternative, whiteSpace: 'nowrap', ...(bare ? { textShadow: `0 1px 3px ${hexA(SEM.static.black, 0.9)}` } : null) }}>
+    <div className={bare ? undefined : 'pds-glass'} role="group" aria-label="지도 범례" style={{ position: stack ? 'relative' : 'absolute', left: stack ? 'auto' : SP[12], top: stack ? 'auto' : SP[12], alignSelf: fold && open ? 'stretch' : 'flex-start', display: 'flex', alignItems: 'center', justifyContent: fold ? 'space-between' : 'flex-start', gap: SP[12], ...(bare ? null : gisMapGlass()), ...TYPE.caption1, height: bare ? 'auto' : `${CH.lg}px`, padding: bare ? `0 ${SP[12]}` : pad, borderRadius: bare ? undefined : R.full, color: SEM.label.alternative, whiteSpace: 'nowrap', ...(bare ? { textShadow: `0 1px 3px ${hexA(SEM.static.black, 0.9)}` } : null) }}>
       {fold && (
         <button type="button" className="pds-focus" aria-expanded={open} onClick={() => setOpen((v) => !v)}
           onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
@@ -16700,11 +16854,21 @@ function GisLegendMarks({ look = 'mark', stack = false, camState = 'none', sevD,
         </button>
       )}
       {show && items.map((l) => (
-        <span key={l.t} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
-          {l.icon
-            ? <Icon name={l.icon} size={14} color={SEM.label.alternative} />
-            : <span aria-hidden="true" style={{ boxSizing: 'border-box', minWidth: '24px', height: '16px', padding: `0 ${SP[6]}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: R.full, background: l.bg, color: l.fg, ...TYPE.caption2, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.n}</span>}
+        <span key={l.t} role={l.unit ? 'img' : undefined} aria-label={l.unit ? `${l.t} ${l.count ?? l.n}${l.unit}` : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: SP[6] }}>
+          {/* 숫자 알약은 이름 **뒤**(오너 2026-12-02 범례 캡처 「여기 숫자가 뒤로가게 IOS에선 숫자가 앞에나와 뒤에 나와?」 — iOS 는 이름이 앞 · 개수는 뒤(trailing):
+              메일 편지함 · 미리 알림 목록 · 메모 폴더 · 설정 행 배지가 모두 그 자리 · 같은 위 줄 현황 막대 「합계 45」와 카메라 목록 「전체 8」도 이름 → 숫자).
+              그 전 판(같은 날 보기 B 「b로 해줘」)은 알약 안 · 이름 **앞** — 알약 안은 그대로 두고 자리만 옮김. 낭독(aria-label 「이름 N단위」)은 전부터 이름 → 숫자.
+              (기록) 숫자는 둘 다 알약 안(오너 2026-12-02 「숫자 위치의 통일성도 안맞고 다시 생각해줘」 → 보기 B) — 연결 끊김은 지도 칩과 같은 색 없는 반투명 알약(흰 14%) + 끊김 아이콘 12 + 실제 대수.
+              빨강 알약(위험 발생)과 같은 높이 20 · 같은 폭 bw · 같은 글자(caption1 700 — 12-02 「벳지 크기 맞춰주고」 전에는 16 · 24 · caption2). (그때) ⚠ 빨강 「3」은 견본 · 끊김 「2」는 실제 값(같은 모양 · 다른 뜻 — 보기를 낼 때 말함) — 12-02 오후 「미처리 이벤트」로 해소. */}
+          {/* 끊김 아이콘 = dome_cam_off(돔 카메라 + 구운 빗금 · 오너 2026-12-02 (돔 카메라 칩 캡처) 「카메라 관련해서 아이콘들은 이걸로 써줘」 · 전 videocam_off — 지도 끊김 원과 같은 모양). */}
+          {/* 끊김 배지 바탕 = 지도 위 연결 끊김 원(GisCamFaultTag · 흰 16 → 8% 그라데이션 + 짙은 바탕 68% · 아이콘 label.alternative)과 같은 재질(오너 2026-12-02 지도 끊김 원 캡처 「연결끊김에서 이 아이콘이랑 통일성있게」 · 전 흰 14% 평면).
+              범례 판이 이미 유리라 흐림(backdrop) · 그림자 · 위 빛 줄은 빼고 색만(유리 위 유리 금지 — liquid-glass-reference ③). */}
           {l.t}
+          {l.icon && l.count != null
+            ? <span aria-hidden="true" style={{ boxSizing: 'border-box', width: `${bw}px`, height: '20px', flexShrink: 0, padding: `0 ${SP[4]}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: SP[2], borderRadius: R.full, background: `linear-gradient(${hexA(SEM.static.white, 0.16)}, ${hexA(SEM.static.white, 0.08)}), ${hexA(SEM.background.normalAlternative, 0.68)}`, color: SEM.label.strong, ...TYPE.caption1, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}><Icon name={l.icon} size={12} color={SEM.label.alternative} />{l.count}</span>
+            : l.icon
+            ? <Icon name={l.icon} size={14} color={SEM.label.alternative} />
+            : <span aria-hidden="true" style={{ boxSizing: 'border-box', width: `${bw}px`, height: '20px', flexShrink: 0, padding: `0 ${SP[4]}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: R.full, background: l.bg, color: l.fg, ...TYPE.caption1, fontWeight: W.bold, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.n}</span>}
         </span>
       ))}
       {!bare && <LiquidRim k={0.8} sheen />}
@@ -16771,10 +16935,12 @@ function GisEventHud({ stats: base, kinds = null, order = 'sev', glass }) {
           <span aria-hidden="true" style={pair}><span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>그 외</span>{num(restSum)}</span>
         </span>
       )}
-      {/* 연필은 늘 오른쪽 끝(동심 8) — 범례 옵션 「이전」은 막대가 범례 폭(549)으로 늘어나 연필 뒤가 49 비었음(코치 K-101 · CDP). 늘지 않으면 auto = 0. */}
+      {/* 연필은 늘 오른쪽 끝(동심 8) — 범례 옵션 「이전」은 막대가 범례 폭(549)으로 늘어나 연필 뒤가 49 비었음(코치 K-101 · CDP). 늘지 않으면 auto = 0.
+          원 바탕 = 공용 Button tonal(SEM.fill.normal — iOS tertiary 채움 · 테 없음 · 올림 fill.strong) — 오너 2026-12-02 (막대 끝 캡처) 「수정 아이콘 뒤에 원 배경 만들어주고」(전 ghost — 쉴 때 바탕 없음).
+          유리 막대 위 채움이라 유리 위 유리가 아님(liquid-glass-reference ③). 24 원이 높이 40 안 위 8 · 오른쪽 8(동심 그대로). */}
       <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>
       <Popover open={open} onClose={() => setOpen(false)} width={264} look="glass"
-        anchor={<Button variant="ghost" size="icon-xs" shape="circle" ariaLabel="현황에 보일 이벤트 고르기" ariaExpanded={open} title="현황에 보일 이벤트 고르기" onClick={() => setOpen((v) => !v)}><Icon name="edit" size={14} color="currentColor" /></Button>}>
+        anchor={<Button variant="tonal" size="icon-xs" shape="circle" ariaLabel="현황에 보일 이벤트 고르기" ariaExpanded={open} title="현황에 보일 이벤트 고르기" onClick={() => setOpen((v) => !v)}><Icon name="edit" size={14} color="currentColor" /></Button>}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], padding: SP[4], whiteSpace: 'normal' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: SP[8] }}>
             <span style={{ ...TYPE.label2, fontWeight: W.medium, color: SEM.label.strong }}>현황에 보일 이벤트</span>
@@ -16814,7 +16980,7 @@ function GisEventHud({ stats: base, kinds = null, order = 'sev', glass }) {
 function GisCamListHead({ query, onQuery, hits, total }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], padding: `${SP[12]} ${SP[12]} ${SP[8]}`, borderTop: `1px solid ${SEM.line.border}` }}>
-      {/* 아이콘은 아직 없음 — 붙일지는 오너 확인 전(후보: 웹 GIS 세로 메뉴 「카메라」와 같은 nest_cam_outdoor). */}
+      {/* 아이콘은 아직 없음 — 붙일지는 오너 확인 전(후보: 웹 GIS 세로 메뉴 「카메라」와 같은 nest_cam_outdoor · 눕혀 보기 시안은 2026-12-02 오너 「카메라 관련해서 아이콘들은 이걸로 써줘」로 dome_cam). */}
       <GisPanelHead title="카메라 리스트" meta={query.trim() ? `${hits} / ${total}대` : `${total}대`} live />
       <SearchField size="sm" value={query} onChange={onQuery} placeholder="이름 · 번호로 찾기" ariaLabel="카메라 검색" />
     </div>
@@ -16881,7 +17047,7 @@ function gisFrost({ top = 0.14, tint = null, soft = false, framed = false, light
 
 // 왼쪽 패널 섹션 머리 — 「총 이벤트 현황」 · 「카메라 리스트」가 같이 씁니다(눕혀 보기 시안 · DESIGN.md 「두 섹션 머리는 같은 위계」).
 //   왼쪽 = (아이콘 16 · 회색) + 제목(label1 굵게) / 오른쪽 = 회색 수(caption1). 줄 정렬은 center — 아이콘에는 글자 기준선이 없습니다.
-//   아이콘은 웹 GIS 왼쪽 세로 메뉴(GISWEB_GROUPS)의 같은 뜻 글리프에서 고릅니다(이벤트 = warning_triangle · 카메라 = nest_cam_outdoor) — 같은 뜻에 다른 그림을 쓰지 않게.
+//   아이콘은 웹 GIS 왼쪽 세로 메뉴(GISWEB_GROUPS)의 같은 뜻 글리프에서 고릅니다(이벤트 = warning_triangle · 카메라 = nest_cam_outdoor — 눕혀 보기 시안은 2026-12-02 오너 지시로 dome_cam · 시안 한정 예외) — 같은 뜻에 다른 그림을 쓰지 않게.
 //   두 머리가 따로 적혀 있다가 한쪽에만 아이콘이 붙으며 정렬까지 갈려(center / baseline) 이 함수로 꺼냈습니다(2026-10-23).
 //   weight — 제목 무게(기본 bold · GIS 시안 그대로). 공군NPU 사이드바는 알림 제목과 같은 medium(값은 DESIGN 「사이드바 글자 위계」 · 2026-10-27 한 단씩).
 //   extra — 수 앞에 서는 조작(공군NPU 카메라별 이벤트: 등급 필터 때 ✕ 「전체 보기」 — 넘치면 제목이 접힘 · 2026-11-24 · 11-26).
@@ -16966,11 +17132,15 @@ function GisPanelRule({ bleed, my = '0', color = SEM.line.border }) {
 }
 
 // 카메라 번호 칩 — 지도 이름표 「번호판」(GisMapTag lead) · 선택 카메라 패널 머리가 같이 씁니다(눕혀 보기 시안 · 2026-10-22).
-//   흰 10% · 18 높이 · R[6] · caption2 medium · 두 자리. 카드 ↔ 지도 ↔ 패널이 같은 카메라를 같은 표식으로 말하게 하는 자리입니다.
-//   ⚠ 하단 타일(GisMiniCard)에는 같은 모양의 **사본**이 있습니다 — GisMiniCard 는 원본 · 시안 8개 화면 include 에 실려 이 함수를 부르면 원본 코드에 시안 함수가 따라갑니다(채택 시 한 함수로).
-function GisCamNo({ bg = hexA(SEM.static.white, 0.1), fg = SEM.label.alternative, children }) {
+//   흰 10% · 18 높이 · R[6](pill 이면 알약) · caption2 medium · 두 자리. 카드 ↔ 지도 ↔ 패널이 같은 카메라를 같은 표식으로 말하게 하는 자리입니다.
+//   ⚠ 하단 타일(GisMiniCard)에는 같은 모양의 **사본**이 있습니다(holo 분기 — 시안은 알약 · 원본은 R[6]) — GisMiniCard 는 원본 · 시안 8개 화면 include 에 실려 이 함수를 부르면 원본 코드에 시안 함수가 따라갑니다(채택 시 한 함수로).
+//   pill — 알약(R.full · 오너 2026-12-02 (이름표 캡처) 「여기 저 2개도 뭔가 바뀌어야할거 같은데」 → 보기 A 「A로 해줘」 — 알약 이름표 안 칩이라 동심: 판 반지름 12 − 안쪽 3 = 9 = 칩 반지름).
+//     부르는 쪽: 지도 이름표 · GIS 시안 패널 머리 + 하단 타일 사본(GisMiniCard 의 holo 분기 — 같은 함수에 holo ? R[4] : R[8] 선례 · 원본 GIS 는 R[6] 그대로).
+//     공군NPU 카메라별 목록은 R[6] 그대로(오너 2026-11-24 「카메라별 이벤트는 다시 되돌려놔줘」) · NPU 알림 판은 알약(오너 2026-12-02 결정 대기 ⓜ 「알약으로 바꿔줘」 — 그 판은 「시안 UI 그대로」 지시).
+// 글자 = caption1 12(오너 2026-12-03 「텍스트들의 사이즈를 통일하는건 어때?」 → 「번호 칩도 다 12px로 맞춰줘」 · 전 caption2 11) — 지도 이름표 · GIS 패널 머리 · 공군NPU 알림 판 · 카메라별 목록이 이 함수를 씀(GisMiniCard 사본은 holo 분기).
+function GisCamNo({ bg = hexA(SEM.static.white, 0.1), fg = SEM.label.alternative, pill = false, type = TYPE.caption1, children }) {
   return (
-    <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '22px', height: '18px', padding: `0 ${SP[4]}`, boxSizing: 'border-box', borderRadius: R[6], background: bg, color: fg, ...TYPE.caption2, fontWeight: W.medium, fontVariantNumeric: 'tabular-nums' }}>{children}</span>
+    <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '22px', height: '18px', padding: `0 ${SP[4]}`, boxSizing: 'border-box', borderRadius: pill ? R.full : R[6], background: bg, color: fg, ...type, fontWeight: W.medium, fontVariantNumeric: 'tabular-nums' }}>{children}</span>
   );
 }
 
@@ -17057,7 +17227,7 @@ function GisEvtLines({ e, done, verdict, big = false, size, lead = null, oneLine
 //   **모양 = GIS 눕혀 보기 시안(library-auto-gis-tilt)에 쓴 UI 그대로**(오너 같은 날 「GIS 눕혀 보기 · 3D (자동 제안 시안) 여기에 적용된 UI 위주로 수정해 줘」 —
 //     그 전 「우리가 만들어 놨던 글자 위계가 왜 다 사라진 거야」의 「우리 위계」도 그 시안의 테슬라 말투였습니다):
 //     ① 등급 건수 = 「총 이벤트 현황」 젖빛 유리 칸(gisFrost · 점 + 이름 / 큰 숫자 heading2 + 「건」 — 겹 위 글자는 label.normal)
-//     ② 카메라 = 지도 이름표 · 하단 카드와 같은 **번호 칩**(GisCamNo) + 이름(label1) — 선택 카메라 패널 머리와 같은 줄
+//     ② 카메라 = 지도 이름표 · 하단 카드와 같은 **번호 칩**(GisCamNo) + 이름(label1) — 선택 카메라 패널 머리와 같은 줄(모서리도 같은 알약 — 오너 2026-12-02 결정 대기 ⓜ 「알약으로 바꿔줘」)
 //     ③ 영상 = 선택 카메라 패널처럼 **AI 판정 배지를 사진 왼쪽 위**(그늘 + 받침) · 「이벤트 전후 10초」는 왼쪽 아래 유리 칩 · 실시간 전환 · 크게는 오른쪽 위
 //     ④ 이벤트 · 시간 = 경로 목록 행과 **같은 함수**(GisEvtLines size="lg" — 유형 / 미조치 · 시각 / 날짜 · 기준선 격자) — 카메라 · 플레이어와 한 덩어리 밝은 띠(2026-10-26)
 //     ⑤ 위치 · 연계 = 아래 어두운 조치 띠 안 짧은 두 줄(라벨 caption1 alternative / 값) · 정탐 · 오탐 = 같은 무게의 한 쌍(secondary · 고른 쪽만 남고 다른 쪽 quiet)
@@ -17880,7 +18050,7 @@ function NpuAlertPanel({ onCollapse, onLogout, camScene = null, toggleLook = 'no
           {/* 카메라 — 번호 칩 + 이름(선택 카메라 패널 머리와 같은 줄) */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[8], minWidth: 0, ...TYPE.label1, fontWeight: W.medium, color: SEM.label.strong, whiteSpace: 'nowrap' }}>
             {/* 번호 칩 바탕 흰 10 → 6% — 카드(흰 8%) 위라 기본 10% 면 「07」이 4.37 로 미달(띠 시절 실측). 6% 면 카드 위 절대 밝기가 아래 목록 칩과 비슷합니다. */}
-            <GisCamNo bg={hexA(SEM.static.white, 0.06)}>07</GisCamNo>
+            <GisCamNo pill bg={hexA(SEM.static.white, 0.06)}>07</GisCamNo>
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>CAM-07 동측 외곽울타리</span>
           </span>
           {/* 플레이어 — 영상 + 재생 줄을 **한 바탕으로 묶음**(오너 2026-10-23 「플레이어 UX 를 판단할 수 있게 배경을 넣어 묶어 줘」).
@@ -18409,7 +18579,7 @@ function NpuCamEventList({ onPlay, camScene = null, sevFilter = null, onClearSev
             <div style={{ display: 'flex', flexDirection: 'column', gap: SPACE.betweenText, padding: `${SP[12]} ${INSET}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
                 <Checkbox checked={n === ids.length} indeterminate={n > 0 && n < ids.length} onChange={(v) => toggle(ids, v)} ariaLabel={`${g.cam} 이벤트 모두 고르기`} />
-                <GisCamNo>{g.no}</GisCamNo>
+                <GisCamNo type={TYPE.caption2}>{g.no}</GisCamNo>
                 {/* 카메라 묶음 이름 = 목록의 머리(label1) — 줄(label2)보다 한 단 위(위계 · 오너 2026-10-26 · 굵기는 DESIGN 「사이드바 글자 위계」). */}
                 <span title={`${g.cam} ${g.name}`} style={{ flex: 1, minWidth: 0, ...TYPE.label1, fontWeight: W.semibold, color: SEM.label.strong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.cam} {g.name}</span>
               </div>
@@ -18950,13 +19120,14 @@ function gisCamFov(n, tilt, off = 0) {
 //   off(화각 방향 덧셈 °) · i(위에서부터 몇째 · 기둥을 따라 내려가는 칸) · key(빛 겹 표식 이름 — 한 대면 핀 번호 그대로라 기존 표식 이름이 안 바뀜).
 //   05 만 셋(위에서부터 135 · 0 · +45)입니다 — 폴 상자 숫자(CAM_POLE 05 = 3)와 같은 폴. 아래 둘은 45° 간격이라 화각 60° 가 15° 겹칩니다.
 //   맨 위는 **뒤를 봅니다**(오너 2026-10-29 「맨 위에 건 뒤를 보는 상황으로」 — 처음 −45 에서 반대로 돌려 135 · 아래 둘과 겹치지 않음).
-//   set — 옵션 「폴 카메라」: 'off' 끔(모든 폴이 머리 하나 · 오너 2026-10-29 「한 폴에 카메라 여러 대 달리는 거 끄는 옵션 버튼」) · 'one' 1개(기본 · 05 만) · 'six' 6개(오너 2026-10-29 「이런 카메라가 6개 정도 존재하는 옵션」): 02 · 04 · 05 · 09 · 10 · 11 이 모두 머리 셋(맨 위 뒤 + 아래 둘 45° 간격 · 폴마다 돌린 방향만 다름).
+//   set — 옵션 「폴 카메라」: 'off' 끔(모든 폴이 머리 하나 · 오너 2026-10-29 「한 폴에 카메라 여러 대 달리는 거 끄는 옵션 버튼」) · 'one' 기본(여러 대 폴 셋 02 · 05 · 14 — 라벨 「3개」 · 12-03 전 05 만 · 라벨 「1개」) · 'six' 6개(오너 2026-10-29 「이런 카메라가 6개 정도 존재하는 옵션」): 02 · 04 · 05 · 09 · 10 · 11 이 모두 머리 셋(맨 위 뒤 + 아래 둘 45° 간격 · 폴마다 돌린 방향만 다름).
+//     ('one' 은 02 · 14 도 둘 — 폴 상자 · 이름표 「2대」인데 머리가 하나만 서 있었음 · 오너 2026-12-03 「그리고 저렇게 2대인곳은 카메라 두대 올려줘」 · CAM_POLE 'one' 과 같은 수 · 위 머리는 05 처럼 뒤를 봄)
 //     지도 위에 고르게 흩어지게 · 연결 끊김 목업(06 · 13)은 피해서 골랐습니다(16대 · 32대 둘 다 있는 번호).
 //   ⚠ 목업입니다 — 설치 방향 자료가 없습니다(gisCamFov 의 방향도 카메라 번호로 정한 값).
 function gisCamHeads(n, set = 'one') {
   const POLES = set === 'off' ? {} : set === 'six'
     ? { 2: [180, -45, 0], 4: [-135, 0, 45], 5: [135, 0, 45], 9: [180, 0, 45], 10: [135, -45, 0], 11: [-135, -45, 0] }
-    : { 5: [135, 0, 45] };
+    : { 2: [135, 0], 5: [135, 0, 45], 14: [-135, 0] };
   const offs = POLES[n] || [0];
   // ev — 이벤트를 **검지한 머리**(오너 2026-11-25 폴 머리 셋이 다 빨간 그림 + 「이렇게 다 빨게지는게 아니라 검지한 카메라 1개만 빨갛게 인터렉션 하는거야」).
   //   이벤트 색(빨강 · 주황 — LED · 렌즈 우물 · 화각 빛 · 땅 화각)은 그 머리 하나만 받고, 같은 폴의 다른 머리는 평소 모습입니다. 「빨강이 있으면 나머지 빛은 흐림」도 그 머리만 밝게.
@@ -18987,12 +19158,47 @@ function gisCamAim(n, box, t, tilt, off = 0, drop = 0) {
 //   받는 값이 모두 글자 · 숫자 · 참거짓이라 얕은 비교로 충분합니다. 같은 함수에 한 번만 만들어 둡니다(그릴 때마다 새로 만들면 매번 다시 그림).
 //   ⚠ Camera3DSoft · Camera3DClay · Camera3DArt 를 고쳐도 이 판은 그대로 따라갑니다(감싼 것뿐).
 //   ⚠ 감싼 값은 원래 함수와 === 가 아닙니다 — 「CamArt === Camera3DClay」 같은 비교는 늘 거짓입니다(2026-11-23 poleSplit 에서 발견).
+// 건수 슬롯 굴림(눕혀 보기 시안 · 오너 2026-12-03 (주황 「6」 배지 캡처) 「검지되면 숫자가 슬롯머신처럼 증가하고 카메라도 빨갛게 2초간 되는거 어떄?」 → 빨강은 「위험 등급만 · 5초 → 2초」(보기)) —
+//   카메라의 미처리 건수가 늘면 배지 안 숫자가 **이전 값에서 새 값까지 위로 굴러** 멈춤(슬롯머신 · 새 숫자가 아래에서 올라옴).
+//   gisSlotFrom — 카메라 번호마다 직전 건수를 기억해 늘었으면 그 값을 1.5초 동안 돌려줌(그 뒤 다시 그려지면 평범한 숫자) · 줄면(처리) 굴리지 않음.
+//   GisSlotText — 배지 알약 모양으로 잘라(clipPath) 숫자 기둥을 MO.settle · MO.enterExpressive 로 올림 · 9칸 넘게 뛰면 앞 4 · 뒤 4 만(긴 기둥 방지).
+//   ⚠ 모듈 함수입니다 — 원본 GIS 와 같은 화면 함수 안에 useRef 를 두면 원본 MCP 코드에 남습니다(코치 K-114 · 시안 include 에만).
+function gisSlotFrom(n, count) {
+  const seen = gisSlotFrom.seen || (gisSlotFrom.seen = new Map());   // 카메라 번호 → 직전 건수(함수 안 — MCP 로 이 함수만 실려도 돌게)
+  const now = Date.now();
+  const s = seen.get(n);
+  if (!s || s.to !== count) {
+    const from = s && count > s.to ? s.to : null;
+    seen.set(n, { from, to: count, at: now });
+    return from;
+  }
+  return s.from != null && now - s.at < 1500 ? s.from : null;
+}
+function GisSlotText({ x, y, from = null, to, fill, clip, id }) {
+  const style = { ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' };
+  if (from == null || !(to > from)) return <text x={x} y={y} textAnchor="middle" dominantBaseline="central" style={style} fill={fill}>{to}</text>;
+  const n = to - from;
+  const vals = n <= 8 ? Array.from({ length: n + 1 }, (_, k) => from + k) : [from, from + 1, from + 2, from + 3, to - 3, to - 2, to - 1, to];
+  const H = 20;
+  const shift = (vals.length - 1) * H;
+  return (
+    <>
+      <clipPath id={id}><rect x={clip.x} y={clip.y} width={clip.w} height={clip.h} rx={clip.h / 2} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <g key={`${from}-${to}`} style={{ transform: `translateY(${-shift}px)`, animation: `gis-slot ${MO.settle} ${MO.enterExpressive} both` }}>
+          {vals.map((v, k) => <text key={v} x={x} y={y + k * H} textAnchor="middle" dominantBaseline="central" style={style} fill={fill}>{v}</text>)}
+        </g>
+      </g>
+    </>
+  );
+}
+
 function gisMemoArt(C) {
   if (!C.memoArt) C.memoArt = memo(C);
   return C.memoArt;
 }
 
-function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg }) {
+function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, countFrom = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg }) {
   const B = finish === 'black';
   const pick = (w, wd, b, bd) => (B ? (dim ? bd : b) : (dim ? wd : w));   // 흰 · 흰(어둡게) · 검정 · 검정(어둡게)
   const { RB, CY, FX, BX, BR, TILT_DEG } = cam3dDims();   // 기준 치수(위 cam3dDims 주석)
@@ -19080,7 +19286,7 @@ function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = fals
         <g>
           {/* 건수 배지 — 알약(높이 20 · 모서리 10 · 최소 폭 30 — 2026-12-01 「핀도 알약으로」 · 전: 모서리 R[8] 둥근 직사각형 · 폭은 자릿수에 맞춤 · 오너 10-20) · 글자 label2(13 · 2026-10-29 오너 「이벤트 수 텍스트를 줄이고」로 label1 14 에서 한 단) · 테두리 없음(오너 2026-10-20 · 내력은 DESIGN.md) */}
           <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} />
-          <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
+          <GisSlotText x={bx} y={by} from={countFrom} to={count} fill={badgeTx} clip={{ x: bx - bw / 2, y: by - 10, w: bw, h: 20 }} id={`${gid}-slot`} />
         </g>
       )}
     </g>
@@ -19099,7 +19305,7 @@ function Camera3DArt({ gid, cx, top, bottom, sc, flip = false, tone, tint = fals
 //   ⚠ 재질 · 비율 · 역광 세기는 에이전트 선택(오너 확인 전).
 // part — 'all'(기둥 + 머리) · 'head'(기둥 없이) · 'pole'(기둥만). 화각 빛 겹을 사이에 두고 **기둥은 빛 아래 · 머리는 빛 위**로 나눠 그릴 때 씁니다
 //   (오너 2026-11-16 「빛이 저 카메라 다리보다 앞에있게 바꿔주세요」 — 빛 원뿔이 자기 기둥 뒤에 깔려 기둥이 빛을 가로질렀음).
-function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all' }) {
+function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, countFrom = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all' }) {
   const B = finish === 'black';
   const pick = (w, wd, b, bd) => (B ? (dim ? bd : b) : (dim ? wd : w));
   const { RB, CY, FX, BX, TILT_DEG } = cam3dDims();
@@ -19204,7 +19410,7 @@ function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
         <g>
           {glow && badgeTx !== SEM.static.white && <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
           <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={glow ? `url(#${gid}-bdg)` : badge} />
-          <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
+          <GisSlotText x={bx} y={by} from={countFrom} to={count} fill={badgeTx} clip={{ x: bx - bw / 2, y: by - 10, w: bw, h: 20 }} id={`${gid}-slot`} />
         </g>
       )}
       </>)}
@@ -19228,7 +19434,7 @@ function Camera3DClay({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
 //   ⚠ DESIGN.md 「3D 카메라 그림은 한 곳 … 세 번째 그림은 만들지 말고」를 넘은 임시 셋째입니다 — 오너가 클레이 2 ↔ 클레이를 고르면 진 쪽을 지웁니다.
 //   렌더 대비(2026-11-23 · 31핀 같은 자리 · 핀 상자 위 60% 밝기 상위 15% ↔ 바깥 8px): 이전 최저 3.54 · 중앙 6.37 / 클레이 3.74 · 7.55 / 클레이 2 3.83 · 7.02 — 역광 · 윗면 밝음을 빼 중앙이 0.5 낮음. 렌즈 자리(FX · CY)도 그대로 — 화각 「빛줄기」가 읽습니다.
 //   ⚠ 비율 · 음영 세기 · 하늘색 18% · 등급 색 섞는 양은 에이전트 선택(오너 확인 전). 클레이 1 은 옵션 「카메라 그림: 클레이」로 남습니다.
-function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all' }) {
+function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = false, dim = false, hot = false, led = N.neutral50, count = null, countFrom = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all' }) {
   const B = finish === 'black';
   const pick = (w, wd, b, bd) => (B ? (dim ? bd : b) : (dim ? wd : w));
   const { RB, CY, FX, TILT_DEG } = cam3dDims();
@@ -19348,7 +19554,7 @@ function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
         <g>
           {glow && badgeTx !== SEM.static.white && <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} opacity={0.75} filter={`url(#${gid}-bdgglow)`} />}
           <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={glow ? `url(#${gid}-bdg)` : badge} />
-          <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
+          <GisSlotText x={bx} y={by} from={countFrom} to={count} fill={badgeTx} clip={{ x: bx - bw / 2, y: by - 10, w: bw, h: 20 }} id={`${gid}-slot`} />
         </g>
       )}
       </>)}
@@ -19361,14 +19567,27 @@ function Camera3DSoft({ gid, cx, top, bottom, sc, flip = false, tone, tint = fal
 //   기둥 · 떼어 보이는 그림자 · 건수 배지는 클레이 2 와 같은 SVG 입니다(기둥 길이가 카메라마다 달라 그림에 넣지 않음).
 //   그림이 아직 없으면(처음 한 번) 아무것도 그리지 않고, 생기면 서서히 나타납니다 — 처음엔 클레이 2 를 대신 그렸는데 오너가 「재 로드 될때마다 왜 전 카메라 아이콘이 보이는거야?」.
 //     찍은 그림은 브라우저에 저장해 두 번째 로드부터는 바로 뜹니다(gisCamGL STORE). WebGL 이 아예 없는 환경(찍기 실패 = null)만 클레이 2 로 대신합니다.
-//   상태는 LED · 렌즈 우물로만(몸통 물들임 tint 는 받지만 쓰지 않음 — 3D 실험에서 정한 규칙 · 코치 K-70) · 빛은 화면 왼쪽 위 하나.
+//   상태는 LED · 렌즈 우물로만(몸통 물들임 tint 는 받지만 쓰지 않음 — 3D 실험에서 정한 규칙 · 코치 K-70 · 12-03 부터 위험 몸통은 tint 가 아니라 bodyTone · bodyOn 으로 물든 그림을 겹침) · 빛은 화면 왼쪽 위 하나.
 //   ⚠ 네 번째 카메라 그림입니다 — DESIGN.md 「3D 카메라 그림은 한 곳」의 「네 번째는 만들지 않음」을 오너 지시로 넘었습니다. 오너가 고르면 진 쪽을 지웁니다.
 function Camera3DGL(props) {
-  const { gid, cx, top, bottom, sc, flip = false, dim = false, hot = false, led = N.neutral50, count = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all' } = props;
+  const { gid, cx, top, bottom, sc, flip = false, dim = false, hot = false, led = N.neutral50, count = null, countFrom = null, badge, badgeTx = SEM.static.white, finish = 'white', tiltDeg, glow = false, part = 'all', bodyTone = null, bodyOn = false } = props;
   const spec = { finish, dim, hot, led, flip, tiltDeg: tiltDeg ?? cam3dDims().TILT_DEG };
   const key = camGLKey(spec);
   const shot = useSyncExternalStore(camGLSubscribe, () => camGLCached(key));
   useEffect(() => { camGLRequest(spec); });   // 같은 키는 한 번만 그림(모듈 캐시) — 의존성 없이 불러도 됩니다
+  // 몸통 물들임(bodyTone 색 · bodyOn 켬 — 오너 2026-12-03 「카메라 바디가 빨개지면 이상한가?」 → 「응 그렇게 해줘」) — 위험이 들어온 RED_HOLD_MS 동안 **검지한 카메라의 몸통**까지 그 색.
+  //   물든 그림(같은 각도 · LED 도 그 색)을 평소 그림 위에 겹쳐 투명도로 켜고 끕니다 — 딱 바뀌지 않게(켜짐 MO.base · 꺼짐 MO.layout). 꺼진 뒤에는 겹친 그림을 걷습니다.
+  //   그림은 bodyTone 이 있으면 미리 찍어 둡니다(좌우 둘 — 첫 위험에서 늦게 뜨지 않게).
+  const bodySpec = bodyTone ? { finish, dim: false, hot: true, led: bodyTone, flip, tiltDeg: tiltDeg ?? cam3dDims().TILT_DEG, body: bodyTone } : null;
+  const bodyKey = bodySpec ? camGLKey(bodySpec) : null;
+  const bodyShot = useSyncExternalStore(camGLSubscribe, () => (bodyKey ? camGLCached(bodyKey) : undefined));
+  useEffect(() => { if (bodySpec) camGLRequest(bodySpec); });
+  const [bodyShow, setBodyShow] = useState(false);
+  useEffect(() => {
+    if (bodyOn) { setBodyShow(true); return undefined; }
+    const t = setTimeout(() => setBodyShow(false), MO_MS.layout);
+    return () => clearTimeout(t);
+  }, [bodyOn]);
   if (shot === null) return <Camera3DSoft {...props} />;   // WebGL 없음 — 비워 두지 않음
   if (!shot) return null;                                   // 찍는 중(처음 한 번)
   const { url } = shot;
@@ -19405,11 +19624,12 @@ function Camera3DGL(props) {
       {part !== 'head' && <rect x={cx - 1.6} y={poleTop} width="3.2" height={Math.max(0, bottom - poleTop)} rx="1.6" fill={u('kp')} />}
       {part !== 'pole' && (<>
         <image href={url} x={cx - size / 2} y={jy - size / 2} width={size} height={size} preserveAspectRatio="none" />
+        {bodyShow && bodyShot && <image href={bodyShot.url} x={cx - size / 2} y={jy - size / 2} width={size} height={size} preserveAspectRatio="none" style={{ opacity: bodyOn ? 1 : 0, transition: `opacity ${MO.layout} ${MO.standard}`, animation: `fadeIn ${MO.base} ${MO.enter} backwards` }} />}
         {count != null && (
           <g>
             {glow && badgeTx !== SEM.static.white && <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={badge} opacity={0.75} filter={u('bdgglow')} />}
             <rect x={bx - bw / 2} y={by - 10} width={bw} height="20" rx="10" fill={glow ? u('bdg') : badge} />
-            <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" style={{ ...TYPE.label2, fontWeight: W.bold, fontFamily: T.font, fontVariantNumeric: 'tabular-nums' }} fill={badgeTx}>{count}</text>
+            <GisSlotText x={bx} y={by} from={countFrom} to={count} fill={badgeTx} clip={{ x: bx - bw / 2, y: by - 10, w: bw, h: 20 }} id={`${gid}-slot`} />
           </g>
         )}
       </>)}
@@ -19602,8 +19822,8 @@ function GisMiniCard({ c, band, selected, fresh = false, arriving, exiting = fal
                 부양 그림자(box-shadow)를 키우면 그림자 축(SEM.shadow) 밖이라 그늘은 사진 위에 까는 덮개로 둡니다 · 누름을 막지 않습니다. */}
             {badgeOnPhoto && !scanning && <div aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '78%', height: '62%', pointerEvents: 'none', background: `radial-gradient(ellipse at 0% 0%, ${hexA(SEM.static.black, 0.5)} 0%, ${hexA(SEM.static.black, 0.26)} 38%, ${hexA(SEM.static.black, 0)} 72%)`, animation: `pds-pop-in ${MO.base} ${MO.enter} both` }} />}
             {badgeOnPhoto && !scanning && (
-              <span style={{ position: 'absolute', left: SP[8], top: SP[8], display: 'inline-flex', borderRadius: AI_VERDICT_BOX.radius ?? R[4], background: hexA(SEM.background.normalNormal, 0.78), backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', animation: `pds-pop-in ${MO.base} ${MO.enter} both` }}>
-                <AiVerdictBadge verdict={ai.v} reason={ai.r} width="auto" />
+              <span style={{ position: 'absolute', left: SP[8], top: SP[8], display: 'inline-flex', borderRadius: holo ? R.full : (AI_VERDICT_BOX.radius ?? R[4]), background: hexA(SEM.background.normalNormal, 0.78), backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', animation: `pds-pop-in ${MO.base} ${MO.enter} both` }}>
+                <AiVerdictBadge verdict={ai.v} reason={ai.r} width="auto" shape={holo ? 'pill' : 'rounded'} style={holo ? { padding: `0 ${SP[10]}` } : undefined} />
               </span>
             )}
             {framed && <GisCardFrameEdge part="photo" />}
@@ -19612,16 +19832,19 @@ function GisMiniCard({ c, band, selected, fresh = false, arriving, exiting = fal
           {/* 정보줄(배지가 사진 위일 때 · 시안 기본) — 오너 2026-10-22 「여기도 좀 테슬라처럼 바꿔 줘」 → 같은 날 「여긴 아직 너무 이상하고」.
               첫 시도(왼쪽 지도 핀 · 굵은 시:분 · 11px 둘째 줄 들여쓰기)는 ① 경로가 없는 카드에 지도 핀이라 뜻이 없고 ② 굵은 글자 둘(유형 · 시각)이 다투고
               ③ 핀만큼 들여 쓴 11px 둘째 줄이 왼쪽 끝을 들쭉날쭉하게 했습니다. 지금은 **굵은 것 하나 · 회색 하나**:
-              1줄 = 유형(label1 · 굵게) · 오른쪽 「N분 전」(0분 「방금」 · 회색) / 2줄 = **번호 칩**(지도 이름표 「번호판」 GisMapTag 의 번호 칩과 같은 모양 — 카드 ↔ 지도 카메라를 잇는 표식) · 카메라 이름(회색).
+              1줄 = 유형(label1 · 굵게) · 오른쪽 「N분 전」(0분 「방금」 · 회색) / 2줄 = **번호 칩**(지도 이름표 「번호판」 GisMapTag 의 번호 칩과 같은 모양 — 시안(holo)은 알약 · 원본은 R[6] · 카드 ↔ 지도 카메라를 잇는 표식) · 카메라 이름(회색).
               시:분은 뺐습니다(가운데 패널 · 경로 목록에 있음 · 168 폭에 셋째 정보). 등급 색은 사진의 검지 박스가 말합니다(정보줄에 색 없음). 「AI 배지: 정보줄」이면 아래 이전 줄 그대로. */}
+          {/* iOS 결 점검(시안 holo · 오너 2026-12-03 (하단 카드 셋 캡처) 「여기도 IOS식으로 철저하게 점검하고 리디자인 적용해줘」) — CDP 실측으로 셋을 맞춤:
+              ① 사진 위 AI 배지 = 알약(공용 AiVerdictBadge shape pill · 옆 10 — 같은 카드의 번호 칩 · 지도 이름표 · 범례가 알약인데 이 배지만 모서리 4 였음) ② 정보줄 아래 여백 11 → 13(= 옆 여백 · 테 포함 — 아래만 좁았음)
+              ③ 글자 왼쪽 13 = 사진 위 배지 왼쪽 13(전부터 같은 선 · 확인). 사진 모서리 8 은 테 1 + 들임 4 = 5 라 동심값 7 과 1 어긋남 — 모서리 축에 7 이 없어 그대로(코치 대상 아님 · DESIGN 기록). */}
           {badgeOnPhoto ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], padding: `${SP[8]} ${framed ? SP[8] : SP[12]} ${SP[10]}` }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], padding: `${SP[8]} ${framed ? SP[8] : SP[12]} ${holo ? SP[12] : SP[10]}` }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
                 <span style={{ flex: 1, minWidth: 0, ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.evt}</span>
                 <span style={{ flexShrink: 0, ...TYPE.caption1, color: glass ? SEM.label.alternative : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{/^0분/.test(c.elapsed) ? '방금' : String(c.elapsed).replace(' 경과', ' 전')}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], minWidth: 0 }}>
-                <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '22px', height: '18px', padding: `0 ${SP[4]}`, boxSizing: 'border-box', borderRadius: R[6], background: selected ? hexA(T.primary, 0.32) : hexA(SEM.static.white, 0.1), color: selected ? SEM.label.strong : SEM.label.alternative, ...TYPE.caption2, fontWeight: W.medium, fontVariantNumeric: 'tabular-nums' }}>{String(c.camNo).padStart(2, '0')}</span>
+                <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '22px', height: '18px', padding: `0 ${SP[4]}`, boxSizing: 'border-box', borderRadius: holo ? R.full : R[6], background: selected ? hexA(T.primary, 0.32) : hexA(SEM.static.white, 0.1), color: selected ? SEM.label.strong : SEM.label.alternative, ...(holo ? TYPE.caption1 : TYPE.caption2), fontWeight: W.medium, fontVariantNumeric: 'tabular-nums' }}>{String(c.camNo).padStart(2, '0')}</span>
                 <span style={{ flex: 1, minWidth: 0, ...TYPE.caption1, color: glass ? SEM.label.alternative : SEM.label.secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.cam}</span>
               </div>
             </div>
@@ -24188,7 +24411,10 @@ const RENDERERS = {
       { key: 'card', label: '카드', items: [{ value: 'frame', label: '액자' }, { value: 'flat', label: '이전' }], default: 'frame' },
       // 하단 띠 넘기기 — 점 옆(기본 · 오너 2026-10-28 「이거 이상한데」 → 보완안 A — 화살표를 페이지 점 양옆 · 공용 Button icon-xs · 늘 보임) · 이전(직전 기본 — 띠 양끝 떠 있는 원 · hover 때만).
       { key: 'nav', label: '넘기기', items: [{ value: 'dots', label: '점 옆' }, { value: 'edge', label: '이전' }], default: 'dots' },
-      { key: 'pole', label: '폴 카메라', items: [{ value: 'off', label: '끔' }, { value: 'one', label: '1개' }, { value: 'six', label: '6개' }], default: 'one' },
+      { key: 'pole', label: '폴 카메라', items: [{ value: 'off', label: '끔' }, { value: 'one', label: '3개' }, { value: 'six', label: '6개' }], default: 'one' },
+      // 폴 장비 — 비상벨 · 스피커(오너 2026-12-03 「비상벨 스피커로 GIS 시안에 넣어줘」) · 켬(기본) = 지도에는 이상만(이름표 보이기 「마우스 올림」 = 폴 상자 · 「늘」 = 이름표 끝) · 정상까지는 오른쪽 패널 · 끔 = 직전 모습.
+      { key: 'poleEquip', label: '폴 장비', items: [{ value: 'on', label: '켬' }, { value: 'off', label: '끔' }], default: 'on' },
+      { key: 'tagReveal', label: '이름표 보이기', items: [{ value: 'hover', label: '마우스 올림' }, { value: 'always', label: '이벤트 카메라에 늘(직전)' }], default: 'hover' },
       { key: 'camSize', label: '카메라 크기', items: [{ value: 'base', label: '기본' }, { value: 'small', label: '작게' }], default: 'base' },
       // 크기 위계 — 같은 크기(기본 · 오너 2026-11-12 「카메라 모두 같은 크기로 통일해줘」) · 등급별(직전 — 이벤트 17 · 없음 10 + 확대 보정).
       // 카메라 그림 — 클레이(직전 기본 · 오너 2026-11-12 클레이 요청 · 내력은 changelog · Camera3DClay) · 이전(Camera3DArt — 은색 테 · 동심 고리).
@@ -24210,9 +24436,9 @@ const RENDERERS = {
       // 범례 2026-12-01 「위계가 마음에 안드는데」 → 오른쪽 아래(ⓐ — 표식 모양 그대로 자리만 축척 옆) · 글자 한 줄(ⓑ — 유리 판 없이 막대 아래).
       // 2026-12-01 오너 「오른쪽 아래로 기본 바꾸고」 — 기본 corner(직전 기본 지도 표식은 옵션으로 남김).
       // 2026-12-01 오너 「이거를 상단 가운데에 못 끼워 넣나?」 — 기본 top(위 가운데 · 직전 기본 오른쪽 아래는 옵션으로 남김).
-      { key: 'legend', label: '범례', items: [{ value: 'top', label: '위 가운데' }, { value: 'corner', label: '오른쪽 아래' }, { value: 'mark', label: '지도 표식' }, { value: 'bare', label: '글자 한 줄' }, { value: 'fold', label: '접기' }, { value: 'now', label: '이전' }], default: 'top' },
+      { key: 'legend', label: '범례', items: [{ value: 'top', label: '막대 옆' }, { value: 'corner', label: '오른쪽 아래' }, { value: 'mark', label: '지도 표식' }, { value: 'bare', label: '글자 한 줄' }, { value: 'fold', label: '접기' }, { value: 'now', label: '이전' }], default: 'top' },
     ],
-    render: ({ opt } = {}) => { const look = opt?.mapLook ?? 'image'; return <PrevaxGisScreen autoTilt mapTiles={look === 'tiles' ? gisTileSpec(opt?.tileSrc) : null} mapColor={opt?.mapColor ?? 'light'} tagShort={opt?.tagShort} camLook={opt?.camLook ?? 'gl'} camTier={opt?.camTier} faceLook={opt?.faceLook} evtKinds={opt?.evtKinds === '4' ? null : (opt?.evtKinds ?? '9')} evtOrder={opt?.evtOrder} evtPlace={opt?.evtPlace ?? 'map'} legendLook={opt?.legend ?? 'top'} mapLook={look === 'neon' || look === 'tiles' ? 'image' : look} mapImage={look === 'image' ? '/maps/gis-tilt-bg.jpg' : look === 'neon' && import.meta.env.DEV ? '/maps/gis-tilt-neon.jpg' : null} mapFlat={look === 'neon' ? { k: 2.6, ratio: 971 / 756 } : null} pinStyle={opt?.pin} fovStyle={opt?.fov} camBody={opt?.camBody} tileBadge={opt?.badge} camState={opt?.camState} tagStyle={opt?.tag} faultTone={opt?.faultTone} camFinish={opt?.camFinish === 'auto' || opt?.camFinish == null ? (look === 'black' ? 'black' : 'white') : opt.camFinish} camCount={opt?.camCount} cardFrame={opt?.card} stripNav={opt?.nav} poleSet={opt?.pole} camSize={opt?.camSize} />; },
+    render: ({ opt } = {}) => { const look = opt?.mapLook ?? 'image'; return <PrevaxGisScreen autoTilt mapTiles={look === 'tiles' ? gisTileSpec(opt?.tileSrc) : null} mapColor={opt?.mapColor ?? 'light'} tagShort={opt?.tagShort} camLook={opt?.camLook ?? 'gl'} camTier={opt?.camTier} faceLook={opt?.faceLook} evtKinds={opt?.evtKinds === '4' ? null : (opt?.evtKinds ?? '9')} evtOrder={opt?.evtOrder} evtPlace={opt?.evtPlace ?? 'map'} legendLook={opt?.legend ?? 'top'} mapLook={look === 'neon' || look === 'tiles' ? 'image' : look} mapImage={look === 'image' ? '/maps/gis-tilt-bg.jpg' : look === 'neon' && import.meta.env.DEV ? '/maps/gis-tilt-neon.jpg' : null} mapFlat={look === 'neon' ? { k: 2.6, ratio: 971 / 756 } : null} pinStyle={opt?.pin} fovStyle={opt?.fov} camBody={opt?.camBody} tileBadge={opt?.badge} camState={opt?.camState} tagStyle={opt?.tag} faultTone={opt?.faultTone} camFinish={opt?.camFinish === 'auto' || opt?.camFinish == null ? (look === 'black' ? 'black' : 'white') : opt.camFinish} camCount={opt?.camCount} cardFrame={opt?.card} stripNav={opt?.nav} poleSet={opt?.pole} camSize={opt?.camSize} poleEquip={opt?.poleEquip ?? 'on'} tagReveal={opt?.tagReveal ?? 'hover'} />; },
   },
   'library-auto-gis-tidy': { render: () => <PrevaxGisScreen autoTidy /> },
   'library-event-search-ai': { render: () => <PrevaxEventSearchScreen ai /> },

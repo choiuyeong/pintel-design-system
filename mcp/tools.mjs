@@ -93,6 +93,7 @@ export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export function allComponentEntries() {
   const out = [];
   for (const [tierId, tier] of Object.entries(TIERS)) {
+    if (tier.mcp === false) continue;   // Asset 탭처럼 결과물만 띄우는 탭은 공용 목록에 싣지 않음(components.js asset 주석)
     const groups = tier.groups
       || (tier.categories ? [{ id: tierId, label: tier.label || tierId, categories: tier.categories }] : []);
     for (const g of groups) {

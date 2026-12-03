@@ -122,13 +122,19 @@ for (const day of CHANGELOG) {
 const dsFiles = readdirSync(join(root, 'src/ds')).filter((f) => f.endsWith('.jsx')).sort();
 const barrelSrc = readFileSync(join(root, 'src/ds/index.js'), 'utf8');
 const barrelFiles = new Set([...barrelSrc.matchAll(/from '\.\/([A-Za-z]+)\.jsx'/g)].map((m) => `${m[1]}.jsx`));
+// Asset 탭(TIERS.asset · 2026-12-02 · 코치 K-112) — 사이드바 id ↔ AssetViewer.jsx ASSETS 키. 빠지면 AssetViewer 가 첫 항목으로 **조용히** 엽니다
+//   (③ RENDERERS 가 빠지면 library-login 으로 폴백하던 것과 같은 꼴). 파일 출처는 public/asset3d/README.md 표(check:assets 가 봄).
+const assetTier = new Set((TIERS.asset?.groups || []).flatMap((g) => (g.categories || []).flatMap((c) => (c.children || []).map((k) => k.id))));
+const assetKeys = assetTier.size ? objectKeys('src/components/AssetViewer.jsx', 'const ASSETS = {') : new Set();
+for (const id of diff(assetTier, assetKeys)) problems.push(`${id} — Asset 탭 사이드바에 있으나 AssetViewer.jsx ASSETS 키 없음(첫 항목으로 조용히 열림)`);
+for (const id of diff(assetKeys, assetTier)) problems.push(`${id} — AssetViewer.jsx ASSETS 에만 있고 TIERS.asset 에 없음(사용자가 도달할 수 없음)`);
 const moduleFiles = new Set(Object.values(DS_MODULES));
 for (const f of dsFiles) {
   if (!barrelFiles.has(f)) problems.push(`src/ds/${f} — ⑥ⓑ 배럴(src/ds/index.js) export 없음(채택 집계에서 없는 0 이 생깁니다)`);
   if (!moduleFiles.has(f)) problems.push(`src/ds/${f} — ⑥ⓒ mcp/ds-modules.mjs 등록 없음(Progress Board 미구현 · MCP 가 공용 코드를 못 줌)`);
 }
 
-const counts = `① 사이드바 ${tierIds.size} · ② 메타 ${meta.size} · ③ 렌더러 ${renderers.size} · ④ MCP 코드 ${screens.size} · ⑥ 공용 ${dsFiles.length}`;
+const counts = `① 사이드바 ${tierIds.size} · ② 메타 ${meta.size} · ③ 렌더러 ${renderers.size} · ④ MCP 코드 ${screens.size} · ⑥ 공용 ${dsFiles.length} · Asset ${assetTier.size}`;
 if (problems.length === 0) {
   console.log(`[check-registry] ✅ 화면 4점 · 공용 3점 등록 일치 — ${counts}`
     + (Object.keys(DOC_ONLY).length ? ` (문서 전용 예외 ${Object.keys(DOC_ONLY).length}건)` : ''));

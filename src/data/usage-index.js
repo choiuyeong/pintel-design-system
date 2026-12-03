@@ -3397,6 +3397,10 @@ export const USAGE_BY_TOKEN = {
     "library-menu-setting",
     "library-landing-setting"
   ],
+  "SEM.fill.normal": [
+    "library-auto-gis-tilt",
+    "library-dashboard2"
+  ],
   "SP[36]": [
     "library-selective-ai-npu",
     "library-selective-ai-npu2"
@@ -3432,9 +3436,6 @@ export const USAGE_BY_TOKEN = {
   "TYPE.title2": [
     "library-ux-agent",
     "library-nvr-status"
-  ],
-  "SEM.fill.normal": [
-    "library-dashboard2"
   ],
   "SEM.line": [
     "library-tile-split"
@@ -4793,6 +4794,10 @@ export const USAGE_BY_COMPONENT = {
   "EventTypePopover": [
     "library-live",
     "library-live-focus"
+  ],
+  "GisSlotText": [
+    "library-auto-gis-tilt",
+    "library-gis-web"
   ],
   "GrpCap": [
     "library-camera-form",
@@ -6482,6 +6487,7 @@ export const USAGE_BY_SCREEN = {
       "SEM.background.normalNormal",
       "SEM.background.panel",
       "SEM.background.selectedSurface",
+      "SEM.fill.normal",
       "SEM.label.alternative",
       "SEM.label.assistive",
       "SEM.label.disable",
@@ -6557,6 +6563,7 @@ export const USAGE_BY_SCREEN = {
       "GisPanelHead",
       "GisPanelRule",
       "GisPoleBox",
+      "GisSlotText",
       "GisStripPager",
       "GisTileLayer",
       "Icon",
@@ -9498,6 +9505,7 @@ export const USAGE_BY_SCREEN = {
       "ChartContainer",
       "ChartTooltipContent",
       "GisMapArt",
+      "GisSlotText",
       "Icon",
       "ResponsiveContainer",
       "SearchField",

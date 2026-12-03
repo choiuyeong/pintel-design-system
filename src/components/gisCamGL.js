@@ -12,7 +12,7 @@
 //
 // 모델 · 재질 · 빛은 레포 밖 3D 실험(카메라 3D 미리보기 · Three.js 판)에서 옮겨 왔고, **이제 이 파일이 원본**입니다 — 보는 방향은 이미 실험과 다릅니다(렌즈 정면).
 //   실험을 다시 고칠 일이 있으면 이 파일에서 가져갑니다(값을 두 곳에서 따로 고치지 않게):
-//   상태는 몸통이 아니라 **LED · 렌즈 우물**로만 말합니다(몸통 물들임 없음) · 빛은 화면 기준 하나(어느 쪽을 보는 카메라든 화면 왼쪽 위가 밝음) · 테두리 역광 없음.
+//   상태는 몸통이 아니라 **LED · 렌즈 우물**로만 말합니다((12-02 까지) 몸통 물들임 없음 → 12-03 부터 위험이 든 RED_HOLD_MS 동안 검지한 카메라만 BODY_TINT 만큼(DESIGN 1342) — paint 의 body) · 빛은 화면 기준 하나(어느 쪽을 보는 카메라든 화면 왼쪽 위가 밝음) · 테두리 역광 없음.
 //   ⚠ LatheGeometry 는 점 순서(뒤 마개 → 앞)가 면 방향이고 **이 순서가 바깥**입니다 — 뒤집으면 면이 안쪽을 향해, 정면에서는 멀쩡해 보여도
 //     반대 각도에서 몸통 한쪽이 빕니다. 11-24 실험에서 「몸통이 사라졌다」고 오판해 뒤집은 것이 여기까지 옮겨 왔다가 11-25 에 되돌렸습니다
 //     (그때는 보는 각도 때문에 렌즈가 가리개에 숨었을 뿐). 고치기 전에 다른 각도 · 양면 색 재질로 먼저 확인하세요.
@@ -30,8 +30,11 @@ const subs = new Set();
 let ctx = null;              // { THREE, renderer, scene, ... } — 처음 부를 때 만듦
 let ctxPromise = null;
 
-export function camGLKey({ finish, dim, hot, led, flip, tiltDeg }) {
-  return [finish === 'black' ? 'b' : 'w', dim ? 1 : 0, hot ? (/^#/.test(led) ? led : '#ffffff') : '-', flip ? 1 : 0, Math.round(tiltDeg ?? 20)].join('|');
+// body — 몸통 물들임 색(없으면 평소 흰 · 검정 점토). 위험이 들어온 카메라의 몸통을 그 색 쪽으로 BODY_TINT 만큼 섞습니다(오너 2026-12-03 「카메라 바디가 빨개지면 이상한가?」 → 「응 그렇게 해줘」).
+//   원색 그대로면 흰 점토 위에서 장난감처럼 보여 한 단 낮춥니다(0.6). 값을 바꾸면 저장 이름(storeName)이 바뀌어 다시 찍습니다.
+const BODY_TINT = 0.6;
+export function camGLKey({ finish, dim, hot, led, flip, tiltDeg, body }) {
+  return [finish === 'black' ? 'b' : 'w', dim ? 1 : 0, hot ? (/^#/.test(led) ? led : '#ffffff') : '-', flip ? 1 : 0, Math.round(tiltDeg ?? 20), body && /^#/.test(body) ? body : '-'].join('|');
 }
 // 브라우저 저장 — 새로고침마다 three 를 받아 다시 찍는 1초 남짓 동안 카메라가 비지 않게(오너 2026-11-24 「재 로드 될때마다 왜 전 카메라 아이콘이 보이는거야?」 —
 //   찍기 전에 클레이 2 를 대신 그렸던 것). 그림 규칙(보는 방향 · 배지 자리 · 크기)이 바뀌면 STORE 이름의 판을 올려 옛 그림을 버립니다.
@@ -42,7 +45,7 @@ const MODEL_REV = 2;   // 2: 몸통 면 방향 바로잡음(11-25)
 let STORE = null;
 function storeName() {
   if (STORE) return STORE;
-  const src = JSON.stringify([MODEL_REV, CAM_GL, VIEW_DIR, KEY_DIR, GLINT_DIR, BODY, LENS_FRONT, N.neutral5, N.neutral10, N.neutral15, N.neutral20, N.neutral22, N.neutral50, N.neutral70, N.neutral90, N.neutral95]);
+  const src = JSON.stringify([MODEL_REV, BODY_TINT, CAM_GL, VIEW_DIR, KEY_DIR, GLINT_DIR, BODY, LENS_FRONT, N.neutral5, N.neutral10, N.neutral15, N.neutral20, N.neutral22, N.neutral50, N.neutral70, N.neutral90, N.neutral95]);
   let h = 0;
   for (let i = 0; i < src.length; i += 1) h = (Math.imul(h, 31) + src.charCodeAt(i)) | 0;
   STORE = `pds-camgl-${(h >>> 0).toString(36)}`;
@@ -183,9 +186,10 @@ const GLINT_DIR = [0.35, 0.45, 1];
 
 function paint(spec) {
   const { THREE, renderer, scene, key, glint, view, root, pitch, mats, wellLight } = ctx;
-  const { finish, dim, hot, led, flip, tiltDeg } = spec;
+  const { finish, dim, hot, led, flip, tiltDeg, body } = spec;
   const black = finish === 'black';
   mats.clay.color.set(black ? (dim ? N.neutral15 : N.neutral22) : (dim ? N.neutral70 : N.neutral90));
+  if (body && /^#/.test(body)) mats.clay.color.lerp(new THREE.Color(body), BODY_TINT);
   const sev = hot && /^#/.test(led) ? led : null;
   mats.inner.color.set(N.neutral20);
   if (sev) mats.inner.color.lerp(new THREE.Color(sev), 0.35);

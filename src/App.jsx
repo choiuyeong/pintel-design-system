@@ -8,18 +8,21 @@ import ComponentDoc from './components/ComponentDoc';
 import { Toc } from './components/Toc';
 import GetStarted from './components/GetStarted';
 import Library from './components/Library';
+import AssetViewer from './components/AssetViewer';
 import { TIERS } from './data/components';
 import { LIBRARY_TEMPLATES } from './data/templates';
 
 function CustomCursor() {
   const [position, setPosition] = useState({ x: -100, y: -100 });
   const [isHovering, setIsHovering] = useState(false);
+  const [overFrame, setOverFrame] = useState(false);   // iframe(Asset 탭) 위 — 부모 창이 안쪽 움직임을 못 들어 조준선이 가장자리에 멈춤 → 숨김(코치 K-112)
 
   useEffect(() => {
     const onMouseMove = (e) => {
       setPosition({ x: e.clientX, y: e.clientY });
     };
     const onMouseOver = (e) => {
+      setOverFrame(e.target.tagName === 'IFRAME');
       if (e.target.closest('a, button, .doc-inner-tab, .ds-sidebar-category-title, .header-tab, .ds-sidebar-item, .ds-header-logo, .doc-code-link')) {
         setIsHovering(true);
       } else {
@@ -42,7 +45,7 @@ function CustomCursor() {
   return (
     <div
       className={`custom-cursor ${isHovering ? 'hover' : ''}`}
-      style={{ left: position.x, top: position.y }}
+      style={{ left: position.x, top: position.y, ...(overFrame ? { opacity: 0 } : null) }}
     >
       <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
         <circle className="custom-cursor-scan" cx="18" cy="18" r="15" />
@@ -82,6 +85,7 @@ const TAB_DEFAULT_DOC = {
   updates: 'library-changelog',                     // 탭에 화면이 하나뿐 — 갤러리 없이 바로 연다
   library: 'library-login',
   'ai-agent': 'library-ux-agent',
+  asset: 'asset-camera-3d',                         // 빌드된 결과물을 iframe 으로 — AssetViewer(2026-12-02)
 };
 
 function App() {
@@ -155,7 +159,8 @@ function App() {
   // 화면 예시 탭 — 제품 화면(1920)을 담으므로 셸·내비가 넓고 목차가 없습니다.
   // ⚠ updates 는 여기 넣지 않습니다 — 렌더러는 Library 를 쓰지만(아래 분기) 내용이 1920 설계
   //   화면이 아니라 문서라서, 다른 문서 탭과 같은 셸(내비 240 · 본문 900 · 목차 200)을 받아야 합니다.
-  const isScreenTab = activeTab === 'library' || activeTab === 'ai-agent';
+  //   Asset 도 넓은 셸 · 목차 없음 — 담는 것이 화면 전체를 쓰는 완성된 페이지(iframe)라서입니다.
+  const isScreenTab = activeTab === 'library' || activeTab === 'ai-agent' || activeTab === 'asset';
   // 탭에 문서가 지정돼 있으면 그것을 엽니다 — **탭 클릭과 딥링크가 같은 표를 봅니다.**
   //   전에는 두 곳이 따로 있어서 `#foundation` 딥링크가 Foundation 문서가 아니라
   //   Components 갤러리를 열었습니다(탭을 클릭하면 안 그랬으므로 눈으로는 안 잡혔습니다).
@@ -196,6 +201,8 @@ function App() {
         <div className="ds-scroll">
         {isGetStarted && !selectedComponentId ? (
           <GetStarted onNavigate={selectComponent} onTabChange={handleTabChange} onOpen={navigateTo} />
+        ) : activeTab === 'asset' ? (
+          <AssetViewer componentId={docId} />
         ) : activeTab === 'library' || activeTab === 'ai-agent' || (activeTab === 'updates' && LIBRARY_TEMPLATES[docId]) ? (
           // selectedComponentId 가 아니라 docId — 해시 딥링크(#updates 등)는 id 없이 들어와
           //   selectedComponentId 가 null 이고, null 이면 Library 가 조용히 library-login 으로 폴백합니다.

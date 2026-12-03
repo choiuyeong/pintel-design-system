@@ -8,6 +8,9 @@
  * 원칙 — 상상하지 않는다:
  *   · meaning 은 기획서에 적힌 정의를 옮긴 것이며, source 에 그 문서를 남깁니다(prevax_gui/docs 기준 상대경로).
  *   · maps 는 실재하는 id 만 적습니다. 공용 화면이 없으면 maps: [] + note 로 "없음"을 밝힙니다(추정 금지).
+ *   · 기획 정의가 없는 말(오너 질문에서 나온 말)도 빼 두지 않습니다 — meaning 에 「기획 정의 없음 — 오너 질문(날짜)」,
+ *     maps: [] + note(대체 금지 · 확인한 제품 · 기획 사실)로 남깁니다. 빼 두면 lookup 이 0건이라 역할 검색이 비슷한 화면을 내줍니다
+ *     (선례 「디지털 트윈」 · 「프로그램 정보」 코치 K-92 · 2026-12-02 「객체 추적 루트」 — 답만 하고 안 남겼다가 같은 지적을 다시 받음).
  *   · aliases 는 같은 것을 가리키는 다른 표현(구어·코드명·영문)이며, MCP 검색어로 그대로 쓰입니다.
  *     ⚠ **낱말이 시작하는 자리에서만** 잡힙니다(mcp/tools.mjs `termHit`) — "모달"은 "멀티모달"에 걸리지 않고,
  *       한 글자 별칭("셀")은 낱말 전체가 같아야 잡힙니다. 붙여 쓴 합성어 뒤쪽을 잡고 싶으면 그 합성어를 별칭으로 넣으세요.
@@ -58,6 +61,16 @@ export const PLAN_TERMS = [
     kind: 'screen',
     maps: ['library-fast-search', 'library-event-search'],
     source: 'prevax_gui docs/plan/dev-scope.md §4.2 · docs/analysis/coverage-matrix.md J-3 · J-4(도봉 SFR-028) · 오너 지시 2026-11-11 「이런 컨텐츠를 담은 고속검색 창을 우리의 디자인을 입혀서 다르게 만들어줘」 · docs/specs/library-fast-search.md',
+  },
+  {
+    // 별칭은 제품 코드의 말만(영문 라벨 · 리소스 키 · 옵션 이름) — 오너 말 「객체 추적 루트」는 낱말 시작 일치로 이 항목에 닿습니다(머리말 termHit).
+    term: '객체 추적',
+    aliases: ['Object Tracking', 'ci_view_tracking', 'VIDOPS_OBJECT_TRACKING'],
+    meaning: '(제품) 실시간영상 툴바 토글의 라벨입니다 — 객체 BBox 표시 on/off 와 표시 종류 필터이며, 시간축 추적 · 궤적 표출은 클라이언트에 없습니다. 「객체 필터」로 개명 확정(plan/features/live-toolbar-labels.md:31). (기획) 카메라 사이에서 같은 대상을 잇는 재식별 · 객체 추적 ID 는 완전 제외(plan/dev-scope.md:86 · :95 C-7 — analyzer 추론 의존) · PTZ 자동추적도 제외(:176 G-1). 「객체 추적 루트」는 기획 정의 없음 — 오너 질문(2026-12-02 「선별관제 고속검색이랑 객체 추적 루트 기능에서 필요할만한 에셋은 뭐가 있을까?」)에서 나온 말입니다.',
+    kind: 'screen',
+    maps: [],
+    note: '⚠ 추적 경로 공용 화면 없음 — 기획도 없습니다. library-fast-search 의 이동 경로(오너 참고 그림을 옮긴 에이전트 해석 · 오너 확인 전)나 library-dragnet(같은 그룹 카메라 — 경로 인접은 4.1 제외 · plan/features/dragnet-monitoring.md:62)으로 대체하지 마세요. 「객체 추적 루트」가 가리키는 기능은 오너 답 대기입니다(docs/design-guide-compliance.md 2절 · 2026-12-02).',
+    source: 'plan/features/live-toolbar-labels.md :31 · analysis/live-toolbar-toggles-research.md :171 · :275 · plan/dev-scope.md :86 · :95 · :176 · plan/features/dragnet-monitoring.md :62 · :147',
   },
   {
     term: 'NVR',
@@ -459,6 +472,17 @@ export const PLAN_TERMS = [
     source: 'prevax_gui/docs/analysis/requirements-도봉구청.md · requirements-영등포구청.md · plan/features/event-autoswitch.md · analysis/db-schema/master-schema.sql',
   },
   {
+    term: '비상벨',
+    aliases: ['비상벨', 'IP 비상벨', '비상 호출', '스피커', '방송 스피커', '폴 장비', '폴대 장비', '부가 장비'],
+    meaning: '발주처 요구서의 현장 설비 — IP 비상벨(비상 호출 버튼 · 마이크 · 양방향 통화) · 실외 스피커(경고 방송). 카메라와 같은 폴 · 함체에 붙는 장비로 읽힙니다(용산 · 영등포 요구서 수량 표).',
+    kind: 'data',
+    maps: [],
+    note: '⚠ 공용 화면 없음 — 비상벨 연동(자동 팝업 · 양방향 통화 L-2)과 경고 방송(M-4)은 4.1 개발 범위에서 제외 확정입니다(dev-scope §1-4 · :512 · coverage-matrix :166 · :180). ' +
+      '제품 DB 에 장비 종류 · 상태(equipment_status_info — 오류 종류별) · 위치(map_equipment_info)는 있지만 비상벨이 장비 종류인지는 미확인이고, 장비를 폴 · 카메라에 묶는 키는 없습니다(「동일개소」). ' +
+      '⚠ GIS 눕혀 보기 시안의 옵션 「폴 장비」(2026-12-03 · 목업)를 이 말의 공용 화면으로 쓰지 마세요.',
+    source: 'prevax_gui/docs/analysis/requirements-용산구청.md · requirements-영등포구청.md · analysis/coverage-matrix.md · plan/dev-scope.md · docs/digital-twin-plan.md 4절',
+  },
+  {
     term: '미확인',
     aliases: ['미확인', '미확인 건수', '미확인 알림', '미확인 이벤트'],
     meaning: '기획 정의 없음 — 오너 참고 그림(2026-10-23 공군NPU 슬라이드 오른쪽 끝 「7 미확인」 세로 탭)의 말입니다. 안 본 알림(공용 PushBadge 의 뜻)인지 미조치(조치 전)인지 정해지지 않았습니다.',
@@ -467,6 +491,15 @@ export const PLAN_TERMS = [
     note: '⚠ 공군NPU 탭의 숫자는 알림 패널 등급 칸의 합(npuAlertCounts · 시연 값)입니다 — 오너 결정 전에 미조치 수나 읽지 않은 수로 바꾸지 마세요. ' +
       '「미조치」(조치 전 · 이벤트 상태)와 같은 말로 합치지 마세요 — 그것이 바로 정해지지 않은 질문입니다(compliance 46 · 48 ㉢). 목업 이벤트 상태값으로도 정의 없이 쓰이고 있습니다(Library.jsx).',
     source: '오너 참고 그림 2026-10-23 · docs/design-guide-compliance.md 46 · 48',
+  },
+  {
+    term: '미처리 이벤트 배지',
+    aliases: ['미처리 이벤트 배지', '미처리 배지', '카메라별 미처리'],
+    meaning: '카메라별 미처리 이벤트 개수를 보이는 배지 — 「이 카메라에 처리할 게 있다」는 처리 촉구 신호(F-2 미배치 채널 뷰 셀). 제품 집계는 event_info COUNT(*) · is_action_exist <> y(R12 LoadPendingEventCounts)이고 VLM 오탐은 세지 않는다(게이트 P2).',
+    kind: 'ui',
+    maps: ['library-unassigned', 'library-unassigned2'],
+    note: '⚠ 지도(GIS) 핀 위 배지 · 지도 범례 · 색 기준(위험이 들어온 뒤 RED_HOLD_MS(8초 · 2026-12-03 전 5초) 빨강 · 10건 이상 주황)은 기획 없음 — 오너 2026-10-20 지시의 시안 값입니다(library-auto-gis-tilt · 승인 전). 그 시안을 이 말의 공용으로 쓰지 마세요. 지도 배지가 이 배지와 같은 집계인지도 정해지지 않았습니다. 「미조치」와 같은 말인지는 「미확인」 항목과 같은 미결입니다. 별칭에 맨 낱말 「미처리」는 넣지 않습니다(낱말 시작 매칭이라 다른 미처리 말이 끌려옴).',
+    source: 'plan/features/unassigned-channels.md(106 · 155 · 290) · plan/features/vlm-caption-display.md R12(237 · 528) · plan/target-menu-structure.md:60',
   },
 
   // ───────────────────────── VLM (AI 검증) ─────────────────────────

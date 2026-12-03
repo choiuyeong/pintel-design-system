@@ -30,6 +30,7 @@ const checkOnly = process.argv.includes('--check');
 // TIERS 를 훑어 id → {탭, 그룹, 이름}
 const entries = [];
 for (const [tabId, tier] of Object.entries(TIERS)) {
+  if (tier.mcp === false) continue;   // Asset 탭 — 결과물이라 싣지 않음(MCP allComponentEntries 와 같은 필터)
   const groups = tier.groups || (tier.categories ? [{ label: tier.label, categories: tier.categories }] : []);
   for (const g of groups) {
     for (const c of g.categories || []) {

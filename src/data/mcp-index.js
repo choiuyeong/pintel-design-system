@@ -99,15 +99,15 @@ export const MCP_ELEMENTS = [
     "items": [
       {
         "name": "pintel://tokens",
-        "desc": "디자인 토큰 전체(웹) — 36KB"
+        "desc": "디자인 토큰 전체(웹) — 37KB"
       },
       {
         "name": "pintel://tokens/xaml",
-        "desc": "WPF 토큰 ResourceDictionary — 97KB"
+        "desc": "WPF 토큰 ResourceDictionary — 99KB"
       },
       {
         "name": "pintel://terms",
-        "desc": "기획 용어 사전 — 33KB"
+        "desc": "기획 용어 사전 — 36KB"
       },
       {
         "name": "pintel://usage-index",
@@ -322,7 +322,7 @@ export const MCP_AUDIT = {
     },
     {
       "name": "lookup_term",
-      "bytes": 4262,
+      "bytes": 4430,
       "knobs": 2,
       "kb": "4KB",
       "tok": "≈1.1k토큰"

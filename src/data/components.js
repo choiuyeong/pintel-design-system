@@ -621,6 +621,24 @@ export const TIERS = {
         ]
       }
     ]
+  },
+  // Asset — 빌드된 에셋(3D 미리보기 등)을 그대로 띄우는 탭(오너 2026-12-02 「이것도 상단에 ASSET 탭 만들어서 배포해줘」).
+  //   컴포넌트 · 화면이 아니라 **완성된 HTML 한 장**을 iframe 으로 엽니다(src/components/AssetViewer.jsx · 파일은 public/asset3d/ · 출처 표는 그 폴더 README).
+  //   mcp: false — MCP list_components · llms.txt 에 싣지 않습니다(공용 컴포넌트가 아니라 결과물이라 · 실으면 「문서 없는 컴포넌트」로 셈해짐).
+  asset: {
+    id: 'asset',
+    label: 'Asset',   // 오너 2026-12-02 「Asset 으로 수정해줘」(처음 ASSET — 다른 탭처럼 첫 글자만 대문자)
+    description: '빌드된 3D 미리보기 등 결과물을 그대로 띄워 봅니다',
+    mcp: false,
+    groups: [
+      {
+        id: 'asset-3d',
+        label: '3D',
+        categories: [
+          { id: 'asset-3d-preview', name: '3D 미리보기', children: [{ id: 'asset-camera-3d', name: '카메라 3D 미리보기' }] },
+        ]
+      }
+    ]
   }
 };
 
@@ -2590,7 +2608,7 @@ export function AvatarGroup({ avatars = [], max = 4, overlap = 'md', size = 'md'
         title: 'tonal 변형 — 테 없는 채움(어두운 덮개 · 사진 위 보조 동작)',
         type: 'enum',
         conditions: [
-          { condition: 'variant="tonal": 테 없이 한 단 밝은 채움(SEM.fill.normal · hover SEM.fill.strong). 어두운 덮개 · 사진 위의 보조 동작 하나 — secondary 의 1px 테가 스트로크로 읽히는 자리(2026-11-16 GIS 3D 시안 「별도 창 열기」 · 오너 확인 전).' },
+          { condition: 'variant="tonal": 테 없이 한 단 밝은 채움(SEM.fill.normal · hover SEM.fill.strong). 어두운 덮개 · 사진 · 유리 판 위의 보조 동작(글자 알약 · 아이콘 원) — secondary 의 1px 테가 스트로크로 읽히는 자리(2026-11-16 GIS 3D 시안 「별도 창 열기」 · 오너 확인 전).' },
           { condition: '고르는 쌍의 안 고른 쪽은 여전히 quiet — tonal 을 쌍에 쓰지 마세요.' },
         ],
       },

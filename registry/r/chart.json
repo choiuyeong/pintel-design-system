@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "chart",
+  "type": "registry:ui",
+  "title": "Chart",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Chart.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Chart.jsx",
+      "content": "import { SEM, TYPE, W, T, R, SP } from '../data/tokens';\nexport const BAR_RADIUS_X = [0, 4, 4, 0];\nexport const BAR_RADIUS_Y = [4, 4, 0, 0];\nexport const BAR_MAX_SIZE = 24;\nexport const axisTick = { ...TYPE.caption1, fill: SEM.label.assistive };\nexport const AXIS_LINE = SEM.line.border;\nexport function ChartContainer({ config = {}, height = 200, children, style }) {\n    const vars = {};\n    for (const [k, v] of Object.entries(config)) {\n        if (v && v.color)\n            vars[`--color-${k}`] = v.color;\n    }\n    return (<div style={{\n            width: '100%', height, fontFamily: T.font, ...vars, ...style,\n        }}>{children}</div>);\n}\nexport function ChartTooltipContent({ active, payload, label, config = {}, hideLabel = false, unit = '' }) {\n    if (!active || !payload || payload.length === 0)\n        return null;\n    return (<div style={{\n            display: 'flex', flexDirection: 'column', gap: SP[6],\n            padding: `${SP[8]} ${SP[12]}`, borderRadius: R[6],\n            background: SEM.background.elevatedNormal,\n            border: `1px solid ${SEM.line.solidAlternative}`,\n            boxShadow: SEM.shadow.overlay,\n        }}>\n      {!hideLabel && label != null && (<span style={{ ...TYPE.caption1, fontWeight: W.medium, color: SEM.label.normal }}>{label}</span>)}\n      {payload.map((p) => {\n            const c = config[p.dataKey] || {};\n            return (<span key={p.dataKey} style={{ display: 'flex', alignItems: 'center', gap: SP[8], ...TYPE.caption1 }}>\n            \n            <span style={{ width: '8px', height: '8px', borderRadius: R[2], flexShrink: 0, background: c.color || p.color }}/>\n            <span style={{ color: SEM.label.assistive }}>{c.label || p.name}</span>\n            <span style={{\n                    marginLeft: 'auto', color: SEM.label.normal, fontWeight: W.medium,\n                    fontVariantNumeric: 'tabular-nums',\n                }}>{p.value}{unit}</span>\n          </span>);\n        })}\n    </div>);\n}\n"
+    }
+  ]
+}

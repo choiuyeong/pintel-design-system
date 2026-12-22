@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "checkmark",
+  "type": "registry:ui",
+  "title": "Checkmark",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Checkmark.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Checkmark.jsx",
+      "content": "import { T, SP, W, TYPE, SEM, STATE } from '../data/tokens';\nimport { Icon } from '../components/icons';\nexport const CHECKMARK_SIZE = {\n    sm: { text: TYPE.label2, mark: 14, gap: SP[8] },\n    default: { text: TYPE.body2, mark: 18, gap: SP[10] },\n    lg: { text: TYPE.headline2, mark: 22, gap: SP[12] },\n};\nexport const CHECKMARK_COLOR = {\n    accent: T.primary,\n    neutral: SEM.static.white,\n};\nexport function Checkmark({ checked = false, size = 'default', color = 'accent', disabled = false, children }) {\n    const s = CHECKMARK_SIZE[size] || CHECKMARK_SIZE.default;\n    const mark = CHECKMARK_COLOR[color] || CHECKMARK_COLOR.accent;\n    return (<span role=\"checkbox\" aria-checked={checked} aria-readonly=\"true\" aria-disabled={disabled || undefined} style={{\n            display: 'inline-flex', alignItems: 'center', gap: children != null ? s.gap : 0,\n            opacity: disabled ? STATE.disabledOpacity : 1,\n            userSelect: 'none',\n        }}>\n      <span style={{\n            display: 'inline-flex', flexShrink: 0,\n            width: `${s.mark}px`, height: `${s.mark}px`,\n            visibility: checked ? 'visible' : 'hidden',\n        }}>\n        <Icon name=\"check\" size={s.mark} color={mark}/>\n      </span>\n      {children != null ? (<span style={{\n                ...s.text,\n                fontWeight: checked ? W.semibold : W.regular,\n                color: checked ? SEM.label.normal : SEM.label.assistive,\n            }}>{children}</span>) : null}\n    </span>);\n}\n"
+    }
+  ]
+}

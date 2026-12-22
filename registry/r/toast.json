@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "toast",
+  "type": "registry:ui",
+  "title": "Toast",
+  "registryDependencies": [
+    "@pintel/core",
+    "@pintel/message"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Toast.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Toast.jsx",
+      "content": "import { useEffect } from 'react';\nimport { SP, R, TYPE, SEM, Z, MO, MO_MS } from '../data/tokens';\nimport { Icon } from '../components/icons';\nimport { MESSAGE_TONE } from './Message.jsx';\nexport const TOAST_DURATION = 4000;\nexport function Toast({ tone = 'info', children, duration = TOAST_DURATION, onClose }) {\n    const t = MESSAGE_TONE[tone] || MESSAGE_TONE.info;\n    useEffect(() => {\n        if (!duration || typeof onClose !== 'function')\n            return undefined;\n        const id = setTimeout(onClose, duration);\n        return () => clearTimeout(id);\n    }, [duration, onClose]);\n    return (<div role=\"status\" style={{\n            display: 'inline-flex', alignItems: 'center', gap: SP[8],\n            maxWidth: '420px',\n            padding: `${SP[10]} ${SP[12]}`,\n            background: SEM.background.elevatedAlternative,\n            border: `1px solid ${SEM.line.solidAlternative}`,\n            borderLeft: `3px solid ${t.color}`,\n            borderRadius: R[8],\n            boxShadow: SEM.shadow.overlay,\n            pointerEvents: 'auto',\n            animation: `pds-toast-in ${MO.fast} ${MO.enter} both`,\n        }}>\r\n      {t.icon ? <Icon name={t.icon} size={16} color={t.color}/> : null}\r\n      <span style={{ ...TYPE.label1, color: SEM.label.normal, minWidth: 0 }}>{children}</span>\r\n    </div>);\n}\nexport const TOAST_PLACEMENT = {\n    'bottom-right': { bottom: SP[24], right: SP[24], alignItems: 'flex-end', flexDirection: 'column-reverse' },\n    'top-center': { top: SP[24], left: '50%', transform: 'translateX(-50%)', alignItems: 'center', flexDirection: 'column' },\n};\nexport function ToastStack({ placement = 'bottom-right', children }) {\n    const p = TOAST_PLACEMENT[placement] || TOAST_PLACEMENT['bottom-right'];\n    return (<div style={{\n            position: 'fixed', zIndex: Z.toast,\n            display: 'flex', gap: SP[8],\n            pointerEvents: 'none',\n            ...p,\n        }}>\r\n      {children}\r\n    </div>);\n}\nexport const TOAST_IN_MS = MO_MS.fast;\n"
+    }
+  ]
+}

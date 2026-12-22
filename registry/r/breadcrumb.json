@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "breadcrumb",
+  "type": "registry:ui",
+  "title": "Breadcrumb",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Breadcrumb.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Breadcrumb.jsx",
+      "content": "import { SP, SEM, TYPE, W, T, MO, R, STATE } from '../data/tokens';\nexport const BREADCRUMB_SIZE = {\n    sm: { key: 'sm', type: TYPE.caption2, gap: SP[4], icon: 10 },\n    default: { key: 'default', type: TYPE.caption1, gap: SP[4], icon: 12 },\n    lg: { key: 'lg', type: TYPE.label1, gap: SP[8], icon: 14 },\n};\nfunction Chevron({ size, color }) {\n    return (<svg width={size} height={size} viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\" style={{ flexShrink: 0 }}>\n      <path d=\"M4.5 2.5L8 6l-3.5 3.5\" stroke={color} strokeWidth=\"1.4\" strokeLinecap=\"round\" strokeLinejoin=\"round\"/>\n    </svg>);\n}\nexport function Breadcrumb({ items = [], size = 'default', ariaLabel = '경로', style }) {\n    const z = BREADCRUMB_SIZE[size] || BREADCRUMB_SIZE.default;\n    const last = items.length - 1;\n    return (<nav aria-label={ariaLabel} style={{ minWidth: 0, ...style }}>\n      <ol style={{\n            display: 'flex', alignItems: 'center', gap: z.gap, flexWrap: 'wrap',\n            margin: 0, padding: 0, listStyle: 'none', minWidth: 0,\n        }}>\n        {items.map((it, i) => {\n            const current = it.current != null ? it.current : i === last;\n            const clickable = typeof it.onClick === 'function' && !current;\n            return (<li key={`${it.label}-${i}`} style={{ display: 'inline-flex', alignItems: 'center', gap: z.gap, minWidth: 0 }}>\n              <span className={clickable ? 'pds-crumb' : undefined} role={clickable ? 'button' : undefined} tabIndex={clickable ? 0 : undefined} onClick={clickable ? it.onClick : undefined} onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') {\n                e.preventDefault();\n                it.onClick(e);\n            } } : undefined} aria-current={current ? 'page' : undefined} style={{\n                    '--pds-crumb-ring': STATE.focusColor,\n                    '--pds-crumb-hover': SEM.label.normal,\n                    ...z.type,\n                    fontWeight: W.regular,\n                    color: current ? SEM.label.normal : SEM.label.assistive,\n                    cursor: clickable ? 'pointer' : 'default',\n                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0,\n                    borderRadius: R[4],\n                    transition: `color ${MO.fast} ${MO.standard}, box-shadow ${MO.fast} ${MO.standard}`,\n                }}>{it.label}</span>\n              {i !== last && <Chevron size={z.icon} color={SEM.label.disable}/>}\n            </li>);\n        })}\n      </ol>\n    </nav>);\n}\n"
+    }
+  ]
+}

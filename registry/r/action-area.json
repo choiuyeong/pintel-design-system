@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "action-area",
+  "type": "registry:ui",
+  "title": "ActionArea",
+  "registryDependencies": [
+    "@pintel/button",
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/ActionArea.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/ActionArea.jsx",
+      "content": "import { SP, SEM, TYPE } from '../data/tokens';\nimport { Button } from './Button.jsx';\nexport function ActionArea({ confirm, cancel, hint, divider = false, size = 'sm', children, style, }) {\n    return (<div style={{\n            display: 'flex', alignItems: 'center', justifyContent: 'flex-end',\n            gap: SP[8],\n            flexShrink: 0,\n            ...(divider ? { borderTop: `1px solid ${SEM.line.divider}` } : null),\n            ...style,\n        }}>\n      {hint != null && (<span style={{ marginRight: 'auto', minWidth: 0, ...(typeof hint === 'string' ? { ...TYPE.caption2, color: SEM.label.secondary } : null) }}>\n          {hint}\n        </span>)}\n      {children}\n      {confirm && (<Button variant={confirm.variant || 'default'} size={size} disabled={confirm.disabled} onClick={confirm.onClick} title={confirm.title} ariaLabel={confirm.ariaLabel}>\n          {confirm.label}\n        </Button>)}\n      {cancel && (<Button variant=\"outline\" size={size} disabled={cancel.disabled} onClick={cancel.onClick} title={cancel.title} ariaLabel={cancel.ariaLabel}>\n          {cancel.label}\n        </Button>)}\n    </div>);\n}\n"
+    }
+  ]
+}

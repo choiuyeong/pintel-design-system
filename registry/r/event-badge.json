@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "event-badge",
+  "type": "registry:ui",
+  "title": "EventBadge",
+  "registryDependencies": [
+    "@pintel/badge",
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/EventBadge.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/EventBadge.jsx",
+      "content": "import { W, MO, T, STATE } from '../data/tokens';\nimport { BADGE_BOX, BADGE_SIZE, BADGE_SIZE_ALIAS, BADGE_SHAPE } from './Badge.jsx';\nimport { Icon } from '../components/icons';\nexport { EVENT_BADGE_SEV } from '../data/event-severity.js';\nimport { EVENT_BADGE_SEV } from '../data/event-severity.js';\nexport { BADGE_BOX } from './Badge.jsx';\nexport const EVENT_BADGE_SIZE = Object.fromEntries(Object.entries(BADGE_SIZE).filter(([k]) => k !== 'xs'));\nexport function EventBadge({ severity = 'danger', size = 'default', shape = 'pill', label, grade = true, showIcon = false, onClick, ariaLabel }) {\n    const s = EVENT_BADGE_SEV[severity] || EVENT_BADGE_SEV.danger;\n    const key = BADGE_SIZE_ALIAS[size] || size;\n    if (key === 'xs' && import.meta.env?.DEV)\n        console.warn('[EventBadge] size=\"xs\" 는 받지 않습니다 — default 로 그립니다(xs 는 목록 행의 부가 속성 표식 전용).');\n    const z = EVENT_BADGE_SIZE[key] || BADGE_SIZE.default;\n    const interactive = typeof onClick === 'function';\n    const full = label ? `${label} · ${s.label}` : s.label;\n    const shown = grade ? full : (label || s.label);\n    return (<span className=\"pds-badge\" data-size={z.key} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={ariaLabel || (grade ? undefined : full)} onClick={onClick} onKeyDown={interactive ? (e) => { if (e.key === 'Enter' || e.key === ' ') {\n        e.preventDefault();\n        onClick(e);\n    } } : undefined} style={{\n            '--pds-badge-ring': STATE.focusColor,\n            cursor: interactive ? 'pointer' : 'default',\n            display: 'inline-flex', width: 'fit-content', flexShrink: 0,\n            alignItems: 'center', justifyContent: 'center', gap: BADGE_BOX.gap,\n            overflow: 'hidden', whiteSpace: 'nowrap',\n            padding: `${z.py} ${z.px || BADGE_BOX.px}`, borderRadius: shape === 'rounded' ? z.radius : (BADGE_SHAPE[shape] ?? BADGE_BOX.radius),\n            border: '1px solid transparent',\n            background: s.token, color: s.tx,\n            ...z.type, fontWeight: s.weight || W.medium,\n            transition: `color ${MO.fast} ${MO.standard}, box-shadow ${MO.fast} ${MO.standard}`,\n        }}>\r\n      {showIcon && (<span style={{ display: 'inline-flex', flexShrink: 0, pointerEvents: 'none' }}>\r\n          <Icon name={s.icon} size={z.icon} color={s.tx}/>\r\n        </span>)}{shown}\r\n    </span>);\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "popup",
+  "type": "registry:ui",
+  "title": "Popup",
+  "registryDependencies": [
+    "@pintel/action-area",
+    "@pintel/button",
+    "@pintel/core",
+    "@pintel/popover"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Popup.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Popup.jsx",
+      "content": "import { useEffect, useRef } from 'react';\nimport { T, SP, R, W, TYPE, SEM, MO } from '../data/tokens';\nimport { Button } from './Button.jsx';\nimport { ActionArea } from './ActionArea.jsx';\nimport { POPOVER_SURFACE } from './Popover.jsx';\nexport const POPUP_WIDTH = 420;\nexport function Popup({ open = false, onClose, title, children, variant = 'default', confirmLabel = '확인', cancelLabel = '취소', onConfirm, }) {\n    const ref = useRef(null);\n    useEffect(() => {\n        const el = ref.current;\n        if (!el)\n            return;\n        if (open && !el.open)\n            el.showModal();\n        if (!open && el.open)\n            el.close();\n    }, [open]);\n    useEffect(() => {\n        const el = ref.current;\n        if (!el || typeof onClose !== 'function')\n            return undefined;\n        const onCancel = (e) => { e.preventDefault(); onClose(); };\n        el.addEventListener('cancel', onCancel);\n        return () => el.removeEventListener('cancel', onCancel);\n    }, [onClose]);\n    return (<dialog ref={ref} className=\"pds-popup\" style={{\n            '--pds-popup-dim': SEM.material.dimmer,\n            ...POPOVER_SURFACE,\n            boxShadow: SEM.shadow.modal,\n            width: `${POPUP_WIDTH}px`, maxWidth: '100%',\n            padding: SP[20],\n            color: SEM.label.normal,\n            animation: `pds-popup-in ${MO.fast} ${MO.enter} both`,\n        }}>\r\n      <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>\r\n        {title != null ? (<span style={{ ...TYPE.headline2, fontWeight: W.semibold, color: SEM.label.strong }}>{title}</span>) : null}\r\n        {children != null ? (<div style={{ ...TYPE.label1Reading, color: SEM.label.secondary }}>{children}</div>) : null}\r\n        <ActionArea>\r\n          <Button variant=\"outline\" onClick={onClose}>{cancelLabel}</Button>\r\n          <Button variant={variant === 'danger' ? 'destructive' : 'default'} onClick={onConfirm}>{confirmLabel}</Button>\r\n        </ActionArea>\r\n      </div>\r\n    </dialog>);\n}\nexport const POPUP_VARIANT = {\n    default: T.primary,\n    danger: T.error,\n};\n"
+    }
+  ]
+}

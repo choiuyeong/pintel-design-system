@@ -107,19 +107,19 @@ export const MCP_ELEMENTS = [
       },
       {
         "name": "pintel://terms",
-        "desc": "기획 용어 사전 — 36KB"
+        "desc": "기획 용어 사전 — 37KB"
       },
       {
         "name": "pintel://usage-index",
-        "desc": "토큰·컴포넌트 역참조 인덱스 — 252KB"
+        "desc": "토큰·컴포넌트 역참조 인덱스 — 284KB"
       },
       {
         "name": "pintel://components",
-        "desc": "공용 컴포넌트·화면 색인 — 35KB"
+        "desc": "공용 컴포넌트·화면 색인 — 36KB"
       },
       {
         "name": "pintel://screens",
-        "desc": "Library 화면 목록 — 42KB"
+        "desc": "Library 화면 목록 — 44KB"
       },
       {
         "name": "pintel://screens/{id}",
@@ -238,7 +238,7 @@ export const MCP_AUDIT = {
       "label": "응답이 컨텍스트 예산 안에 드나",
       "source": "17장 — 컨텍스트 관리",
       "verdict": "ok",
-      "finding": "필수 인자 없이 부를 수 있는 6개 **전부** 20KB(≈5k토큰) 안입니다 — 가장 큰 list_components 16KB(≈4.1k토큰). 목록·토큰 도구는 기본이 요약·색인이고, 전부는 detail:\"full\" · section:\"all\" 로 **부르는 쪽이 고릅니다.**",
+      "finding": "필수 인자 없이 부를 수 있는 6개 **전부** 20KB(≈5k토큰) 안입니다 — 가장 큰 list_components 16KB(≈4.2k토큰). 목록·토큰 도구는 기본이 요약·색인이고, 전부는 detail:\"full\" · section:\"all\" 로 **부르는 쪽이 고릅니다.**",
       "fix": "유지. 새 도구를 더할 때도 “인자 없이 부른 응답”이 이 선 안에 들어오는지 eval:mcp 의 budget-no-args 가 봅니다."
     },
     {
@@ -301,17 +301,17 @@ export const MCP_AUDIT = {
   "sizes": [
     {
       "name": "list_components",
-      "bytes": 16429,
+      "bytes": 16753,
       "knobs": 3,
       "kb": "16KB",
-      "tok": "≈4.1k토큰"
+      "tok": "≈4.2k토큰"
     },
     {
       "name": "list_templates",
-      "bytes": 7941,
+      "bytes": 8331,
       "knobs": 3,
       "kb": "8KB",
-      "tok": "≈2.0k토큰"
+      "tok": "≈2.1k토큰"
     },
     {
       "name": "get_xaml_tokens",
@@ -329,7 +329,7 @@ export const MCP_AUDIT = {
     },
     {
       "name": "where_used",
-      "bytes": 3779,
+      "bytes": 3773,
       "knobs": 3,
       "kb": "4KB",
       "tok": "≈0.9k토큰"

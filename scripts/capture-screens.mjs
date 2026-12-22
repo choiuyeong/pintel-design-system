@@ -48,7 +48,13 @@ if (argv.includes('--check')) {
   process.exit(lost.length || (strict && (stale.length || missing.length)) ? 1 : 0);
 }
 
-const targets = ids.length ? ids : all;
+// 확인 전 자산이 **개발 서버 기본**인 화면은 찍지 않습니다 — opt 없이 그린 기본값이 그 자산이라 public/screens(추적 · 배포 · MCP screenshot)로 나갑니다
+//   (public/<폴더>/README.md 그 파일 행에 「확인 전」이 남아 있는 동안만 · 확인되면 저절로 풀림 · 2026-12-07 거리 지도 · 코치 K-137).
+const DEV_DEFAULT_UNCONFIRMED = { 'library-auto-gis-tilt': 'maps/gis-tilt-street.jpg', 'library-fast-search-01': 'fastsearch/people-8.jpg', 'library-fast-search-02': 'fastsearch/people-8.jpg', 'library-fast-search-03': 'fastsearch/people-8.jpg' };
+const unconfirmed = (rel) => { const [dir, file] = rel.split('/'); const p = join(root, 'public', dir, 'README.md'); if (!existsSync(p)) return false; return readFileSync(p, 'utf8').split('\n').some((l) => l.startsWith(`| ${file} |`) && l.includes('확인 전')); };
+const skipped = Object.entries(DEV_DEFAULT_UNCONFIRMED).filter(([, rel]) => unconfirmed(rel)).map(([id]) => id);
+if (skipped.length) console.error(`[capture-screens] ⚠ 건너뜀(개발 서버 기본이 확인 전 자산 · public/<폴더>/README.md): ${skipped.join(', ')}`);
+const targets = (ids.length ? ids : all).filter((id) => !skipped.includes(id));
 const tmp = join(tmpdir(), `pintel-thumbs-${process.pid}`);
 const shots = join(tmpdir(), `pintel-verify-${process.pid}`);
 const args = ['scripts/verify-screen.mjs', '--thumbs', tmp, '--shot', shots, ...targets.flatMap((id) => ['--id', id])];

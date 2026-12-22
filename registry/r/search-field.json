@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "search-field",
+  "type": "registry:ui",
+  "title": "SearchField",
+  "registryDependencies": [
+    "@pintel/button",
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/SearchField.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/SearchField.jsx",
+      "content": "import { T, SP, R, CH, TYPE, SEM, STATE, MO } from '../data/tokens';\nimport { Icon } from '../components/icons';\nimport { Button } from './Button.jsx';\nexport const SEARCH_SIZE = {\n    sm: { h: CH.sm, text: TYPE.caption1, icon: 14, gap: SP[6], px: SP[8], pillPx: SP[12] },\n    default: { h: CH.lg, text: TYPE.label1, icon: 16, gap: SP[8], px: SP[12], pillPx: SP[16] },\n};\nexport function SearchField({ value = '', onChange, onSubmit, placeholder = '검색', size = 'default', disabled = false, ariaLabel, combobox, shape = 'default', variant = 'default', }) {\n    const pill = shape === 'pill';\n    const subtle = variant === 'subtle';\n    const s = SEARCH_SIZE[size] || SEARCH_SIZE.default;\n    const editable = !disabled && typeof onChange === 'function';\n    return (<div className=\"pds-searchfield\" style={{\n            '--pds-search-ring': STATE.focusColor,\n            '--pds-search-border': subtle ? SEM.line.normalAlternative : SEM.line.solidAlternative,\n            '--pds-search-border-focus': T.primary,\n            '--pds-search-placeholder': SEM.label.assistive,\n            '--pds-search-dur': MO.fast,\n            display: 'flex', alignItems: 'center', gap: s.gap,\n            height: `${s.h}px`, padding: `0 ${pill ? s.pillPx : s.px}`, minWidth: 0,\n            background: subtle ? SEM.fill.alternative : SEM.background.elevatedAlternative,\n            borderRadius: pill ? R.full : R[8],\n            opacity: disabled ? STATE.disabledOpacity : 1,\n        }}>\r\n      \r\n      <Icon name=\"search\" size={s.icon} color={SEM.label.secondary}/>\r\n      <input className=\"pds-searchfield-input\" value={value} onChange={editable ? (e) => onChange(e.target.value) : undefined} readOnly={!editable} disabled={disabled} placeholder={placeholder} aria-label={ariaLabel || placeholder} role={combobox ? 'combobox' : undefined} aria-autocomplete={combobox ? 'list' : undefined} aria-expanded={combobox ? Boolean(combobox.expanded) : undefined} aria-controls={combobox ? combobox.controls : undefined} aria-activedescendant={combobox ? combobox.activeId : undefined} onKeyDown={(e) => {\n            if (e.key === 'Enter' && typeof onSubmit === 'function')\n                onSubmit(value);\n            if (e.key === 'Escape' && value && editable) {\n                e.stopPropagation();\n                onChange('');\n            }\n        }} style={{\n            flex: 1, minWidth: 0,\n            background: 'transparent', border: 'none', outline: 'none',\n            color: SEM.label.normal, fontFamily: T.font, ...s.text,\n        }}/>\r\n      \r\n      {value && editable ? (<Button size=\"icon-xs\" shape=\"circle\" variant=\"secondary\" ariaLabel=\"입력 내용 지우기\" onClick={() => onChange('')}>\r\n          \r\n          <Icon name=\"cancel\" size={12} color={SEM.label.neutral}/>\r\n        </Button>) : null}\r\n    </div>);\n}\n"
+    }
+  ]
+}

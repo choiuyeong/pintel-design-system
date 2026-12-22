@@ -1164,7 +1164,7 @@ function SlowOverlay() {
     <filter id={`${uid}-slow`} x="-25%" y="-25%" width="150%" height="150%">
       <feDropShadow dx="0" dy="1.5" stdDeviation="2.2" floodColor={SDR_COLOR.board} floodOpacity="0.55" />
     </filter>
-    /*
+    {/*
       **가로 가운데**(x = 프레임 절반) · 세로는 도로 위(y = 아래에서 60).
         ⚠ 전에는 왼쪽 차로 가운데(x=206)였습니다. 오너가 가운데로 정했습니다 — 대가를 적어 둡니다:
           **글자가 중앙선을 밟고 섭니다.** 실제 노면 표시는 항상 한 차로 안에 그리고, 중앙선 위의
@@ -1174,7 +1174,7 @@ function SlowOverlay() {
           세로는 반드시 소실점 아래, 노면 위에 있어야 합니다.
         ⚠ 가운데로 오면서 **차로 문제는 사라졌습니다** — 왼쪽 차로(맞은편)에 있던 것이 이제
           어느 차로에도 속하지 않습니다. 판단 대기의 「맞은편 차로」 항목은 그래서 성격이 바뀝니다.
-    */
+    */}
     <text
       x={S.w / 2} y={S.h - 60} textAnchor="middle" dominantBaseline="middle"
       fontSize="46" fontWeight={SDR_TEXT_WEIGHT.road} letterSpacing={SDR_TEXT_TRACKING.road}

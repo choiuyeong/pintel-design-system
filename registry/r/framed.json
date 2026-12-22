@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "framed",
+  "type": "registry:ui",
+  "title": "Framed",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Framed.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Framed.jsx",
+      "content": "import { T, SP, R, TYPE, SEM, STATE, MO } from '../data/tokens';\nexport const FRAMED_TONE = {\n    normal: SEM.line.solidAlternative,\n    selected: T.primary,\n    negative: T.error,\n};\nexport function Framed({ label, tone = 'normal', filled = false, disabled = false, children, style }) {\n    const line = FRAMED_TONE[tone] || FRAMED_TONE.normal;\n    return (<fieldset className=\"pds-framed\" data-tone={tone} disabled={disabled || undefined} aria-invalid={tone === 'negative' || undefined} style={{\n            '--pds-framed-line': line,\n            '--pds-framed-line-focus': tone === 'negative' ? T.error : T.primary,\n            '--pds-framed-fill': filled ? SEM.background.normalNormal : 'transparent',\n            '--pds-framed-fill-hover': SEM.fill.alternative,\n            '--pds-framed-dur': MO.fast,\n            minInlineSize: 0, minWidth: 0,\n            margin: 0,\n            padding: SP[16],\n            borderRadius: R[8],\n            opacity: disabled ? STATE.disabledOpacity : 1,\n            ...style,\n        }}>\n      {label != null ? (<legend style={{\n                ...TYPE.caption1,\n                color: tone === 'negative' ? T.error : SEM.label.secondary,\n                padding: `0 ${SP[4]}`,\n                marginInlineStart: SP[8],\n            }}>{label}</legend>) : null}\n      {children}\n    </fieldset>);\n}\n"
+    }
+  ]
+}

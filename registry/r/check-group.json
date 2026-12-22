@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "check-group",
+  "type": "registry:ui",
+  "title": "CheckGroup",
+  "registryDependencies": [
+    "@pintel/checkbox",
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/CheckGroup.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/CheckGroup.jsx",
+      "content": "import { SP, TYPE, SEM } from '../data/tokens';\nimport { Checkbox } from './Checkbox.jsx';\nexport const CHECK_GROUP_GAP = `${SP[8]} ${SP[12]}`;\nexport function CheckGroup({ options = [], value = [], onChange, allLabel, size = 14, labelSize = 'sm', columns, style, }) {\n    const items = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));\n    const rest = items.filter((i) => i.value !== allLabel).map((i) => i.value);\n    const allOn = allLabel != null && rest.length > 0 && rest.every((v) => value.includes(v));\n    const toggle = (v) => {\n        if (typeof onChange !== 'function')\n            return;\n        if (v === allLabel) {\n            onChange(allOn ? [] : [...rest]);\n            return;\n        }\n        onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);\n    };\n    return (<div style={{\n            display: columns ? 'grid' : 'flex',\n            ...(columns ? { gridTemplateColumns: `repeat(${columns}, 1fr)` } : { flexWrap: 'wrap' }),\n            gap: CHECK_GROUP_GAP,\n            ...style,\n        }}>\n      {items.map((it) => {\n            const on = it.value === allLabel ? allOn : value.includes(it.value);\n            return (<Checkbox key={it.value} checked={on} size={size} labelSize={labelSize} onChange={() => toggle(it.value)}>\n            <span style={{\n                    ...(labelSize === 'sm' ? TYPE.caption1 : TYPE.label1),\n                    color: on ? SEM.label.normal : SEM.label.assistive,\n                    whiteSpace: 'nowrap',\n                }}>{it.label}</span>\n          </Checkbox>);\n        })}\n    </div>);\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tooltip",
+  "type": "registry:ui",
+  "title": "Tooltip",
+  "registryDependencies": [
+    "@pintel/core",
+    "@pintel/popover"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Tooltip.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Tooltip.jsx",
+      "content": "import { useEffect, useId, useRef, useState } from 'react';\nimport { SP, TYPE, SEM, Z, MO } from '../data/tokens';\nimport { POPOVER_SURFACE, POPOVER_GAP } from './Popover.jsx';\nexport const TOOLTIP_DELAY = 300;\nexport const TOOLTIP_MAX_WIDTH = 220;\nconst POS = {\n    top: { bottom: `calc(100% + ${POPOVER_GAP})`, left: '50%', transform: 'translateX(-50%)' },\n    bottom: { top: `calc(100% + ${POPOVER_GAP})`, left: '50%', transform: 'translateX(-50%)' },\n    left: { right: `calc(100% + ${POPOVER_GAP})`, top: '50%', transform: 'translateY(-50%)' },\n    right: { left: `calc(100% + ${POPOVER_GAP})`, top: '50%', transform: 'translateY(-50%)' },\n};\nexport function Tooltip({ content, placement = 'top', delay = TOOLTIP_DELAY, children }) {\n    const [on, setOn] = useState(false);\n    const timer = useRef(null);\n    const id = useId();\n    const show = () => {\n        if (!delay) {\n            setOn(true);\n            return;\n        }\n        timer.current = setTimeout(() => setOn(true), delay);\n    };\n    const hide = () => { clearTimeout(timer.current); setOn(false); };\n    useEffect(() => () => clearTimeout(timer.current), []);\n    return (<span style={{ position: 'relative', display: 'inline-flex' }} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} aria-describedby={on ? id : undefined}>\n      {children}\n      {on && content != null ? (<span id={id} role=\"tooltip\" style={{\n                position: 'absolute', zIndex: Z.tooltip,\n                ...POS[placement] || POS.top,\n                ...POPOVER_SURFACE,\n                padding: `${SP[8]} ${SP[12]}`,\n                maxWidth: `${TOOLTIP_MAX_WIDTH}px`,\n                width: 'max-content',\n                ...TYPE.label1,\n                color: SEM.label.normal,\n                pointerEvents: 'none',\n                animation: `pds-pop-in ${MO.fast} ${MO.enter} both`,\n            }}>{content}</span>) : null}\n    </span>);\n}\n"
+    }
+  ]
+}

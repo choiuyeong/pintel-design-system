@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-reduced-motion",
+  "type": "registry:hook",
+  "title": "useReducedMotion",
+  "files": [
+    {
+      "path": "pintel/ds/useReducedMotion.js",
+      "type": "registry:hook",
+      "target": "pintel/ds/useReducedMotion.js",
+      "content": "export const prefersReducedMotion = () => typeof window !== 'undefined'\n    && typeof window.matchMedia === 'function'\n    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n"
+    }
+  ]
+}

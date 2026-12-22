@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "card",
+  "type": "registry:ui",
+  "title": "Card",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Card.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Card.jsx",
+      "content": "import { SP, SEM, TYPE, W } from '../data/tokens';\nconst VARIANT = {\n    card: { gap: SP[24], radius: '12px', padY: SP[24], shadow: '0 1px 2px 0 rgba(0,0,0,0.3)' },\n    panel: { gap: 0, radius: '6px', padY: '0px', shadow: 'none' },\n};\nexport const CARD_PX = SP[24];\nexport function Card({ variant = 'card', flex, children, style }) {\n    const v = VARIANT[variant] || VARIANT.card;\n    return (<div style={{\n            display: 'flex', flexDirection: 'column', minHeight: 0, ...(flex ? { flex } : null),\n            gap: v.gap, borderRadius: v.radius, border: `1px solid ${SEM.line.border}`,\n            background: SEM.background.panel, padding: `${v.padY} 0`,\n            boxShadow: v.shadow, overflow: variant === 'panel' ? 'hidden' : 'visible',\n            ...style,\n        }}>{children}</div>);\n}\nexport function CardHeader({ action, px = CARD_PX, children }) {\n    return (<div style={{\n            display: 'grid', gridTemplateColumns: action ? '1fr auto' : '1fr',\n            alignItems: 'start', gap: SP[8], padding: `0 ${px}`, flexShrink: 0,\n        }}>\n      <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], minWidth: 0 }}>{children}</div>\n      {action && <div style={{ gridColumn: 2, gridRow: '1 / span 2', justifySelf: 'end', alignSelf: 'start' }}>{action}</div>}\n    </div>);\n}\nexport function CardTitle({ children, style }) {\n    return (<span style={{ ...TYPE.label1, fontWeight: W.semibold, color: SEM.label.normal, lineHeight: 1, ...style }}>\n      {children}\n    </span>);\n}\nexport function CardDescription({ children, style }) {\n    return <span style={{ ...TYPE.label1, color: SEM.label.assistive, ...style }}>{children}</span>;\n}\nexport function CardContent({ px = CARD_PX, children, style }) {\n    return <div style={{ padding: `0 ${px}`, minHeight: 0, ...style }}>{children}</div>;\n}\nexport function CardFooter({ px = CARD_PX, children, style }) {\n    return <div style={{ display: 'flex', alignItems: 'center', padding: `0 ${px}`, flexShrink: 0, ...style }}>{children}</div>;\n}\n"
+    }
+  ]
+}

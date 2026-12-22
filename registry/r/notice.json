@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "notice",
+  "type": "registry:ui",
+  "title": "Notice",
+  "registryDependencies": [
+    "@pintel/button",
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Notice.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Notice.jsx",
+      "content": "import { T, W, TYPE, SP, SEM, N, MO, R } from '../data/tokens';\nimport { Icon } from '../components/icons';\nimport { Button } from './Button.jsx';\nconst hexA = (hex, a) => {\n    const n = parseInt(hex.slice(1), 16);\n    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;\n};\nexport const NOTICE_SEV = {\n    caution: { key: 'caution', token: T.cautionary, icon: 'warning', desc: '조치가 필요하지만 즉시는 아님(비활성 장비·지연)' },\n    error: { key: 'error', token: T.error, icon: 'error', desc: '장애·연결 끊김 등 즉시 조치' },\n    positive: { key: 'positive', token: T.positive, icon: 'check_circle', desc: '정상 복구·완료 확인' },\n};\nexport const NOTICE_BOX = {\n    gap: SP[8],\n    radius: '6px',\n    icon: 14,\n    pillPad: `3px 3px 3px ${SP[8]}`,\n    pillPadBare: `3px ${SP[8]}`,\n};\nexport function Notice({ severity = 'caution', variant = 'pill', action, onAction, children, ariaLabel, style, }) {\n    const s = NOTICE_SEV[severity] || NOTICE_SEV.caution;\n    const capsule = variant === 'capsule';\n    const pill = variant === 'pill' || capsule;\n    return (<div role=\"status\" aria-label={ariaLabel} data-severity={s.key} data-variant={capsule ? 'capsule' : pill ? 'pill' : 'plain'} style={{\n            display: 'inline-flex', alignItems: 'center', gap: NOTICE_BOX.gap,\n            flexShrink: 0, whiteSpace: 'nowrap',\n            ...(pill ? {\n                background: capsule ? SEM.fill.alternative : hexA(N.neutral99, 0.05),\n                border: capsule ? 'none' : `1px solid ${SEM.line.solidAlternative}`,\n                borderRadius: capsule ? R.full : NOTICE_BOX.radius,\n                padding: action ? NOTICE_BOX.pillPad : NOTICE_BOX.pillPadBare,\n            } : null),\n            transition: `color ${MO.fast} ${MO.standard}`,\n            ...style,\n        }}>\n      <span style={{ display: 'inline-flex', flexShrink: 0, pointerEvents: 'none' }}>\n        <Icon name={s.icon} size={NOTICE_BOX.icon} color={s.token}/>\n      </span>\n      <span style={{\n            ...TYPE.caption1,\n            fontWeight: pill ? W.medium : W.semibold,\n            color: pill ? SEM.label.alternative : s.token,\n        }}>{children}</span>\n      {action && (<Button variant=\"default\" size=\"xs\" shape={capsule ? 'pill' : 'default'} onClick={onAction}>{action}</Button>)}\n    </div>);\n}\n"
+    }
+  ]
+}

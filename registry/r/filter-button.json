@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "filter-button",
+  "type": "registry:ui",
+  "title": "FilterButton",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/FilterButton.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/FilterButton.jsx",
+      "content": "import { useState } from 'react';\nimport { SP, T, STATE, SEM } from '../data/tokens';\nconst PRIMARY = T.primary;\nexport function FilterButton({ label, count = 0, active = false, children }) {\n    const [open, setOpen] = useState(false);\n    const on = active || open;\n    return (<span style={{ position: 'relative', display: 'inline-block' }}>\n      \n      <button type=\"button\" className=\"pds-filterbtn\" onClick={() => setOpen(!open)} style={{\n            '--pds-filterbtn-ring': STATE.focusColor,\n            display: 'inline-flex', alignItems: 'center', gap: SP[8], height: 34, padding: '0 ' + SP[12],\n            borderRadius: 8, cursor: 'pointer', fontSize: 13,\n            background: on ? 'rgba(0,102,255,0.1)' : '#1a1a1f',\n            border: '1px solid ' + (on ? PRIMARY : '#3a3a3a'),\n            color: on ? PRIMARY : '#cccccc', fontWeight: on ? 600 : 500,\n        }}>\n        {label}\n        {count > 0 && (<span style={{ minWidth: 16, height: 16, padding: '0 ' + SP[4], borderRadius: 8,\n                background: PRIMARY, color: '#fff', fontSize: 10, fontWeight: 700,\n                display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{count}</span>)}\n        <span style={{ fontSize: 9 }}>▾</span>\n      </button>\n      {open && (<div style={{ position: 'absolute', top: 'calc(100% + ' + SP[8] + ')', left: 0, zIndex: 20,\n                width: 300, background: '#16161a', border: '1px solid #2a2a30', borderRadius: 12,\n                boxShadow: SEM.shadow.overlay, overflow: 'hidden' }}>\n          {children}\n        </div>)}\n    </span>);\n}\n"
+    }
+  ]
+}

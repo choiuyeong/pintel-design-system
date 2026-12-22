@@ -339,7 +339,8 @@ export default function PrevaxPermissionScreen() {
                         color: i === 0 ? '#8a8a92' : '#a0b0d0',
                         textAlign: i === 0 ? 'left' : 'center',
                         padding: i === 0 ? '7px 8px 7px 12px' : '7px 0',
-                        borderBottom: `1px solid ${SEM.line.border}`,
+                        // 등급 머리 칸은 바탕이 밝아 불투명 border 가 사라졌음(1.01 ~ 1.04) — 투명형은 어느 칸 위에서도 한 단 밝음(오너 2026-12-16).
+                        borderBottom: `1px solid ${SEM.line.normalAlternative}`,
                         position: 'sticky', top: 0, zIndex: 2,
                         // 불투명 배경(반투명이면 스크롤되는 체크박스 행이 헤더 뒤로 비침) — 기존 색감을 #16161a 위 합성한 불투명값으로
                         background: i === 1 ? '#2c2c3a' : i === 2 ? '#222c3c' : i === 3 ? '#182232' : '#16161a',
@@ -349,7 +350,7 @@ export default function PrevaxPermissionScreen() {
                     ))}
                     {/* 우측 여백 spacer 헤더 — 남는 가로 폭 흡수 */}
                     <th style={{
-                      borderBottom: `1px solid ${SEM.line.border}`,
+                      borderBottom: `1px solid ${SEM.line.normalAlternative}`,
                       position: 'sticky', top: 0, zIndex: 2, background: SEM.background.panel,
                     }} />
                   </tr>

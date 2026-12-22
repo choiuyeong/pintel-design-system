@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-exit-anim",
+  "type": "registry:hook",
+  "title": "useExitAnim",
+  "registryDependencies": [
+    "@pintel/use-reduced-motion"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/useExitAnim.js",
+      "type": "registry:hook",
+      "target": "pintel/ds/useExitAnim.js",
+      "content": "import { useState, useEffect } from 'react';\nimport { prefersReducedMotion } from './useReducedMotion';\nexport function useExitAnim(open, ms) {\n    const [render, setRender] = useState(Boolean(open));\n    const [closing, setClosing] = useState(false);\n    useEffect(() => {\n        if (open) {\n            setRender(true);\n            setClosing(false);\n            return undefined;\n        }\n        if (!render)\n            return undefined;\n        if (prefersReducedMotion()) {\n            setRender(false);\n            setClosing(false);\n            return undefined;\n        }\n        setClosing(true);\n        const t = setTimeout(() => { setRender(false); setClosing(false); }, ms);\n        return () => clearTimeout(t);\n    }, [open, render, ms]);\n    return { render, closing };\n}\n"
+    }
+  ]
+}

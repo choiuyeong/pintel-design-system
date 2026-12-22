@@ -39,8 +39,8 @@
 | 굵기 | 6 |
 | z-index 레이어 | 9 |
 | 아이콘 | 62 |
-| 컴포넌트 문서 | 89 |
-| 화면 예시(공용 JSX 포함) | 68 |
+| 컴포넌트 문서 | 90 |
+| 화면 예시(공용 JSX 포함) | 71 |
 | 기획 용어 | 68 |
 
 ## 컴포넌트
@@ -64,6 +64,7 @@
 - [Typography.Style](https://pintel-design-system.pages.dev/#foundation/typo-style) `typo-style` — 타이포그래피는 텍스트를 읽기 쉽고 아름답게 표현하는 시각적 체계로 폰트 선택, 크기, 행간, 자간 등의 요소들을 조합하여 정보의 위계와 가독성을 만들어냅니다.
 - [Word break](https://pintel-design-system.pages.dev/#foundation/typo-wordbreak) `typo-wordbreak` — 웹(개발) 환경에서는 텍스트가 어절(단어) 단위로 나뉘어 자동으로 줄바꿈됩니다. 따라서 디자인할 때 별도로 줄바꿈을 지정하지 않아도 됩니다.
 - [Icon](https://pintel-design-system.pages.dev/#foundation/icon-symbol) `icon-symbol` — 연상되는 유사한 기능이나 콘텐츠를 시각적으로 표현하는 요소로, 사용자가 인터페이스를 빠르게 탐색할 수 있도록 돕습니다.
+- [Logo](https://pintel-design-system.pages.dev/#foundation/logo-default) `logo-default` — 핀텔 회사 로고(사각 P · 오너 확인 2026-12-09 「사각 P는 회사 로고 맞아」)와 Variety 묶음(육각 P — 지금 로그인 · 제목 막대 로고 · 오너 2026-12-09 「육각 P는 variety로 넣어줘」 · 회사 로고에서 나온 모양이 아니고 조합은 남의 표식에서 옴 · 출처 확인 전)을 한 곳에 모았습니다.
 
 ### 레이아웃 및 깊이
 
@@ -263,6 +264,9 @@
 - [NVR 상태](https://pintel-design-system.pages.dev/#library/library-nvr-status) `library-nvr-status` — 구성: Chart, Table
 - [고속검색](https://pintel-design-system.pages.dev/#library/library-fast-search) `library-fast-search` — 구성: Button, Segmented, Badge, Checkbox, Slider, Switch
 - [NVR 재생](https://pintel-design-system.pages.dev/#library/library-nvr-playback) `library-nvr-playback` — 구성: Button, Search field, Segmented, Select, Tooltip
+- [고속검색_01](https://pintel-design-system.pages.dev/#library/library-fast-search-01) `library-fast-search-01` — 구성: Top navigation, Button, Segmented control, Select, Search field, Date picker, Radio, Checkbox, Switch, Slider, Content badge, Notice, Section message, Loading
+- [고속검색_02](https://pintel-design-system.pages.dev/#library/library-fast-search-02) `library-fast-search-02` — 구성: Top navigation, Button, Segmented control, Select, Search field, Date picker, Radio, Checkbox, Switch, Slider, Content badge, Notice, Section message, Loading
+- [고속검색_03](https://pintel-design-system.pages.dev/#library/library-fast-search-03) `library-fast-search-03` — 구성: Top navigation, Button, Segmented control, Select, Search field, Date picker, Radio, Checkbox, Switch, Slider, Content badge, Notice, Section message, Loading
 
 ## 기획 용어 사전
 
@@ -272,7 +276,7 @@
 - **셀 (cell)** — 실시간영상 화면 분할 한 칸. 카메라 1대를 표시한다. 코드상 VideoScreen. → `library-live`
 - **격자 (grid)** — 여러 셀을 분할(1/4/9/16…)로 배열한 영상 배치. 코드상 VideoLayout. 해외 대응 개념은 Salvo view · Multicamera view. → `library-live`, `event-grid-default`
 - **투망 관제** — 기준 카메라가 속한 그룹의 카메라를 한 번에 펼쳐 보는 동작. 여는 창은 비영속 임시 창(투명창·조사창)이다. 오너 재정의로 "투망 = 같은 그룹 카메라를 함께 봄"이며, 해외 개념으로는 그룹 동시 호출(Salvo)·주변 카메라 확인(Spot/adjacent monitoring)에 대응한다. → `library-dragnet`, `library-selective-eventdetail`
-- **고속검색** — (기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐). → `library-fast-search`, `library-event-search`
+- **고속검색** — (기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐). → `library-fast-search`, `library-fast-search-01`, `library-fast-search-02`, `library-fast-search-03`, `library-event-search`
 - **객체 추적** — (제품) 실시간영상 툴바 토글의 라벨입니다 — 객체 BBox 표시 on/off 와 표시 종류 필터이며, 시간축 추적 · 궤적 표출은 클라이언트에 없습니다. 「객체 필터」로 개명 확정(plan/features/live-toolbar-labels.md:31). (기획) 카메라 사이에서 같은 대상을 잇는 재식별 · 객체 추적 ID 는 완전 제외(plan/dev-scope.md:86 · :95 C-7 — analyzer 추론 의존) · PTZ 자동추적도 제외(:176 G-1). 「객체 추적 루트」는 기획 정의 없음 — 오너 질문(2026-12-02 「선별관제 고속검색이랑 객체 추적 루트 기능에서 필요할만한 에셋은 뭐가 있을까?」)에서 나온 말입니다. → (공용 화면 없음)
 - **NVR** — 카메라·영상 파일 채널을 받아 녹화하는 장비. 이 시스템에서는 NVR 에 물린 채널을 장치 트리에서 골라 분할 화면(16분할)에 띄우고, 칸마다 스트림 정보(코덱·해상도·fps·비트레이트)를 보며 PTZ 로 돌리는 화면을 가리킨다. 기획 문서 없음 — 오너 지시와 NVR 클라이언트 캡처가 근거. → `library-nvr`, `library-nvr-settings`, `library-nvr-log`, `library-nvr-status`, `library-nvr-playback`
 - **기준 카메라** — 투망을 발동시킨 그 카메라(이벤트·셀·지도 마커의 대상). → `library-dragnet`, `camera-radius-default`

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "section-header",
+  "type": "registry:ui",
+  "title": "SectionHeader",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/SectionHeader.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/SectionHeader.jsx",
+      "content": "import { SP, TYPE, W, T, R } from '../data/tokens';\nexport function SectionHeader({ heading, headingContent, trailing, loading = false }) {\n    if (loading) {\n        return (<div style={{\n                display: 'flex', alignItems: 'center', gap: SP[8],\n                width: '100%', minHeight: 32,\n            }}>\n        \n        <div style={{\n                width: '160px', height: '20px',\n                background: '#2e2e2e', borderRadius: R[4],\n                flexShrink: 0,\n            }}/>\n        \n        <div style={{\n                width: '100px', height: '16px',\n                background: '#2e2e2e', borderRadius: R[4],\n                flexShrink: 0,\n            }}/>\n        \n        <div style={{\n                marginLeft: 'auto',\n                width: '80px', height: '16px',\n                background: '#2e2e2e', borderRadius: R[4],\n                flexShrink: 0,\n            }}/>\n      </div>);\n    }\n    return (<div style={{\n            display: 'flex', alignItems: 'center', gap: SP[8],\n            width: '100%', minHeight: 32,\n        }}>\n      <h2 style={{\n            margin: 0,\n            ...TYPE.heading2,\n            fontWeight: W.bold,\n            color: '#ffffff',\n        }}>\n        {heading}\n      </h2>\n\n      \n      {headingContent}\n\n      \n      {trailing && (<div style={{\n                marginLeft: 'auto',\n                display: 'inline-flex', alignItems: 'center', gap: SP[4],\n                ...TYPE.body2,\n                fontWeight: W.medium,\n                color: '#9a9aa2',\n            }}>\n          {trailing}\n        </div>)}\n    </div>);\n}\n"
+    }
+  ]
+}

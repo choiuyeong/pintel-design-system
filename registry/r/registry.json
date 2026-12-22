@@ -1,0 +1,1296 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "pintel",
+  "homepage": "",
+  "items": [
+    {
+      "name": "core",
+      "type": "registry:lib",
+      "title": "토큰 · 아이콘 · 공용 데이터 · 공용 CSS",
+      "description": "색 · 타이포 · 간격 · 굵기 · 모서리 토큰, 아이콘 세트, 공용의 hover · 포커스 · 움직임 CSS. 모든 공용이 이 항목을 씁니다. 앱 진입점에서 pintel/styles/pintel.css 를 한 번 import 하세요.",
+      "files": [
+        {
+          "path": "pintel/components/icons.jsx",
+          "type": "registry:lib",
+          "target": "pintel/components/icons.jsx"
+        },
+        {
+          "path": "pintel/data/badge.js",
+          "type": "registry:lib",
+          "target": "pintel/data/badge.js"
+        },
+        {
+          "path": "pintel/data/button.js",
+          "type": "registry:lib",
+          "target": "pintel/data/button.js"
+        },
+        {
+          "path": "pintel/data/contrast.js",
+          "type": "registry:lib",
+          "target": "pintel/data/contrast.js"
+        },
+        {
+          "path": "pintel/data/event-severity.js",
+          "type": "registry:lib",
+          "target": "pintel/data/event-severity.js"
+        },
+        {
+          "path": "pintel/data/icons.js",
+          "type": "registry:lib",
+          "target": "pintel/data/icons.js"
+        },
+        {
+          "path": "pintel/data/tokens.js",
+          "type": "registry:lib",
+          "target": "pintel/data/tokens.js"
+        },
+        {
+          "path": "pintel/styles/pintel.css",
+          "type": "registry:file",
+          "target": "pintel/styles/pintel.css"
+        }
+      ]
+    },
+    {
+      "name": "accordion",
+      "type": "registry:ui",
+      "title": "Accordion",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Accordion.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Accordion.jsx"
+        }
+      ]
+    },
+    {
+      "name": "action-area",
+      "type": "registry:ui",
+      "title": "ActionArea",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/ActionArea.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/ActionArea.jsx"
+        }
+      ]
+    },
+    {
+      "name": "autocomplete",
+      "type": "registry:ui",
+      "title": "Autocomplete",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/popover",
+        "@pintel/search-field"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Autocomplete.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Autocomplete.jsx"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "Badge",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Badge.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Badge.jsx"
+        }
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "title": "Breadcrumb",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Breadcrumb.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Breadcrumb.jsx"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Button.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Button.jsx"
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "Card",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Card.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Card.jsx"
+        }
+      ]
+    },
+    {
+      "name": "chart",
+      "type": "registry:ui",
+      "title": "Chart",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Chart.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Chart.jsx"
+        }
+      ]
+    },
+    {
+      "name": "check-group",
+      "type": "registry:ui",
+      "title": "CheckGroup",
+      "registryDependencies": [
+        "@pintel/checkbox",
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/CheckGroup.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/CheckGroup.jsx"
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "Checkbox",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Checkbox.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Checkbox.jsx"
+        }
+      ]
+    },
+    {
+      "name": "checkmark",
+      "type": "registry:ui",
+      "title": "Checkmark",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Checkmark.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Checkmark.jsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:ui",
+      "title": "DataTable",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/DataTable.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/DataTable.jsx"
+        }
+      ]
+    },
+    {
+      "name": "date-field",
+      "type": "registry:ui",
+      "title": "DateField",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/DateField.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/DateField.jsx"
+        }
+      ]
+    },
+    {
+      "name": "event-badge",
+      "type": "registry:ui",
+      "title": "EventBadge",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/EventBadge.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/EventBadge.jsx"
+        }
+      ]
+    },
+    {
+      "name": "filter-button",
+      "type": "registry:ui",
+      "title": "FilterButton",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/FilterButton.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/FilterButton.jsx"
+        }
+      ]
+    },
+    {
+      "name": "framed",
+      "type": "registry:ui",
+      "title": "Framed",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Framed.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Framed.jsx"
+        }
+      ]
+    },
+    {
+      "name": "loading",
+      "type": "registry:ui",
+      "title": "Loading",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Loading.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Loading.jsx"
+        }
+      ]
+    },
+    {
+      "name": "message",
+      "type": "registry:ui",
+      "title": "Message",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Message.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Message.jsx"
+        }
+      ]
+    },
+    {
+      "name": "notice",
+      "type": "registry:ui",
+      "title": "Notice",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Notice.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Notice.jsx"
+        }
+      ]
+    },
+    {
+      "name": "number-field",
+      "type": "registry:ui",
+      "title": "NumberField",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/NumberField.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/NumberField.jsx"
+        }
+      ]
+    },
+    {
+      "name": "play-button",
+      "type": "registry:ui",
+      "title": "PlayButton",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/PlayButton.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/PlayButton.jsx"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Popover.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Popover.jsx"
+        }
+      ]
+    },
+    {
+      "name": "popup",
+      "type": "registry:ui",
+      "title": "Popup",
+      "registryDependencies": [
+        "@pintel/action-area",
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/popover"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Popup.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Popup.jsx"
+        }
+      ]
+    },
+    {
+      "name": "push-badge",
+      "type": "registry:ui",
+      "title": "PushBadge",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/PushBadge.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/PushBadge.jsx"
+        }
+      ]
+    },
+    {
+      "name": "radio",
+      "type": "registry:ui",
+      "title": "Radio",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Radio.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Radio.jsx"
+        }
+      ]
+    },
+    {
+      "name": "search-field",
+      "type": "registry:ui",
+      "title": "SearchField",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/SearchField.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/SearchField.jsx"
+        }
+      ]
+    },
+    {
+      "name": "section-header",
+      "type": "registry:ui",
+      "title": "SectionHeader",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/SectionHeader.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/SectionHeader.jsx"
+        }
+      ]
+    },
+    {
+      "name": "segmented",
+      "type": "registry:ui",
+      "title": "Segmented",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Segmented.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Segmented.jsx"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "Select",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/use-exit-anim"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Select.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Select.jsx"
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "Slider",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Slider.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Slider.jsx"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Switch.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Switch.jsx"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "type": "registry:ui",
+      "title": "Toast",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/message"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Toast.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Toast.jsx"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/popover"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Tooltip.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Tooltip.jsx"
+        }
+      ]
+    },
+    {
+      "name": "top-navigation",
+      "type": "registry:ui",
+      "title": "TopNavigation",
+      "registryDependencies": [
+        "@pintel/action-area",
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/notice",
+        "@pintel/radio"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/TopNavigation.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/TopNavigation.jsx"
+        }
+      ]
+    },
+    {
+      "name": "video",
+      "type": "registry:ui",
+      "title": "Video",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/Video.jsx",
+          "type": "registry:ui",
+          "target": "pintel/ds/Video.jsx"
+        }
+      ]
+    },
+    {
+      "name": "use-exit-anim",
+      "type": "registry:hook",
+      "title": "useExitAnim",
+      "registryDependencies": [
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/useExitAnim.js",
+          "type": "registry:hook",
+          "target": "pintel/ds/useExitAnim.js"
+        }
+      ]
+    },
+    {
+      "name": "use-reduced-motion",
+      "type": "registry:hook",
+      "title": "useReducedMotion",
+      "files": [
+        {
+          "path": "pintel/ds/useReducedMotion.js",
+          "type": "registry:hook",
+          "target": "pintel/ds/useReducedMotion.js"
+        }
+      ]
+    },
+    {
+      "name": "screen-support",
+      "type": "registry:lib",
+      "title": "화면 도움 파일",
+      "description": "화면 예시가 쓰는 데이터 · 도움 컴포넌트(권한 표 · 전광판).",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/button",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/notice",
+        "@pintel/slider"
+      ],
+      "files": [
+        {
+          "path": "pintel/components/SdrBoard.jsx",
+          "type": "registry:lib",
+          "target": "pintel/components/SdrBoard.jsx"
+        },
+        {
+          "path": "pintel/components/SdrScene.jsx",
+          "type": "registry:lib",
+          "target": "pintel/components/SdrScene.jsx"
+        },
+        {
+          "path": "pintel/components/gif89a.js",
+          "type": "registry:lib",
+          "target": "pintel/components/gif89a.js"
+        },
+        {
+          "path": "pintel/components/sdrRibbon.js",
+          "type": "registry:lib",
+          "target": "pintel/components/sdrRibbon.js"
+        },
+        {
+          "path": "pintel/components/sdrStage.js",
+          "type": "registry:lib",
+          "target": "pintel/components/sdrStage.js"
+        },
+        {
+          "path": "pintel/data/permissions.js",
+          "type": "registry:lib",
+          "target": "pintel/data/permissions.js"
+        },
+        {
+          "path": "pintel/data/sdr.js",
+          "type": "registry:lib",
+          "target": "pintel/data/sdr.js"
+        }
+      ]
+    },
+    {
+      "name": "screen-landing-noscreen",
+      "type": "registry:block",
+      "title": "화면 예시 · landing-noscreen",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/landing-noscreen.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/landing-noscreen.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-landing-setting",
+      "type": "registry:block",
+      "title": "화면 예시 · landing-setting",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/radio",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/landing-setting.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/landing-setting.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-login",
+      "type": "registry:block",
+      "title": "화면 예시 · login",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/login.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/login.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-signup",
+      "type": "registry:block",
+      "title": "화면 예시 · signup",
+      "registryDependencies": [
+        "@pintel/core"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/signup.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/signup.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-activation",
+      "type": "registry:block",
+      "title": "화면 예시 · event-activation",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-activation.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-activation.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-def",
+      "type": "registry:block",
+      "title": "화면 예시 · event-def",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/event-badge",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-def.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-def.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-def-add",
+      "type": "registry:block",
+      "title": "화면 예시 · event-def-add",
+      "registryDependencies": [
+        "@pintel/action-area",
+        "@pintel/core",
+        "@pintel/select",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-def-add.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-def-add.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-display",
+      "type": "registry:block",
+      "title": "화면 예시 · event-display",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/event-badge",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-display.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-display.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-display-proxy",
+      "type": "registry:block",
+      "title": "화면 예시 · event-display-proxy",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/event-badge",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-display-proxy.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-display-proxy.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-display-proxy2",
+      "type": "registry:block",
+      "title": "화면 예시 · event-display-proxy2",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/button",
+        "@pintel/card",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/data-table",
+        "@pintel/event-badge",
+        "@pintel/select",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-display-proxy2.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-display-proxy2.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-event-display-simple",
+      "type": "registry:block",
+      "title": "화면 예시 · event-display-simple",
+      "registryDependencies": [
+        "@pintel/action-area",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/event-badge",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/event-display-simple.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/event-display-simple.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-sdr-style",
+      "type": "registry:block",
+      "title": "화면 예시 · sdr-style",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/screen-support",
+        "@pintel/select",
+        "@pintel/slider",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/sdr-style.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/sdr-style.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-sdr-overlay",
+      "type": "registry:block",
+      "title": "화면 예시 · sdr-overlay",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/button",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/notice",
+        "@pintel/screen-support",
+        "@pintel/select",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/sdr-overlay.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/sdr-overlay.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-vms-display",
+      "type": "registry:block",
+      "title": "화면 예시 · vms-display",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/card",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/vms-display.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/vms-display.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-vms-display2",
+      "type": "registry:block",
+      "title": "화면 예시 · vms-display2",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/card",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/vms-display2.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/vms-display2.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-vms-display3",
+      "type": "registry:block",
+      "title": "화면 예시 · vms-display3",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/card",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/vms-display3.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/vms-display3.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-vms-display4",
+      "type": "registry:block",
+      "title": "화면 예시 · vms-display4",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/button",
+        "@pintel/card",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/data-table"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/vms-display4.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/vms-display4.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-permission-gates",
+      "type": "registry:block",
+      "title": "화면 예시 · permission-gates",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/button",
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/screen-support",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/permission-gates.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/permission-gates.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-menu-setting",
+      "type": "registry:block",
+      "title": "화면 예시 · menu-setting",
+      "registryDependencies": [
+        "@pintel/action-area",
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/switch",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/menu-setting.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/menu-setting.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-settings",
+      "type": "registry:block",
+      "title": "화면 예시 · settings",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/data-table",
+        "@pintel/number-field",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/settings.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/settings.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-camera-form",
+      "type": "registry:block",
+      "title": "화면 예시 · camera-form",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/select",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/camera-form.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/camera-form.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-camera-form2",
+      "type": "registry:block",
+      "title": "화면 예시 · camera-form2",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/select",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/camera-form2.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/camera-form2.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-camera-group",
+      "type": "registry:block",
+      "title": "화면 예시 · camera-group",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/camera-group.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/camera-group.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-events",
+      "type": "registry:block",
+      "title": "화면 예시 · events",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/data-table",
+        "@pintel/number-field",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/events.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/events.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-data-retention",
+      "type": "registry:block",
+      "title": "화면 예시 · data-retention",
+      "registryDependencies": [
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/data-table",
+        "@pintel/number-field",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/data-retention.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/data-retention.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-alarm-settings",
+      "type": "registry:block",
+      "title": "화면 예시 · alarm-settings",
+      "registryDependencies": [
+        "@pintel/badge",
+        "@pintel/button",
+        "@pintel/core",
+        "@pintel/event-badge",
+        "@pintel/notice",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/alarm-settings.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/alarm-settings.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-permission",
+      "type": "registry:block",
+      "title": "화면 예시 · permission",
+      "registryDependencies": [
+        "@pintel/core",
+        "@pintel/screen-support",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/permission.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/permission.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-account-mgmt",
+      "type": "registry:block",
+      "title": "화면 예시 · account-mgmt",
+      "registryDependencies": [
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/account-mgmt.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/account-mgmt.jsx"
+        }
+      ]
+    },
+    {
+      "name": "screen-account-mgmt-noperm",
+      "type": "registry:block",
+      "title": "화면 예시 · account-mgmt-noperm",
+      "registryDependencies": [
+        "@pintel/checkbox",
+        "@pintel/core",
+        "@pintel/top-navigation",
+        "@pintel/use-reduced-motion"
+      ],
+      "files": [
+        {
+          "path": "pintel/screens/account-mgmt-noperm.jsx",
+          "type": "registry:file",
+          "target": "pintel/screens/account-mgmt-noperm.jsx"
+        }
+      ]
+    },
+    {
+      "name": "all",
+      "type": "registry:ui",
+      "title": "공개 공용 전부",
+      "description": "공용 전부와 배럴(pintel/ds/index.js). import { Button } from \"./pintel/ds\" 로 씁니다.",
+      "registryDependencies": [
+        "@pintel/accordion",
+        "@pintel/action-area",
+        "@pintel/autocomplete",
+        "@pintel/badge",
+        "@pintel/breadcrumb",
+        "@pintel/button",
+        "@pintel/card",
+        "@pintel/chart",
+        "@pintel/check-group",
+        "@pintel/checkbox",
+        "@pintel/checkmark",
+        "@pintel/data-table",
+        "@pintel/date-field",
+        "@pintel/event-badge",
+        "@pintel/filter-button",
+        "@pintel/framed",
+        "@pintel/loading",
+        "@pintel/message",
+        "@pintel/notice",
+        "@pintel/number-field",
+        "@pintel/play-button",
+        "@pintel/popover",
+        "@pintel/popup",
+        "@pintel/push-badge",
+        "@pintel/radio",
+        "@pintel/search-field",
+        "@pintel/section-header",
+        "@pintel/segmented",
+        "@pintel/select",
+        "@pintel/slider",
+        "@pintel/switch",
+        "@pintel/toast",
+        "@pintel/tooltip",
+        "@pintel/top-navigation",
+        "@pintel/use-exit-anim",
+        "@pintel/use-reduced-motion",
+        "@pintel/video"
+      ],
+      "files": [
+        {
+          "path": "pintel/ds/index.js",
+          "type": "registry:ui",
+          "target": "pintel/ds/index.js"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "message",
+  "type": "registry:ui",
+  "title": "Message",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Message.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Message.jsx",
+      "content": "import { T, SP, R, W, TYPE, SEM } from '../data/tokens';\nimport { Icon } from '../components/icons';\nexport const MESSAGE_TONE = {\n    info: { color: T.primaryStrong, icon: null },\n    caution: { color: T.cautionary, icon: 'warning' },\n    error: { color: T.error, icon: 'error' },\n    success: { color: T.positive, icon: 'check_circle' },\n};\nexport function Message({ tone = 'info', title, children, style }) {\n    const t = MESSAGE_TONE[tone] || MESSAGE_TONE.info;\n    return (<div role=\"status\" style={{\n            display: 'flex', gap: SP[10], alignItems: 'flex-start',\n            padding: SP[12],\n            background: SEM.background.elevatedAlternative,\n            border: `1px solid ${SEM.line.solidAlternative}`,\n            borderLeft: `3px solid ${t.color}`,\n            borderRadius: R[8],\n            ...style,\n        }}>\n      {t.icon ? (<span style={{ display: 'inline-flex', flexShrink: 0, marginTop: '1px' }}>\n          <Icon name={t.icon} size={16} color={t.color}/>\n        </span>) : null}\n      <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], minWidth: 0 }}>\n        {title != null ? (<span style={{ ...TYPE.label1, fontWeight: W.semibold, color: t.color }}>{title}</span>) : null}\n        {children != null ? (<span style={{ ...TYPE.label1Reading, color: SEM.label.secondary }}>{children}</span>) : null}\n      </div>\n    </div>);\n}\n"
+    }
+  ]
+}

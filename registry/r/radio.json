@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "radio",
+  "type": "registry:ui",
+  "title": "Radio",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Radio.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Radio.jsx",
+      "content": "import { SP, TYPE, T, SEM, N, STATE } from '../data/tokens';\nexport const RADIO_SIZE = {\n    sm: { box: 16, dot: 6, gap: SP[6], type: TYPE.label2 },\n    default: { box: 20, dot: 8, gap: SP[8], type: TYPE.label1 },\n};\nexport function Radio({ checked = false, disabled = false, size = 'sm', name, onChange, ariaLabel, children, }) {\n    const z = RADIO_SIZE[size] || RADIO_SIZE.sm;\n    const pick = disabled || typeof onChange !== 'function' ? undefined : () => onChange();\n    return (<span role=\"radio\" aria-checked={checked} aria-disabled={disabled || undefined} aria-label={children == null ? ariaLabel : undefined} data-name={name} data-size={size} tabIndex={disabled ? -1 : 0} onClick={pick} onKeyDown={pick ? (e) => { if (e.key === ' ' || e.key === 'Enter') {\n        e.preventDefault();\n        pick();\n    } } : undefined} className=\"pds-radio\" style={{\n            '--pds-radio-ring': STATE.focusColor,\n            display: 'inline-flex', alignItems: 'center',\n            ...(children != null ? { gap: z.gap, ...z.type, color: checked ? N.neutral99 : SEM.label.alternative } : null),\n            cursor: disabled ? 'not-allowed' : (pick ? 'pointer' : 'default'),\n            opacity: disabled ? 0.4 : 1,\n            whiteSpace: 'nowrap', userSelect: 'none',\n        }}>\n      <span aria-hidden=\"true\" style={{\n            width: `${z.box}px`, height: `${z.box}px`, flexShrink: 0, boxSizing: 'border-box',\n            borderRadius: '50%',\n            border: checked ? `1px solid ${T.primary}` : `2px solid ${SEM.line.normalNormal}`,\n            background: checked ? T.primary : 'transparent',\n            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',\n        }}>\n        {checked && <span style={{ width: `${z.dot}px`, height: `${z.dot}px`, borderRadius: '50%', background: N.neutral99 }}/>}\n      </span>\n      {children}\n    </span>);\n}\n"
+    }
+  ]
+}

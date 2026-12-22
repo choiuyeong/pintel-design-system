@@ -94,7 +94,7 @@
 - `solidNeutral` = #333438 · XAML `Pintel.Semantic.Line.Solid.Neutral` — 중간 보더(불투명형)
 - `solidAlternative` = #2e2e35 · XAML `Pintel.Semantic.Line.Solid.Alternative` — ghost 버튼·약한 보더
 - `border` = #2a2a30 · XAML `Pintel.Semantic.Line.Border` — 패널·카드 기본 보더 (ghost 버튼·아바타 원의 배경 채움도 같은 값)
-- `divider` = #232329 · XAML `Pintel.Semantic.Line.Divider` — 표 행 구분선·내부 분할선
+- `divider` = #232329 · XAML `Pintel.Semantic.Line.Divider` — 표 행 구분선·내부 분할선(어두운 면 — 바탕이 밝아지는 행·카드 위에서는 line.normal* 투명형)
 
 **fill**
 
@@ -286,6 +286,16 @@ Neutral은 밝음(99)에서 어둠(5)까지 14단계로 구성된 그레이 램�
 Figma "디자인 시스템 3" Icon 섹션에서 추출한 핀텔 아이콘 세트입니다. 모든 아이콘은 20×20 그리드에 정렬되며, 활성(#0066FF) · 주의(#FFA938) · 위험(#FF6363) · 비활성(#B1B1B2) 상태 색을 사용합니다. 토큰 단일 출처(tokens.js ICONS)에서 정의되어 화면·MCP가 동일 목록을 공유합니다.
 
 **언제 쓰나** — 버튼 · 입력 · 리스트 · 맵 마커 등에서 기능을 직관적으로 전달할 때 사용합니다. 같은 의미에는 같은 아이콘을 일관되게 적용하세요. 코드에서는 <Icon name="search" size={20} /> 형태로 사용합니다.
+
+### Logo `logo-default`
+
+핀텔 회사 로고(사각 P · 오너 확인 2026-12-09 「사각 P는 회사 로고 맞아」)와 Variety 묶음(육각 P — 지금 로그인 · 제목 막대 로고 · 오너 2026-12-09 「육각 P는 variety로 넣어줘」 · 회사 로고에서 나온 모양이 아니고 조합은 남의 표식에서 옴 · 출처 확인 전)을 한 곳에 모았습니다.
+
+맨 위가 회사 로고(사각 P), 아래 Variety 묶음이 육각 P 입니다(오너 2026-12-09 「육각 P는 variety로 넣어줘」 — 묶음 이름은 진열 자리이지 계보가 아님 · 육각 P 는 회사 로고에서 나온 모양이 아니고 조합은 남의 표식에서 옴). 로그인 화면의 로고는 2026-11-26 에 사각 P(pintel-logo.png)에서 육각 P(brand/favicon-hex.svg)로 바뀌었습니다. 두 파일 모두 레포에 있고 쓰이는 곳이 달라 둘 다 적습니다. 작은 줄은 화면이 실제로 쓰는 크기(14 · 16 · 24 · 40px)입니다. 로고는 파일이 아니라 모양이 자산이라, 출처 · 쓸 수 있는 곳을 파일과 함께 봅니다(육각 P 대장: public/brand/README.md · 사각 P 는 회사 로고 · 대장 밖).
+
+**언제 쓰나** — 이 페이지는 목록이지 허가가 아닙니다 — 실렸다고 새 자리에 걸어도 된다는 뜻이 아니며, 새 자리에 걸기 전에 오너에게 묻습니다(DESIGN.md 「식별 표식」). 육각 P 는 조합을 남의 표식에서 가져왔고(주인 · 상표 모름) 웹에 쓰기로 했으며(오너 11-26 「웹에 쓸거야」 · 범위 풀이는 에이전트), 제품(WPF)에 쓸지는 결정 대기(favicon-hex ⓕ)라 정해지기 전에는 옮기지 않습니다. 사각 P 는 회사 로고입니다(오너 확인 2026-12-09 「사각 P는 회사 로고 맞아」) — 그래도 새 자리에 거는 것은 오너 지시로 하고, 벡터 원본은 아직 없습니다(PNG 한 장). 이미 건 자리에서 바꿀 때는 새로 그리거나 복사본을 만들지 말고 이 두 파일을 경로로 부릅니다. 새 로고 파일을 들이면 public/brand/README.md 표에 출처 · 사용을 먼저 적습니다.
+
+별칭: 로고 · 브랜드 · 파비콘 · 심볼 · 로그인 로고 · logo · brand · favicon · symbol
 
 ### Spacing.Style `spacing-style`
 
@@ -1400,6 +1410,24 @@ NVR 클라이언트 재생 탭입니다. 형제 화면(NVR UI · 설정 · 로�
 
 구성: Button, Search field, Segmented, Select, Tooltip
 
+### 고속검색_01 `library-fast-search-01`
+
+언제 · 어디서 · 어떤 옷 조건으로 저장 영상의 검출 기록에서 사람을 찾는 고속검색 창입니다(오너 시안 「고속검색 22.html」 사람 찾기 v0.47 에 디자인 시스템을 입힘 · 기획 4.2 J-3 속성검색). 조건 입력 세 단계(언제 · 어디서 · 어떤 옷) + 결과 카드 격자(사진 · 검출 시각 · 동 · 옷 속성 · 카메라) + 후보 상세 + 조건 넓히기 + 관심 후보 + 문장으로 찾기.
+
+구성: Top navigation, Button, Segmented control, Select, Search field, Date picker, Radio, Checkbox, Switch, Slider, Content badge, Notice, Section message, Loading
+
+### 고속검색_02 `library-fast-search-02`
+
+고속검색_01(사람 찾기)의 레이캐스트 버전입니다 — 같은 흐름 · 문구 · 동작에 레이캐스트 결(거의 검정 바탕 · 한 단씩 밝아지는 면 · 가는 선 · 흰 주 단추 · 키캡 · 맨 위 큰 찾기 줄 · 맨 아래 동작 줄 · 옅은 색 꼬리표)을 입혔습니다. 색 · 모양은 docs/brand-references/awesome-design-md/raycast.md 에서 가져왔고 이 화면에만 씁니다(토큰 밖 값).
+
+구성: Top navigation, Button, Segmented control, Select, Search field, Date picker, Radio, Checkbox, Switch, Slider, Content badge, Notice, Section message, Loading
+
+### 고속검색_03 `library-fast-search-03`
+
+고속검색_01(사람 찾기)의 팔란티어 버전입니다 — 같은 흐름 · 문구 · 동작에 팔란티어 결(흰 머리 띠 · 어두운 제품 면 · 소수 색인 /0.1 · 은색 큰 가는 글자 · 고정폭 숫자 · 1px 은색 실선 · 초록 점 · 모서리 2 · 흰 주 단추 · 고른 카드는 흰 면으로 뒤집기)을 입혔습니다. 색 · 모양은 docs/brand-references/awesome-design-md/palantir.md 에서 가져왔고 이 화면에만 씁니다(토큰 밖 값).
+
+구성: Top navigation, Button, Segmented control, Select, Search field, Date picker, Radio, Checkbox, Switch, Slider, Content badge, Notice, Section message, Loading
+
 ## 기획 용어 사전
 
 ### 선별관제
@@ -1439,7 +1467,7 @@ NVR 클라이언트 재생 탭입니다. 형제 화면(NVR UI · 설정 · 로�
 (기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐).
 
 같은 말: 고속검색 · 고속 검색 · 인상착의 검색 · 썸네일 검색 · 속성 검색 · J-3 · J-4
-공용: `library-fast-search`, `library-event-search`
+공용: `library-fast-search`, `library-fast-search-01`, `library-fast-search-02`, `library-fast-search-03`, `library-event-search`
 근거: prevax_gui docs/plan/dev-scope.md §4.2 · docs/analysis/coverage-matrix.md J-3 · J-4(도봉 SFR-028) · 오너 지시 2026-11-11 「이런 컨텐츠를 담은 고속검색 창을 우리의 디자인을 입혀서 다르게 만들어줘」 · docs/specs/library-fast-search.md
 
 ### 객체 추적
@@ -1447,7 +1475,7 @@ NVR 클라이언트 재생 탭입니다. 형제 화면(NVR UI · 설정 · 로�
 (제품) 실시간영상 툴바 토글의 라벨입니다 — 객체 BBox 표시 on/off 와 표시 종류 필터이며, 시간축 추적 · 궤적 표출은 클라이언트에 없습니다. 「객체 필터」로 개명 확정(plan/features/live-toolbar-labels.md:31). (기획) 카메라 사이에서 같은 대상을 잇는 재식별 · 객체 추적 ID 는 완전 제외(plan/dev-scope.md:86 · :95 C-7 — analyzer 추론 의존) · PTZ 자동추적도 제외(:176 G-1). 「객체 추적 루트」는 기획 정의 없음 — 오너 질문(2026-12-02 「선별관제 고속검색이랑 객체 추적 루트 기능에서 필요할만한 에셋은 뭐가 있을까?」)에서 나온 말입니다.
 
 같은 말: Object Tracking · ci_view_tracking · VIDOPS_OBJECT_TRACKING
-**공용 화면 없음** — ⚠ 추적 경로 공용 화면 없음 — 기획도 없습니다. library-fast-search 의 이동 경로(오너 참고 그림을 옮긴 에이전트 해석 · 오너 확인 전)나 library-dragnet(같은 그룹 카메라 — 경로 인접은 4.1 제외 · plan/features/dragnet-monitoring.md:62)으로 대체하지 마세요. 「객체 추적 루트」가 가리키는 기능은 오너 답 대기입니다(docs/design-guide-compliance.md 2절 · 2026-12-02).
+**공용 화면 없음** — ⚠ 추적 경로 공용 화면 없음 — 기획도 없습니다. library-fast-search 의 이동 경로(오너 참고 그림을 옮긴 에이전트 해석 · 오너 확인 전)나 library-dragnet(같은 그룹 카메라 — 경로 인접은 4.1 제외 · plan/features/dragnet-monitoring.md:62)으로 대체하지 마세요. 오너 말 「객체 추적 루트」는 한 기능이 아니라 두 기능을 함께 부르는 말입니다(오너 답 2026-12-10 「ⓐ 고속검색의 이동 경로 · ⓑ 투망 두개야」) — ⓐ 이동 경로는 library-fast-search 지도 보기(기획 없음 · 에이전트 해석), ⓑ 는 「투망 관제」 항목(같은 그룹 카메라 격자 · 지도 진입과 경로 인접은 4.1 제외). 이 항목(툴바 라벨)의 maps 는 그래서 비워 둡니다 — 두 화면 중 하나로 이 말을 대체하지 마세요.
 근거: plan/features/live-toolbar-labels.md :31 · analysis/live-toolbar-toggles-research.md :171 · :275 · plan/dev-scope.md :86 · :95 · :176 · plan/features/dragnet-monitoring.md :62 · :147
 
 ### NVR
@@ -1815,7 +1843,7 @@ ShowDialog()로 띄워 부모 창을 블록하는 별도 창.
 기획 정의 없음 — 오너 질문(2026-10-22 「관제에서 디지털 트윈이 될 만한 요소가 뭔가 있을까?」)에서 나온 말입니다. prevax_gui/docs 에 「트윈」 0건.
 
 같은 말: 디지털 트윈 · 디지털트윈 · digital twin · 트윈
-**공용 화면 없음** — ⚠ 공용 화면 없음 — **기획도 없습니다.** GIS 관제 · GIS 관제 2(웹) · 눕혀 보기 시안으로 대체하지 마세요. 제품 DB 에 있는 현장 데이터(master-schema.sql): 카메라 위치 · 바라보는 방향(map_camera_info.viewing_direction) · PTZ 여부(camera_info.ptz_status) · 고장(camera_status_info) · 장비 위치 · 상태(map_equipment_info · equipment_status_info) · 전광판 운영 상태와 이벤트 연동 문구(led_vms_operation_state · led_vms_screen_text_info) · 분석기 위치 · 구역 / 교차로(area_subsection_info) · 교통 흐름 단계(map_traffic_flow_display_criteria) · 히트맵 단계(heatmap_config_type). 없는 것: 화각의 각도 · 거리(시안의 화각은 목업) · 건물 3D · 실내 평면도(area_camera_coordinate_info 의 x · y · angle 은 뜻 미확인). ⚠ 시안을 만들어도 Library 등록과 maps 채우기는 기획이 확정된 뒤입니다(멀티모달 RAG 와 같은 순서). 후보 정리(업계 사례 · 요소 ①~⑩ · 선별관제 적용 순위 · 제외 확정 L-2 비상벨 / M-4 방송): docs/digital-twin-plan.md.
+**공용 화면 없음** — ⚠ 공용 화면 없음 — **기획도 없습니다.** GIS 관제 · GIS 관제 2(웹) · 눕혀 보기 시안으로 대체하지 마세요. 제품 DB 에 있는 현장 데이터(master-schema.sql): 카메라 위치 · 바라보는 방향(map_camera_info.viewing_direction) · PTZ 여부(camera_info.ptz_status) · 고장(camera_status_info) · 장비 위치 · 상태(map_equipment_info · equipment_status_info) · 전광판 운영 상태와 이벤트 연동 문구(led_vms_operation_state · led_vms_screen_text_info) · 분석기 위치 · 구역 / 교차로(area_subsection_info) · 교통 흐름 단계(map_traffic_flow_display_criteria) · 히트맵 단계(heatmap_config_type). 없는 것: 화각의 각도 · 거리(시안의 화각은 목업) · 건물 3D · 실내 평면도(area_camera_coordinate_info 의 x · y · angle 은 뜻 미확인). ⚠ 시안을 만들어도 Library 등록과 maps 채우기는 기획이 확정된 뒤입니다(멀티모달 RAG 와 같은 순서). 후보 정리(업계 사례 · 요소 ①~⑩ · 선별관제 적용 순위 · 제외 확정 L-2 비상벨 / M-4 방송): docs/digital-twin-plan.md. 2026-12-08 오너 지시(「이런식의 디지털 트윈 적용 버전도 하나 만들어줘 GIS에」)로 눕혀 보기 시안에 ④ 밀도 기둥 옵션(값 목업 · 처음 기본 끔 → 같은 날 오너 「흰색으로 기본 바꿔줘」로 시안 기본 흰색 → 2026-12-10 「이게 기본화면으로」로 바닥 · 에이전트 해석)을 넣었습니다 — 오너가 자리를 지목한 비교 옵션이지 트윈의 정의나 출발점이 아닙니다. 「디지털 트윈 화면」 요청에 이 시안을 내주지 마세요.
 근거: 오너 질문 2026-10-22 · prevax_gui/docs/analysis/db-schema/master-schema.sql
 
 ### 동일개소

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "button",
+  "type": "registry:ui",
+  "title": "Button",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Button.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Button.jsx",
+      "content": "import { SP, TYPE, W, T, SEM, N, CH, STATE, R } from '../data/tokens';\nimport { BUTTON_SIZE, BUTTON_VARIANT, BUTTON_LABEL_SIZE } from '../data/button.js';\nconst hexA = (hex, a) => {\n    const n = parseInt(hex.slice(1), 16);\n    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;\n};\nexport { BUTTON_SIZE, BUTTON_VARIANT } from '../data/button.js';\nexport const BUTTON_SHAPE = { default: null, circle: '50%', pill: R.full };\nexport function Button({ variant = 'default', size = 'sm', shape = 'default', labelSize = 'default', disabled = false, type = 'button', onClick, title, ariaLabel, ariaExpanded, ariaPressed, children, style, }) {\n    const z = BUTTON_SIZE[size] || BUTTON_SIZE.sm;\n    const v = BUTTON_VARIANT[variant] || BUTTON_VARIANT.default;\n    if (!(labelSize in BUTTON_LABEL_SIZE) && import.meta.env?.DEV)\n        console.warn(`[Button] labelSize=\"${labelSize}\" 는 받지 않습니다 — size 축의 글자로 그립니다(받는 값: default · xs).`);\n    return (<button type={type} onClick={onClick} disabled={disabled} title={title} aria-label={ariaLabel} aria-expanded={ariaExpanded} aria-pressed={ariaPressed} data-variant={variant} data-size={size} className=\"pds-btn\" style={{\n            '--pds-btn-bg': v.bg,\n            '--pds-btn-fg': v.fg,\n            '--pds-btn-bd': v.bd,\n            '--pds-btn-bg-hover': v.bgHover,\n            '--pds-btn-ring': hexA(v.ring.startsWith('#') ? v.ring : T.primaryStrong, STATE.focusAlpha),\n            height: `${z.height}px`,\n            ...(z.width ? { width: `${z.width}px` } : null),\n            padding: z.padding,\n            gap: z.gap,\n            ...z.type,\n            ...(BUTTON_LABEL_SIZE[labelSize] || null),\n            fontWeight: v.weight,\n            textDecoration: variant === 'link' ? 'underline' : 'none',\n            textUnderlineOffset: variant === 'link' ? '4px' : undefined,\n            fontFamily: T.font,\n            ...(BUTTON_SHAPE[shape] ? { borderRadius: BUTTON_SHAPE[shape] } : null),\n            ...style,\n        }}>{children}</button>);\n}\n"
+    }
+  ]
+}

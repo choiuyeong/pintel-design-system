@@ -59,7 +59,7 @@ export const PLAN_TERMS = [
     aliases: ['고속검색', '고속 검색', '인상착의 검색', '썸네일 검색', '속성 검색', 'J-3', 'J-4'],
     meaning: '(기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐).',
     kind: 'screen',
-    maps: ['library-fast-search', 'library-event-search'],
+    maps: ['library-fast-search', 'library-fast-search-01', 'library-fast-search-02', 'library-fast-search-03', 'library-event-search'],
     source: 'prevax_gui docs/plan/dev-scope.md §4.2 · docs/analysis/coverage-matrix.md J-3 · J-4(도봉 SFR-028) · 오너 지시 2026-11-11 「이런 컨텐츠를 담은 고속검색 창을 우리의 디자인을 입혀서 다르게 만들어줘」 · docs/specs/library-fast-search.md',
   },
   {
@@ -69,7 +69,7 @@ export const PLAN_TERMS = [
     meaning: '(제품) 실시간영상 툴바 토글의 라벨입니다 — 객체 BBox 표시 on/off 와 표시 종류 필터이며, 시간축 추적 · 궤적 표출은 클라이언트에 없습니다. 「객체 필터」로 개명 확정(plan/features/live-toolbar-labels.md:31). (기획) 카메라 사이에서 같은 대상을 잇는 재식별 · 객체 추적 ID 는 완전 제외(plan/dev-scope.md:86 · :95 C-7 — analyzer 추론 의존) · PTZ 자동추적도 제외(:176 G-1). 「객체 추적 루트」는 기획 정의 없음 — 오너 질문(2026-12-02 「선별관제 고속검색이랑 객체 추적 루트 기능에서 필요할만한 에셋은 뭐가 있을까?」)에서 나온 말입니다.',
     kind: 'screen',
     maps: [],
-    note: '⚠ 추적 경로 공용 화면 없음 — 기획도 없습니다. library-fast-search 의 이동 경로(오너 참고 그림을 옮긴 에이전트 해석 · 오너 확인 전)나 library-dragnet(같은 그룹 카메라 — 경로 인접은 4.1 제외 · plan/features/dragnet-monitoring.md:62)으로 대체하지 마세요. 「객체 추적 루트」가 가리키는 기능은 오너 답 대기입니다(docs/design-guide-compliance.md 2절 · 2026-12-02).',
+    note: '⚠ 추적 경로 공용 화면 없음 — 기획도 없습니다. library-fast-search 의 이동 경로(오너 참고 그림을 옮긴 에이전트 해석 · 오너 확인 전)나 library-dragnet(같은 그룹 카메라 — 경로 인접은 4.1 제외 · plan/features/dragnet-monitoring.md:62)으로 대체하지 마세요. 오너 말 「객체 추적 루트」는 한 기능이 아니라 두 기능을 함께 부르는 말입니다(오너 답 2026-12-10 「ⓐ 고속검색의 이동 경로 · ⓑ 투망 두개야」) — ⓐ 이동 경로는 library-fast-search 지도 보기(기획 없음 · 에이전트 해석), ⓑ 는 「투망 관제」 항목(같은 그룹 카메라 격자 · 지도 진입과 경로 인접은 4.1 제외). 이 항목(툴바 라벨)의 maps 는 그래서 비워 둡니다 — 두 화면 중 하나로 이 말을 대체하지 마세요.',
     source: 'plan/features/live-toolbar-labels.md :31 · analysis/live-toolbar-toggles-research.md :171 · :275 · plan/dev-scope.md :86 · :95 · :176 · plan/features/dragnet-monitoring.md :62 · :147',
   },
   {
@@ -458,7 +458,8 @@ export const PLAN_TERMS = [
       '장비 위치 · 상태(map_equipment_info · equipment_status_info) · 전광판 운영 상태와 이벤트 연동 문구(led_vms_operation_state · led_vms_screen_text_info) · 분석기 위치 · 구역 / 교차로(area_subsection_info) · 교통 흐름 단계(map_traffic_flow_display_criteria) · 히트맵 단계(heatmap_config_type). ' +
       '없는 것: 화각의 각도 · 거리(시안의 화각은 목업) · 건물 3D · 실내 평면도(area_camera_coordinate_info 의 x · y · angle 은 뜻 미확인). ' +
       '⚠ 시안을 만들어도 Library 등록과 maps 채우기는 기획이 확정된 뒤입니다(멀티모달 RAG 와 같은 순서). ' +
-      '후보 정리(업계 사례 · 요소 ①~⑩ · 선별관제 적용 순위 · 제외 확정 L-2 비상벨 / M-4 방송): docs/digital-twin-plan.md.',
+      '후보 정리(업계 사례 · 요소 ①~⑩ · 선별관제 적용 순위 · 제외 확정 L-2 비상벨 / M-4 방송): docs/digital-twin-plan.md. ' +
+      '2026-12-08 오너 지시(「이런식의 디지털 트윈 적용 버전도 하나 만들어줘 GIS에」)로 눕혀 보기 시안에 ④ 밀도 기둥 옵션(값 목업 · 처음 기본 끔 → 같은 날 오너 「흰색으로 기본 바꿔줘」로 시안 기본 흰색 → 2026-12-10 「이게 기본화면으로」로 바닥 · 에이전트 해석)을 넣었습니다 — 오너가 자리를 지목한 비교 옵션이지 트윈의 정의나 출발점이 아닙니다. 「디지털 트윈 화면」 요청에 이 시안을 내주지 마세요.',
     source: '오너 질문 2026-10-22 · prevax_gui/docs/analysis/db-schema/master-schema.sql',
   },
   {

@@ -810,7 +810,7 @@ export const SEMANTIC_LINE = [
   { key: 'solidAlternative',  value: '#2e2e35',   xamlKey: 'Pintel.Semantic.Line.Solid.Alternative',  role: 'ghost 버튼·약한 보더',       semanticLight: '#F4F4F5' },
   // 아래 2단계는 화면에서 가장 많이 쓰이는 보더인데 대응 토큰이 없어 hex 로 박혀 있었다(각 467곳·226곳).
   { key: 'border',            value: '#2a2a30',   xamlKey: 'Pintel.Semantic.Line.Border',             role: '패널·카드 기본 보더 (ghost 버튼·아바타 원의 배경 채움도 같은 값)', semanticLight: '#E8E8EC' },
-  { key: 'divider',           value: '#232329',   xamlKey: 'Pintel.Semantic.Line.Divider',            role: '표 행 구분선·내부 분할선',    semanticLight: '#EFEFF1' },
+  { key: 'divider',           value: '#232329',   xamlKey: 'Pintel.Semantic.Line.Divider',            role: '표 행 구분선·내부 분할선(어두운 면 — 바탕이 밝아지는 행·카드 위에서는 line.normal* 투명형)',    semanticLight: '#EFEFF1' },
 ];
 
 // Fill — 표면 채움(3단계)

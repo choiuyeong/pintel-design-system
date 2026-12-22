@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "accordion",
+  "type": "registry:ui",
+  "title": "Accordion",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/Accordion.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/Accordion.jsx",
+      "content": "import { useId } from 'react';\nimport { SP, SEM, TYPE, R, MO, CH, STATE, W } from '../data/tokens';\nimport { Icon } from '../components/icons';\nexport const ACCORDION_SIZE = {\n    default: { h: CH.lg, pad: `0 ${SP[16]}`, type: TYPE.label1, caret: 14, contentPad: `${SP[8]} ${SP[16]} ${SP[16]}` },\n    sm: { h: CH.sm, pad: `0 ${SP[12]}`, type: TYPE.label2, caret: 12, contentPad: `${SP[8]} ${SP[12]} ${SP[12]}` },\n    inline: { h: null, pad: 0, type: TYPE.caption2, caret: 12, contentPad: `${SP[4]} 0 0` },\n};\nexport function Accordion({ open = false, onToggle, label, leading, trailing, size = 'default', divider = size !== 'inline', surface = false, children, style, }) {\n    const z = ACCORDION_SIZE[size] || ACCORDION_SIZE.default;\n    const inline = z.h == null;\n    const id = useId();\n    const panelId = `${id}-panel`;\n    const triggerId = `${id}-trigger`;\n    return (<div style={{ ...(divider ? { borderBottom: `1px solid ${SEM.line.divider}` } : null), ...style }}>\r\n      <button type=\"button\" id={triggerId} onClick={onToggle} aria-expanded={open} aria-controls={panelId} className={inline ? 'pds-accordion-trigger pds-hit24' : 'pds-accordion-trigger'} style={{\n            width: inline ? 'auto' : '100%',\n            ...(inline ? null : { height: `${z.h}px` }),\n            padding: z.pad, boxSizing: 'border-box',\n            display: inline ? 'inline-flex' : 'flex', alignItems: 'center', gap: inline ? SP[4] : SP[8],\n            background: 'transparent', border: 'none', cursor: 'pointer',\n            textAlign: 'left', fontFamily: 'inherit',\n            ...(inline ? { userSelect: 'none' } : null),\n            ...z.type, fontWeight: W.medium,\n            color: open ? SEM.label.strong : SEM.label.normal,\n            transition: `color ${MO.fast} ${MO.standard}`,\n        }}>\r\n        {leading}\r\n        \r\n        <span style={inline\n            ? { minWidth: 0 }\n            : { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>\r\n        {trailing}\r\n        \r\n        <Icon name=\"arrow_drop_down\" size={z.caret} color=\"currentColor\" style={{\n            flexShrink: 0,\n            transform: open ? 'rotate(180deg)' : 'none',\n            transition: `transform ${MO.layout} ${open ? MO.enter : MO.exit}`,\n        }}/>\r\n      </button>\r\n\r\n      \r\n      <div id={panelId} role=\"region\" aria-labelledby={triggerId} inert={!open || undefined} style={{\n            display: 'grid',\n            gridTemplateRows: open ? '1fr' : '0fr',\n            transition: `grid-template-rows ${MO.layout} ${open ? MO.enter : MO.exit}`,\n        }}>\r\n        <div style={{ minHeight: 0, overflow: 'hidden' }}>\r\n          <div style={{\n            padding: z.contentPad,\n            ...(surface ? { background: SEM.background.elevatedAlternative, borderRadius: R[6] } : null),\n        }}>\r\n            {children}\r\n          </div>\r\n        </div>\r\n      </div>\r\n    </div>);\n}\n"
+    }
+  ]
+}

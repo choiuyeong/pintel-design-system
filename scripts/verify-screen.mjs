@@ -16,6 +16,10 @@
  *   ① 잘려 나감      — overflow:hidden 경계를 넘어 실제로 안 보이는 요소(밀려난 컬럼·잘린 툴팁)
  *                     SVG/이미지 등 도형은 지도·마스크일 수 있어 별도 집계(참고)로 분리한다
  *                     스크롤 컨테이너 안의 넘침은 정상이라 제외한다
+ *                     **장식**도 제외하고 따로 센다(참고) — 보조기술에서 숨겼고(aria-hidden="true" 조상) · 누를 수 없고(pointer-events:none)
+ *                     · 글자가 없는 요소. 빛 사선 띠처럼 기울인 큰 그림을 상자로 잘라 보이는 게 정상인 것들이다
+ *                     (2026-12-18 오너 「검증기도 장식은 빼도록 고쳐줘」 — GisRayGlowStripe 의 빛 막대 29개가 「잘려 나감」으로 잡혔음).
+ *                     ⚠ 셋 다 맞아야 뺀다 — 글자가 있으면 보이는 정보가 잘린 것이라 장식이어도 잡고, 누를 수 있으면 장식이 아니다.
  *   ② 잘림          — scrollWidth > clientWidth 인 텍스트 컨테이너
  *   ③ 페이지 오버플로 — 문서 가로 스크롤 발생
  *   ④ 호버 함정      — pointer-events 를 막지 않은 채 다른 요소를 덮은 오버레이
@@ -231,7 +235,7 @@ const MEASURE = `(function(){
     if (first.text && last.text && Math.abs(li - ri) > 3) bad.push('글자 좌 ' + li + ' ≠ 우 ' + ri);
     return bad.length ? { el: label(pill), size: Math.round(pr.width) + '×' + Math.round(pr.height), bad: bad.join(' · ') } : null;
   };
-  var out = { outOfFrame: [], clippedShapes: [], truncated: [], truncatedWithAlt: [], hoverTraps: [], undefColor: 0, pillInset: [],
+  var out = { outOfFrame: [], clippedShapes: [], decorClipped: 0, truncated: [], truncatedWithAlt: [], hoverTraps: [], undefColor: 0, pillInset: [],
               frame: { w: Math.round(fr.width), h: Math.round(fr.height) },
               pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
               text: document.body.innerText.length };
@@ -270,7 +274,12 @@ const MEASURE = `(function(){
       bottom: scrollY ? 0 : Math.round(r.bottom - box.bottom),
       top:    scrollY ? 0 : Math.round(box.top - r.top),
     };
-    if (over.right > 2 || over.left > 2 || over.bottom > 2 || over.top > 2) {
+    // 장식(머리 주석 ① 참고) — aria-hidden 조상 · 누를 수 없음 · 글자 없음. 셋 다 맞을 때만 실패에서 빼고 수만 셉니다.
+    var decor = cs.pointerEvents === 'none' && !(el.textContent || '').trim() && !!el.closest('[aria-hidden="true"]');
+    var isOver = over.right > 2 || over.left > 2 || over.bottom > 2 || over.top > 2;
+    if (isOver && decor) {
+      out.decorClipped++;
+    } else if (isOver) {
       var rec = {
         el: label(el), over: over,
         clip: clip ? (clip.tagName.toLowerCase() + ' overflow:' + mode.x + '/' + mode.y) : 'screen frame',
@@ -489,7 +498,8 @@ for (const [id, m] of results) {
   if (m.undefColor) issues.push(`⑤ 미정의 색 ${m.undefColor}건`);
   if (m.pillInset.length) issues.push(`⑥ 알약 여백 ${m.pillInset.length}건`);
 
-  const shapeNote = m.clippedShapes.length ? `  (도형 클리핑 ${m.clippedShapes.length}건 — 지도·이미지일 수 있어 참고)` : '';
+  const shapeNote = (m.clippedShapes.length ? `  (도형 클리핑 ${m.clippedShapes.length}건 — 지도·이미지일 수 있어 참고)` : '')
+    + (m.decorClipped ? `  (장식 클리핑 ${m.decorClipped}건 — aria-hidden · 누름 없음 · 글자 없음이라 제외)` : '');
   // 툴팁으로 전문이 남아 있는 잘림 — 실패가 아니라 "의도한 말줄임인지" 사람이 한 번 보는 자리다.
   const altNote = m.truncatedWithAlt.length ? `  (말줄임 ${m.truncatedWithAlt.length}건 — 전문이 툴팁에 있어 참고)` : '';
   if (issues.length === 0) {

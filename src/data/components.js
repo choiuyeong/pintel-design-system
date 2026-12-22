@@ -87,6 +87,10 @@ export const TIERS = {
               { id: 'icon-symbol', name: 'Icon' },
             ],
           },
+          {
+            id: 'brand-logo', name: 'Logo',
+            children: [{ id: 'logo-default', name: 'Logo' }]
+          },
         ]
       },
       {
@@ -477,7 +481,8 @@ export const TIERS = {
             { id: 'library-nvr-log', name: 'NVR 로그' },
             { id: 'library-nvr-settings', name: 'NVR 설정' },{ id: 'library-nvr', name: 'NVR UI' }] },
           // 고속검색 — 오너 2026-11-11 「지금 진행은 다 신규 업데이트 화면 목록에 넣어줘」(처음엔 이벤트 묶음에 등록 · 한 화면은 사이드바에 한 번만이라 거기서 뺌).
-          { id: 'tpl-fast-search', name: '고속검색', children: [{ id: 'library-fast-search', name: '고속검색' }] },
+          { id: 'tpl-fast-search', name: '고속검색', children: [
+            { id: 'library-fast-search', name: '고속검색' }, { id: 'library-fast-search-01', name: '고속검색_01' }, { id: 'library-fast-search-02', name: '고속검색_02' }, { id: 'library-fast-search-03', name: '고속검색_03' }] },
         ]
       },
       {
@@ -1821,6 +1826,39 @@ export const COMPONENT_DOCS = {
   },
 
   // ─── Core: Typography ──────────────────────────────
+  // ─── Core: Logo — 목록이지 허가가 아님(DESIGN.md 「식별 표식」 · 코치 K-154) ─────────
+  'logo-default': {
+    name: 'Logo',
+    description: '핀텔 회사 로고(사각 P · 오너 확인 2026-12-09 「사각 P는 회사 로고 맞아」)와 Variety 묶음(육각 P — 지금 로그인 · 제목 막대 로고 · 오너 2026-12-09 「육각 P는 variety로 넣어줘」 · 회사 로고에서 나온 모양이 아니고 조합은 남의 표식에서 옴 · 출처 확인 전)을 한 곳에 모았습니다.',
+    customLayout: 'logo',
+    logoGroups: [
+      { key: 'main', heading: '회사 로고', note: '핀텔 회사 로고 · 대표' },
+      { key: 'variety', heading: 'Variety', note: '오너가 Variety 로 둠 · 회사 로고에서 파생 아님 · 출처 확인 전' },
+    ],
+    overview: '맨 위가 회사 로고(사각 P), 아래 Variety 묶음이 육각 P 입니다(오너 2026-12-09 「육각 P는 variety로 넣어줘」 — 묶음 이름은 진열 자리이지 계보가 아님 · 육각 P 는 회사 로고에서 나온 모양이 아니고 조합은 남의 표식에서 옴). 로그인 화면의 로고는 2026-11-26 에 사각 P(pintel-logo.png)에서 육각 P(brand/favicon-hex.svg)로 바뀌었습니다. 두 파일 모두 레포에 있고 쓰이는 곳이 달라 둘 다 적습니다. 작은 줄은 화면이 실제로 쓰는 크기(14 · 16 · 24 · 40px)입니다. 로고는 파일이 아니라 모양이 자산이라, 출처 · 쓸 수 있는 곳을 파일과 함께 봅니다(육각 P 대장: public/brand/README.md · 사각 P 는 회사 로고 · 대장 밖).',
+    usage: '이 페이지는 목록이지 허가가 아닙니다 — 실렸다고 새 자리에 걸어도 된다는 뜻이 아니며, 새 자리에 걸기 전에 오너에게 묻습니다(DESIGN.md 「식별 표식」). 육각 P 는 조합을 남의 표식에서 가져왔고(주인 · 상표 모름) 웹에 쓰기로 했으며(오너 11-26 「웹에 쓸거야」 · 범위 풀이는 에이전트), 제품(WPF)에 쓸지는 결정 대기(favicon-hex ⓕ)라 정해지기 전에는 옮기지 않습니다. 사각 P 는 회사 로고입니다(오너 확인 2026-12-09 「사각 P는 회사 로고 맞아」) — 그래도 새 자리에 거는 것은 오너 지시로 하고, 벡터 원본은 아직 없습니다(PNG 한 장). 이미 건 자리에서 바꿀 때는 새로 그리거나 복사본을 만들지 말고 이 두 파일을 경로로 부릅니다. 새 로고 파일을 들이면 public/brand/README.md 표에 출처 · 사용을 먼저 적습니다.',
+    aliases: ['로고', '브랜드', '파비콘', '심볼', '로그인 로고', 'logo', 'brand', 'favicon', 'symbol'],
+    logos: [
+      {
+        group: 'main', name: '사각 P — 회사 로고', file: '/pintel-logo.png', fit: 'cover', rounded: true,
+        rows: [
+          ['모양', '짙은 파랑 정사각 바탕에 흰 각진 P(왼쪽 위가 화소처럼 끊긴 모양). PNG 900 × 900 한 장 — 쓸 때 모서리를 크기의 20% 로 둥글림(로그인 40px 에서 R[8]).'],
+          ['쓰는 곳', 'Library 회원가입 화면 40px. 로그인 화면은 2026-11-26 까지 이 파일이었음(오너 「로그인에도 로고 적용해줘」로 육각 P 로 바뀜).'],
+          ['출처', '핀텔 회사 로고(오너 확인 2026-12-09 「사각 P는 회사 로고 맞아」). 파일은 레포 첫 커밋(2026-06-11)부터 있던 PNG — 누가 어디서 받았는지는 기록 없음.'],
+          ['쓸 수 있는 곳', '회사 로고라 남의 표식 문제는 없습니다. 새 자리에 거는 것은 오너 지시로(이 페이지는 목록) · 벡터(SVG) 원본이 따로 있는지는 미확인 — 지금은 PNG 900 × 900 한 장이라 크게 쓰면 흐려질 수 있습니다.'],
+        ],
+      },
+      {
+        group: 'variety', name: '육각 P — Variety', file: '/brand/favicon-hex.svg', fit: 'contain', rounded: false,
+        rows: [
+          ['모양', '원 바탕(하늘 → 파랑 → 보라 그라디언트) 안에 채운 흰 육각 · 뚫은 P. SVG 한 장 — 원 모양이라 쓸 때 모서리를 따로 주지 않음.'],
+          ['쓰는 곳', 'Library 로그인 화면 40px · 공군NPU 사이드바 로그인 40px · 제품 창 제목 막대(공용 PrevaxTitleBar) 16px · 미배치 채널 2 · 알림 설정 창 14 ~ 16px · 이 사이트 머리 24px · 브라우저 탭 아이콘.'],
+          ['출처', '2026-11-26 오너가 보낸 그림 둘을 보고 에이전트가 직접 그린 SVG. 조합(파랑 바탕 · 육각 안 P)은 우리 것이 아닌 표식에서 옴 — 주인 · 상표는 알아보지 않음.'],
+          ['쓸 수 있는 곳', '웹에 쓰기로 함 — 오너 2026-11-26 「우리것 아니고 웹에 쓸거야 3번 좋아 svg면 돼」(범위 풀이는 에이전트). 새 자리는 그때마다 오너 지시로 확정. 제품(WPF)에 쓸지는 결정 대기(favicon-hex ⓕ).'],
+        ],
+      },
+    ],
+  },
   'icon-symbol': {
     name: 'Icon',
     description: '연상되는 유사한 기능이나 콘텐츠를 시각적으로 표현하는 요소로, 사용자가 인터페이스를 빠르게 탐색할 수 있도록 돕습니다.',

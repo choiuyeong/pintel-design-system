@@ -27,6 +27,7 @@ import promptingGuideRaw from '../../docs/prompting-guide.md?raw';
 import { PLAN_TERMS } from '../data/plan-terms';
 import { ProgressBoard } from './ProgressBoard.jsx';
 import { SdrBoard } from './SdrBoard.jsx';
+import { LogoBoard } from './LogoBoard.jsx';
 
 // 토큰 색에 투명도를 얹는다(하드코딩 rgba 대신 T.* 를 그대로 쓰기 위한 헬퍼)
 const hexA = (hex, a) => {
@@ -1307,6 +1308,10 @@ export default function ComponentDoc({ componentId, activeTier, onNavigate }) {
     // ──────────────────────────────────────────────
     if (tabId === 'design') {
       // 1A. 특수한 레이아웃이 있는 경우 (Foundation)
+      // 로고 — 파일 · 쓰는 곳 · 출처를 같이(LogoBoard · 데이터는 components.js logo-default.logos).
+      if (doc.customLayout === 'logo') {
+        return <LogoBoard doc={doc} />;
+      }
       if (doc.customLayout === 'iconography') {
         return (
           <div className="doc-tab-content-inner fade-in" style={{ textAlign: 'left' }}>

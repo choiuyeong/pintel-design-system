@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "push-badge",
+  "type": "registry:ui",
+  "title": "PushBadge",
+  "registryDependencies": [
+    "@pintel/core"
+  ],
+  "files": [
+    {
+      "path": "pintel/ds/PushBadge.jsx",
+      "type": "registry:ui",
+      "target": "pintel/ds/PushBadge.jsx",
+      "content": "import { T, SP, R, W, TYPE, SEM } from '../data/tokens';\nexport const PUSH_BADGE = {\n    dot: 8,\n    height: 18,\n    max: 99,\n};\nexport const PUSH_TONE = {\n    primary: T.primary,\n    error: T.error,\n};\nexport function PushBadge({ variant = 'count', count = 0, tone = 'primary', overlay = true, bordered = true, ariaLabel, }) {\n    const bg = PUSH_TONE[tone] || PUSH_TONE.primary;\n    const isDot = variant === 'dot';\n    if (!isDot && !(count > 0))\n        return null;\n    const text = count > PUSH_BADGE.max ? `${PUSH_BADGE.max}+` : String(count);\n    const box = isDot\n        ? { width: `${PUSH_BADGE.dot}px`, height: `${PUSH_BADGE.dot}px` }\n        : { minWidth: `${PUSH_BADGE.height}px`, height: `${PUSH_BADGE.height}px`, padding: `0 ${SP[4]}` };\n    return (<span role=\"status\" aria-label={ariaLabel || (isDot ? '새 알림' : `미확인 ${text}건`)} style={{\n            ...(overlay\n                ? { position: 'absolute', top: `-${SP[4]}`, right: `-${SP[4]}`, zIndex: 1 }\n                : null),\n            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',\n            boxSizing: 'border-box',\n            ...box,\n            background: bg,\n            borderRadius: R.full,\n            border: bordered ? `1px solid ${SEM.line.solidAlternative}` : undefined,\n            color: SEM.static.white,\n            ...TYPE.caption2,\n            fontWeight: W.bold,\n            lineHeight: 1,\n            whiteSpace: 'nowrap',\n            pointerEvents: 'none',\n        }}>{isDot ? null : text}</span>);\n}\n"
+    }
+  ]
+}

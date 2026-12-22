@@ -149,7 +149,7 @@
     <Color x:Key="Pintel.Semantic.Line.Solid.Neutral.Color">#333438</Color>  <!-- 중간 보더(불투명형) -->
     <Color x:Key="Pintel.Semantic.Line.Solid.Alternative.Color">#2E2E35</Color>  <!-- ghost 버튼·약한 보더 -->
     <Color x:Key="Pintel.Semantic.Line.Border.Color">#2A2A30</Color>  <!-- 패널·카드 기본 보더 (ghost 버튼·아바타 원의 배경 채움도 같은 값) -->
-    <Color x:Key="Pintel.Semantic.Line.Divider.Color">#232329</Color>  <!-- 표 행 구분선·내부 분할선 -->
+    <Color x:Key="Pintel.Semantic.Line.Divider.Color">#232329</Color>  <!-- 표 행 구분선·내부 분할선(어두운 면 — 바탕이 밝아지는 행·카드 위에서는 line.normal* 투명형) -->
 
     <SolidColorBrush x:Key="Pintel.Semantic.Line.Normal.Normal" Color="{StaticResource Pintel.Semantic.Line.Normal.Normal.Color}"/>
     <SolidColorBrush x:Key="Pintel.Semantic.Line.Normal.Strong" Color="{StaticResource Pintel.Semantic.Line.Normal.Strong.Color}"/>

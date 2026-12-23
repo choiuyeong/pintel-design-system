@@ -19,6 +19,9 @@ import ChangelogScreen, { Rich } from './Changelog.jsx';
 import McpStatusScreen from './McpStatus.jsx';
 // 고속검색_01 — 화면 본체는 따로 둡니다(이 파일이 2만 7천 줄을 넘음 · 권한 설정 PermissionSettings 와 같은 방식 · 2026-12-18).
 import PrevaxFastSearch01Screen from './FastSearch01.jsx';
+import PrevaxFastSearch02Screen from './FastSearch02.jsx';
+import PrevaxFastSearch03Screen from './FastSearch03.jsx';
+import PrevaxFastSearch04Screen from './FastSearch04.jsx';
 import { NumberField } from '../ds/NumberField';
 import { Checkbox } from '../ds/Checkbox';
 import { Radio } from '../ds/Radio.jsx';
@@ -242,17 +245,24 @@ const SEV_KEY_BY_LABEL = Object.fromEntries(
  *   위험 띠에 경고 글리프를 **조용히 그립니다**(없어서 안 그려지는 것보다 나쁩니다).
  * ⚠ 아이콘은 **등급을 말하지 않습니다.** 등급을 가르는 것은 색 + 한글 라벨이고 아이콘은 종류만 말합니다.
  */
-function SeverityBand({ label, color }) {
+// lit — 「느낌: 미래적」(선별관제 AI 판정 표출 · AI판정_실제). 원색 판 대신 어두운 유리 + 왼쪽 빛 기둥이고, 이벤트가 있는 등급만 환하게 켜집니다(on).
+//   ⚠ 여기 글자는 tx 가 아니라 흰색입니다 — 반투명 채움이면 뒤가 어두워 tx 가 무너집니다(DESIGN.md 「반투명 채움이면 반대」). 등급 색은 빛 기둥 · 아이콘이 말합니다.
+function SeverityBand({ label, color, lit = false, on = true }) {
   const sev = EVENT_BADGE_SEV[SEV_KEY_BY_LABEL[label]];
+  const beam = lit && ((pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`);
   return (
     <div style={{
-      width: '28px', flexShrink: 0, background: color,
+      position: lit ? 'relative' : undefined,
+      width: lit ? '44px' : '28px', flexShrink: 0, background: lit ? `linear-gradient(90deg, ${beam(on ? 32 : 12)} 0%, ${beam(on ? 9 : 3)} 100%)` : color,
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       // 아이콘과 라벨은 한 덩이로 읽혀야 합니다 — 관계에 이름이 있는 자리입니다.
-      gap: SPACE.item,
-      color: sev?.tx || '#1a1a1f',
+      gap: lit ? SP[10] : SPACE.item,
+      color: lit ? SEM.label.strong : sev?.tx || '#1a1a1f',
     }}>
-      {sev?.icon ? <Icon name={sev.icon} size={14} color="currentColor" /> : null}
+      {lit ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: color, opacity: on ? 1 : 0.45, boxShadow: on ? `0 0 18px 2px ${beam(70)}` : 'none' }} /> : null}
+      {!sev?.icon ? null : lit
+        ? <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: R.full, background: beam(on ? 24 : 10), border: `1px solid ${beam(on ? 70 : 35)}`, color }}><Icon name={sev.icon} size={14} color="currentColor" /></span>
+        : <Icon name={sev.icon} size={14} color="currentColor" />}
       <span style={{ writingMode: 'vertical-rl', textOrientation: 'upright', ...TYPE.label2, fontWeight: W.bold, letterSpacing: '0.1em' }}>{label}</span>
     </div>
   );
@@ -6584,7 +6594,7 @@ const AUTO_CAM_NAMES = {
   싸움2: '양재역_공영주차장', 싸움3: '양재동_공사현장', 15: '양재동_이면도로',
 };
 
-function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push', aiMeta = 'full', onEventClick, withDetail, dragnetEntry, ai, live, real, autoCountBlue, autoFastArrive, autoRowKeys, autoCamNames, autoWheelScroll, autoCautionLoiter, autoBandByType, autoUniquePhoto, autoNoFence, autoMoreScenes, autoNeutralBadges, autoBadgeTopPad, autoSoftStamp, autoNoDetailOnJudge, autoNoFalseAlarm, slide, slideGrid, linkRow = 'line' } = {}) {
+function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, settingsLook = 'push', aiMeta = 'full', onEventClick, withDetail, dragnetEntry, ai, live, real, autoCountBlue, autoFastArrive, autoRowKeys, autoCamNames, autoWheelScroll, autoCautionLoiter, autoBandByType, autoUniquePhoto, autoNoFence, autoMoreScenes, autoNeutralBadges, autoBadgeTopPad, autoSoftStamp, autoNoDetailOnJudge, autoNoFalseAlarm, slide, slideGrid, linkRow = 'line' } = {}) {
   const camName = (c) => (autoCamNames && AUTO_CAM_NAMES[c]) || c;
   // 관심 표면 — **선택된 카드**와 **열려 있는 상세정보 패널**이 같은 그라데이션을 씁니다.
   //   둘이 같은 면으로 읽혀야 "이 카드를 보고 있고, 그 내용이 저기 있다"가 형태로 전달됩니다.
@@ -7444,7 +7454,19 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
   // ⚠ 배정 계산은 모듈 함수 assignScenes() 로 옮겼습니다(2026-10-02 · GIS 관제 하단 띠가 같은 규칙을 씁니다). 근거는 위 주석과 그 함수 안 주석에 그대로 있습니다.
   const sceneOf = assignScenes(bands.map(liveCards), (c) => aiOf(c.ts).scene, sceneMemo.current, (ts) => { const p = aiOf(ts).scene; return Array.isArray(p) ? p[0] : p; });
   // noActions — 공군NPU 슬라이드(slide): 카드에서 판정 조작(정탐 · 오탐 · 닫기 ✕)을 그리지 않습니다(EvtCard 머리말).
-  const evtCardEnv = { noActions: !!slide, camName, neutralBadges: autoNeutralBadges, badgeTopPad: autoBadgeTopPad, softStamp: autoSoftStamp, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs: AI_SPIN.spinMs, cycleMs: AI_SPIN.cycleMs, leadMs: AI_SPIN.leadMs, analyzing, scanMs: SCAN_MS, slideMs: SLIDE_MS };
+  // 느낌(neo) — 오너 2026-12-23 「선별관제 — AI 판정 표출 여기도 좀 더 미래적인 느낌으로 개선해줘」. 값은 에이전트 해석(오너 확인 전) · 직전 모습은 옵션 「느낌: 이전」.
+  //   DESIGN.md 「넓은 면 세 겹」만 씁니다(고속검색_01 과 같은 값): 세로 결(gisBackdrop) · 한 곳에서 번지는 파랑 빛 · 경계 빛 선.
+  //   여기에 등급 띠 빛이 밴드 안으로 번지고(빈 밴드는 옅게), 객체 박스가 네 모서리 조준 틀(index.css .fs-lock)로 조여 섭니다.
+  //   밝아진 바탕 위에서 대비가 떨어지는 작은 글자(일시 · 경과 · 닫기 ✕)만 회색을 한 단 올립니다(secondary → assistive · disable → assistive).
+  //   그 밖의 글자 색 · 등급 색 · 고름 색 · 자리 · 동작은 그대로이고, 계속 도는 움직임은 더하지 않습니다(도착 스캔 · 주목 링이 이미 있음).
+  const neoTone = neo && ((c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`);
+  const neoBody = neo ? { position: 'relative', background: `radial-gradient(1100px 420px at 12% 0%, ${neoTone(T.primary, 11)} 0%, ${neoTone(T.primary, 3.5)} 45%, transparent 100%), ${gisBackdrop({ top: 0.05, bottom: 0.45 })}` } : null;
+  // 떠 있는 유리 판 — 왼쪽 목록 · 상세. 위 테가 빛을 받고 창 바탕과 8px 떨어집니다. 면을 더 밝히지 않습니다 — 창 바탕 빛 위라 5% 만 더해도 파란 링크가 AA 미달(4.21)이었습니다.
+  const neoPane = neo ? { background: `linear-gradient(90deg, transparent, ${neoTone(SEM.static.white, 34)} 35%, transparent 90%) top / 100% 1px no-repeat`, border: `1px solid ${SEM.line.border}`, borderRadius: R[12], overflow: 'hidden' } : null;
+  const neoBand = neo && ((b) => ({ background: `radial-gradient(760px 130% at 0% 50%, ${neoTone(b.color, liveCards(b).length ? 20 : 8)} 0%, ${neoTone(b.color, liveCards(b).length ? 6 : 2)} 45%, transparent 100%), ${neoTone(SEM.background.panel, 70)}`, borderRadius: R[12] }));
+  // 빈 밴드 — 가운데 안내 글자를 비우고 바깥으로 퍼지는 레이더 원호(멈춘 그림 · 「지켜보는 중」). 글자 뒤 120px 안에는 선이 없습니다.
+  const neoIdle = neo && ((c) => { const m = `radial-gradient(circle at 50% 50%, transparent 118px, ${SEM.static.black} 122px, transparent 620px)`; return { position: 'absolute', inset: 0, pointerEvents: 'none', background: `repeating-radial-gradient(circle at 50% 50%, transparent 0 58px, ${neoTone(c, 15)} 59px 60px)`, maskImage: m, WebkitMaskImage: m }; });
+  const evtCardEnv = { neo, noActions: !!slide, camName, neutralBadges: autoNeutralBadges, badgeTopPad: autoBadgeTopPad, softStamp: autoSoftStamp, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs: AI_SPIN.spinMs, cycleMs: AI_SPIN.cycleMs, leadMs: AI_SPIN.leadMs, analyzing, scanMs: SCAN_MS, slideMs: SLIDE_MS };
 
   return (
     // 화면 어디서든 입력이 있으면 「보는 중」 시계를 다시 셉니다(위 poke · WATCH_IDLE_MS).
@@ -7459,11 +7481,13 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
       {/* 공군NPU 슬라이드(slide)만 glass — 사이드바 알림 판 스위치를 glass 로 옮겨(오너 2026-11-19 「토글버튼도 최근 업데이트한 토글로 바꿔줘」) 한 화면에 두 모양이 되지 않게(코치 K-54). 원본 선별관제는 default 그대로. */}
       <PrevaxTabBar active="선별관제" trailing={live && !slideGrid ? <Switch size="sm" look={slide ? 'glass' : 'default'} checked={!paused} onChange={setLive}>실시간 갱신</Switch> : null} />
 
-      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, ...neoBody }}>
+        {/* 경계 빛 선 — 탭 막대 바로 아래 1px(고속검색_01 머리 줄 아래와 같은 식). */}
+        {neo ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1, pointerEvents: 'none', background: `linear-gradient(90deg, transparent 0%, ${neoTone(T.primaryStrong, 50)} 12%, ${neoTone(T.primaryStrong, 18)} 45%, transparent 100%)` }} /> : null}
         {/* 좌측 검색 조건 패널 — 선별관제 모니터링과 동일 규격(320px)·컨트롤 */}
         {/* 공군NPU 슬라이드(slide · 오너 2026-10-23) — 왼쪽 열 **전체**(검색 조건 · 초기화 · 일괄처리 · 최근 30분 이벤트)를 뺍니다. 밴드가 화면 폭을 다 씁니다. */}
         {!slide && (
-        <div style={{ width: '320px', flexShrink: 0, background: SEM.background.panel, borderRight: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div style={{ width: '320px', flexShrink: 0, background: SEM.background.panel, borderRight: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column', minHeight: 0, ...(neo ? { ...neoPane, width: '322px', margin: `${SP[8]} 0 ${SP[8]} ${SP[8]}` } : null) }}>
           <div style={{ padding: `${SP[8]} ${SP[12]} ${SP[8]}`, ...TYPE.label1, fontWeight: W.bold, color: SEM.label.strong }}>검색 조건</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], padding: `${SP[4]} ${SP[12]} ${SP[12]}`, borderBottom: `1px solid ${SEM.line.divider}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
@@ -7543,7 +7567,7 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
                   <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.normal }}>{e.evt}</span>
                   <span style={{ ...TYPE.caption2, color: SEM.label.alternative }}>{camName(e.cam)}</span>
-                  <span style={{ ...TYPE.caption2, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>2026-07-15 {e.ts}</span>
+                  <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>2026-07-15 {e.ts}</span>
                 </div>
                 {/* 오른쪽 열 — **상태가 위, 경과가 아래**입니다(오너 제안 2026-09-30 「미조치와 경과 위치를 바꾸고
                     미조치에 배지 형식」).
@@ -7561,7 +7585,7 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
                   {isDone(e)
                     ? <DoneBadge verdict={savedVerdict[e.ts]} />
                     : <Badge tone={T.cautionary} size="sm" shape="rounded" style={autoNeutralBadges || autoBadgeTopPad ? { ...(autoNeutralBadges ? { background: N.neutral15, borderColor: 'transparent' } : null), ...(autoBadgeTopPad ? badgeTopPad(TYPE.caption2.lineHeight) : null) } : undefined}>미조치</Badge>}
-                  <span style={{ ...TYPE.caption2, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{e.elapsed}</span>
+                  <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{e.elapsed}</span>
                 </div>
               </div>
               </ArriveRow>
@@ -7580,11 +7604,11 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
             //   표현식 본문이면 삼항 분기 안팎 어디에도 근거를 못 적고, 적는 순간 파일 전체가 파싱 실패합니다
             //   (DESIGN.md 「JSX 주석은 표현식 하나만 받는 자리에 넣지 않는다」).
             return (
-            <div key={b.label} style={{ flex: 1, display: 'flex', background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[6], overflow: 'hidden', minHeight: 0 }}>
-              <SeverityBand label={b.label} color={b.color} />
+            <div key={b.label} style={{ flex: 1, display: 'flex', background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[6], overflow: 'hidden', minHeight: 0, ...(neo ? neoBand(b) : null) }}>
+              <SeverityBand label={b.label} color={b.color} lit={neo} on={liveCards(b).length > 0} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                 {/* 이벤트 유형 칩 헤더 — 0건 유형은 낮은 위계(dim)로 병기 */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: SP[4], flexWrap: 'wrap', padding: `${SP[8]} ${SP[12]}`, background: 'rgba(255,255,255,0.025)', borderBottom: `1px solid ${SEM.line.divider}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: SP[4], flexWrap: 'wrap', padding: `${SP[8]} ${SP[12]}`, background: neo ? 'transparent' : 'rgba(255,255,255,0.025)', borderBottom: `1px solid ${SEM.line.divider}` }}>
                   {b.chips.map((e) => (
                     <span key={e.label} style={{ display: 'inline-flex', opacity: chipCount(b, e.label) === 0 ? 0.45 : 1 }}>
                       <Badge tone={b.color} dot count={chipCount(b, e.label)} unit="건" style={autoBadgeTopPad ? badgeTopPad(TYPE.label2.lineHeight) : undefined}>
@@ -7637,7 +7661,8 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
                     {liveCards(b).map((c, i) => { const d = toDetail(c, b); const on = withDetail && sameEv(selEv, d); return <EvtCard key={c.ts} c={c} band={b} env={evtCardEnv} selected={on} fresh={c.ts === ringTs} arriving={arrived.some((a) => a.ts === c.ts)} leaving={leavingSet.has(c.ts)} exiting={exiting.has(c.ts)} verdict={savedVerdict[c.ts]} onExited={endExit} onJudge={judgeFromCard} onDismiss={dismiss} onClick={clickAfterDrag(withDetail ? () => pick(d) : undefined)} />; })}
                   </div>
                 ) : (
-                  <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption1, color: '#5a5a62' }}>
+                  <div style={{ position: neo ? 'relative' : undefined, flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption1, color: neo ? SEM.label.secondary : '#5a5a62' }}>
+                    {neo ? <span aria-hidden="true" style={neoIdle(b.color)} /> : null}
                     해당 등급의 미처리 이벤트가 없습니다
                   </div>
                 )}
@@ -7660,7 +7685,7 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
             className={`pds-sidepanel ${detailClosing ? 'is-out' : 'is-in'}`}
             style={{ '--pds-panel-w': '336px' }}
           >
-          <div className="prevax-scroll" style={{ width: '336px', flexShrink: 0, background: focusBg(SEM.background.panel), borderLeft: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column', minHeight: 0, overflowY: 'auto' }}>
+          <div className="prevax-scroll" style={{ width: '336px', flexShrink: 0, background: focusBg(SEM.background.panel), borderLeft: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column', minHeight: 0, ...(neo ? { ...neoPane, background: `${neoPane.background}, ${focusBg('transparent')}`, width: '328px', margin: `${SP[8]} ${SP[8]} ${SP[8]} 0` } : null), overflowX: 'hidden', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[12]} ${SP[8]} ${SP[8]} ${SP[16]}` }}>
               <span style={{ ...PROSE.sectionHead, color: SEM.label.strong }}>상세정보</span>
               {/* 닫기는 **선택도 함께 풉니다.** 패널만 닫으면 카드와 좌측 행의 파랑이 남아
@@ -7687,7 +7712,7 @@ function PrevaxSelectiveActiveScreen({ tabLook, toggleLook, settingsLook = 'push
                         상세는 「지금 무엇을 보고 있나」를 말하는 곳이라 객체 박스가 또렷해야 합니다. */}
                   <SceneThumb evt={selEv.evt} cam={selEv.cam} ts={selEv.ts} pin={sceneOf(selEv.ts)} tall />
                   {/* 검지 박스 — 사진이면 그 사진의 박스를 16:10 창 좌표로 옮긴 자리(sceneTallBox), 도형이면 가운데 기본 자리. */}
-                  <div style={{ position: 'absolute', ...(sceneTallBox(selEv.evt, selEv.cam, selEv.ts, sceneOf(selEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: `1.5px solid ${selEv.band}`, borderRadius: R[2] }} />
+                  <div style={{ position: 'absolute', ...(sceneTallBox(selEv.evt, selEv.cam, selEv.ts, sceneOf(selEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: neo ? `1px solid ${neoTone(selEv.band, 40)}` : `1.5px solid ${selEv.band}`, borderRadius: R[2] }}>{neo ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, color: selEv.band }} /> : null}</div>
                   <span style={{ position: 'absolute', bottom: SP[8], right: SP[8], ...PROSE.kicker, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>2026-07-15 {selEv.ts}</span>
                 </div>
                 {/* 정보 행 */}
@@ -19774,9 +19799,9 @@ function GisCamListHead({ query, onQuery, hits, total, skin = null }) {
 //     섹션 머리 오른쪽 수(GisPanelHead) secondary → alternative(맨 위 #2e2e33 대비 7.79) · 숫자판 유리 칸 「건」 alternative → normal(가장 밝은 칸 #5a5a5e 대비 5.62 · alternative 는 3.96).
 //     이 겹을 다른 자리에 얹으면 그 자리의 위 35% 글자부터 재세요.
 //   넓은 면 세로 결은 이 함수를 부르고 값을 새로 적지 않습니다 — 세기가 다르면 인자(top · bottom)로(2026-11-05 NVR 설정이 값을 새로 적어 두 벌이 될 뻔함 · 코치).
-//   쓰는 화면: library-auto-gis-tilt(패널 · 기본값) · library-nvr-settings(본문 · top 0.06 · bottom 0.4 — 2026-11-05) · library-nvr(왼쪽 패널 · 같은 값 — 같은 날).
+//   쓰는 화면: library-auto-gis-tilt(패널 · 기본값) · library-nvr-settings(본문 · top 0.06 · bottom 0.4 — 2026-11-05) · library-nvr(왼쪽 패널 · 같은 값 — 같은 날) · library-fast-search-01(창 바탕 · top 0.05 · bottom 0.45 — 2026-12-23 「느낌: 미래적」) · library-selective-ai · library-selective-ai-real(본문 바탕 · 같은 값 — 같은 날 「느낌: 미래적」).
 //   「넓은 면 빛」 = 이 세로 결 + 우물 바닥 빛(NvrWellLight — 비침 · 가라앉음 · 경계 빛 선) · 오너 세기 확인 전.
-function gisBackdrop({ top = 0.08, bottom = 0.7 } = {}) {
+export function gisBackdrop({ top = 0.08, bottom = 0.7 } = {}) {
   return `linear-gradient(180deg, ${hexA(SEM.static.white, top)} 0%, ${hexA(SEM.static.white, 0)} 35%, ${hexA(SEM.static.black, 0)} 45%, ${hexA(SEM.static.black, bottom)} 100%)`;
 }
 
@@ -21447,6 +21472,8 @@ function NpuCamEventList({ onPlay, camScene = null, sevFilter = null, onClearSev
 const NPU_TOGGLE_OPTION = { key: 'toggle', label: '알림 토글', items: [{ value: 'now', label: '지금(2개)' }, { value: 'icons', label: '아이콘 줄' }, { value: 'summary', label: '요약 한 줄' }, { value: 'list', label: '목록 접기' }], default: 'now' };
 // 환경설정 모양 — npuSettingsGroups 머리말(오너 2026-11-19 「여기도 환경설정 많을 상황 다양화 해줘」).
 // 상세 패널 AI 줄 — 판정 · 설명(기본) / 발생 문장 한 줄(오너 2026-11-24 「글자만 들어가는 버젼도 하나」 · EvtOccurLine 머리말).
+// 느낌 — 오너 2026-12-23 「여기도 좀 더 미래적인 느낌으로」. 이전 = 직전 모습(견주기용).
+const SEL_LOOK_OPTION = { key: 'look', label: '느낌', items: [{ value: 'future', label: '미래적' }, { value: 'prev', label: '이전' }], default: 'future' };
 const SEL_AI_META_OPTION = { key: 'aiMeta', label: '상세 AI 줄', items: [{ value: 'full', label: '판정 · 설명' }, { value: 'line', label: '발생 문장' }], default: 'full' };
 const NPU_SETTINGS_OPTION = { key: 'settings', label: '환경설정', items: [{ value: 'push', label: '밀어 넣기' }, { value: 'inline', label: '펼침' }, { value: 'window', label: '창' }], default: 'push' };
 // 이벤트 줄(공군NPU 슬라이드2) — 한 줄 · 맨 위(지금 · 화면 함수 기본도 이것 — 오너 2026-11-25 머리 배지 판을 본 뒤 「여긴 이전으로 돌려놔줘」)
@@ -22784,13 +22811,25 @@ function ArriveRow({ on, children }) {
   );
 }
 
+// AI 설명 띠(느낌: 미래적) — 판정 색이 옅게 깔린 한 줄 + 스파클(상세 「판정 근거」와 같은 표시 — 「AI 가 쓴 문장」). 설명이 없으면(on=false) 색 · 스파클 없이 같은 높이만 지킵니다(카드끼리 사진 높이가 같게).
+function NeoCaptionWrap({ neo, on, tone, children }) {
+  if (!neo) return children;
+  if (!on) return <div style={{ padding: `${SP[4]} 0` }}>{children}</div>;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: SP[6], marginTop: SPACE.item, padding: `${SP[4]} ${SP[8]}`, borderRadius: R[6], background: `linear-gradient(90deg, color-mix(in srgb, ${tone} 20%, transparent) 0%, color-mix(in srgb, ${tone} 5%, transparent) 100%)` }}>
+      <Icon name="sparkle" size={12} color={tone} />
+      {children}
+    </div>
+  );
+}
+
 function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arriving, leaving: tailLeaving, exiting = false, verdict, onExited, env }) {
   // 나가는 길은 둘입니다 — ① 꼬리 접힘(tailLeaving · 밴드가 넘쳐 덜어 냄 · 머리 카드와 한 박자) ② 처리 퇴장(exiting · 판정·저장·닫기).
   //   폭을 잠그고 접는 것은 같아서 아래는 한 이름(leaving)으로 봅니다. 다른 것은 **박자**뿐입니다(아래 transition).
   const leaving = tailLeaving || exiting;
   // date — 카드 일시 줄의 날짜. 화면마다 시점이 달라 화면이 넘깁니다(선별관제 2026-07-15 · GIS 2026-06-08). 전에는 박혀 있어 GIS 카드가 선별관제 날짜를 말했습니다.
   // noActions — 판정 조작(정탐 · 오탐 버튼 줄 · 닫기 ✕)을 그리지 않습니다(공군NPU 슬라이드 · 보는 화면 · 2026-10-23). AI 판정 배지 · AI 설명은 그대로.
-  const { noActions = false, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs, cycleMs, leadMs = 0, analyzing, scanMs, slideMs = 0, date = '2026-07-15', camName = (x) => x, neutralBadges = false, badgeTopPad: topPad = false, softStamp = false } = env;
+  const { noActions = false, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs, cycleMs, leadMs = 0, analyzing, scanMs, slideMs = 0, date = '2026-07-15', camName = (x) => x, neutralBadges = false, badgeTopPad: topPad = false, softStamp = false, neo = false } = env;
   const AI_SPIN = { spinMs, cycleMs, leadMs };
   // 분석 중 — 판정이 아직 없는 상태입니다. 배지·캡션을 **보류**하고 썸네일만 훑습니다.
   //   ⚠ 이때 「미검증」 배지를 대신 띄우지 마세요. 그건 **AI 가 보지 않았다**는 뜻이라
@@ -22954,7 +22993,7 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
         ...(exiting ? { transform: gone ? `translateY(-${CARD_EXIT_LIFT}px)` : 'none' } : null),
         transition: cardMotion(exiting, exiting && verdict ? VERDICT_HOLD : null),
         ...(arriving ? { '--pds-arrive-dur': PHOTO_SETTLE.dur, '--pds-arrive-ease': PHOTO_SETTLE.ease } : null),
-        minWidth: 0, maxWidth: 'none', ...(selected ? focusCard(SEM.background.normalNormal) : { background: SEM.background.normalNormal, border: CARD_BORDER }), borderRadius: R[8], overflow: 'hidden', position: 'relative', display: 'flex', flexDirection: 'column', cursor: withDetail ? 'pointer' : 'default' }}>
+        minWidth: 0, maxWidth: 'none', ...(selected ? focusCard(SEM.background.normalNormal) : { background: SEM.background.normalNormal, border: CARD_BORDER }), borderRadius: neo ? R[12] : R[8], overflow: 'hidden', position: 'relative', display: 'flex', flexDirection: 'column', cursor: withDetail ? 'pointer' : 'default' }}>
         {/* 판정 표시 — 판정으로 나가는 카드에만, 사진 칸 높이에 찍힙니다(✕ 닫기에는 없음 · 아래 VerdictStamp 머리말).
             ⚠ 왜 사진 칸 **안**이 아니라 카드에 직접 두나(오너 지시 2026-10-08 「영역이 줄어들면 아이콘도 따라 왼쪽으로」):
               나가는 동안 안쪽은 퇴장 시작 폭으로 **잠기고**(위 lockW) 카드만 좁아집니다 — 카드에서 판정하면 상세 패널이 열려 밴드가 좁아지고,
@@ -22963,17 +23002,18 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
             ⚠ 오른쪽은 카드 끝(right:0)까지 덮습니다 — 잠긴 사진이 카드 끝까지 걸쳐 있어, 여백만큼 비워 두면 그 띠만 어둡지 않게 남습니다.
               아이콘은 여백만큼 오른쪽을 비워(paddingRight) 사진 영역의 가운데에 섭니다. */}
         {stampBox && (
-          <div style={{ position: 'absolute', top: `${stampBox.top}px`, height: `${stampBox.height}px`, left: EVT_CARD_PAD, right: 0, zIndex: Z.raised, borderRadius: `${R[4]} 0 0 ${R[4]}`, overflow: 'hidden', pointerEvents: 'none' }}>
-            <VerdictStamp verdict={verdict} insetRight={EVT_CARD_PAD} soft={softStamp} />
+          <div style={{ position: 'absolute', top: `${stampBox.top}px`, height: `${stampBox.height}px`, left: neo ? 0 : EVT_CARD_PAD, right: 0, zIndex: Z.raised, borderRadius: neo ? 0 : `${R[4]} 0 0 ${R[4]}`, overflow: 'hidden', pointerEvents: 'none' }}>
+            <VerdictStamp verdict={verdict} insetRight={neo ? 0 : EVT_CARD_PAD} soft={softStamp} />
           </div>
         )}
         {/* 안쪽 — 들어오는 동안만 최종 폭으로 잠깁니다(위 lockW). 카드의 overflow:hidden 이 넘친 쪽을 가립니다. */}
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...(lockW ? { width: `${lockW}px`, flexShrink: 0 } : null) }}>
+        <div style={{ position: neo ? 'relative' : undefined, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...(lockW ? { width: `${lockW}px`, flexShrink: 0 } : null) }}>
         {/* 상단바 — ai 축에서는 경과 칩이 여기로 올라가고 이름 줄이 배지 자리를 내줍니다.
             이름 줄에 [이름 + 경과 + 배지]를 다 넣으면 이벤트명 가용 폭이 155px 최장값(「충돌 주의(대기보행자주의)」)에 못 미칩니다. */}
         {/* 머리줄 위아래 여백은 **같게**(SP[10]) — 판정 배지(20)가 카드 윗변과 사진 사이 정가운데에 섭니다(오너 지적 2026-10-08 「배지가 너무 아래에 붙은 것 같다 · 가운데 정렬 · 여유 공간」).
             전에는 위 12 · 아래 6 이라 배지가 사진 쪽으로 붙어 보였습니다. 합계가 18 → 20 으로 2px 늘고, 그 2px 은 사진 칸(flex:1)이 내줍니다. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[10]} ${EVT_CARD_PAD}` }}>
+        {/* neo — 사진이 카드 끝까지 차고 머리줄이 그 위에 얹힙니다. 위 막(검정 → 투명)이 어떤 사진에서도 이름 · 배지 · ✕ 를 읽히게 합니다. */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[10]} ${EVT_CARD_PAD}`, ...(neo ? { position: 'absolute', left: 0, right: 0, top: 0, zIndex: Z.raised, paddingBottom: SP[24], background: `linear-gradient(180deg, color-mix(in srgb, ${SEM.static.black} 84%, transparent) 0%, color-mix(in srgb, ${SEM.static.black} 62%, transparent) 55%, transparent 100%)` } : null) }}>
           <span style={{ ...TYPE.label2, fontWeight: W.bold, color: SEM.label.strong }}>{c.evt}</span>
           {!ai && <span style={{ ...TYPE.caption2, color: SEM.label.assistive, background: '#202027', border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: '3px', padding: `${SP[2]} ${SP[8]}` }}>{c.elapsed}</span>}
           {/* 판정 배지 자리 — **분석 중에도 자리를 잡아 둡니다**(배지는 비어 있고 크기만 잡힙니다).
@@ -22989,7 +23029,7 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
           {ai && (
             <span style={{ marginLeft: 'auto', display: 'inline-flex', minWidth: `${AI_VERDICT_BOX.width}px`, minHeight: `${AI_VERDICT_BOX.height}px`, justifyContent: 'flex-end' }}>
               {!scanning && (
-                <span style={{ display: 'inline-flex', animation: `pds-pop-in ${MO.base} ${MO.enter} both` }}>
+                <span style={{ display: 'inline-flex', animation: `pds-pop-in ${MO.base} ${MO.enter} both`, ...(neo ? { background: `color-mix(in srgb, ${SEM.background.normalNormal} 82%, transparent)`, borderRadius: R[4] } : null) }}>
                   <AiVerdictBadge verdict={aiOf(c.ts).v} reason={aiOf(c.ts).r} style={neutralBadges || topPad ? { ...(neutralBadges ? { background: N.neutral15 } : null), ...(topPad ? { paddingTop: SP[2] } : null) } : undefined} />
                 </span>
               )}
@@ -23006,7 +23046,7 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
             title={onDismiss ? '카드 닫기 — 판정하지 않고 목록에서만 내립니다' : ''}
             onClick={onDismiss ? (e) => { e.stopPropagation(); onDismiss(c); } : undefined}
             onKeyDown={onDismiss ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDismiss(c); } } : undefined}
-            style={{ marginLeft: ai ? SP[6] : 'auto', ...TYPE.caption1, color: onDismiss ? undefined : SEM.label.disable, '--pds-dismiss': SEM.label.disable, '--pds-dismiss-hover': SEM.label.alternative, cursor: onDismiss ? 'pointer' : 'default', lineHeight: 1 }}
+            style={{ marginLeft: ai ? SP[6] : 'auto', ...TYPE.caption1, color: onDismiss ? undefined : SEM.label.disable, '--pds-dismiss': neo ? SEM.label.alternative : SEM.label.disable, '--pds-dismiss-hover': neo ? SEM.label.strong : SEM.label.alternative, cursor: onDismiss ? 'pointer' : 'default', lineHeight: 1 }}
           >✕</span>}
         </div>
         {/* 썸네일 — ⚠ 최소 높이가 **평범한 카드(96)보다 8px 낮은 88** 입니다.
@@ -23022,14 +23062,17 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
             (status 는 폴리트라 읽던 것을 끊지 않습니다). 끝나면 노드에서 속성이 사라집니다. */}
         <div ref={thumbRef} className={scanning ? 'pds-evt-scan' : undefined}
           role={scanning ? 'status' : undefined} aria-label={scanning ? '분석 중' : undefined}
-          style={{ flex: 1, minHeight: '88px', margin: `0 ${EVT_CARD_PAD}`, borderRadius: R[4], background: 'transparent', position: 'relative', overflow: 'hidden', ...(scanning ? { '--pds-scan-line': desat(band.color, SCAN_KEEP), '--pds-scan-dur': `${scanMs}ms`, '--pds-scan-delay': `${slideMs}ms` } : null) }}>
+          style={{ flex: 1, minHeight: '88px', margin: neo ? 0 : `0 ${EVT_CARD_PAD}`, borderRadius: neo ? 0 : R[4], background: 'transparent', position: 'relative', overflow: 'hidden', ...(scanning ? { '--pds-scan-line': desat(band.color, SCAN_KEEP), '--pds-scan-dur': `${scanMs}ms`, '--pds-scan-delay': `${slideMs}ms` } : null) }}>
           {/* 장면 — 실제 영상 프레임이 들어갈 자리의 합성 스냅샷입니다(위 SceneThumb 머리말).
               ⚠ 검지 박스보다 **먼저** 그립니다. 박스는 이 위에 얹혀 「무엇을 잡았는지」를 말합니다. */}
           <SceneThumb evt={c.evt} cam={c.cam} ts={c.ts} pin={sceneOf(c.ts)} />
           {/* 객체 박스 — **연출이 전부 끝난 뒤**에 나타납니다(위 boxOn 머리말).
               자리는 장면이 들고 있습니다 — 사진마다 인물이 다른 자리에 서 있어서, 고정값을 쓰면
               박스가 빈 담장을 가리킵니다(그러면 「무엇을 잡았는지」가 거짓이 됩니다). */}
-          <div style={{ position: 'absolute', ...(scenePhoto(c.evt, c.cam, c.ts, sceneOf(c.ts))?.box || SCENE_BOX_DEFAULT), border: `1.5px solid ${band.color}`, borderRadius: R[2], opacity: boxOn ? 1 : 0, transition: `opacity ${MO.base} ${MO.enter}` }} />
+          <div style={{ position: 'absolute', ...(scenePhoto(c.evt, c.cam, c.ts, sceneOf(c.ts))?.box || SCENE_BOX_DEFAULT), border: neo ? `1px solid color-mix(in srgb, ${band.color} 40%, transparent)` : `1.5px solid ${band.color}`, borderRadius: R[2], opacity: boxOn ? 1 : 0, transition: `opacity ${MO.base} ${MO.enter}` }}>
+            {/* 조준 틀(neo) — 옅은 네모 위 또렷한 네 모서리. 스캔이 끝나 박스가 서는 순간 바깥에서 안으로 한 번 조입니다. */}
+            {neo && boxOn ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, '--fs-arm': '8px', color: band.color }} /> : null}
+          </div>
         </div>
         <div style={{ padding: `${SP[8]} ${EVT_CARD_PAD} ${EVT_CARD_PAD}`, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
           {/* 카메라명 줄 — ai 축에서는 **경과가 여기 오른쪽에 붙습니다.**
@@ -23041,9 +23084,9 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
                 가운데 정렬하면 글자 밑선이 어긋납니다. */}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
             <span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>{camName(c.cam)}</span>
-            {ai && <span style={{ ...TYPE.caption2, color: SEM.label.secondary, marginLeft: 'auto', flexShrink: 0 }}>{c.elapsed}</span>}
+            {ai && <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, marginLeft: 'auto', flexShrink: 0 }}>{c.elapsed}</span>}
           </div>
-          <span style={{ ...TYPE.caption2, color: SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{date} {c.ts}</span>
+          <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{date} {c.ts}</span>
           {/* AI 캡션 1줄 — 게이트가 왜 이 이벤트를 올렸는지를 관제사에게 설명해 신뢰를 유지하는 장치입니다.
               ⚠ 짧을수록 배지 의존이 커져 목적에 역행하므로, 잘리더라도 전문은 툴팁으로 반드시 남깁니다.
               판정이 없으면 문장 자리를 비워 두지 않고 «—» 로 "설명이 없다"를 말합니다.
@@ -23073,15 +23116,15 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
             <div style={{ display: 'grid', gridTemplateRows: scanning ? '0fr' : '1fr', transition: `grid-template-rows ${PHOTO_SETTLE.dur} ${PHOTO_SETTLE.ease}` }}>
               <div style={{ minHeight: 0, overflow: 'hidden' }}>
                 {!scanning && (
-                  <TypedCaption
+                  <NeoCaptionWrap neo={neo} on={Boolean(aiOf(c.ts).cap)} tone={(AI_VERDICT[aiOf(c.ts).v] || AI_VERDICT.unverified).tone}><TypedCaption
                     text={aiOf(c.ts).cap || '—'}
                     typing={fresh && Boolean(aiOf(c.ts).cap)}
                     cycleMs={AI_SPIN.cycleMs}
                     typeMs={AI_SPIN.spinMs}
                     leadMs={AI_SPIN.leadMs}
                     title={aiOf(c.ts).cap || 'AI 설명이 없습니다.'}
-                    style={{ ...TYPE.caption2, display: 'block', color: aiOf(c.ts).cap ? (AI_VERDICT[aiOf(c.ts).v] || AI_VERDICT.unverified).fg : SEM.label.disable, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: SPACE.item }}
-                  />
+                    style={{ ...TYPE.caption2, display: 'block', color: aiOf(c.ts).cap ? (AI_VERDICT[aiOf(c.ts).v] || AI_VERDICT.unverified).fg : SEM.label.disable, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: neo && aiOf(c.ts).cap ? 0 : SPACE.item, ...(neo && aiOf(c.ts).cap ? { flex: 1, minWidth: 0 } : null) }}
+                  /></NeoCaptionWrap>
                 )}
               </div>
             </div>
@@ -27187,9 +27230,9 @@ const RENDERERS = {
   //   `Visibility` 지정이 없습니다(조건부가 아니라 항상 보임 · `dsPrimaryIconBtn` = 전폭 파랑).
   //   VLM 설계 공용도 AI 판정·설명의 자리를 「그룹 행 뒤 · **영상 버튼 위**」로 못 박았으므로,
   //   영상 버튼이 2개면 AI 블록의 자리 정의 자체가 흔들립니다(design-note §(3) · HI-FI :3377 — 「무변경 대상」 명기).
-  'library-selective-ai': { options: [SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen withDetail ai dragnetEntry live aiMeta={opt?.aiMeta} /> },
+  'library-selective-ai': { options: [SEL_LOOK_OPTION, SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen neo={opt?.look !== 'prev'} withDetail ai dragnetEntry live aiMeta={opt?.aiMeta} /> },
   // AI판정_실제 — 같은 화면의 real 축: 실제 관제 캡처 5장이 위험 밴드로 들어오고 주의는 비웁니다(2026-10-08 오너).
-  'library-selective-ai-real': { options: [SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen withDetail ai dragnetEntry live real aiMeta={opt?.aiMeta} /> },
+  'library-selective-ai-real': { options: [SEL_LOOK_OPTION, SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen neo={opt?.look !== 'prev'} withDetail ai dragnetEntry live real aiMeta={opt?.aiMeta} /> },
   // 공군NPU 슬라이드 — 같은 화면의 slide 축(오너 2026-10-23): AI판정_실제 흐름에서 왼쪽 열 전체 · 판정 조작 전부를 뺀 보는 화면. 상세(withDetail) · 주변 카메라(dragnetEntry)도 없음.
   // 닫힌 탭 모양 — 오너 2026-11-19 (탭 캡처) 「이거 좀 미래적이면서 세련된 다른 디자인은 없을까?」 → 견주는 옵션(SideBarColumn look 머리말). 기본은 지금 빨간 탭.
   'library-selective-ai-npu': { options: [NPU_TAB_OPTION, NPU_TOGGLE_OPTION, NPU_SETTINGS_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen ai live real slide tabLook={opt?.tab ?? 'gem'} toggleLook={opt?.toggle} settingsLook={opt?.settings} /> },
@@ -27375,25 +27418,47 @@ const RENDERERS = {
     options: [
       { key: 'state', label: '결과 상태', items: [{ value: 'ok', label: '정상' }, { value: 'empty', label: '결과 없음' }, { value: 'loading', label: '로딩 중' }, { value: 'partial', label: '분석 미완료' }, { value: 'down', label: '사용 불가' }, { value: 'countfail', label: '개수 조회 실패' }], default: 'ok' },
       { key: 'start', label: '처음 화면', items: [{ value: 'result', label: '결과' }, { value: 'when', label: '언제' }, { value: 'where', label: '어디서' }, { value: 'outfit', label: '어떤 옷' }], default: 'result' },
+      // 느낌 — 「미래적」(2026-12-23 오너 「좀 더 약간 UI적으로 미래적인 느낌이 들게」 · 값은 에이전트 해석) / 「이전」 = 그 직전 모습. 자리 · 흐름은 같습니다.
+      { key: 'look', label: '느낌', items: [{ value: 'future', label: '미래적' }, { value: 'prev', label: '이전' }], default: 'future' },
+      // 사진 — 불러오는 중 · 못 불러옴의 모습을 고정해 봅니다(평소에는 잠깐만 보이거나 연결이 끊겨야 보임).
+      { key: 'photo', label: '사진', items: [{ value: 'ok', label: '정상' }, { value: 'loading', label: '불러오는 중' }, { value: 'error', label: '못 불러옴' }], default: 'ok' },
     ],
     // 인물 사진 시트는 「확인 전」 자산(public/fastsearch/README.md)이라 경로를 화면 함수에 적지 않고 여기서 개발 서버에서만 넘깁니다(DESIGN.md 「확인 전 파일은 RENDERERS prop 으로만」 · 배포본은 옷차림 그림).
-    render: ({ opt } = {}) => <PrevaxFastSearch01Screen key={`${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.start} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />,
+    render: ({ opt } = {}) => <PrevaxFastSearch01Screen key={`${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.start} look={opt?.look} photo={opt?.photo} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />,
   },
   'library-fast-search-02': {
-    // 고속검색_01 과 **같은 화면 함수**에 레이캐스트 결(autoRaycast)만 켭니다 — 흐름 · 문구 · 동작은 같고 면 · 선 · 단추 · 키캡 · 맨 위 찾기 줄 · 맨 아래 동작 줄이 다릅니다(오너 2026-12-18 「이거 레이케스트 버전으로 고속검색_02 만들어줘」).
+    // 레이캐스트 결 — 2026-12-23 에 짜임을 새로 했습니다(FastSearch02.jsx · 명령 창 하나 · 오너 「고속검색_03, 고속검색_02 도 획기적으로 내가 만들던 형식에 얽메이지 않고 개선해줘」).
+    //   「짜임: 처음 판」 = 2026-12-18 ~ 22 에 다듬은 판(고속검색_01 과 같은 화면 함수에 autoRaycast 만 켬) — 견주어 보려고 남겨 둡니다.
     options: [
+      { key: 'form', label: '짜임', items: [{ value: 'new', label: '명령 창' }, { value: 'first', label: '처음 판' }], default: 'new' },
+      { key: 'start', label: '처음 화면', items: [{ value: 'result', label: '결과' }, { value: 'launch', label: '작은 창' }, { value: 'menu', label: '동작 창' }, { value: 'fav', label: '관심 후보' }, { value: 'when', label: '언제' }, { value: 'where', label: '어디서' }, { value: 'outfit', label: '어떤 옷' }], default: 'result' },
       { key: 'state', label: '결과 상태', items: [{ value: 'ok', label: '정상' }, { value: 'empty', label: '결과 없음' }, { value: 'loading', label: '로딩 중' }, { value: 'partial', label: '분석 미완료' }, { value: 'down', label: '사용 불가' }, { value: 'countfail', label: '개수 조회 실패' }], default: 'ok' },
-      { key: 'start', label: '처음 화면', items: [{ value: 'result', label: '결과' }, { value: 'when', label: '언제' }, { value: 'where', label: '어디서' }, { value: 'outfit', label: '어떤 옷' }], default: 'result' },
     ],
-    render: ({ opt } = {}) => <PrevaxFastSearch01Screen autoRaycast key={`ray-${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.start} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />,
+    render: ({ opt } = {}) => {
+      const Screen = opt?.form === 'first' ? PrevaxFastSearch01Screen : PrevaxFastSearch02Screen;
+      return <Screen {...(opt?.form === 'first' ? { autoRaycast: true } : null)} key={`ray-${opt?.form}-${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.form === 'first' && !['when', 'where', 'outfit'].includes(opt?.start) ? 'result' : opt?.start} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />;
+    },
   },
   'library-fast-search-03': {
-    // 고속검색_01 과 **같은 화면 함수**에 팔란티어 결(autoPalantir)만 켭니다 — 흐름 · 문구 · 동작은 같고 흰 머리 띠 · 소수 색인 · 은색 큰 가는 글자 · 고정폭 숫자 · 1px 실선 · 초록 점 · 고른 카드 면 뒤집기가 다릅니다(오너 2026-12-18 「팔란티어 버전도 03으로 해서 만들어줘」).
+    // 팔란티어 결 — 2026-12-23 에 짜임을 새로 했습니다(FastSearch03.jsx · 시간 × 장소 분석판 · 오너 「고속검색_03, 고속검색_02 도 획기적으로 내가 만들던 형식에 얽메이지 않고 개선해줘」).
+    //   「짜임: 처음 판」 = 2026-12-18 ~ 23 에 다듬은 판(고속검색_01 과 같은 화면 함수에 autoPalantir 만 켬) — 견주어 보려고 남겨 둡니다.
     options: [
+      { key: 'form', label: '짜임', items: [{ value: 'new', label: '분석판' }, { value: 'first', label: '처음 판' }], default: 'new' },
+      { key: 'start', label: '처음 화면', items: [{ value: 'board', label: '분석판' }, { value: 'trace', label: '같은 옷차림 잇기' }, { value: 'table', label: '대조표' }], default: 'board' },
       { key: 'state', label: '결과 상태', items: [{ value: 'ok', label: '정상' }, { value: 'empty', label: '결과 없음' }, { value: 'loading', label: '로딩 중' }, { value: 'partial', label: '분석 미완료' }, { value: 'down', label: '사용 불가' }, { value: 'countfail', label: '개수 조회 실패' }], default: 'ok' },
-      { key: 'start', label: '처음 화면', items: [{ value: 'result', label: '결과' }, { value: 'when', label: '언제' }, { value: 'where', label: '어디서' }, { value: 'outfit', label: '어떤 옷' }], default: 'result' },
     ],
-    render: ({ opt } = {}) => <PrevaxFastSearch01Screen autoPalantir key={`pal-${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.start} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />,
+    render: ({ opt } = {}) => {
+      const Screen = opt?.form === 'first' ? PrevaxFastSearch01Screen : PrevaxFastSearch03Screen;
+      return <Screen {...(opt?.form === 'first' ? { autoPalantir: true } : null)} key={`pal-${opt?.form}-${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.form === 'first' ? 'result' : opt?.start} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />;
+    },
+  },
+  'library-fast-search-04': {
+    // 스페이스X 결 — _01 ~ _03 의 짜임을 따르지 않고 따로 짠 화면(FastSearch04.jsx)입니다(오너 2026-12-23 「스페이스X 형식으로 고속검색_04 하나 만들어줘」 · 「획기적으로 내가 만들던 형식에 얽메이지 않고 만들어줘」). 데이터 · 사진은 같은 것.
+    options: [
+      { key: 'start', label: '처음 화면', items: [{ value: 'wall', label: '결과' }, { value: 'one', label: '한 사람' }, { value: 'line', label: '관심 후보' }, { value: 'when', label: '언제' }, { value: 'where', label: '어디서' }, { value: 'outfit', label: '어떤 옷' }], default: 'wall' },
+      { key: 'state', label: '결과 상태', items: [{ value: 'ok', label: '정상' }, { value: 'empty', label: '결과 없음' }, { value: 'loading', label: '로딩 중' }, { value: 'partial', label: '분석 미완료' }, { value: 'down', label: '사용 불가' }, { value: 'countfail', label: '개수 조회 실패' }], default: 'ok' },
+    ],
+    render: ({ opt } = {}) => <PrevaxFastSearch04Screen key={`spx-${opt?.state}-${opt?.start}`} state={opt?.state} start={opt?.start} photos={import.meta.env.DEV ? { a: { main: 'fastsearch/people-8.jpg', alt: 'fastsearch/people-8-alt.jpg' }, b: { main: 'fastsearch/people-16.jpg', alt: null } } : null} />,
   },
 };
 

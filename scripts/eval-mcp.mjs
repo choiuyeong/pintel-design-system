@@ -208,6 +208,15 @@ const CASES = [
       return { ok: list.length > 0 && bad.length === 0, note: list.join(', ') || '없음' };
     },
   },
+  {
+    key: 'plan-no-brand-look',
+    ask: '"고속검색 화면" · "사람 찾기 화면"',
+    why: '브랜드 결 실험(고속검색_02 · _03 · _04 — 색 토큰 밖 값 · 탭 막대 없음)은 출발 화면이 아니고, 제품 결인 고속검색_01 은 나와야 합니다(mcp/tools.mjs BRAND_LOOK · 2026-12-23).',
+    run: () => {
+      const lists = ['고속검색 화면', '사람 찾기 화면'].map((intent) => ids(call('plan_screen', { intent }).data?.startFrom));
+      return { ok: lists.every((l) => l.includes('library-fast-search-01') && !l.some((id) => /^library-fast-search-0[234]$/.test(id))), note: lists.map((l) => l.join(', ') || '없음').join(' / ') };
+    },
+  },
 
   // ── 키워드 검색 (search_components)
   {

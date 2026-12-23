@@ -111,7 +111,7 @@ export const MCP_ELEMENTS = [
       },
       {
         "name": "pintel://usage-index",
-        "desc": "토큰·컴포넌트 역참조 인덱스 — 284KB"
+        "desc": "토큰·컴포넌트 역참조 인덱스 — 283KB"
       },
       {
         "name": "pintel://components",
@@ -301,14 +301,14 @@ export const MCP_AUDIT = {
   "sizes": [
     {
       "name": "list_components",
-      "bytes": 16753,
+      "bytes": 16843,
       "knobs": 3,
       "kb": "16KB",
       "tok": "≈4.2k토큰"
     },
     {
       "name": "list_templates",
-      "bytes": 8331,
+      "bytes": 8457,
       "knobs": 3,
       "kb": "8KB",
       "tok": "≈2.1k토큰"

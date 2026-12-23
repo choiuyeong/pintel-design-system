@@ -377,12 +377,16 @@ export function searchKnowledge(query, { kinds = null, limit = 8 } = {}) {
   };
 }
 
+/** 브랜드 결 실험(레이캐스트 · 팔란티어 · 스페이스X) — 색 토큰 밖 값 · PINTEL 화면 틀과 다름 · 오너 결정 대기. 목록에는 두되 출발 화면으로 내주지 않습니다. */
+const BRAND_LOOK = /^library-fast-search-0[234]$/;
+const BRAND_WARNING = '브랜드 결 실험 화면입니다(색 토큰 밖 값 · 탭 막대 없음 · 오너 결정 대기) — 제품에 옮기지 마세요. 제품 출발점은 library-fast-search · library-fast-search-01 입니다.';
+
 /** 제품 화면 = 사이트 Library 탭에 걸린 화면. plan_screen 의 출발 화면 후보는 여기서만 고릅니다.
  *  ⚠ library-auto-* (승인 전 시안)는 Library 탭에 걸려 있어도 제외합니다 — 오너 2026-11-04 GIS 3D 시안을 「신규 업데이트 화면」에 올렸고,
  *    시안을 출발점으로 내주지 않는다는 2026-10-08 지시는 그대로입니다(탭 위치가 아니라 id 로 거릅니다). */
 const PRODUCT_SCREENS = new Set(
   ((TIERS.library && TIERS.library.groups) || []).flatMap((g) => (g.categories || []).flatMap((c) => (c.children || []).map((x) => x.id)))
-    .filter((id) => !id.startsWith('library-auto-')),
+    .filter((id) => !id.startsWith('library-auto-') && !BRAND_LOOK.test(id)),
 );
 
 /** 승인 전 시안(library-auto-*) — 목록 · 문서에 「시안」이라고 말합니다(2026-11-16 오너 「개발자가 MCP 링크 가지고 있으니까 잘 반영되도록」).
@@ -1010,6 +1014,7 @@ export function callTool(name, args = {}) {
       return textResult({
         id: found.id,
         ...(isDraft(found.id) ? { draft: true, warning: DRAFT_WARNING } : {}),
+        ...(BRAND_LOOK.test(found.id) ? { warning: BRAND_WARNING } : {}),
         ...found.doc,
         ...(paged ? { code: pages[part - 1], codePart: part, codeParts: pages.length, codeNote: `코드가 길어 ${pages.length}조각으로 나눴습니다(지금 ${part}번째). 나머지는 get_component({id:"${found.id}", codePart:n}) — 한 조각만 보고 화면 전체라고 판단하지 마세요.` } : {}),
         ...(pruned ? { prunedNote: `원본 화면 코드에서 승인 전 시안 분기(${pruned.join(' · ')})를 걷어 냈습니다 — 같은 함수를 시안들과 공유합니다. 여기 없는 모양(3D 지도 · 카메라 그림 등)은 시안이라 옮기지 마세요.` } : {}),
@@ -1462,6 +1467,7 @@ export function readResource(uri) {
     // 머리 주석 — 시안이면 경고 · 길면 조각으로 받는 길 · 원본에서 시안 분기를 걷어 냈으면 그 사실(get_component 의 draft · codeNote · prunedNote 와 같은 말 · 코치 K-38).
     const head = [
       ...(isDraft(id) ? ['// ⚠ ' + DRAFT_WARNING] : []),
+      ...(BRAND_LOOK.test(id) ? ['// ⚠ ' + BRAND_WARNING] : []),
       ...(src.pruned ? ['// 원본 화면 코드에서 승인 전 시안 분기(' + src.pruned.join(' · ') + ')를 걷어 냈습니다 — 같은 함수를 시안들과 공유합니다.'] : []),
       ...(src.code.length > CODE_PAGE ? ['// 이 화면은 ' + src.code.length.toLocaleString() + '자입니다 — 클라이언트 상한에서 잘릴 수 있으니 get_component({id:"' + id + '", codePart:n}) 로 나눠 받으세요(조각 ' + codePages(src.code).length + '개).'] : []),
     ];

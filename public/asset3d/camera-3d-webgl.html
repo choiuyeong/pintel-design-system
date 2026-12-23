@@ -80,17 +80,17 @@
   #rtLabels > span.net { color: var(--tx1); }                        /* 투망 — 「기준 카메라」 이름표 */
   /* 객체 박스 — 찾은 대상을 네 모서리로 감싸는 틀(화면 글자와 같은 층 · 누르지 않음). 자리 · 크기는 판이 그릴 때마다 sceneOverlays 가 정함 */
   #objBox { position: fixed; left: 0; top: 0; pointer-events: none; visibility: hidden; --len: 16px; }
-  #objBox i { position: absolute; width: var(--len); height: var(--len); box-sizing: border-box; border: 0 solid #1ED45A; }
+  #objBox i { position: absolute; width: var(--len); height: var(--len); box-sizing: border-box; border: 0 solid #FF6363; }   /* 12-16 오너 「객체박스 컬러는 레드도 수정해줘」 — 초록(T.positive) → 빨강(T.error) */
   #objBox .tl { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 4px; --dx: -10px; --dy: -10px; }
   #objBox .tr { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 4px; --dx: 10px; --dy: -10px; }
   #objBox .bl { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 4px; --dx: -10px; --dy: 10px; }
   #objBox .br { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 4px; --dx: 10px; --dy: 10px; }
-  /* 이름표 — 틀 왼쪽 위 바깥(DS 가 실시간 영상의 객체 사각에 붙이는 이름표와 같은 모양: 초록 바탕 92% · 검은 글자 · 굵게).
+  /* 이름표 — 틀 왼쪽 위 바깥(DS 가 실시간 영상의 객체 사각에 붙이는 이름표와 같은 모양: 바탕 92% · 검은 글자 · 굵게 — DS 원본은 초록 · 여기는 12-16 부터 빨강).
      12-15 오너 「객체박스에 사람 테그 좀더 크게」 → 글자 caption2(11) → label2(13) · 옆 여백 4 → 6 · 모서리 2 → 4 · 틀과 2 → 4 띄움(에이전트 값 · 이름표는 한 모양이라 차량도 같이 커짐).
      12-15 오너 「상하 패딩좀 여유롭게 해서 가운데 정렬 맞춰줘」 → 높이 18 → 24(글자 위 · 아래 여백 3 → 6) · 옆 여백 6 → 8 · 글자를 상자 한가운데에(가로 · 세로 가운데 맞춤). 에이전트 값 */
   #objBox b { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; padding: 0 8px; height: 24px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 4px; white-space: nowrap;
               font-size: 13px; line-height: 18px; letter-spacing: 0.0194em; font-weight: 700;
-              background: #1ED45Aeb; color: #0D0D0D; }
+              background: #FF6363eb; color: #0D0D0D; }   /* 빨강 바탕 위 검은 글자 6.7 : 1(흰 글자는 2.9 : 1 이라 안 씀) */
   #objBox.on b { animation: tagIn .26s ease-out both; }
   @keyframes tagIn { from { opacity: 0; } to { opacity: 1; } }
   #objBox.on i { animation: boxIn .26s cubic-bezier(.2, .8, .2, 1) both; }
@@ -143,8 +143,10 @@
   <span class="sep"></span>
  </div>
  <div class="grp" data-obj="car bus" hidden>
+  <button type="button" class="btn" id="road" aria-pressed="true">도로</button>
   <button type="button" class="btn" id="head" aria-pressed="true">라이트</button>
   <button type="button" class="btn" id="smoke" aria-pressed="true">연기</button>
+  <div class="seg" id="smokes" role="group" aria-label="연기 모양"></div>
   <span class="sep"></span>
  </div>
   <button type="button" class="btn" id="night" aria-pressed="false">야간</button>
@@ -255,11 +257,11 @@ vec3 beam(vec3 eye, vec3 back, vec2 fc){
       hint: '드래그로 돌려 보기 · 휠로 확대 · 아래 막대에서 속도 구간을 바꿉니다',
       keys: '보기를 누른 뒤 키보드 ← → ↑ ↓ 돌리기 · + − 확대 · 1~3 속도 · N 야간 · R 처음 보기' },
     { key: 'car', label: '승용차', note: '한 덩어리 몸 · 파인 창 · 바퀴 넷',
-      hint: '드래그로 돌려 보기 · 휠로 확대 · 아래 막대에서 라이트 · 연기를 켜고 끕니다 · 차를 누르면 통 튑니다(말랑)',
-      keys: '보기를 누른 뒤 키보드 ← → ↑ ↓ 돌리기 · + − 확대 · L 라이트 · E 연기 · B 객체 박스 · N 야간 · R 처음 보기' },
+      hint: '드래그로 돌려 보기 · 휠로 확대 · 아래 막대에서 도로 · 라이트 · 연기를 켜고 끕니다 · 차를 누르면 통 튑니다(말랑)',
+      keys: '보기를 누른 뒤 키보드 ← → ↑ ↓ 돌리기 · + − 확대 · D 도로 · L 라이트 · E 연기 · B 객체 박스 · N 야간 · R 처음 보기' },
     { key: 'bus', label: '버스', note: '긴 상자 몸 · 옆 창 여러 칸 · 큰 앞 유리',
-      hint: '드래그로 돌려 보기 · 휠로 확대 · 아래 막대에서 라이트 · 연기를 켜고 끕니다 · 버스를 누르면 통 튑니다(말랑)',
-      keys: '보기를 누른 뒤 키보드 ← → ↑ ↓ 돌리기 · + − 확대 · L 라이트 · E 연기 · B 객체 박스 · N 야간 · R 처음 보기' },
+      hint: '드래그로 돌려 보기 · 휠로 확대 · 아래 막대에서 도로 · 라이트 · 연기를 켜고 끕니다 · 버스를 누르면 통 튑니다(말랑)',
+      keys: '보기를 누른 뒤 키보드 ← → ↑ ↓ 돌리기 · + − 확대 · D 도로 · L 라이트 · E 연기 · B 객체 박스 · N 야간 · R 처음 보기' },
   ];
   // 목록의 2단 — 물체마다 같은 모양 둘이 달립니다(새 물체도 처음부터 std · soft 둘이라). 누르면 그 물체 + 그 모양. 아래 막대의 말랑 버튼과 같은 값입니다.
   window.CAM_LOOK_ITEMS = [{ key: 'std', label: '원래 모양' }, { key: 'soft', label: '말랑' }];
@@ -453,6 +455,19 @@ vec3 beam(vec3 eye, vec3 back, vec2 fc){
       if (snap) { P[q] = x; P[q + 1] = y; P[q + 2] = z; }
       N[q] = gx / l; N[q + 1] = gy / l; N[q + 2] = gz / l;
     }
+    // 점 방향 고침(12-15 모양 검사) — 좁은 틈(사람 원래의 겨드랑이 · 가랑이)에서는 겉면 기울기가 양쪽 면 사이에서 갈려 점 방향이 둘레 면과 **거꾸로** 나왔습니다(그 점만 빛이 뒤집힘).
+    //   둘레 면(넓이 가중) 방향과 반대인 점만 그 방향으로 바꿉니다 — 12-15 실측: 사람 원래 7점 · 다른 그물은 0점(그대로).
+    const FA = new Float32Array(P.length);
+    for (let t = 0; t < idx.length; t += 3) {
+      const i0 = idx[t] * 3, i1 = idx[t + 1] * 3, i2 = idx[t + 2] * 3;
+      const ux = P[i1] - P[i0], uy = P[i1 + 1] - P[i0 + 1], uz = P[i1 + 2] - P[i0 + 2], vx = P[i2] - P[i0], vy = P[i2 + 1] - P[i0 + 1], vz = P[i2 + 2] - P[i0 + 2];
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+      for (const i of [i0, i1, i2]) { FA[i] += fx; FA[i + 1] += fy; FA[i + 2] += fz; }
+    }
+    for (let q = 0; q < P.length; q += 3) {
+      const l = Math.hypot(FA[q], FA[q + 1], FA[q + 2]);
+      if (l > 0 && N[q] * FA[q] + N[q + 1] * FA[q + 1] + N[q + 2] * FA[q + 2] < 0) { N[q] = FA[q] / l; N[q + 1] = FA[q + 1] / l; N[q + 2] = FA[q + 2] / l; }
+    }
     return { p: new Float32Array(P), n: N, i: new Uint32Array(idx) };
   };
   // 치수 — 높이 단위는 카메라 · 신호등과 같은 장면 단위. std = 참고 그림 비율(키 3.0 · 머리 약 4.7개) · soft = 「말랑」(키 2.7 · 머리 약 3.7개 · 같은 사람을 통통하게 — 목 짧게 · 몸통 · 팔다리 굵게).
@@ -550,7 +565,7 @@ vec3 beam(vec3 eye, vec3 back, vec2 fc){
       d = smin(d, yoke(x, y, Math.abs(z)), K.yoke);
       d = smin(d, am, armK(y));
       d = smin(d, neck(x, y, z), K.neck);
-      return smin(d, head(x, y, z), K.head);
+      return Math.max(smin(d, head(x, y, z), K.head), -y);         // 바닥(y = 0)에서 다시 자름 — 발과 다리를 합칠 때 메운 살이 바닥 아래로 내려감(12-15 모양 검사: 말랑 −0.020 · 원래 −0.001)
     };
     // 그물 뜰 상자 — 팔다리가 앞뒤로 나간 만큼 넓힘(뒤는 들린 뒤꿈치만큼 더)
     const La = Math.max(L, ay - hy2), fwd = Math.max(0, ...P.leg, ...P.arm) * D, back = Math.max(0, ...P.leg.map((v) => -v), ...P.arm.map((v) => -v)) * D;
@@ -656,7 +671,8 @@ vec3 beam(vec3 eye, vec3 back, vec2 fc){
     // 판 · 받침은 크고 밋밋해 격자를 성기게(1.4배 · 1.3배) — 띠 · 바늘 · 세모만 촘촘히. 전부 촘촘하면 처음 열 때 2 ~ 3초(판 하나가 점 2.7만)
     parts.body = mesh(puck(0, cy, 0, Rd, dh, dr, 0), [-dh - pad, cy - Rd - pad, -Rd - pad], [dh + pad, cy + Rd + pad, Rd + pad], S.cell * 1.4);
     const stemTop = cy - Rd + 0.12, base = puck(0, bh, 0, bR, bh, br, 1), stem = cone(0, sy, 0, 0, stemTop, 0, sb, st);   // 기둥 끝은 판 속으로
-    parts.metal = mesh((x, y, z) => smin(base(x, y, z), stem(x, y, z), 0.06), [-bR - pad, -pad, -bR - pad], [bR + pad, stemTop + st + pad, bR + pad], S.cell * 1.3);
+    //   받침 + 기둥은 합친 뒤 바닥(y = 0)에서 다시 자릅니다 — 합칠 때 메운 살이 바닥 아래로 내려가 있었음(12-15 모양 검사: 원래 −0.008 · 말랑 −0.003)
+    parts.metal = mesh((x, y, z) => Math.max(smin(base(x, y, z), stem(x, y, z), 0.06), -y), [-bR - pad, -pad, -bR - pad], [bR + pad, stemTop + st + pad, bR + pad], S.cell * 1.3);
     for (const k of ['g', 'y', 'r']) {
       const [a0, a1] = S.spans[k], e = R + hw + pad;
       parts[k] = mesh(arc(cy, R, a0 * D, a1 * D, hw, hd, rr, bx), [bx - hd - pad, cy - e, -e], [bx + hd + pad, cy + e, e]);
@@ -752,14 +768,30 @@ vec3 beam(vec3 eye, vec3 back, vec2 fc){
     const top = cy + chy, zb = Math.max(lz, mz + mrz);
     parts.body = mesh(body, [-lx - pad, ly - lh - pad, 0], [lx + pad, top + pad, zb + pad], S.cellFine);
     const tilt = Math.max(rf, rr) * chy;
-    parts.glass = mesh((x, y, z0) => { const z = Math.abs(z0); return smax(reg(x, y, z) + pG, shell(x, y, z) + pD, pK); },   // 유리 판 — 창 자리보다 조금 작고 가장자리가 둥글어 접시 비탈에 묻힘
+    // 유리 판 — 창 자리보다 조금 작고 가장자리가 둥글어 접시 비탈에 묻힘.
+    //   옆 유리와 앞 · 뒤 유리는 **따로 떠서 합칩니다**(12-15 모양 검사) — 한 번에 뜨면 기둥 모서리에서 두 판이 칸 하나 안으로 다가와 한 점을 나눠 써
+    //   변 하나를 삼각형 넷이 쓰는 곳 18 · 방향이 꼬인 삼각형 54 가 생겼습니다(승용차 말랑). 따로 뜨면 둘 다 0. 같은 재질이라 겹쳐도 보기는 같습니다.
+    const sideReg = (x, y, z) => { let s = side(x, y, z); for (const [pb, pw] of W.pillars) s = smax(s, pw - Math.abs(x - cx - pb), 0.08); return s; };
+    const pane = (r) => mesh((x, y, z0) => { const z = Math.abs(z0); return smax(r(x, y, z) + pG, shell(x, y, z) + pD, pK); },
       [cx - chx - tilt - pad, Math.min(W.y[0], fY[0], rY[0]) - pad, 0], [cx + chx + tilt + pad, Math.max(W.y[1], fY[1], rY[1]) + pad, chz + tz * chy + pad], S.cellFine);
-    const [by, bh, br, bo, bl] = S.bumper, bar = slab(0, by, 0, lx + bo, lz + bo, lR + bo, bh, br), hz2 = wz + wt - 0.02;
-    const hubF = ball(wx, wr, hz2, hR, hR, hh), hubR = ball(xr, wr, hz2, hR, hR, hh);
-    parts.metal = mesh((x, y, z0) => { const z = Math.abs(z0); return Math.min(smax(bar(x, y, z), lx - bl - Math.abs(x), 0.06), hubF(x, y, z), hubR(x, y, z)); },   // 범퍼 = 몸 둘레 띠에서 앞뒤 끝만
-      [-lx - bo - pad, Math.min(by - bh, wr - hR) - pad, 0], [lx + bo + pad, Math.max(by + bh, wr + hR) + pad, Math.max(lz + bo, hz2 + hh) + pad]);
-    const tF = puck(wx, wr, wz, wr, wt, wrr, 2), tR = puck(xr, wr, wz, wr, wt, wrr, 2);
-    parts.tire = mesh((x, y, z0) => { const z = Math.abs(z0); return Math.min(tF(x, y, z), tR(x, y, z)); }, [xr - wr - pad, -pad, 0], [wx + wr + pad, 2 * wr + pad, wz + wt + pad]);
+    const g1 = pane(sideReg), g2 = pane((x, y, z) => Math.min(front(x, y, z), rear(x, y, z))), n1 = g1.p.length / 3, gi = new Uint32Array(g1.i.length + g2.i.length);
+    gi.set(g1.i); for (let k = 0; k < g2.i.length; k += 1) gi[g1.i.length + k] = g2.i[k] + n1;
+    const cat = (A, B) => { const o = new Float32Array(A.length + B.length); o.set(A); o.set(B, A.length); return o; };   // 펼쳐 넣으면(…) 버스처럼 큰 그물에서 호출 스택이 넘칩니다
+    parts.glass = { p: cat(g1.p, g2.p), n: cat(g1.n, g2.n), i: gi };
+    const [by, bh, br, bo, bl] = S.bumper, bar = slab(0, by, 0, lx + bo, lz + bo, lR + bo, bh, br);
+    parts.metal = mesh((x, y, z0) => smax(bar(x, y, Math.abs(z0)), lx - bl - Math.abs(x), 0.06),   // 범퍼 = 몸 둘레 띠에서 앞뒤 끝만
+      [-lx - bo - pad, by - bh - pad, 0], [lx + bo + pad, by + bh + pad, lz + bo + pad]);
+    // 바퀴 — **하나만** 뜹니다(축이 원점 · z 축). 장면이 네 자리에 놓고 굴립니다(12-16 오너 「바퀴 굴림」 — 전에는 네 바퀴가 한 그물 · 휠은 범퍼와 한 그물이라 돌릴 수 없었음).
+    //   휠은 바깥(+z) 면에만 얹음 — 반대쪽 바퀴는 장면이 뒤집어 놓습니다. 휠 위의 짙은 점 다섯이 있어야 구르는 것이 보입니다(무늬 없는 원은 돌려도 그대로).
+    const one = (f, lo, hi, cell) => window.sdfMesh(f, lo, hi, cell, false, 4, 1), hzL = wt - 0.02, DOT = [5, 0.19, 0.56, 0.02];   // 점 [개수, 반지름(휠 반지름의 배), 자리(휠 반지름의 배), 반 두께]
+    parts.tire = mesh(puck(0, 0, 0, wr, wt, wrr, 2), [-wr - pad, -wr - pad, 0], [wr + pad, wr + pad, wt + pad]);
+    parts.hub = one(ball(0, 0, hzL, hR, hR, hh), [-hR - pad, -hR - pad, hzL - hh - pad], [hR + pad, hR + pad, hzL + hh + pad], c * 0.6);
+    {
+      const [dn, dr, dq, dt] = DOT, zc = hzL + hh * Math.sqrt(1 - dq * dq) - 0.006, bs = [];
+      for (let i = 0; i < dn; i += 1) { const a = (i / dn) * 2 * Math.PI + Math.PI / 2; bs.push(ball(Math.cos(a) * dq * hR, Math.sin(a) * dq * hR, zc, dr * hR, dr * hR, dt)); }
+      const m = hR * (dq + dr) + 0.03;
+      parts.hubDots = one((x, y, z) => { let d = 1e9; for (const b of bs) d = Math.min(d, b(x, y, z)); return d; }, [-m, -m, zc - dt - 0.03], [m, m, zc + dt + 0.03], 0.008);
+    }
     for (const [name, sgn, [din, yy, zz, rx, ry, rz]] of [['lamp', 1, S.lamp], ['tail', -1, S.tail]]) {
       const x0 = sgn * (lx - din), b = ball(x0, yy, zz, rx, ry, rz);
       parts[name] = mesh((x, y, z0) => b(x, y, Math.abs(z0)), [x0 - rx - pad, yy - ry - pad, 0], [x0 + rx + pad, yy + ry + pad, zz + rz + pad], c * 0.8);
@@ -788,8 +820,28 @@ vec3 beam(vec3 eye, vec3 back, vec2 fc){
   //   연기 = 뭉치 n 개가 life 초에 한 번씩 돌아옴 — 배기구 끝에서 나와 뒤로(back) · 위로(rise) 가며 커지고(r) 옅어짐(alpha). 뭉치마다 조금씩 다름. still = 움직임 줄이기일 때 멈춰 보일 시각
   window.CAR_FX = {
     head: { tan: 0.5, wide: 1.7, dip: 0.2, far: 7, day: 0.35, night: 1, color: [TK.N.neutral95, window.CAR_COLORS.lamp, 0.3], glow: 2.4, tail: 0.7 },
-    smoke: { n: 9, life: 3, back: 1.2, rise: 0.7, r: [0.045, 0.31], alpha: 0.85, sway: 0.06, lit: TK.N.neutral95, shade: TK.N.neutral60, night: 0.4, still: 1.3 },
+    smoke: { n: 9, life: 3, back: 1.2, rise: 0.7, r: [0.045, 0.31], alpha: 0.85, sway: 0.06, lit: TK.N.neutral95, shade: TK.N.neutral60, night: 0.4, still: 1.3,
+      // 연기 모양 시안(12-16 오너 「자동차들의 연기 조금 다른 디자인은 없나?」) — 기본은 cloud(아래 look). 아래 값이 위 값(= soft)을 덮습니다.
+      //   solid = 윤곽이 또렷한 덩어리(흐려지지 않고 작아지며 사라짐 · 말랑 장난감 결) · geo = 'ring' 이면 공 대신 도넛 · even = 뭉치마다 다르지 않게(가지런히)
+      //   fade [나이 from 부터, 굽음] = 그 나이부터 옅어져 끝에서 0(없으면 안 옅어짐) · shrink [나이 from 부터, 끝 크기 배율, 굽음] = 끝에서 그 크기까지 작아짐(없으면 0.68 부터 0 까지)
+      //   구름(12-16 오너 「구름 너무 길게 이어진다 … 투명도 넣어주고 좀 사라지는 부분을 수정해줘」): 꼬리를 짧게(back 1.05 → 0.72) · 나이 0.5 부터 옅어지며 조금만 작아짐(0.22 · 0.36 부터는 오너 「투명도는 지금보단 찐하게해줘」 — 굽음 0.7 이라 오래 진하다가 끝에서만 빠르게 옅어짐) — 전에는 또렷한 채로 길게 가다 끝에서 갑자기 줄어 없어졌음
+      look: 'cloud',   // 12-16 오너 「구름으로 기본 해줘」(처음엔 soft)
+      looks: {
+        soft: {},
+        cloud: { n: 5, life: 2.4, back: 0.72, rise: 0.5, r: [0.075, 0.21], alpha: 1, fade: [0.5, 0.7], shrink: [0.5, 0.72, 1], sway: 0.03, solid: 1, lit: TK.N.neutral99, shade: TK.N.neutral80, night: 0.55, still: 1.1 },
+        ring: { n: 3, life: 2.7, back: 1.2, rise: 0.3, r: [0.08, 0.25], alpha: 1, sway: 0, solid: 1, geo: 'ring', even: 1, lit: TK.N.neutral99, shade: TK.N.neutral80, night: 0.55, still: 1.1 },
+        dots: { n: 4, life: 2.2, back: 0.95, rise: 0.22, r: [0.085, 0.085], alpha: 1, sway: 0, solid: 1, even: 1, lit: TK.N.neutral99, shade: TK.N.neutral80, night: 0.55, still: 1.1 },
+      } },
   };
+  // 달리기(12-16 오너 「바퀴 굴림과 차 몸 떨림도 추가해줘」) — 도로가 켜져 있을 때만. 바퀴는 도로가 흐른 거리 ÷ 바퀴 반지름만큼 굴러 바닥에서 미끄러지지 않습니다.
+  //   몸 떨림 = 위아래 bob(두 빠르기를 섞음 · hz 앞 둘) + 앞뒤로 살짝 끄덕임 pitch(hz 셋째). 바퀴는 바닥에 붙은 채 몸만 떱니다. soft = 말랑일 때 배율
+  window.CAR_FX.drive = { bob: 0.024, pitch: 0.009, hz: [5.2, 8.7, 3.4], soft: 1.4 };   // 12-16 오너 「차 몸 떨림을 좀 더 티나게 해줘」 — bob 0.011 → 0.024 · pitch 0.0035 → 0.009(바퀴 둘레 틈 0.08 ~ 0.09 안)
+  window.driveAt = (t, look) => {
+    const D = window.CAR_FX.drive, k = look === 'soft' ? D.soft : 1, w = 2 * Math.PI * t;
+    return { bob: D.bob * k * (0.65 * Math.sin(w * D.hz[0]) + 0.35 * Math.sin(w * D.hz[1] + 1.3)), pitch: D.pitch * k * Math.sin(w * D.hz[2] + 0.5) };
+  };
+  window.SMOKE_LOOKS = [{ key: 'cloud', label: '구름' }, { key: 'soft', label: '솜' }, { key: 'ring', label: '고리' }, { key: 'dots', label: '방울' }];
+  window.smokeParams = (key) => { const B = window.CAR_FX.smoke; return { ...B, ...(B.looks[key] || {}) }; };
   // 앞 등 자리 · 빛줄기를 담는 상자(차 좌표 · 등은 ±z 둘). 상자 앞면은 차 코보다 조금 앞 — 앞에서 볼 때 상자 뒷면이 차 몸에 가려 빛줄기가 차 모양으로 뚫리지 않게
   window.headBox = (S) => {
     const H = window.CAR_FX.head, [din, y, z, rx] = S.lamp, lx = S.lower[1], x0 = lx + Math.max(S.bumper[3], rx - din) + 0.02, w = z + H.far * H.tan * H.wide;
@@ -824,14 +876,27 @@ vec3 headBeam(vec3 eye, vec3 back, vec2 fc){
 }`;
   // 연기 뭉치 — 가운데는 짙고 가장자리로 갈수록 옅은 공(윤곽선이 없음). 위쪽이 밝고 아래가 그늘
   window.PUFF_GLSL = `
-uniform vec3 uPLit, uPShade; uniform float uPA;
-vec4 puff(vec3 N, vec3 V){ float f = max(dot(N, V), 0.); return vec4(mix(uPShade, uPLit, N.y * .5 + .5), uPA * f * f); }`;
+uniform vec3 uPLit, uPShade; uniform float uPA, uPMode;
+vec4 puff(vec3 N, vec3 V){
+  float f = max(dot(N, V), 0.);
+  if (uPMode > .5) {   // 또렷한 덩어리 — 위가 밝고 아래가 그늘 · 가장자리는 조금 밝게(말랑 결) · 윤곽만 부드럽게
+    float up = N.y * .5 + .5;
+    return vec4(mix(uPShade, uPLit, smoothstep(.1, .8, up)) + uPLit * .1 * pow(1. - f, 3.), uPA * smoothstep(0., .22, f));
+  }
+  return vec4(mix(uPShade, uPLit, N.y * .5 + .5), uPA * f * f);
+}`;
   // 지금(t 초) 연기 뭉치들 — [[x, y, z, 반지름, 알파], …](차 좌표). 나이 a = 0(막 나옴) ~ 1(사라짐)
-  window.exhaustPuffs = (S, t) => {
-    const X = window.CAR_FX.smoke, [po, py, pz, pr] = S.pipe, x0 = -(S.lower[1] + po), k0 = pr / 0.06, out = [], fr = (v) => v - Math.floor(v);
+  window.exhaustPuffs = (S, t, lookKey) => {
+    const X = window.smokeParams(lookKey), [po, py, pz, pr] = S.pipe, x0 = -(S.lower[1] + po), k0 = pr / 0.06, out = [], fr = (v) => v - Math.floor(v);
     for (let i = 0; i < X.n; i += 1) {
-      const u = t / X.life + i / X.n, a = fr(u), c = Math.floor(u) * X.n + i, h1 = fr(Math.sin(c * 12.9898 + 1.7) * 43758.5453), h2 = fr(Math.sin(c * 78.233 + 4.1) * 24634.6345);
+      const u = t / X.life + i / X.n, a = fr(u), c = Math.floor(u) * X.n + i, h1 = X.even ? 0.5 : fr(Math.sin(c * 12.9898 + 1.7) * 43758.5453), h2 = X.even ? 0.5 : fr(Math.sin(c * 78.233 + 4.1) * 24634.6345);
       const e = 1 - (1 - a) ** 2, r = (X.r[0] + (X.r[1] - X.r[0]) * Math.sqrt(a)) * k0 * (0.85 + 0.3 * h1);
+      if (X.solid) {   // 또렷한 덩어리 — 통 하고 나와(살짝 넘쳤다 제 크기) 끝에서 작아지며 사라짐. 흐려지지 않습니다
+        const q = Math.min(1, a / 0.16), popIn = 1 - (1 - q) ** 3 * (1 - 2.2 * q), [f0, fp] = X.fade || [1, 1], [s0, s1, sp] = X.shrink || [0.68, 0, 1.6];
+        const out1 = a > s0 ? 1 - (1 - s1) * ((a - s0) / (1 - s0)) ** sp : 1, al = X.alpha * (a > f0 ? Math.max(0, 1 - (a - f0) / (1 - f0)) ** fp : 1);
+        out.push([x0 - 0.03 - X.back * (1 - (1 - a) ** 1.25), py + X.rise * a ** 1.5 * (0.8 + 0.4 * h2), pz + X.sway * Math.sin(a * 5 + h1 * 6.283) * a + (h2 - 0.5) * 0.16 * a, r * popIn * out1, al]);
+        continue;
+      }
       out.push([x0 - 0.03 - X.back * e * (0.85 + 0.3 * h1), py + X.rise * a ** 1.5 * (0.8 + 0.4 * h2), pz + X.sway * Math.sin(a * 5 + h1 * 6.283) * a + (h2 - 0.5) * 0.22 * a, r, X.alpha * Math.min(1, a / 0.07) * (1 - a) ** 1.4]);
     }
     return out;
@@ -1009,7 +1074,14 @@ vec4 puff(vec3 N, vec3 V){ float f = max(dot(N, V), 0.); return vec4(mix(uPShade
   // ── 12-15 오너 「3번 4번 5번 진행해줘」 — ③ 지점 번호 · 경로 밖 카메라 흐리게 ④ 투망(기준 카메라 강조 · 같은 그룹 묶음 · 그룹 밖 흐리게) ⑤ 객체 박스.
   //   켜고 끄는 값은 여기 한 곳(FXS) — 두 판은 읽기만 하고, 껍데기 단추가 바꾼 뒤 cam.refresh() 로 다시 그리게 합니다.
   //   nums · offCams 는 경로의 일부라 처음부터 켜짐 · net(투망) · box(객체 박스)는 화각처럼 눌러야 켜짐. netT0 = 투망을 누른 때(펼쳐지는 움직임의 시작) · netFreeze = 캡처용 고정 시각(초)
-  window.FXS = { nums: true, offCams: true, net: false, box: false, netT0: -1e9, netFreeze: null };
+  window.FXS = { nums: true, offCams: true, net: false, box: false, netT0: -1e9, netFreeze: null, road: true, roadFreeze: null };
+  // ── 달리는 도로(12-16 오너 「도로를 달리고 있는 배경도 추가해줘」) — 승용차 · 버스 아래. 차는 제자리 · **중앙선이 뒤(−x)로 흘러** 달리는 것으로 읽힙니다(횡단보도와 같은 방식).
+  //   12-16 오너 「2차로 한쪽 주행에 노란 중앙선으로 바꿔주고」 — 왕복 2차로: 차는 오른쪽 차로(z = 0) · 왼쪽(−z)에 노란 중앙선(점선 — 흘러야 달리는 것이 보여 실선이 아님) · 양 끝에 흰 가장자리 실선.
+  //   center = 중앙선 색(앞 등의 노랑과 같은 값 — 물건의 색이라 상태 토큰이 아님) · centerW = 중앙선 굵기 · centerA = 중앙선 세기(흰 선보다 진하게 — 72% 로는 누런 흙빛으로 가라앉았음)
+  //   lane = 차로 폭 · dash = 차선 [칠한 길이, 빈 길이] · w = 차선 굵기 · edge = 가장자리 실선 굵기 · speed = 흐르는 빠르기(초당) · half · fade = 차에서 이만큼 떨어지면 흐려져 사라짐
+  //   아스팔트는 배경보다 조금 밝은 띠(asphalt · 세 차로 폭) — 선은 횡단보도와 같은 밝은 회색. 그림자 · 앞 등 빛이 도로 위에 떨어지게 그림자보다 먼저 그립니다.
+  window.ROAD = { lane: 3, dash: [1.5, 2.1], w: 0.13, edge: 0.13, speed: 5.5, half: 8.5, fade: 5.5, y: 0.004, color: TK.N.neutral90, center: window.CAR_COLORS.lamp, centerW: 0.15, centerA: 0.95, centerNightA: 0.42, alpha: 0.72, nightAlpha: 0.3, asphalt: TK.N.neutral50, asphaltA: 0.16, asphaltNightA: 0.07, still: 0 };
+  window.roadLive = (obj) => (obj === 'car' || obj === 'bus') && window.FXS.road && !window.REDUCE_MOTION && window.FXS.roadFreeze === null;
   // 지점 번호 — 이름과 같은 주기로 돎(이름 n 개 = 번호 1 ~ n · 같은 이름은 늘 같은 번호). 끝없이 흐르는 미리 보기라 실제 포착 순서를 세는 것이 아님
   window.routeNo = (j) => { const n = window.ROUTE_LABEL.names.length; return (((j % n) + n) % n) + 1; };
   // 「밖」 카메라 표시 — 경로 밖 · 그룹 밖이 같은 표시를 씁니다(groundMarks 의 outCam 한 곳).
@@ -1051,7 +1123,7 @@ vec4 puff(vec3 N, vec3 V){ float f = max(dot(N, V), 0.); return vec4(mix(uPShade
   window.marksLive = (obj) => obj === 'camera' && !window.REDUCE_MOTION && window.FXS.netFreeze === null && (window.FXS.net || window.netK() > 0.002);   // 계속 다시 그려야 하나(물결 · 펼침)
   // 지금 그릴 바닥 표시 묶음 — 두 판이 이 목록을 그대로 그립니다. 한 개 = { g: 모양(ring 고리 · dot 점 · outer 바깥 고리 · quad 1 × 1 판), x, y, z, h 돌림, sx, sz 배율, c 색(sRGB 0 ~ 1), a 세기,
   //   fade [보이는 반지름, 흐려지는 구간] | null(가운데에서 잰 거리로 흐림), rip [가운데 x, z, 반지름, 번짐 폭] | null(판 위에 고리를 그림 — 물결) }
-  window.groundMarks = ({ obj, night, off, rt }) => {
+  window.groundMarks = ({ obj, night, off, rt, roadT = 0 }) => {
     const R = window.ROUTE, F = window.FXS, ST = window.ROUTE_STATE, RP = window.ROUTE_RIPPLE, out = [];
     const lc = window.srgb01(window.specHex(R.color)), dc = window.srgb01(window.specHex(R.dotColor)), A = night ? R.nightAlpha : R.alpha;
     const put = (g, x, z, c, a, o = {}) => { if (a > 0.002) out.push({ g, x, y: R.y, z, h: 0, sx: 1, sz: 1, c, a, fade: null, rip: null, ...o }); };
@@ -1068,6 +1140,14 @@ vec4 puff(vec3 N, vec3 V){ float f = max(dot(N, V), 0.); return vec4(mix(uPShade
     if (rt > 0 && F.offCams) {                                     // ③ 경로 밖 카메라 — 「밖」 표시
       const m = window.routeArrive(off), o = window.routePos(off);
       for (let j = m - 3; j <= m + 2; j += 1) { const c = window.routeOffCam(j); if (c) outCam(c[0] - o[0], c[1] - o[1], rt * A * OM.a, [R.half, R.fade]); }
+    }
+    if ((obj === 'car' || obj === 'bus') && F.road) {              // ⑤ 달리는 도로 — 아스팔트 띠(2차로) → 흰 가장자리 실선 둘 → 흐르는 노란 중앙선
+      const D = window.ROAD, fd = [D.half, D.fade], c = window.srgb01(window.specHex(D.color)), a = night ? D.nightAlpha : D.alpha;
+      const t = F.roadFreeze !== null ? F.roadFreeze : window.REDUCE_MOTION ? D.still : roadT, pitch = D.dash[0] + D.dash[1], n = Math.ceil((2 * D.half) / pitch) + 1, span = n * pitch;
+      const zc = -0.5 * D.lane, yc = window.srgb01(window.specHex(D.center));   // 중앙선 자리 — 차의 왼쪽(차 앞 = +x · 오른쪽 = +z)
+      put('quad', 0, zc, window.srgb01(window.specHex(D.asphalt)), night ? D.asphaltNightA : D.asphaltA, { y: D.y - 0.002, sx: 2 * D.half, sz: 2 * D.lane, fade: fd });
+      for (const s of [-1, 1]) put('quad', 0, zc + s * D.lane, c, a, { y: D.y, sx: 2 * D.half, sz: D.edge, fade: fd });
+      for (let i = 0; i < n; i += 1) put('quad', ((((i * pitch - t * D.speed) % span) + span) % span) - span / 2, zc, yc, night ? D.centerNightA : D.centerA, { y: D.y, sx: D.dash[0], sz: D.centerW, fade: fd });
     }
     const k = obj === 'camera' ? window.netK() : 0;
     if (k > 0.002) {                                               // ④ 투망
@@ -1280,9 +1360,17 @@ const geo = () => ({ p: [], n: [], i: [] });
 function quadGrid(g, cols, rows, fn) {   // fn(u, v) → [pos, nrm]
   const base = g.p.length / 3;
   for (let r = 0; r <= rows; r += 1) for (let c = 0; c <= cols; c += 1) { const [p, n] = fn(c / cols, r / rows); g.p.push(...p); g.n.push(...n); }
+  // 삼각형마다 도는 방향을 법선 쪽으로 맞춤(12-15) — 격자를 어느 쪽으로 깔았는지에 따라 원기둥 마개 · 둥근 상자 면이 반대로 돌던 것.
+  //   이 판은 뒷면도 그려 화면은 같지만, 모양 검사의 「방향이 섞인 도형」이 기본 도형에서 0 이 되어야 진짜 섞임(SDF 그물)이 묻히지 않습니다.
+  const P = g.p, N = g.n;
+  const tri = (a, b, c) => {
+    const ux = P[b*3]-P[a*3], uy = P[b*3+1]-P[a*3+1], uz = P[b*3+2]-P[a*3+2], vx = P[c*3]-P[a*3], vy = P[c*3+1]-P[a*3+1], vz = P[c*3+2]-P[a*3+2];
+    const d = (uy*vz-uz*vy) * (N[a*3]+N[b*3]+N[c*3]) + (uz*vx-ux*vz) * (N[a*3+1]+N[b*3+1]+N[c*3+1]) + (ux*vy-uy*vx) * (N[a*3+2]+N[b*3+2]+N[c*3+2]);
+    if (d < 0) g.i.push(a, c, b); else g.i.push(a, b, c);
+  };
   for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
     const a = base + r * (cols + 1) + c, b = a + cols + 1;
-    g.i.push(a, b, a + 1, b, b + 1, a + 1);
+    tri(a, b, a + 1); tri(b, b + 1, a + 1);
   }
   return g;
 }
@@ -1369,6 +1457,70 @@ function hoodShell(Ro, Ri, a0, a1, len, bs, bt, seg, bseg) {
 }
 const plane = (s) => ({ p: [-s, 0, -s, s, 0, -s, s, 0, s, -s, 0, s], n: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], i: [0, 2, 1, 0, 3, 2] });
 
+// ── 모양 검사(12-15) — 캡처 전에 숫자로 먼저 봅니다. 모든 도형은 upload · uploadDyn 한 곳을 지나므로 여기서 한 번만 셉니다.
+//   bad = 숫자가 아닌 좌표 · 법선(치수 표에 값이 빠지면 여기서 드러남) · idx = 없는 점을 가리키는 삼각형 · thin = 넓이 0 삼각형(회전체 꼭지처럼 일부러 생기는 것 포함)
+//   turn = 도는 방향과 법선이 어긋난 삼각형. 도형 **전체**가 반대면 무해(이 판은 뒷면도 그림 · 12-15 에 quadGrid 가 방향을 맞춰 지금은 0) — rev 로 세고,
+//          **일부만** 어긋나면 살펴볼 것 — mixed 로 셉니다(둘 다 보고만 · 멈추지 않음)
+//   volN = 법선 쪽을 바깥으로 보고 잰 부피 — **막힌 도형에서 음수면 법선이 안쪽**(빛이 뒤집혀 보임 · 11-24 몸통 뒤집힘과 같은 종류)
+//   volC = 같은 부피를 도형 상자 한가운데에서 잰 것 · fill = volC ÷ 상자 부피. **열린 도형**(앞이 뚫린 몸통처럼)은 막혔다고 볼 수 없어 이 값으로 어림합니다 —
+//          부피가 있는 도형인데 fill 이 뚜렷이 음수면 법선이 안쪽(판 · 원반처럼 납작한 것은 0 에 가까워 해당 없음)
+//   open = 삼각형 하나만 쓰는 변 수(0 = 막힌 도형). 점을 자리로 묶어 세야 해서 무겁습니다 — 주소에 ?check 를 붙였을 때만(빌드가 그렇게 엶)
+const SHAPE_CHECK = new URLSearchParams(location.search).has('check');
+const AUDITS = [];
+function openEdges(P, X) {
+  const ids = new Map(), vid = new Int32Array(P.length / 3);
+  for (let v = 0; v < vid.length; v += 1) {
+    const k = Math.round(P[v * 3] * 1e5) + ',' + Math.round(P[v * 3 + 1] * 1e5) + ',' + Math.round(P[v * 3 + 2] * 1e5);
+    let id = ids.get(k); if (id === undefined) { id = ids.size; ids.set(k, id); } vid[v] = id;
+  }
+  const edges = new Map(), M = 67108864;
+  for (let t = 0; t < X.length; t += 3) {
+    const a = vid[X[t]], b = vid[X[t + 1]], c = vid[X[t + 2]];
+    if (a === b || b === c || c === a) continue;                    // 묶고 나면 찌그러진 삼각형(꼭지)
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) { const k = p < q ? p * M + q : q * M + p; edges.set(k, (edges.get(k) || 0) + 1); }
+  }
+  let open = 0, multi = 0;
+  for (const n of edges.values()) { if (n === 1) open += 1; else if (n > 2) multi += 1; }
+  return { open, multi };
+}
+function auditGeo(g) {
+  const P = g.p, N = g.n, X = g.i, nv = P.length / 3;
+  const F = [0, 0, 0];
+  const a = { tris: X.length / 3, bad: 0, idx: 0, thin: 0, turn: 0, volN: 0, volC: 0, fill: 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], open: null, multi: null };
+  if (N.length !== P.length) a.bad += 1;
+  for (let k = 0; k < P.length; k += 1) {
+    if (!Number.isFinite(P[k]) || !Number.isFinite(N[k])) { a.bad += 1; continue; }
+    const c = k % 3; if (P[k] < a.min[c]) a.min[c] = P[k]; if (P[k] > a.max[c]) a.max[c] = P[k];
+  }
+  for (let t = 0; t < X.length; t += 3) {
+    const i0 = X[t] * 3, i1 = X[t + 1] * 3, i2 = X[t + 2] * 3;
+    if (!(X[t] >= 0 && X[t] < nv && X[t + 1] >= 0 && X[t + 1] < nv && X[t + 2] >= 0 && X[t + 2] < nv)) { a.idx += 1; continue; }
+    const ax = P[i0], ay = P[i0 + 1], az = P[i0 + 2], bx = P[i1], by = P[i1 + 1], bz = P[i1 + 2], cx = P[i2], cy = P[i2 + 1], cz = P[i2 + 2];
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+    if (!(Math.hypot(fx, fy, fz) > 1e-12)) { a.thin += 1; continue; }
+    const d = fx * (N[i0] + N[i1] + N[i2]) + fy * (N[i0 + 1] + N[i1 + 1] + N[i2 + 1]) + fz * (N[i0 + 2] + N[i1 + 2] + N[i2 + 2]);
+    const vol = (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+    if (d < 0) { a.turn += 1; a.volN -= vol; F[0] -= fx; F[1] -= fy; F[2] -= fz; } else { a.volN += vol; F[0] += fx; F[1] += fy; F[2] += fz; }
+  }
+  if (!a.bad && a.max[0] >= a.min[0]) {                            // 상자 한가운데 기준으로 옮김: V_c = V_0 − c·F/6 (F = 법선 쪽으로 맞춘 면 벡터의 합 · 막힌 도형이면 0)
+    const c = [0, 1, 2].map((k) => (a.min[k] + a.max[k]) / 2), box = (a.max[0] - a.min[0]) * (a.max[1] - a.min[1]) * (a.max[2] - a.min[2]);
+    a.volC = a.volN - (c[0] * F[0] + c[1] * F[1] + c[2] * F[2]) / 6;
+    a.fill = box > 1e-9 ? a.volC / box : 0;
+  }
+  if (SHAPE_CHECK && !a.bad && !a.idx) Object.assign(a, openEdges(P, X));
+  AUDITS.push(a);
+  return a;
+}
+// 그 도형이 빌드를 멈출 만한가 — 멈추는 것만 글로 돌려줌(없으면 빈 목록)
+const geoFatal = (a) => [
+  a.bad ? `숫자가 아닌 좌표 · 법선 ${a.bad}개(치수 표에 값이 빠졌을 수 있음)` : null,
+  a.idx ? `없는 점을 가리키는 삼각형 ${a.idx}개` : null,
+  !a.bad && !a.idx && a.tris - a.thin <= 0 ? '삼각형이 하나도 없음' : null,
+  a.open === 0 && a.volN < 0 ? '막힌 도형인데 법선이 안쪽을 봄(면이 뒤집힘)' : null,
+  a.open !== 0 && a.fill < -0.01 ? '열린 도형인데 법선이 안쪽을 보는 것으로 잼(면이 뒤집힘 · 어림)' : null,
+].filter(Boolean);
+
 function uploadDyn(g) {                                          // upload 와 같되 점 · 법선 버퍼를 들고 있음(매 프레임 bufferSubData 로 바꿈)
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const bufs = [g.p, g.n].map((data, loc) => {
@@ -1376,7 +1528,7 @@ function uploadDyn(g) {                                          // upload 와 �
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); return b;
   });
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW);
-  return { vao, count: g.i.length, pb: bufs[0], nb: bufs[1] };
+  return { vao, count: g.i.length, pb: bufs[0], nb: bufs[1], a: auditGeo(g) };
 }
 function upload(g) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -1385,7 +1537,7 @@ function upload(g) {
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
   }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW);
-  return { vao, count: g.i.length };
+  return { vao, count: g.i.length, a: auditGeo(g) };
 }
 
 // ── 셰이더 — 램버트 + 정규화 블린 퐁 + 가짜 환경 반사 + 하드웨어 비교 그림자(5×5 PCF) + Three.js 와 같은 ACES 곡선
@@ -1647,9 +1799,16 @@ function gauge(k) {
 const VEH = { car: window.CAR, bus: window.BUS }, CC = window.CAR_COLORS, CARS = {};
 // 차 효과 — 앞 등 빛 · 배기 연기(값은 껍데기 CAR_FX · 둘 다 처음부터 켜짐). smokeFreeze = 캡처용 고정 시각
 const FX = window.CAR_FX;
-let headOn = true, smokeOn = true, smokeT = 0, smokeFreeze = null;
+let headOn = true, smokeOn = true, smokeT = 0, smokeFreeze = null, smokeLook = FX.smoke.look, roadT = 0, measuring = false;   // roadT = 도로가 흐른 시간(껍데기 ROAD) · measuring = 모양 검사가 재는 중(굴림 · 떨림을 빼고 가만히 선 크기)
+// 달리기 — 도로가 켜져 있을 때 바퀴가 구르고 몸이 떱니다(값 · 식은 껍데기 CAR_FX.drive · driveAt). 움직임 줄이기면 가만히
+const DRIVE0 = { roll: 0, bob: 0, pitch: 0 };
+function driveNow() {
+  if (measuring || !VEH[obj] || !window.FXS.road || window.REDUCE_MOTION) return DRIVE0;
+  const t = window.FXS.roadFreeze !== null ? window.FXS.roadFreeze : roadT;
+  return { roll: (t * window.ROAD.speed) / VEH[obj].shapes[look].wheel[1], ...window.driveAt(t, look) };
+}
 const smokeLive = () => !window.REDUCE_MOTION && smokeFreeze === null;
-const smokeAt = () => (smokeFreeze !== null ? smokeFreeze : smokeLive() ? smokeT : FX.smoke.still);
+const smokeAt = () => (smokeFreeze !== null ? smokeFreeze : smokeLive() ? smokeT : window.smokeParams(smokeLook).still);
 function car(kind, k) {
   const id = kind + '|' + k;
   if (!CARS[id]) {
@@ -1697,6 +1856,7 @@ const G = {
 G.quad = upload(plane(0.5));                                       // 바닥 표시 묶음의 1 × 1 판(선 · 물결)
 const MKG = { ring: G.routeRing, dot: G.routeDot, outer: G.routeOuter, quad: G.quad };
 G.puff = upload(sphere(1, 24, 16));                                // 연기 뭉치 하나(크기는 그릴 때)
+G.puffRing = upload(torus(1, 0.3, 14, 40));                        // 연기 모양 「고리」 — 도넛 하나(xy 평면 · 그릴 때 차 뒤쪽을 보게 돌림)
 G.box = upload((() => {                                           // 앞 등 빛줄기를 담는 상자(0 ~ 1 · 바깥이 반시계 — 뒷면만 그림)
   const F = [[[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]],
     [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]];
@@ -1745,7 +1905,49 @@ function buildSignal() {
   });
 }
 function hitPerson(o, d) { const S = window.PERSON.shapes[look]; return segDist(o, d, [0, 0, 0], [0, S.height, 0]) < S.hitR; }   // 키만큼 선 원기둥으로 어림
+// 물체 하나의 숫자 — 부품 · 도형 종류 · 삼각형 · 크기(앞뒤 x · 높이 y · 좌우 z) · 바닥에서 뜬 높이 · 이상. 튐 · 나타남 배율은 빼고 잽니다(가만히 선 크기).
+const SHAPE_LOG = (window.SHAPE_LOG = {});
+let shapeKey = '';
+function measureShape() {
+  const sx = spring.x, px = pop.x; spring.x = 0; pop.x = 0; measuring = true; buildParts(); measuring = false;
+  const r = { key: obj + '|' + look, obj, look, parts: parts.length, geos: 0, tris: 0, size: [0, 0, 0], floor: 0, rev: 0, mixed: 0, mixedTris: 0, thin: 0, open: null, multi: 0, fatal: [] };
+  const seen = new Set(), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  parts.forEach(([g, m], n) => {
+    const a = g && g.a;
+    if (!a) { r.fatal.push(`부품 ${n + 1}: 도형이 없음`); return; }
+    if (!m || m.length !== 16 || m.some((v) => !Number.isFinite(v))) { r.fatal.push(`부품 ${n + 1}: 놓는 자리에 숫자가 아닌 값`); return; }
+    r.tris += a.tris - a.thin;
+    if (!seen.has(a)) {
+      seen.add(a); r.thin += a.thin;
+      if (a.turn && a.turn >= a.tris - a.thin) r.rev += 1; else if (a.turn) { r.mixed += 1; r.mixedTris += a.turn; }
+      if (a.open !== null) { r.open = (r.open || 0) + (a.open > 0 ? 1 : 0); r.multi += a.multi > 0 ? 1 : 0; }
+      for (const f of geoFatal(a)) r.fatal.push(`부품 ${n + 1}: ${f}`);
+    }
+    if (a.bad || !(a.max[0] >= a.min[0])) return;
+    for (let c = 0; c < 8; c += 1) {                                // 도형 상자의 여덟 꼭짓점을 제자리로 옮겨 물체 상자를 넓힘
+      const x = c & 1 ? a.max[0] : a.min[0], y = c & 2 ? a.max[1] : a.min[1], z = c & 4 ? a.max[2] : a.min[2];
+      for (let k = 0; k < 3; k += 1) { const w = m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]; if (w < mn[k]) mn[k] = w; if (w > mx[k]) mx[k] = w; }
+    }
+  });
+  r.geos = seen.size;
+  if (mx[0] >= mn[0]) { r.size = [0, 1, 2].map((k) => +(mx[k] - mn[k]).toFixed(3)); r.floor = +mn[1].toFixed(3); }
+  spring.x = sx; pop.x = px; buildParts();
+  return r;
+}
+function noteShape() {
+  const r = measureShape(), name = (window.CAM_OBJECTS.find((o) => o.key === obj) || {}).label || obj, lk = (window.CAM_LOOK_ITEMS.find((o) => o.key === look) || {}).label || look;
+  SHAPE_LOG[r.key] = r;
+  const line = `[모양] ${name} · ${lk} — 부품 ${r.parts}(도형 ${r.geos}종) · 삼각형 ${r.tris.toLocaleString()} · 앞뒤 ${r.size[0]} × 높이 ${r.size[1]} × 좌우 ${r.size[2]} · 바닥에서 ${r.floor}`;
+  if (r.fatal.length) console.warn(line + ' · ⚠ ' + r.fatal.join(' / ')); else console.info(line + ' · 이상 없음');
+}
 function build() {
+  buildParts();
+  if (!parts.length) return;                                      // 그물이 아직 — 오면 그때 한 줄
+  const key = obj + '|' + look + '|' + (obj === 'person' ? meshPose() : '') + '|' + parts.length;
+  if (key === shapeKey) return;
+  shapeKey = key; noteShape();
+}
+function buildParts() {
   if (obj === 'signal') { buildSignal(); return; }
   if (obj === 'gauge') {                                         // 그물이 오기 전에는 빈 장면
     const G = gauge(look);
@@ -1764,8 +1966,13 @@ function build() {
     if (!G.parts) { parts = []; return; }
     const root = bounceRoot(), M = MATS[look], mk = (c) => ({ ...M.trim, col: colL(c) });
     const glow = (c, k) => (headOn ? { emis: scl(colL(c), k) } : undefined);   // 라이트가 켜지면 등이 스스로 빛남(앞 = 빛 색 · 뒤 = 제 빨강)
-    parts = [[G.parts.body, root, M.body], [G.parts.metal, root, M.metal], [G.parts.pipe, root, M.metal], [G.parts.soot, root, mk(CC.tire)], [G.parts.glass, root, mk(CC.glass)], [G.parts.tire, root, mk(CC.tire)],
-      [G.parts.lamp, root, mk(CC.lamp), false, glow(FX.head.color, FX.head.glow)], [G.parts.tail, root, mk(CC.tail), false, glow(CC.tail, FX.head.tail)]];
+    const D = driveNow(), bodyM = D === DRIVE0 ? root : chain(root, Tr(0, D.bob, 0), Rz(D.pitch)), [wx, wr, wz, , , xr = -wx] = G.S.wheel, tireM = mk(CC.tire);   // 몸만 떨고 바퀴는 바닥에 붙은 채
+    parts = [[G.parts.body, bodyM, M.body], [G.parts.metal, bodyM, M.metal], [G.parts.pipe, bodyM, M.metal], [G.parts.soot, bodyM, tireM], [G.parts.glass, bodyM, mk(CC.glass)],
+      [G.parts.lamp, bodyM, mk(CC.lamp), false, glow(FX.head.color, FX.head.glow)], [G.parts.tail, bodyM, mk(CC.tail), false, glow(CC.tail, FX.head.tail)]];
+    for (const x of [wx, xr]) for (const s of [1, -1]) {           // 바퀴 넷 — 그물 하나를 제자리에(반대쪽은 뒤집어) 놓고 굴림. 차가 +x 로 가므로 윗면이 앞으로
+      const m = chain(root, Tr(x, wr, s * wz), s < 0 ? Ry(Math.PI) : I(), Rz(-s * D.roll));
+      parts.push([G.parts.tire, m, tireM], [G.parts.hub, m, M.metal], [G.parts.hubDots, m, tireM]);
+    }
     return;
   }
   if (obj === 'person') { const P = personNow(); parts = P.g ? [[P.g, chain(Ry(personYaw), bounceRoot()), MATS[look].body]] : []; return; }   // 그물이 오기 전에는 빈 장면
@@ -1974,7 +2181,7 @@ function render() {
     }
   }
   // 바닥 표시 묶음 — 껍데기 groundMarks 가 내는 목록(경로 밖 카메라 · 투망)을 그대로(Three.js 판과 같은 목록). 그림자보다 먼저
-  for (const it of window.groundMarks({ obj, night, off: cwOff, rt: rtShow })) {
+  for (const it of window.groundMarks({ obj, night, off: cwOff, rt: rtShow, roadT })) {
     gl.uniform1i(U.uGround, it.rip ? 3 : 2); gl.uniform2f(U.uFadeX, ...(it.fade || [0, 0])); if (it.rip) gl.uniform4f(U.uRip, ...it.rip);
     gl.uniform4f(U.uFlat, ...it.c, it.a); gl.uniformMatrix4fv(U.uM, false, chain(Tr(it.x, it.y, it.z), Ry(it.h), Sc(it.sx, 1, it.sz)));
     gl.bindVertexArray(MKG[it.g].vao); gl.drawElements(gl.TRIANGLES, MKG[it.g].count, gl.UNSIGNED_INT, 0);
@@ -2012,16 +2219,19 @@ function render() {
   const CG = VEH[obj] ? car(obj, look) : null;
   if (CG && CG.parts) {
     if (smokeOn) {
-      const P = PUFFP.u, X = FX.smoke, k = night ? X.night : 1;
+      const P = PUFFP.u, X = window.smokeParams(smokeLook), k = night ? X.night : 1, PG = X.geo === 'ring' ? G.puffRing : G.puff, turn = X.geo === 'ring' ? Ry(Math.PI / 2) : I();
       gl.useProgram(PUFFP.p); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniformMatrix4fv(P.uVP, false, VP); gl.uniform3fv(P.uEye, eye);
       gl.uniform3fv(P.uPLit, scl(flatOf(X.lit), k)); gl.uniform3fv(P.uPShade, scl(flatOf(X.shade), k));
-      gl.bindVertexArray(G.puff.vao);
+      gl.uniform1f(P.uPMode, X.solid ? 1 : 0); gl.bindVertexArray(PG.vao);
       const far = (p) => (p[0] - eye[0]) ** 2 + (p[1] - eye[1]) ** 2 + (p[2] - eye[2]) ** 2;
-      for (const [x, y, z, r, a] of window.exhaustPuffs(CG.S, smokeAt()).sort((p, q) => far(q) - far(p))) {
-        gl.uniformMatrix4fv(P.uM, false, chain(Tr(x, y, z), Sc(r, r, r))); gl.uniform1f(P.uPA, a);
-        gl.drawElements(gl.TRIANGLES, G.puff.count, gl.UNSIGNED_INT, 0);
+      for (const [x, y, z, r, a] of window.exhaustPuffs(CG.S, smokeAt(), smokeLook).sort((p, q) => far(q) - far(p))) {
+        if (!(r > 1e-4) || !(a > 0.004)) continue;
+        gl.depthMask(!!X.solid && a > 0.5);                            // 또렷한 덩어리는 깊이도 씀(서로 파고든 자리가 맞게) — 옅어진 뒤에는 안 씀(안 보이는 뭉치가 뒤의 빛줄기를 가리지 않게)
+        gl.uniformMatrix4fv(P.uM, false, chain(Tr(x, y, z), turn, Sc(r, r, r))); gl.uniform1f(P.uPA, a);
+        gl.drawElements(gl.TRIANGLES, PG.count, gl.UNSIGNED_INT, 0);
       }
+      gl.depthMask(false);
     }
     if (headOn) {
       const L = HEADP.u, H = FX.head, B = window.headBox(CG.S);
@@ -2096,10 +2306,14 @@ const CAM = {
   objects: ['camera', 'signal', 'person', 'gauge', 'car', 'bus'],
   carReady: () => !!(VEH[obj] && car(obj, look).parts),          // 승용차 · 버스 그물이 왔나(확인용)
   // 차 효과 — 앞 등 빛 · 배기 연기(둘 다 처음부터 켜짐 · 승용차와 버스가 같이 씀). 말랑이면 라이트를 바꿀 때 작은 툭(scene-three.js 와 같은 식)
-  refresh() { dirty = true; },                                   // 껍데기가 FXS(번호 · 경로 밖 카메라 · 투망 · 객체 박스)를 바꾼 뒤 부름
+  refresh() { build(); dirty = true; },                                   // 껍데기가 FXS(번호 · 경로 밖 카메라 · 투망 · 객체 박스)를 바꾼 뒤 부름
   head: () => headOn, smoke: () => smokeOn,
   setHead(on) { if (on !== headOn && VEH[obj] && bouncy()) spring.v += BOUNCE.kick * BOUNCE.tap; headOn = on; build(); dirty = true; },
   setSmoke(on) { smokeOn = on; dirty = true; },
+  smokeLook: () => smokeLook,
+  roadNow: () => +roadT.toFixed(3),                              // 도로가 흐른 시간(확인용)
+  driveNow: () => { const D = driveNow(); return { roll: +D.roll.toFixed(3), bob: +D.bob.toFixed(4), pitch: +D.pitch.toFixed(5) }; },   // 지금 바퀴 각 · 몸 떨림(확인용)
+  setSmokeLook(k) { if (!FX.smoke.looks[k]) return; smokeLook = k; dirty = true; },   // 연기 모양 시안(12-16) — soft · cloud · ring · dots
   smokeFreeze(t) { smokeFreeze = t === null || t === undefined || Number.isNaN(t) ? null : t; dirty = true; },   // 캡처용 — 연기를 그 시각(초)에 세움
   smokeNow: () => ({ t: +smokeT.toFixed(3), shown: !!(VEH[obj] && smokeOn && car(obj, look).parts), head: !!(VEH[obj] && headOn && car(obj, look).parts) }),   // 확인용
   // 속도계의 속도 구간 — safe · warn · over. 바늘이 그 구간으로 가고(루프), 과속이면 경고 세모가 켜짐. 말랑이면 바뀔 때 통(안전으로 풀릴 때는 절반)
@@ -2249,6 +2463,7 @@ function loop(t) {
   stepGauge(dt, t);
   if (VEH[obj] && smokeOn && smokeLive() && car(obj, look).parts) { smokeT += dt; dirty = true; }   // 연기는 켜져 있는 동안 계속 흐름
   if (window.marksLive(obj)) dirty = true;                       // 투망 — 물결 · 펼침이 도는 동안 계속 그림
+  if (window.roadLive(obj)) { roadT += dt; if (car(obj, look).parts) buildParts(); dirty = true; }   // 달리는 도로 — 켜져 있는 동안 중앙선이 흐르고 바퀴가 구르고 몸이 떪(부품 자리를 매번 다시)
   // 팬 · 틸트 — 목표를 지수적으로 따라감(약 0.5초에 거의 도착). 말랑은 덜 감쇠된 용수철 — 살짝 지나쳤다 돌아옴(scene-three.js 와 같은 식)
   const dp = aim.panT - aim.pan, dtl = aim.tiltT - aim.tilt;
   if (bouncy() && (Math.abs(dp) > 1e-4 || Math.abs(dtl) > 1e-3 || Math.abs(aimV.pan) > 1e-3 || Math.abs(aimV.tilt) > 1e-2)) {
@@ -2295,6 +2510,48 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// ── ?check(12-15) — 빌드가 여는 검사 판. 물체 × 모양을 차례로 세워 숫자를 모아 window.__shapeCheck 에 둡니다(build-camera.mjs 가 읽고, fatal 이 있으면 빌드를 멈춤).
+//   멈추는 것: 숫자가 아닌 좌표 · 없는 점 · 빈 도형 · 막힌 도형의 뒤집힌 면 · 부품이 안 생김 · 치수 표에 빈 값.
+//   보고만: 도는 방향 · 열린 도형 수 · 크기 · 바닥에서 뜬 높이 · 한쪽 모양에만 있는 치수 항목(없으면 다른 값으로 넘어가게 일부러 둔 것이 있음 — 12-15 실측: 버스 win.ry · 사람 k.armTop).
+//          지난 검사와 달라졌는지는 빌드가 견줍니다.
+if (SHAPE_CHECK) (async () => {
+  const wait = (ok, ms = 120000) => new Promise((res) => { const t0 = performance.now(); (function tick() { if (ok()) res(true); else if (performance.now() - t0 > ms) res(false); else setTimeout(tick, 50); })(); });
+  const items = [], fatal = [], tables = [];
+  try {
+    for (const o of CAM.objects) for (const lk of Object.keys(SHAPES)) {
+      const pick = () => { obj = o; look = lk; shapeKey = ''; };   // 껍데기가 첫 화면 뒤에 물체를 카메라로 되돌리므로(주소의 ?obj) 잴 때마다 다시 고름
+      if (!(await wait(() => { pick(); buildParts(); return parts.length > 0; }))) { fatal.push(`${o} · ${lk}: 부품이 하나도 안 생김(그물이 오지 않음)`); continue; }
+      pick(); const r = measureShape(); items.push(r);
+      for (const f of r.fatal) fatal.push(`${o} · ${lk}: ${f}`);
+    }
+    // 사람의 다른 자세(따로 빚은 한 장 — 움직임 줄이기일 때만 보임)는 그물만 봅니다
+    for (const lk of Object.keys(SHAPES)) for (const p of Object.keys(window.PERSON.poses)) {
+      if (p === 'stand') continue;
+      const a = auditGeo(await window.personMeshAsync(lk, p));
+      items.push({ key: `person|${lk}|${p}`, obj: 'person', look: lk, pose: p, parts: 1, geos: 1, tris: a.tris - a.thin, size: [0, 1, 2].map((k) => +(a.max[k] - a.min[k]).toFixed(3)), floor: +a.min[1].toFixed(3), rev: a.turn && a.turn >= a.tris - a.thin ? 1 : 0, mixed: a.turn && a.turn < a.tris - a.thin ? 1 : 0, mixedTris: a.turn && a.turn < a.tris - a.thin ? a.turn : 0, thin: a.thin, open: a.open > 0 ? 1 : 0, multi: a.multi > 0 ? 1 : 0, fatal: geoFatal(a) });
+      for (const f of geoFatal(a)) fatal.push(`person · ${lk} · ${p}: ${f}`);
+    }
+    // 장면이 함께 쓰는 도형(바닥 · 표식 · 연기 · 빛 상자 …)까지 — 올라간 것 전부에서 깨진 숫자만
+    AUDITS.forEach((a, n) => { if (a.bad || a.idx) fatal.push(`올린 도형 ${n + 1}번: 숫자가 아닌 좌표 ${a.bad} · 없는 점 ${a.idx}`); });
+    // 치수 표 — 빈 값이 없는가 · 원래와 말랑 두 벌의 항목이 같은가
+    const leaves = (o, at, out) => {
+      if (o === undefined || o === null || (typeof o === 'number' && !Number.isFinite(o))) { out.empty.push(at); return out; }
+      if (Array.isArray(o)) { o.forEach((v, k) => leaves(v, `${at}[${k}]`, out)); return out; }
+      if (typeof o === 'object') { for (const k of Object.keys(o)) { out.keys.add(at ? `${at}.${k}` : k); leaves(o[k], at ? `${at}.${k}` : k, out); } }
+      return out;
+    };
+    const strip = (set) => new Set([...set].map((k) => k.replace(/\[\d+\]/g, '[]')));
+    for (const [name, T] of [['camera', SHAPES], ['signal', SG.shapes], ['gauge', GA.shapes], ['car', VEH.car.shapes], ['bus', VEH.bus.shapes], ['person', window.PERSON.shapes]]) {
+      const L = Object.fromEntries(Object.keys(T).map((lk) => [lk, leaves(T[lk], '', { keys: new Set(), empty: [] })]));
+      for (const lk of Object.keys(L)) for (const e of L[lk].empty) fatal.push(`치수 표 ${name} · ${lk}: ${e} 값이 비어 있음`);
+      const [a, b] = Object.keys(L), ka = strip(L[a].keys), kb = strip(L[b].keys);
+      const onlyA = [...ka].filter((k) => !kb.has(k)), onlyB = [...kb].filter((k) => !ka.has(k));
+      tables.push({ name, keys: ka.size, onlyA, onlyB, a, b });
+    }
+  } catch (e) { fatal.push('검사 중 오류: ' + (e && e.message)); }
+  window.__shapeCheck = { items, fatal, tables, geos: AUDITS.length, fills: AUDITS.map((a) => [a.tris - a.thin, a.open, +a.fill.toFixed(3)]) };
+})();
 })();
 
 </script>
@@ -2441,12 +2698,16 @@ requestAnimationFrame(loop);
     const setNight = (on) => { cam.setNight(on); press($('night'), on); };
     // 승용차 · 버스 — 앞 등 빛 · 배기 연기(둘 다 처음부터 켜짐). 주소 뒤 ?head=0 · ?smoke=0 으로 끔 · ?smokeT=초 는 캡처용(연기를 그 시각에 세움)
     const setHead = (on) => { if (cam.setHead) cam.setHead(on); press($('head'), on); };
-    const setSmoke = (on) => { if (cam.setSmoke) cam.setSmoke(on); press($('smoke'), on); };
+    const setSmoke = (on) => { if (cam.setSmoke) cam.setSmoke(on); press($('smoke'), on); $('smokes').hidden = !on; };
+    // 연기 모양(12-16 시안 — 솜(지금) · 구름 · 고리 · 방울). 주소 뒤 ?smokeLook=cloud|ring|dots · 연기를 끄면 숨김
+    for (const g of window.SMOKE_LOOKS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.smoke = g.key; b.textContent = g.label; press(b, false); $('smokes').append(b); }
+    const setSmokeLook = (k) => { if (!window.SMOKE_LOOKS.some((g) => g.key === k)) return; if (cam.setSmokeLook) cam.setSmokeLook(k); $('smokes').querySelectorAll('button').forEach((b) => press(b, b.dataset.smoke === k)); };
+    $('smokes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSmokeLook(b.dataset.smoke); });
     // 12-15 — 번호 · 경로 밖 카메라(경로의 일부 · 처음부터 켜짐) · 투망 · 객체 박스(눌러야 켜짐). 값은 껍데기 FXS 한 곳 · 판은 다시 그리기만
     //   주소 뒤 ?nums=0 · ?offc=0 · ?net · ?box · 캡처용 ?netT=초(투망을 다 펼친 채 물결을 그 시각에 세움)
     const FXS = window.FXS, NET_ZOOM = 2.2;
     const flag = (id, key) => { const set = (on) => { FXS[key] = on; press($(id), on); if (cam.refresh) cam.refresh(); }; $(id).addEventListener('click', () => { const on = !isOn($(id)); if (key === 'net') { FXS.netT0 = performance.now(); cam.zoomBy(on ? NET_ZOOM : 1 / NET_ZOOM); } set(on); }); return set; };   // 투망은 둘레 카메라까지 보이게 물러남(끄면 그만큼 다가옴)
-    const setNums = flag('nums', 'nums'), setOffc = flag('offc', 'offCams'), setNet = flag('net', 'net'), setBox = flag('obox', 'box');
+    const setNums = flag('nums', 'nums'), setOffc = flag('offc', 'offCams'), setNet = flag('net', 'net'), setBox = flag('obox', 'box'), setRoad = flag('road', 'road');   // 도로(12-16) — 처음부터 켜짐 · 주소 뒤 ?road=0 · 캡처용 ?roadT=초
     $('head').addEventListener('click', () => setHead(!isOn($('head'))));
     $('smoke').addEventListener('click', () => setSmoke(!isOn($('smoke'))));
     const showTilt = (deg) => { $('tilt').value = deg; $('tiltOut').textContent = `${deg}°`; };
@@ -2465,7 +2726,7 @@ requestAnimationFrame(loop);
     const view = document.querySelector('canvas');
     view.tabIndex = 0;
     view.setAttribute('role', 'application');
-    view.setAttribute('aria-label', '3D 보기 — 화살표 돌리기 · 더하기 빼기 확대 · 1에서 4 등급 또는 신호 · F 화각 · T 투망 · B 객체 박스 · L 라이트 · E 연기 · N 야간 · R 처음 보기');
+    view.setAttribute('aria-label', '3D 보기 — 화살표 돌리기 · 더하기 빼기 확대 · 1에서 4 등급 또는 신호 · F 화각 · T 투망 · B 객체 박스 · D 도로 · L 라이트 · E 연기 · N 야간 · R 처음 보기');
     view.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight ArrowUp ArrowDown + - 1 2 3 4 F T B L E N R');
     view.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2477,7 +2738,7 @@ requestAnimationFrame(loop);
         ...Object.fromEntries(['normal', 'danger', 'warning', 'caution'].map((s, i) => [i + 1, () => { if (objKey === 'camera') setState(s); else if (objKey === 'signal') setSignal(SG.modes[i].key); else if (objKey === 'person' && Object.keys(POSES)[i]) setPose(Object.keys(POSES)[i]); else if (objKey === 'gauge' && Object.keys(SPEEDS)[i]) setSpeed(Object.keys(SPEEDS)[i]); }])),   // 사람은 1~2 자세 · 속도계는 1~3 속도
         f: () => { if (objKey === 'camera') setFov(!isOn($('fov'))); }, n: () => setNight(!isOn($('night'))), r: () => cam.reset(),
         t: () => { if (objKey === 'camera') $('net').click(); }, b: () => { if (objKey === 'person' || objKey === 'car' || objKey === 'bus') $('obox').click(); },
-        l: () => { if (objKey === 'car' || objKey === 'bus') setHead(!isOn($('head'))); }, e: () => { if (objKey === 'car' || objKey === 'bus') setSmoke(!isOn($('smoke'))); },
+        d: () => { if (objKey === 'car' || objKey === 'bus') $('road').click(); }, l: () => { if (objKey === 'car' || objKey === 'bus') setHead(!isOn($('head'))); }, e: () => { if (objKey === 'car' || objKey === 'bus') setSmoke(!isOn($('smoke'))); },
       }[k.length === 1 ? k.toLowerCase() : k];
       if (!act) return;
       e.preventDefault();
@@ -2497,8 +2758,11 @@ requestAnimationFrame(loop);
     if (Q.has('fov')) setFov(true);
     if (Q.has('night')) setNight(true);
     setHead(Q.get('head') !== '0'); setSmoke(Q.get('smoke') !== '0');
+    setSmokeLook(window.SMOKE_LOOKS.some((g) => g.key === Q.get('smokeLook')) ? Q.get('smokeLook') : window.CAR_FX.smoke.look);
     if (Q.has('smokeT') && cam.smokeFreeze) cam.smokeFreeze(Number(Q.get('smokeT')));
     if (Q.has('netT')) FXS.netFreeze = Number(Q.get('netT')) || 0;
+    if (Q.has('roadT')) FXS.roadFreeze = Number(Q.get('roadT')) || 0;
+    setRoad(Q.get('road') !== '0');
     setNums(Q.get('nums') !== '0'); setOffc(Q.get('offc') !== '0'); setNet(Q.has('net')); setBox(Q.has('box'));
     if (Q.has('net')) cam.zoomBy(NET_ZOOM);
     // 「말랑」 모양 시안 — 켜면 몸 색 견본이 나타남. 주소 뒤 ?soft · ?tint=navy|mist|teal|mauve|graphite|champagne|sky|aqua|lavender|pink|white

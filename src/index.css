@@ -540,6 +540,31 @@ html::-webkit-scrollbar-thumb:hover {
 /* 이름표가 닫힐 때(선택 해제 · 오너 2026-12-04 「클로즈 버튼 누르면 닫히는 과정이 자연스럽게」) — 나타날 때의 거꾸로 · 같은 기준점(카메라 머리) · forwards 로 끝 모습을 붙든 채 부르는 쪽이 지움. */
 /* 검지 조준 꺾쇠(눕혀 보기 시안 · 2026-12-04) — 모서리마다 바깥(--lock-dx · --lock-dy)에서 미끄러져 들어와(앞 40%) 머문 뒤 사라짐 · 가장 진할 때 --lock-peak. */
 @keyframes gis-lock-in { 0% { opacity: 0; translate: var(--lock-dx) var(--lock-dy); } 40% { opacity: var(--lock-peak); translate: 0 0; } 80% { opacity: var(--lock-peak); translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+/* 스켈레톤 — 불러오는 자리(모양 · 크기는 쓰는 쪽). 왼쪽에서 오른쪽으로 옅은 빛이 지나갑니다(문서 「Skeleton」의 1.4초). 모션 저감이면 회색 자리만 남습니다. */
+.pds-skeleton { position: relative; overflow: hidden; background: var(--pintel-hover-overlay, rgba(255, 255, 255, 0.06)); }
+.pds-skeleton::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--pintel-hover-overlay, rgba(255, 255, 255, 0.06)), transparent);
+  animation: pds-skeleton-sweep 1.4s linear infinite;
+}
+@keyframes pds-skeleton-sweep { to { transform: translateX(100%); } }
+/* 사진 조준 꺾쇠(고속검색_01 「느낌: 미래적」 · 2026-12-23) — 위 검지 조준 꺾쇠와 같은 말: 흰 꺾쇠 넷이 바깥에서 안으로 조입니다.
+   한 요소에 모서리 여덟 토막(가로 넷 · 세로 넷)을 바탕으로 그립니다. 색은 쓰는 쪽의 color. 카드(.fs-lock-host)는 가리키거나(카드 위에 얹힌 책갈피 · 「다른 사진」 단추 포함 — 그래서 부모의 :hover) 초점이 오거나 고른 동안만, data-on 은 늘 보임(나타날 때 한 번 조임).
+   카드에 box-shadow 를 쓰지 않습니다 — 포커스 링 자리입니다. 모션 저감은 전역 규칙이 시간을 없애 바로 섭니다. */
+.fs-lock {
+  --fs-arm: 14px; --fs-w: 2px;
+  position: absolute; pointer-events: none; opacity: 0; scale: 1.08;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / var(--fs-arm) var(--fs-w), linear-gradient(currentColor, currentColor) 0 0 / var(--fs-w) var(--fs-arm),
+    linear-gradient(currentColor, currentColor) 100% 0 / var(--fs-arm) var(--fs-w), linear-gradient(currentColor, currentColor) 100% 0 / var(--fs-w) var(--fs-arm),
+    linear-gradient(currentColor, currentColor) 0 100% / var(--fs-arm) var(--fs-w), linear-gradient(currentColor, currentColor) 0 100% / var(--fs-w) var(--fs-arm),
+    linear-gradient(currentColor, currentColor) 100% 100% / var(--fs-arm) var(--fs-w), linear-gradient(currentColor, currentColor) 100% 100% / var(--fs-w) var(--fs-arm);
+  background-repeat: no-repeat;
+  transition: opacity var(--pintel-duration-base) var(--pintel-easing-standard), scale var(--pintel-duration-base) var(--pintel-easing-standard);
+}
+:hover > .fs-lock-host .fs-lock, .fs-lock-host:focus-visible .fs-lock, .fs-lock-host[aria-pressed='true'] .fs-lock { opacity: 1; scale: 1; }
+.fs-lock[data-on] { opacity: 1; scale: 1; animation: fs-lock-on var(--pintel-duration-base) var(--pintel-easing-standard); }
+@keyframes fs-lock-on { from { opacity: 0; scale: 1.08; } }
 @keyframes gis-tag-out { to { opacity: 0; scale: 0.85; translate: 0 4px; } }
 /* 폴 상자 숫자가 바뀔 때(1/3 → 2/3) — 아래에서 굴러 올라옴. */
 @keyframes gis-count-roll { from { opacity: 0; translate: 0 4px; } }
@@ -1324,6 +1349,8 @@ html::-webkit-scrollbar-thumb:hover {
   box-shadow: 0 0 0 var(--pintel-focus-width) var(--pds-search-ring);
 }
 .pds-searchfield-input::placeholder { color: var(--pds-search-placeholder); }
+/* 안내 글 색을 부르는 쪽이 정하는 입력칸(고속검색_03 등 · 기본 회색은 어두운 면에서 4.5:1 이 안 됨) */
+.pds-ph::placeholder { color: var(--pds-ph); opacity: 1; }
 
 /* 오버레이 등장 — Popover · Tooltip (src/ds/Popover.jsx · 2026-09-22).
    ⚠ 키프레임은 CSS 에 둡니다 — 컴포넌트가 문자열로 들고 있으면 누군가 주입해야 하고,

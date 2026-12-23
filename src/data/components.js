@@ -482,7 +482,7 @@ export const TIERS = {
             { id: 'library-nvr-settings', name: 'NVR 설정' },{ id: 'library-nvr', name: 'NVR UI' }] },
           // 고속검색 — 오너 2026-11-11 「지금 진행은 다 신규 업데이트 화면 목록에 넣어줘」(처음엔 이벤트 묶음에 등록 · 한 화면은 사이드바에 한 번만이라 거기서 뺌).
           { id: 'tpl-fast-search', name: '고속검색', children: [
-            { id: 'library-fast-search', name: '고속검색' }, { id: 'library-fast-search-01', name: '고속검색_01' }, { id: 'library-fast-search-02', name: '고속검색_02' }, { id: 'library-fast-search-03', name: '고속검색_03' }] },
+            { id: 'library-fast-search', name: '고속검색' }, { id: 'library-fast-search-01', name: '고속검색_01' }, { id: 'library-fast-search-02', name: '고속검색_02' }, { id: 'library-fast-search-03', name: '고속검색_03' }, { id: 'library-fast-search-04', name: '고속검색_04' }] },
         ]
       },
       {

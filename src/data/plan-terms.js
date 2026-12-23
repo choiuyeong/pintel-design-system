@@ -59,7 +59,8 @@ export const PLAN_TERMS = [
     aliases: ['고속검색', '고속 검색', '인상착의 검색', '썸네일 검색', '속성 검색', 'J-3', 'J-4'],
     meaning: '(기획) 4.2 고속검색(다음 버전 · target-menu-structure.md:5) — ⓐ 썸네일 + 필터 검색은 현행 이벤트조회에 있음 · ⓑ 고속은 인덱스 · 성능 보강 · ⓒ 속성(색상 · 성별 · 소지품) 검색은 analyzer 메타데이터(V8) 블로킹(J-3). 썸네일 → 전후 영상(J-4). (Library) library-fast-search 는 오너 참고 그림(2026-11-11)의 내용을 옮긴 에이전트 해석 · 오너 확인 전 — 대상 크롭 유사도 · 카메라 사이 이동 경로는 기획에 없음(유사도는 기획 제외 C-7 재식별 · V8 블로킹 속성에 기댐).',
     kind: 'screen',
-    maps: ['library-fast-search', 'library-fast-search-01', 'library-fast-search-02', 'library-fast-search-03', 'library-event-search'],
+    maps: ['library-fast-search', 'library-fast-search-01', 'library-event-search'],
+    note: '고속검색_02 · _03 · _04 는 같은 기능을 레이캐스트 · 팔란티어 · 스페이스X 결로 짠 실험 화면이라 maps 에 넣지 않습니다(색 토큰 밖 값 · 탭 막대 없음 · 오너 결정 대기).',
     source: 'prevax_gui docs/plan/dev-scope.md §4.2 · docs/analysis/coverage-matrix.md J-3 · J-4(도봉 SFR-028) · 오너 지시 2026-11-11 「이런 컨텐츠를 담은 고속검색 창을 우리의 디자인을 입혀서 다르게 만들어줘」 · docs/specs/library-fast-search.md',
   },
   {

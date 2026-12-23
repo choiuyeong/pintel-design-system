@@ -2779,6 +2779,35 @@ export const USAGE_BY_TOKEN = {
     "library-fast-search-03",
     "library-fast-search-04"
   ],
+  "SEM.background.elevatedNormal": [
+    "library-auto-gis-pin-shape",
+    "library-auto-gis-legend-lite",
+    "library-auto-gis-mini-stamp",
+    "library-auto-gis-pin-hit",
+    "library-auto-gis-dark-map",
+    "library-auto-gis-tidy",
+    "library-auto-gis-tilt",
+    "library-event-def-add",
+    "library-event-display-proxy2",
+    "library-vms-display",
+    "library-vms-display2",
+    "library-vms-display3",
+    "library-vms-display4",
+    "library-dashboard2",
+    "library-selective-ai",
+    "library-selective-ai-real",
+    "library-selective-ai-npu",
+    "library-selective-ai-npu2",
+    "library-menu-setting",
+    "library-landing-setting",
+    "library-nvr",
+    "library-nvr-settings",
+    "library-nvr-log",
+    "library-nvr-status",
+    "library-fast-search",
+    "library-nvr-playback",
+    "library-fast-search-01"
+  ],
   "Z.raised": [
     "library-selective-active",
     "library-unassigned",
@@ -2834,33 +2863,6 @@ export const USAGE_BY_TOKEN = {
     "library-nvr-status",
     "library-nvr-playback"
   ],
-  "SEM.background.elevatedNormal": [
-    "library-auto-gis-pin-shape",
-    "library-auto-gis-legend-lite",
-    "library-auto-gis-mini-stamp",
-    "library-auto-gis-pin-hit",
-    "library-auto-gis-dark-map",
-    "library-auto-gis-tidy",
-    "library-auto-gis-tilt",
-    "library-event-def-add",
-    "library-event-display-proxy2",
-    "library-vms-display",
-    "library-vms-display2",
-    "library-vms-display3",
-    "library-vms-display4",
-    "library-dashboard2",
-    "library-selective-ai-npu",
-    "library-selective-ai-npu2",
-    "library-menu-setting",
-    "library-landing-setting",
-    "library-nvr",
-    "library-nvr-settings",
-    "library-nvr-log",
-    "library-nvr-status",
-    "library-fast-search",
-    "library-nvr-playback",
-    "library-fast-search-01"
-  ],
   "SP[32]": [
     "library-signup",
     "library-login",
@@ -2883,32 +2885,6 @@ export const USAGE_BY_TOKEN = {
     "library-rag-pipeline",
     "library-auto-proposals",
     "library-nvr",
-    "library-fast-search-01",
-    "library-fast-search-02",
-    "library-fast-search-03",
-    "library-fast-search-04"
-  ],
-  "R.full": [
-    "library-gis-monitor",
-    "library-auto-gis-pin-shape",
-    "library-auto-gis-legend-lite",
-    "library-auto-gis-mini-stamp",
-    "library-auto-gis-pin-hit",
-    "library-auto-gis-dark-map",
-    "library-auto-gis-tidy",
-    "library-auto-gis-tilt",
-    "library-dashboard2",
-    "library-selective-ai",
-    "library-selective-ai-real",
-    "library-selective-ai-npu",
-    "library-selective-ai-npu2",
-    "library-gis-web",
-    "library-nvr",
-    "library-nvr-settings",
-    "library-nvr-log",
-    "library-nvr-status",
-    "library-fast-search",
-    "library-nvr-playback",
     "library-fast-search-01",
     "library-fast-search-02",
     "library-fast-search-03",
@@ -2988,6 +2964,30 @@ export const USAGE_BY_TOKEN = {
     "library-nvr-playback",
     "library-fast-search-01",
     "library-fast-search-02",
+    "library-fast-search-04"
+  ],
+  "R.full": [
+    "library-gis-monitor",
+    "library-auto-gis-pin-shape",
+    "library-auto-gis-legend-lite",
+    "library-auto-gis-mini-stamp",
+    "library-auto-gis-pin-hit",
+    "library-auto-gis-dark-map",
+    "library-auto-gis-tidy",
+    "library-auto-gis-tilt",
+    "library-dashboard2",
+    "library-selective-ai-npu",
+    "library-selective-ai-npu2",
+    "library-gis-web",
+    "library-nvr",
+    "library-nvr-settings",
+    "library-nvr-log",
+    "library-nvr-status",
+    "library-fast-search",
+    "library-nvr-playback",
+    "library-fast-search-01",
+    "library-fast-search-02",
+    "library-fast-search-03",
     "library-fast-search-04"
   ],
   "R[12]": [
@@ -3509,6 +3509,15 @@ export const USAGE_BY_TOKEN = {
     "library-nvr-playback",
     "library-fast-search-01"
   ],
+  "TYPE.heading1": [
+    "library-dashboard",
+    "library-dashboard2",
+    "library-selective-ai",
+    "library-selective-ai-real",
+    "library-fast-search-01",
+    "library-fast-search-02",
+    "library-fast-search-04"
+  ],
   "SP[18]": [
     "library-auto-gis-tilt",
     "library-menu-setting",
@@ -3555,13 +3564,6 @@ export const USAGE_BY_TOKEN = {
     "library-fast-search-03",
     "library-fast-search-04"
   ],
-  "TYPE.heading1": [
-    "library-dashboard",
-    "library-dashboard2",
-    "library-fast-search-01",
-    "library-fast-search-02",
-    "library-fast-search-04"
-  ],
   "TYPE.headline1": [
     "library-ux-agent",
     "library-landing-noscreen",
@@ -3598,10 +3600,20 @@ export const USAGE_BY_TOKEN = {
     "library-dashboard2",
     "library-fast-search-01"
   ],
+  "SEM.status.cautionary": [
+    "library-permission",
+    "library-selective-ai",
+    "library-selective-ai-real"
+  ],
   "SEM.status.info": [
     "library-settings",
     "library-data-retention",
     "library-events"
+  ],
+  "SEM.status.negative": [
+    "library-permission2",
+    "library-selective-ai",
+    "library-selective-ai-real"
   ],
   "SP[56]": [
     "library-auto-gis-tilt",
@@ -3678,12 +3690,6 @@ export const USAGE_BY_TOKEN = {
   ],
   "SEM.static": [
     "library-nvr"
-  ],
-  "SEM.status.cautionary": [
-    "library-permission"
-  ],
-  "SEM.status.negative": [
-    "library-permission2"
   ],
   "SP[52]": [
     "library-fast-search-02"
@@ -5438,6 +5444,10 @@ export const USAGE_BY_COMPONENT = {
   "LinkIcon": [
     "library-camera-form",
     "library-camera-form2"
+  ],
+  "NeoDetailFacts": [
+    "library-selective-ai",
+    "library-selective-ai-real"
   ],
   "NpuClipControls": [
     "library-selective-ai-npu",
@@ -9145,7 +9155,6 @@ export const USAGE_BY_SCREEN = {
     "tokens": [
       "CH.sm",
       "LAYOUT.frame",
-      "R.full",
       "R[10]",
       "R[12]",
       "R[2]",
@@ -9153,6 +9162,7 @@ export const USAGE_BY_SCREEN = {
       "R[6]",
       "R[8]",
       "SEM.background.elevatedAlternative",
+      "SEM.background.elevatedNormal",
       "SEM.background.normalNormal",
       "SEM.background.panel",
       "SEM.background.selectedSurface",
@@ -9171,6 +9181,8 @@ export const USAGE_BY_SCREEN = {
       "SEM.shadow.modal",
       "SEM.static.black",
       "SEM.static.white",
+      "SEM.status.cautionary",
+      "SEM.status.negative",
       "SPACE.item",
       "SP[10]",
       "SP[12]",
@@ -9188,6 +9200,7 @@ export const USAGE_BY_SCREEN = {
       "T.primaryStrong",
       "TYPE.caption1",
       "TYPE.caption2",
+      "TYPE.heading1",
       "TYPE.label1",
       "TYPE.label2",
       "W.bold",
@@ -9213,6 +9226,7 @@ export const USAGE_BY_SCREEN = {
       "EvtOccurLine",
       "Icon",
       "NeoCaptionWrap",
+      "NeoDetailFacts",
       "NpuAlertPanel",
       "NpuCamEventList",
       "NpuCamGrid",
@@ -9235,7 +9249,6 @@ export const USAGE_BY_SCREEN = {
     "tokens": [
       "CH.sm",
       "LAYOUT.frame",
-      "R.full",
       "R[10]",
       "R[12]",
       "R[2]",
@@ -9243,6 +9256,7 @@ export const USAGE_BY_SCREEN = {
       "R[6]",
       "R[8]",
       "SEM.background.elevatedAlternative",
+      "SEM.background.elevatedNormal",
       "SEM.background.normalNormal",
       "SEM.background.panel",
       "SEM.background.selectedSurface",
@@ -9261,6 +9275,8 @@ export const USAGE_BY_SCREEN = {
       "SEM.shadow.modal",
       "SEM.static.black",
       "SEM.static.white",
+      "SEM.status.cautionary",
+      "SEM.status.negative",
       "SPACE.item",
       "SP[10]",
       "SP[12]",
@@ -9278,6 +9294,7 @@ export const USAGE_BY_SCREEN = {
       "T.primaryStrong",
       "TYPE.caption1",
       "TYPE.caption2",
+      "TYPE.heading1",
       "TYPE.label1",
       "TYPE.label2",
       "W.bold",
@@ -9303,6 +9320,7 @@ export const USAGE_BY_SCREEN = {
       "EvtOccurLine",
       "Icon",
       "NeoCaptionWrap",
+      "NeoDetailFacts",
       "NpuAlertPanel",
       "NpuCamEventList",
       "NpuCamGrid",

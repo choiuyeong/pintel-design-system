@@ -35,3 +35,10 @@ dist-ssr
 .claude/metrics/
 .claude/agent-memory/
 .claude/settings.local.json
+
+# 사용(약관) 확인 전 그림 — 파일은 로컬에만 둡니다. 확인되면 README 사용 칸을 바꾸고 이 줄을 지웁니다(check:assets)
+public/fastsearch/people-8.jpg
+public/fastsearch/people-8-alt.jpg
+public/fastsearch/people-16.jpg
+public/maps/gis-tilt-neon.jpg
+public/maps/gis-tilt-street.jpg

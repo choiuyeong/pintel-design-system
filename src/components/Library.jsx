@@ -245,27 +245,50 @@ const SEV_KEY_BY_LABEL = Object.fromEntries(
  *   위험 띠에 경고 글리프를 **조용히 그립니다**(없어서 안 그려지는 것보다 나쁩니다).
  * ⚠ 아이콘은 **등급을 말하지 않습니다.** 등급을 가르는 것은 색 + 한글 라벨이고 아이콘은 종류만 말합니다.
  */
-// lit — 「느낌: 미래적」(선별관제 AI 판정 표출 · AI판정_실제). 원색 판 대신 어두운 유리 + 왼쪽 빛 기둥이고, 이벤트가 있는 등급만 환하게 켜집니다(on).
-//   ⚠ 여기 글자는 tx 가 아니라 흰색입니다 — 반투명 채움이면 뒤가 어두워 tx 가 무너집니다(DESIGN.md 「반투명 채움이면 반대」). 등급 색은 빛 기둥 · 아이콘이 말합니다.
+// lit — 「느낌: 미래적」(선별관제 AI 판정 표출 · AI판정_실제). **어둡게 깊어지는 등급 색 바탕 + 형광 아이콘 · 글자**입니다. 이벤트가 있는 등급만 바탕이 한 단계 진합니다(on).
+//   ⚠ 글자 · 아이콘에 번짐(text-shadow · drop-shadow)을 넣지 마세요 — 오너 「글씨 번짐도 없는게 나을듯?」(배지도 같음).
+//   오너 2026-12-23 「글자를 형광빛으로 하면 이상한가?」 → 비교 그림 셋에서 「3번으로 해줘」.
+//   ⚠ 형광 글자는 **바탕이 어두울 때만** — 색이 진한 바탕에 얹으면 대비가 위험 3.58 · 경고 3.2 로 떨어집니다. 바탕을 다시 밝히려면 글자를 흰색으로 돌리세요.
+//   ⚠ 빛 기둥 · 경계선 · 아이콘 테를 다시 넣지 마세요 — 오너 「너무 복잡한 느낌나는데 여기는 단색으로 스트로크를 좀 덜어내줘」.
+//   ⚠ 그라데이션은 **세로로만**(위가 밝음) — 가로로 빠지면 오른쪽 경계가 칸과 섞입니다(오너 「그라데이션 되면서 경계가 너무 흐려지는거 같은데」 → 「여기 그라데이션 넣어달라는거야」).
 function SeverityBand({ label, color, lit = false, on = true }) {
   const sev = EVENT_BADGE_SEV[SEV_KEY_BY_LABEL[label]];
-  const beam = lit && ((pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`);
+  const neon = neonOf(label);
+  // 세기 [위, 글자 자리, 아래] — 검정으로만 깊어집니다(회색빛 판 색을 섞으면 탁해짐). 주의는 무채색이라 한 단계 낮춰야 가장 낮은 등급이 튀지 않습니다.
+  const [top, mid, bottom] = sev?.key === 'caution' ? (on ? [26, 15, 9] : [18, 11, 7]) : (on ? [40, 20, 10] : [30, 16, 8]);
+  const fill = (pct) => `color-mix(in srgb, ${color} ${pct}%, ${SEM.static.black})`;
   return (
     <div style={{
-      position: lit ? 'relative' : undefined,
-      width: lit ? '44px' : '28px', flexShrink: 0, background: lit ? `linear-gradient(90deg, ${beam(on ? 32 : 12)} 0%, ${beam(on ? 9 : 3)} 100%)` : color,
+      width: lit ? '32px' : '28px', flexShrink: 0, background: lit ? `linear-gradient(180deg, ${fill(top)} 0%, ${fill(mid)} 45%, ${fill(bottom)} 100%)` : color,
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       // 아이콘과 라벨은 한 덩이로 읽혀야 합니다 — 관계에 이름이 있는 자리입니다.
-      gap: lit ? SP[10] : SPACE.item,
-      color: lit ? SEM.label.strong : sev?.tx || '#1a1a1f',
+      gap: SPACE.item,
+      color: lit ? neon : sev?.tx || '#1a1a1f',
     }}>
-      {lit ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: color, opacity: on ? 1 : 0.45, boxShadow: on ? `0 0 18px 2px ${beam(70)}` : 'none' }} /> : null}
-      {!sev?.icon ? null : lit
-        ? <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: R.full, background: beam(on ? 24 : 10), border: `1px solid ${beam(on ? 70 : 35)}`, color }}><Icon name={sev.icon} size={14} color="currentColor" /></span>
-        : <Icon name={sev.icon} size={14} color="currentColor" />}
+      {sev?.icon ? <Icon name={sev.icon} size={lit ? 16 : 14} color="currentColor" /> : null}
       <span style={{ writingMode: 'vertical-rl', textOrientation: 'upright', ...TYPE.label2, fontWeight: W.bold, letterSpacing: '0.1em' }}>{label}</span>
     </div>
   );
+}
+
+/**
+ * 「느낌: 미래적」 배지 옷 — 어두운 등급 색 **단색** 바탕 + 형광 글자 · 테두리 없음. 공용 배지의 `style` 로만 넘깁니다(모양을 화면에서 다시 그리지 않습니다).
+ *   오너 2026-12-23 「벳지도 좀 미래적으로 바꿔줘」 → 「여긴 그라데이션 없는게 좋겠다」. ⚠ 그라데이션은 띠(SeverityBand)까지만 — 20px 남짓한 배지에서는 얼룩으로 보입니다.
+ *   live=false — 판정이 없거나(대기 · 대상 아님) 0건인 것은 바탕이 한 단계 가라앉습니다. 조치완료 · 그룹 배지에는 쓰지 않습니다. ⚠ 글자 번짐 없음(오너 「글씨 번짐도 없는게 나을듯?」).
+ */
+function neoBadge(tone, fg, live = true, pct = 28) {
+  return {
+    background: `color-mix(in srgb, ${tone} ${live ? pct : 14}%, ${SEM.static.black})`, color: fg, borderColor: 'transparent', borderRadius: R[6],
+  };
+}
+// AI 판정 배지의 옷 — 색은 공용 정본(AI_VERDICT) 그대로. 미검증 계열은 가라앉힙니다. 바탕을 더 밝히면 「AI 검증」 글자가 4.5 밑입니다.
+function neoVerdict(key) {
+  const v = AI_VERDICT[key] || AI_VERDICT.unverified;
+  return neoBadge(v.tone || N.neutral70, v.fg, v.key !== 'unverified', 18);
+}
+// 등급 색(밴드 color)의 형광 글자색 — 띠(SeverityBand lit)와 같은 짝입니다.
+function neonOf(label) {
+  return { danger: SEM.status.negative, warning: SEM.status.cautionary }[SEV_KEY_BY_LABEL[label]] || SEM.label.strong;
 }
 
 const hexA = (hex, a) => {
@@ -6434,9 +6457,29 @@ function PrevaxAwayReceiverScreen() {
  *   그 배지는 행동을 요구하는 유일한 상태인데, 근거를 접으면 요구한 행동의 재료를 감춥니다.
  *   나머지(AI 검증·미검증·AI 오탐)는 기본 접힘이라 「늘 펼쳐진 목록」이 되지 않습니다(리뷰 요청은 7~8건 중 1건).
  */
-function AiDetailMeta({ info }) {
+function AiDetailMeta({ info, neo = false }) {
   const [open, setOpen] = useState(info.v === 'review');
   const key = { ...TYPE.caption1, color: SEM.label.secondary, width: '64px', flexShrink: 0 };
+  // neo(느낌: 미래적) — 판정 · 설명 · 근거를 판정 색이 옅게 깔린 판 하나로 묶습니다. 카드의 AI 설명 띠와 같은 말(스파클 · 같은 색 · 같은 방향의 결)입니다.
+  const v = neo && (AI_VERDICT[info.v] || AI_VERDICT.unverified);
+  const wash = v && ((pct) => `color-mix(in srgb, ${v.tone} ${pct}%, transparent)`);
+  if (neo) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: SP[8], marginTop: SP[12], padding: SP[12], borderRadius: R[10], border: `1px solid ${wash(34)}`, background: `linear-gradient(135deg, ${wash(18)} 0%, ${wash(4)} 100%)` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+          <Icon name="sparkle" size={14} color={v.tone} />
+          <span style={{ ...TYPE.label2, fontWeight: W.semibold, color: SEM.label.strong, flex: 1 }}>AI 판정</span>
+          <AiVerdictBadge verdict={info.v} reason={info.r} width="auto" style={neoVerdict(info.v)} />
+        </div>
+        <span style={{ ...TYPE.label1, color: info.cap ? SEM.label.normal : SEM.label.assistive, wordBreak: 'keep-all' }}>{info.cap || '설명 없음'}</span>
+        {info.why ? (
+          <Accordion size="inline" open={open} onToggle={() => setOpen((o) => !o)} label="판정 근거">
+            <div style={{ ...TYPE.caption1, color: SEM.label.alternative, paddingTop: SP[4], wordBreak: 'keep-all' }}>{info.why}</div>
+          </Accordion>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4], marginTop: SP[4] }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
@@ -6483,6 +6526,29 @@ function AiDetailMeta({ info }) {
           </Accordion>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 상세 패널의 정보 묶음(느낌: 미래적) — 「무슨 일 · 얼마나 급한가」(이벤트 명 + 등급)를 한 줄 크게, 나머지 넷은 두 줄 두 칸으로.
+ *   라벨 | 값 여섯 줄이 같은 무게로 늘어서 무엇부터 볼지 없던 것을 나눴습니다. 값 · 배지 규칙은 이전 느낌과 같습니다(등급 = EventBadge · 그룹 = 중립 배지 · 없으면 「미지정」).
+ */
+function NeoDetailFacts({ evt, grade, facts }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12] }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
+        <span style={{ ...TYPE.heading1, fontWeight: W.bold, color: SEM.label.strong, minWidth: 0 }}>{evt}</span>
+        {grade ? <EventBadge severity={SEV_KEY_BY_LABEL[grade] || 'danger'} size="default" shape="rounded" style={neoBadge((EVENT_BADGE_SEV[SEV_KEY_BY_LABEL[grade]] || EVENT_BADGE_SEV.danger).token, neonOf(grade))} /> : null}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.4fr)', gap: `${SP[10]} ${SP[12]}` }}>
+        {facts.map(([k, v]) => (
+          <div key={k} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: SP[2] }}>
+            <span style={{ ...TYPE.caption1, color: SEM.label.assistive }}>{k}</span>
+            <span style={{ ...TYPE.label1, fontWeight: W.medium, color: v ? SEM.label.normal : SEM.label.assistive, fontVariantNumeric: 'tabular-nums', maxWidth: '100%' }}>{v || '미지정'}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -7463,7 +7529,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   const neoBody = neo ? { position: 'relative', background: `radial-gradient(1100px 420px at 12% 0%, ${neoTone(T.primary, 11)} 0%, ${neoTone(T.primary, 3.5)} 45%, transparent 100%), ${gisBackdrop({ top: 0.05, bottom: 0.45 })}` } : null;
   // 떠 있는 유리 판 — 왼쪽 목록 · 상세. 위 테가 빛을 받고 창 바탕과 8px 떨어집니다. 면을 더 밝히지 않습니다 — 창 바탕 빛 위라 5% 만 더해도 파란 링크가 AA 미달(4.21)이었습니다.
   const neoPane = neo ? { background: `linear-gradient(90deg, transparent, ${neoTone(SEM.static.white, 34)} 35%, transparent 90%) top / 100% 1px no-repeat`, border: `1px solid ${SEM.line.border}`, borderRadius: R[12], overflow: 'hidden' } : null;
-  const neoBand = neo && ((b) => ({ background: `radial-gradient(760px 130% at 0% 50%, ${neoTone(b.color, liveCards(b).length ? 20 : 8)} 0%, ${neoTone(b.color, liveCards(b).length ? 6 : 2)} 45%, transparent 100%), ${neoTone(SEM.background.panel, 70)}`, borderRadius: R[12] }));
+  const neoBand = neo && ((b) => ({ background: `radial-gradient(760px 130% at 0% 50%, ${neoTone(b.color, liveCards(b).length ? 11 : 4)} 0%, ${neoTone(b.color, liveCards(b).length ? 4 : 1)} 45%, transparent 100%), ${neoTone(SEM.background.panel, 70)}`, borderRadius: R[12] }));
   // 빈 밴드 — 가운데 안내 글자를 비우고 바깥으로 퍼지는 레이더 원호(멈춘 그림 · 「지켜보는 중」). 글자 뒤 120px 안에는 선이 없습니다.
   const neoIdle = neo && ((c) => { const m = `radial-gradient(circle at 50% 50%, transparent 118px, ${SEM.static.black} 122px, transparent 620px)`; return { position: 'absolute', inset: 0, pointerEvents: 'none', background: `repeating-radial-gradient(circle at 50% 50%, transparent 0 58px, ${neoTone(c, 15)} 59px 60px)`, maskImage: m, WebkitMaskImage: m }; });
   const evtCardEnv = { neo, noActions: !!slide, camName, neutralBadges: autoNeutralBadges, badgeTopPad: autoBadgeTopPad, softStamp: autoSoftStamp, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs: AI_SPIN.spinMs, cycleMs: AI_SPIN.cycleMs, leadMs: AI_SPIN.leadMs, analyzing, scanMs: SCAN_MS, slideMs: SLIDE_MS };
@@ -7584,7 +7650,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                       라벨은 「조치완료」입니다(오너 지시 2026-10-02) — 이벤트 검색 표의 상태 칸과 같은 말이고 색도 같은 회색입니다. */}
                   {isDone(e)
                     ? <DoneBadge verdict={savedVerdict[e.ts]} />
-                    : <Badge tone={T.cautionary} size="sm" shape="rounded" style={autoNeutralBadges || autoBadgeTopPad ? { ...(autoNeutralBadges ? { background: N.neutral15, borderColor: 'transparent' } : null), ...(autoBadgeTopPad ? badgeTopPad(TYPE.caption2.lineHeight) : null) } : undefined}>미조치</Badge>}
+                    : <Badge tone={T.cautionary} size="sm" shape="rounded" style={neo ? neoBadge(T.cautionary, SEM.status.cautionary) : autoNeutralBadges || autoBadgeTopPad ? { ...(autoNeutralBadges ? { background: N.neutral15, borderColor: 'transparent' } : null), ...(autoBadgeTopPad ? badgeTopPad(TYPE.caption2.lineHeight) : null) } : undefined}>미조치</Badge>}
                   <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{e.elapsed}</span>
                 </div>
               </div>
@@ -7611,7 +7677,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                 <div style={{ display: 'flex', alignItems: 'center', gap: SP[4], flexWrap: 'wrap', padding: `${SP[8]} ${SP[12]}`, background: neo ? 'transparent' : 'rgba(255,255,255,0.025)', borderBottom: `1px solid ${SEM.line.divider}` }}>
                   {b.chips.map((e) => (
                     <span key={e.label} style={{ display: 'inline-flex', opacity: chipCount(b, e.label) === 0 ? 0.45 : 1 }}>
-                      <Badge tone={b.color} dot count={chipCount(b, e.label)} unit="건" style={autoBadgeTopPad ? badgeTopPad(TYPE.label2.lineHeight) : undefined}>
+                      <Badge tone={b.color} dot={!neo} count={chipCount(b, e.label)} unit="건" style={neo ? neoBadge(b.color, neonOf(b.label), chipCount(b, e.label) > 0) : autoBadgeTopPad ? badgeTopPad(TYPE.label2.lineHeight) : undefined}>
                         {e.label}
                       </Badge>
                     </span>
@@ -7686,12 +7752,13 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
             style={{ '--pds-panel-w': '336px' }}
           >
           <div className="prevax-scroll" style={{ width: '336px', flexShrink: 0, background: focusBg(SEM.background.panel), borderLeft: `1px solid ${SEM.line.border}`, display: 'flex', flexDirection: 'column', minHeight: 0, ...(neo ? { ...neoPane, background: `${neoPane.background}, ${focusBg('transparent')}`, width: '328px', margin: `${SP[8]} ${SP[8]} ${SP[8]} 0` } : null), overflowX: 'hidden', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[12]} ${SP[8]} ${SP[8]} ${SP[16]}` }}>
+            {/* neo — 머리줄이 사진 위에 얹혀 붙박입니다(sticky + 제 높이만큼 음수 여백). 스크롤해도 닫기 ✕ 가 남습니다. */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${SP[12]} ${SP[8]} ${SP[8]} ${SP[16]}`, ...(neo ? { position: 'sticky', top: 0, zIndex: Z.raised, flexShrink: 0, height: 56, marginBottom: -56, boxSizing: 'border-box', padding: `0 ${SP[8]} ${SP[8]} ${SP[16]}`, background: `linear-gradient(180deg, ${neoTone(SEM.static.black, 84)} 0%, ${neoTone(SEM.static.black, 60)} 55%, transparent 100%)` } : null) }}>
               <span style={{ ...PROSE.sectionHead, color: SEM.label.strong }}>상세정보</span>
               {/* 닫기는 **선택도 함께 풉니다.** 패널만 닫으면 카드와 좌측 행의 파랑이 남아
                   「무엇을 보고 있는지」를 계속 말하는데, 정작 그걸 보여 주는 패널이 없습니다 —
                   화면이 서로 다른 두 가지를 말하게 됩니다. */}
-              <span onClick={closeDetail} role={(closeDetail) ? 'button' : undefined} tabIndex={(closeDetail) ? 0 : undefined} onKeyDown={(e) => { const h = (closeDetail); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} title="상세정보 닫기" style={{ width: '26px', height: '26px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '5px', color: N.neutral70, fontSize: '15px', lineHeight: 1, cursor: 'pointer' }}>✕</span>
+              <span onClick={closeDetail} role={(closeDetail) ? 'button' : undefined} tabIndex={(closeDetail) ? 0 : undefined} onKeyDown={(e) => { const h = (closeDetail); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); h(e); } }} title="상세정보 닫기" style={{ width: '26px', height: '26px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '5px', color: neo ? SEM.label.normal : N.neutral70, fontSize: '15px', lineHeight: 1, cursor: 'pointer' }}>✕</span>
             </div>
             {/* 선택된 건이 없으면 빈 상태 — **닫는 동안의 방어**입니다(2026-09-09 자동 해제 삭제 후).
                 닫기 ✕ 가 selEv 를 비우는데 패널은 퇴장 애니메이션(300ms) 동안 살아 있어서,
@@ -7701,9 +7768,9 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                 ⚠ 패널을 통째로 없애지 않습니다: 폭 336px 이 사라지면 밴드가 갑자기 넓어져 카드 배치가 흔들립니다.
                 ⚠ 문구는 다음 행동을 말합니다 — 빈 상태에 「없음」만 적으면 무엇을 해야 하는지가 빠집니다. */}
             {selEv ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: SP[12], padding: `0 ${SP[16]} ${SP[16]}` }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: neo ? SP[16] : SP[12], padding: neo ? `0 ${SP[16]}` : `0 ${SP[16]} ${SP[16]}`, flex: neo ? '1 0 auto' : undefined }}>
                 {/* 스냅샷 */}
-                <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', borderRadius: R[8], overflow: 'hidden', background: 'linear-gradient(135deg,#20222a,#14161c)', border: `1px solid ${SEM.line.border}` }}>
+                <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', borderRadius: R[8], overflow: 'hidden', background: 'linear-gradient(135deg,#20222a,#14161c)', border: `1px solid ${SEM.line.border}`, ...(neo ? { width: 'auto', margin: `0 calc(-1 * ${SP[16]})`, borderRadius: 0, border: 'none' } : null) }}>
                   {/* 스냅샷 — 카드와 **같은 장면**입니다(해시가 카메라+시각이라 저절로 같습니다).
                       ⚠ `tall` 이 필요합니다: 사진은 띠(약 2.7:1)인데 이 상자는 16:10 이라 cover 가
                         좌우를 34% 씩 잘라 **주인공이 프레임 밖으로 나갑니다.** 장면이 들고 있는
@@ -7713,7 +7780,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                   <SceneThumb evt={selEv.evt} cam={selEv.cam} ts={selEv.ts} pin={sceneOf(selEv.ts)} tall />
                   {/* 검지 박스 — 사진이면 그 사진의 박스를 16:10 창 좌표로 옮긴 자리(sceneTallBox), 도형이면 가운데 기본 자리. */}
                   <div style={{ position: 'absolute', ...(sceneTallBox(selEv.evt, selEv.cam, selEv.ts, sceneOf(selEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: neo ? `1px solid ${neoTone(selEv.band, 40)}` : `1.5px solid ${selEv.band}`, borderRadius: R[2] }}>{neo ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, color: selEv.band }} /> : null}</div>
-                  <span style={{ position: 'absolute', bottom: SP[8], right: SP[8], ...PROSE.kicker, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>2026-07-15 {selEv.ts}</span>
+                  {neo ? null : <span style={{ position: 'absolute', bottom: SP[8], right: SP[8], ...PROSE.kicker, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>2026-07-15 {selEv.ts}</span>}
                 </div>
                 {/* 정보 행 */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: SP[4] }}>
@@ -7751,7 +7818,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                       (variant='secondary' 는 배경보다 어두워 파인 것처럼 보입니다). 대비 6.41.
                     ⚠ 그룹이 **없을 때만** 회색 평문입니다 — 배지는 「이 분류에 속한다」는 뜻인데
                       속한 곳이 없으면 그 뜻이 거짓이 됩니다. AI 설명이 없을 때 «—» 를 쓰는 것과 같은 규칙입니다. */}
-                  {[
+                  {neo ? <NeoDetailFacts evt={selEv.evt} grade={ai && aiMeta === 'line' ? null : selEv.grade} facts={[['카메라 명', camName(selEv.cam)], ['일시', `2026-07-15 ${selEv.ts}`], ['객체', selEv.obj], ['그룹', selEv.group ? <Badge tone={N.neutral70} size="default" shape="rounded">{selEv.group}</Badge> : null]]} /> : [
                     ['이벤트 명', <span key="v" style={{ color: SEM.label.normal, fontWeight: W.medium }}>{selEv.evt}</span>],
                     ['카메라 명', <span key="v" style={{ color: SEM.label.normal, fontWeight: W.medium }}>{camName(selEv.cam)}</span>],
                     ['객체', <span key="v" style={{ color: SEM.label.normal, fontWeight: W.medium }}>{selEv.obj}</span>],
@@ -7774,7 +7841,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                         행동을 요구하는 유일한 배지인데 근거를 접으면 그 행동에 필요한 재료를 감춥니다.
                         근거는 캡션과 다른 정보입니다(실측 94~95%가 다른 문장). */}
                   {/* aiMeta 축 — 'line' 이면 판정 · 설명 · 근거 대신 발생 문장 한 줄(EvtOccurLine 머리말 · 오너 2026-11-24). 카드의 AI 배지 · 캡션은 그대로입니다(지시가 상세 패널 캡처였음). */}
-                  {ai && aiMeta !== 'line' && <AiDetailMeta info={aiOf(selEv.ts)} />}
+                  {ai && aiMeta !== 'line' && <AiDetailMeta key={neo ? selEv.ts : undefined} info={aiOf(selEv.ts)} neo={neo} />}
                   {ai && aiMeta === 'line' && <EvtOccurLine date="2026-07-15" ts={selEv.ts} evt={selEv.evt} grade={selEv.grade} />}
                 </div>
                 {/* 액션 버튼 */}
@@ -7818,6 +7885,9 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                   <span style={{ ...PROSE.caption, color: SEM.label.assistive }}>조치내역</span>
                   <div style={{ minHeight: '60px', background: SEM.background.elevatedAlternative, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[6], padding: SP[8], ...PROSE.body, color: SEM.label.disable }}>기록 없음</div>
                 </div>
+                {/* neo — 판정 · 조치자 · 저장은 판 바닥에 붙박입니다. 「판정 근거」를 펼치면 저장 · 취소가 판 밖으로 잘리던 것(오너 2026-12-23 상세 패널 캡처)을 막습니다.
+                    이전 느낌에서는 display: contents 라 감싸개가 배치에 없습니다. */}
+                <div style={neo ? { position: 'sticky', bottom: 0, zIndex: Z.raised, display: 'flex', flexDirection: 'column', gap: SP[12], margin: `auto calc(-1 * ${SP[16]}) 0`, padding: SP[16], background: SEM.background.elevatedNormal, borderTop: `1px solid ${SEM.line.normalNormal}` } : { display: 'contents' }}>
                 {/* 이벤트 판정 — **카드와 같은 버튼 한 쌍**입니다(오너 제안 2026-09-30 「정오탐 내용이 너무 안 보이는데
                     카드에서 쓰이는 UIUX 방식으로 통일」).
                     ⚠ 전에는 13px 체크박스 둘이라 **이 패널에서 가장 중요한 입력이 가장 작았습니다.** 게다가 같은 판정을
@@ -7842,7 +7912,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                 {/* 조치자 명 */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: SP[8] }}>
                   <span style={{ ...PROSE.caption, color: SEM.label.assistive, width: '76px', flexShrink: 0 }}>조치자 명</span>
-                  <input value={actor} onChange={(e) => setActor(e.target.value)} style={{ flex: 1, height: `${CH.sm}px`, padding: `0 ${SP[8]}`, background: SEM.background.elevatedAlternative, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[4], ...PROSE.body, color: SEM.label.normal, fontFamily: T.font, outline: 'none', boxSizing: 'border-box' }} />
+                  <input value={actor} onChange={(e) => setActor(e.target.value)} aria-label="조치자 명" style={{ flex: 1, minWidth: 0, height: `${CH.sm}px`, padding: `0 ${SP[8]}`, background: SEM.background.elevatedAlternative, border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: R[4], ...PROSE.body, color: SEM.label.normal, fontFamily: T.font, outline: 'none', boxSizing: 'border-box' }} />
                 </div>
                 {/* 높이 32 는 이미 CH.sm 이었습니다 — 바뀌는 것은 글자(caption1 12 → label2 13)와 hover·focus-visible 입니다. */}
                 {/* 판정을 안 고르면 저장이 꺼집니다 — 이유는 **보이는 글자**로 둡니다. 꺼진 공용 Button 은 pointer-events:none 이라
@@ -7870,6 +7940,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[8] }}>
                   <Button size="sm" disabled={!judge} onClick={saveDetail} style={{ minWidth: '84px' }}>저장</Button>
                   <Button size="sm" variant="outline" onClick={closeDetail} style={{ minWidth: '84px' }}>취소</Button>
+                </div>
                 </div>
               </div>
             ) : (
@@ -23029,8 +23100,8 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
           {ai && (
             <span style={{ marginLeft: 'auto', display: 'inline-flex', minWidth: `${AI_VERDICT_BOX.width}px`, minHeight: `${AI_VERDICT_BOX.height}px`, justifyContent: 'flex-end' }}>
               {!scanning && (
-                <span style={{ display: 'inline-flex', animation: `pds-pop-in ${MO.base} ${MO.enter} both`, ...(neo ? { background: `color-mix(in srgb, ${SEM.background.normalNormal} 82%, transparent)`, borderRadius: R[4] } : null) }}>
-                  <AiVerdictBadge verdict={aiOf(c.ts).v} reason={aiOf(c.ts).r} style={neutralBadges || topPad ? { ...(neutralBadges ? { background: N.neutral15 } : null), ...(topPad ? { paddingTop: SP[2] } : null) } : undefined} />
+                <span style={{ display: 'inline-flex', animation: `pds-pop-in ${MO.base} ${MO.enter} both` }}>
+                  <AiVerdictBadge verdict={aiOf(c.ts).v} reason={aiOf(c.ts).r} style={neo ? neoVerdict(aiOf(c.ts).v) : neutralBadges || topPad ? { ...(neutralBadges ? { background: N.neutral15 } : null), ...(topPad ? { paddingTop: SP[2] } : null) } : undefined} />
                 </span>
               )}
             </span>

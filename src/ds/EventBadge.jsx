@@ -45,8 +45,9 @@ export const EVENT_BADGE_SIZE = Object.fromEntries(Object.entries(BADGE_SIZE).fi
  * @param showIcon 기본 false(텍스트 전용). true일 때만 상태 아이콘 표시
  * @param onClick  주면 누를 수 있는 배지가 됩니다 — 그때만 tabIndex·role·focus 링이 붙습니다.
  *                 정적 라벨에 focus 링을 달면 절대 발동하지 않는 죽은 스타일이 됩니다.
+ * @param style    덮어쓰기(Badge · AiVerdictBadge 와 같음). ⚠ 등급 색을 화면에서 바꾸는 데 쓰지 마세요 — 지금은 선별관제 「느낌: 미래적」의 옷(neoBadge)만 씁니다.
  */
-export function EventBadge({ severity = 'danger', size = 'default', shape = 'pill', label, grade = true, showIcon = false, onClick, ariaLabel }) {
+export function EventBadge({ severity = 'danger', size = 'default', shape = 'pill', label, grade = true, showIcon = false, onClick, ariaLabel, style }) {
   const s = EVENT_BADGE_SEV[severity] || EVENT_BADGE_SEV.danger;
   const key = BADGE_SIZE_ALIAS[size] || size;
   if (key === 'xs' && import.meta.env?.DEV) console.warn('[EventBadge] size="xs" 는 받지 않습니다 — default 로 그립니다(xs 는 목록 행의 부가 속성 표식 전용).');
@@ -82,6 +83,7 @@ export function EventBadge({ severity = 'danger', size = 'default', shape = 'pil
       //   전에는 셋 다 medium(500) 고정이라 굵기가 등급을 전혀 말하지 않았습니다.
       ...z.type, fontWeight: s.weight || W.medium,
       transition: `color ${MO.fast} ${MO.standard}, box-shadow ${MO.fast} ${MO.standard}`,
+      ...style,
     }}>
       {showIcon && (
         <span style={{ display: 'inline-flex', flexShrink: 0, pointerEvents: 'none' }}>

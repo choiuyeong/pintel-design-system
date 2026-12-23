@@ -852,6 +852,10 @@ export const COMPONENT_PROPS = {
       {
         "name": "ariaLabel",
         "type": "any"
+      },
+      {
+        "name": "style",
+        "type": "object"
       }
     ]
   },

@@ -23049,8 +23049,8 @@ function NeoCaptionWrap({ neo, on, tone, children }) {
 }
 
 /**
- * 가장 급한 건을 고르는 순서 — 위험 등급 안에서 ① AI 검증 ② 유형(화재 → 쓰러짐 → 싸움) ③ 오래 기다린 건
- *   (AI판정_실제 · 오너 2026-12-29 「응 추천 기준대로 바꾸고 배지에 이유도 표시해줘」 · ⚠ 기획 확인 전 시안).
+ * 가장 급한 건을 고르는 순서 — 위험 등급 안에서 ① 유형(화재 → 쓰러짐 → 싸움) ② AI 검증 ③ 오래 기다린 건
+ *   (AI판정_실제 · 오너 2026-12-29 「응 추천 기준대로 바꾸고 배지에 이유도 표시해줘」 → 「화재는 리뷰 요청이어도 먼저 커지게 바꿔줘」 — 첫 안은 AI 검증이 유형보다 앞이었음 · ⚠ 기획 확인 전 시안).
  *   점수로 더하지 않고 위에서부터 하나씩 견줍니다 — 관제사가 「왜 이것이 먼저인가」를 한마디로 알 수 있어야 해서입니다.
  *   why 가 그 한마디입니다: 바로 다음 건과 **처음으로 갈린 기준**. 더 급한 건이 있는데 보는 중이라 안 바꾼 때 · 남은 것이 AI 오탐뿐인데 이 건도 검증된 건이 아닌 때는 빈 글자입니다(거짓 이유를 말하지 않습니다).
  *   큰 카드는 늘 줄의 맨 왼쪽에 서고(EvtCard 의 order) 새 건은 그 오른쪽으로 들어옵니다. 주목 링도 큰 카드에 있습니다 — 새 건에 두면 「가장 급한」 표시가 둘이 됩니다.
@@ -23060,18 +23060,20 @@ function NeoCaptionWrap({ neo, on, tone, children }) {
  */
 function urgentOrder(aiOf) {
   const types = ['화재', '쓰러짐', '싸움'];
-  const trust = (c) => ({ verified: 0, falseAlarm: 2 }[aiOf(c.ts).v] ?? 1);
+  const isFalse = (c) => (aiOf(c.ts).v === 'falseAlarm' ? 1 : 0);   // AI 가 오탐으로 본 건은 유형과 상관없이 맨 뒤
+  const trust = (c) => (aiOf(c.ts).v === 'verified' ? 0 : 1);
   const type = (c) => (types.includes(c.evt) ? types.indexOf(c.evt) : types.length);
   // 도착 순번(seq)이 없는 건은 처음부터 있던 카드라 더 오래됐습니다. 시각 글자는 자정을 넘기면 돌아가므로 순번을 먼저 봅니다.
   const older = (a, b) => (a.seq ?? -1) - (b.seq ?? -1) || (a.ts < b.ts ? -1 : 1);
-  const order = (a, b) => trust(a) - trust(b) || type(a) - type(b) || older(a, b);
+  const order = (a, b) => isFalse(a) - isFalse(b) || type(a) - type(b) || trust(a) - trust(b) || older(a, b);
   return {
     sort: (cards) => [...cards].sort(order),
     why: (top, next) => {
       if (!next) return '위험 1건';
       if (order(top, next) > 0) return '';
-      if (trust(top) !== trust(next)) return trust(top) ? '' : 'AI 검증 우선';
-      return type(top) !== type(next) ? `${top.evt} 우선` : '가장 오래 대기';
+      if (isFalse(next)) return trust(top) ? '' : 'AI 검증 우선';
+      if (type(top) !== type(next)) return `${top.evt} 우선`;
+      return trust(top) !== trust(next) ? 'AI 검증 우선' : '가장 오래 대기';
     },
   };
 }
@@ -23115,7 +23117,7 @@ function EvtHeroBody({ c, band, env, fresh, boxOn, thumbRef, onJudge, onDismiss 
   const glow = tone.tone || N.neutral70;
   const px = String(photo?.posTall || '50%').split(' ')[0];
   const label = `가장 급한 이벤트${heroWhy ? ` · ${heroWhy}` : ''}`;
-  const rule = '위험 등급에서 AI 검증 → 화재 · 쓰러짐 · 싸움 → 오래 기다린 순으로 고릅니다';
+  const rule = '위험 등급에서 화재 · 쓰러짐 · 싸움 → AI 검증 → 오래 기다린 순으로 고릅니다';
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', animation: `pds-pop-in ${MO.layout} ${MO.enter} both` }}>
       <div ref={thumbRef} style={{ flex: 1, minWidth: 0, position: 'relative', overflow: 'hidden' }}>

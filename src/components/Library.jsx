@@ -6612,15 +6612,15 @@ function EvtOccurLine({ date, ts, evt, grade = null }) {
  */
 // 한 틱(40ms)에 늘 수 있는 최대 글자 수 — 초당 50자. 평소 속도(캡션 ≈45자 / 타이핑 구간)보다 넉넉히 빨라 늦어도 금방 따라잡습니다.
 const TYPE_MAX_STEP = 2;
-function TypedCaption({ text, typing, cycleMs, typeMs, leadMs = 0, title, style }) {
+function TypedCaption({ text, typing, once = false, cycleMs, typeMs, leadMs = 0, title, style }) {
   const [shown, setShown] = useState(typing ? 0 : text.length);
   useEffect(() => {
     if (!typing || prefersReducedMotion()) { setShown(text.length); return undefined; }
     const t0 = Date.now();
     const id = setInterval(() => {
       const e = Date.now() - t0;
-      const inCycle = e % cycleMs;
-      if (e >= cycleMs && inCycle < leadMs) { setShown(text.length); return; }   // 둘째 바퀴부터 — 앞 비움(위 주석)
+      const inCycle = once ? Math.min(e, typeMs) : e % cycleMs;   // once — 한 번만 씁니다(큰 카드는 판정할 때까지 서 있어, 되풀이하면 읽는 동안 글이 지워집니다)
+      if (!once && e >= cycleMs && inCycle < leadMs) { setShown(text.length); return; }   // 둘째 바퀴부터 — 앞 비움(위 주석)
       const p = inCycle / typeMs;   // 한 주기 안에서의 진행도
       const target = p >= 1 ? text.length : Math.floor(p * text.length);
       // ⚠ 목표까지 **한 번에 MAX_STEP 글자까지만** 갑니다(오너 지적 2026-10-02 「타이핑 효과가 끊기고 훅훅 넘어간다」).
@@ -6629,7 +6629,7 @@ function TypedCaption({ text, typing, cycleMs, typeMs, leadMs = 0, title, style 
       setShown((cur) => (target <= cur ? target : Math.min(target, cur + TYPE_MAX_STEP)));
     }, 40);
     return () => clearInterval(id);
-  }, [typing, text, cycleMs, typeMs, leadMs]);
+  }, [typing, once, text, cycleMs, typeMs, leadMs]);
 
   return (
     <span title={title} style={style}>
@@ -6660,7 +6660,84 @@ const AUTO_CAM_NAMES = {
   싸움2: '양재역_공영주차장', 싸움3: '양재동_공사현장', 15: '양재동_이면도로',
 };
 
-function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, settingsLook = 'push', aiMeta = 'full', onEventClick, withDetail, dragnetEntry, ai, live, real, autoCountBlue, autoFastArrive, autoRowKeys, autoCamNames, autoWheelScroll, autoCautionLoiter, autoBandByType, autoUniquePhoto, autoNoFence, autoMoreScenes, autoNeutralBadges, autoBadgeTopPad, autoSoftStamp, autoNoDetailOnJudge, autoNoFalseAlarm, slide, slideGrid, linkRow = 'line' } = {}) {
+/**
+ * 1초마다 다시 읽는 글자 — 흐르는 시계 · 「N분 경과」(선별관제 liveClock 축 · 오너 2026-12-28).
+ *   화면 전체가 아니라 **이 글자만** 다시 그립니다(화면은 카드 연출이 무거워 1초마다 다시 그리지 않습니다).
+ *   since — 시계가 시작한 시각(ms). 모든 글자가 같은 순간에 넘어가게 여기에 박자를 맞춥니다.
+ */
+function LiveText({ since, read }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    let id;
+    const next = () => { id = setTimeout(() => { tick((n) => n + 1); next(); }, 1000 - ((Date.now() - since) % 1000)); };
+    next();
+    return () => clearTimeout(id);
+  }, [since]);
+  return read();
+}
+
+/**
+ * 좌측 「최근 30분 이벤트」의 지난 기록 — 실제 캡처판(realPast 축 · AI판정_실제 · 오너 2026-12-28 「응 지난 기록 사진이랑 그룹 이름도 맞춰줘」).
+ *   전에는 담장 · 도로 장면(침입 CAM 3 · 속도 위반 CAM 5)이었습니다. 속도 위반은 실제 캡처가 없어 유형째 뺐습니다 — 다른 사진을 붙이면 유형과 그림이 어긋납니다.
+ *   srcTs — 사진 · AI 설명을 함께 가져올 AI_OF 의 원본 시각(도착분과 같은 방식). cam 은 그 사진의 카메라 키입니다(같은 장소 = 같은 카메라).
+ *   ⚠ 바로 위아래 줄이 같은 사진 파일이 되지 않게 순서를 골랐습니다 — 고정 카드(14:31:52 상가 앞 · 14:22:07 학교 정문 · 14:09:44 상가 앞) 사이에서도,
+ *     「조치완료」만 걸러 봐도. ts 는 AI_OF 의 키와 겹치지 않아야 합니다(겹치면 그쪽 사진이 나옵니다).
+ *   ⚠ 모두 조치완료입니다 — 미조치인데 밴드에 없는 줄이 있으면, 판정해도 칩 건수가 줄지 않습니다.
+ *   경과는 흐르는 시계(liveClock)가 셉니다.
+ */
+function realPastRows() {
+  return [
+    { ts: '14:35:28', evt: '싸움', cam: '싸움3', srcTs: '18:33:12', band: '위험' },
+    { ts: '14:34:12', evt: '쓰러짐', cam: '15', srcTs: '17:48:43', band: '위험' },
+    { ts: '14:30:36', evt: '화재', cam: '화재', srcTs: '18:15:59', band: '위험' },
+    { ts: '14:28:51', evt: '침입', cam: '침입', srcTs: '18:08:57', band: '경고' },
+    { ts: '14:27:15', evt: '배회', cam: '배회', srcTs: '18:09:32', band: '주의' },
+    { ts: '14:25:40', evt: '싸움', cam: '싸움2', srcTs: '17:48:59', band: '위험' },
+    { ts: '14:23:58', evt: '침입', cam: '침입2', srcTs: '18:31:06', band: '경고' },
+    { ts: '14:21:33', evt: '화재', cam: '화재2', srcTs: '18:35:40', band: '위험' },
+    { ts: '14:20:09', evt: '배회', cam: 'CAM 4', srcTs: '14:38:47', band: '주의' },
+    { ts: '14:18:21', evt: '침입', cam: '침입', srcTs: '18:08:57', band: '경고' },
+    { ts: '14:17:06', evt: '싸움', cam: 'CAM 4', srcTs: '18:37:05', band: '위험' },
+    { ts: '14:15:47', evt: '화재', cam: '화재', srcTs: '18:15:59', band: '위험' },
+    { ts: '14:14:32', evt: '배회', cam: '배회', srcTs: '18:09:32', band: '주의' },
+  ];
+}
+
+/**
+ * 「주변 카메라 보기」 창의 양재 일대 카메라 — realPast 축(AI판정_실제 · 오너 2026-12-29 「응 주변 카메라 창도 양재 쪽 이름으로 바꿔줘」).
+ *   기준 = 보고 있던 이벤트의 카메라(refName · 박스 글자는 그 이벤트의 객체), 나머지 여덟은 번호 순입니다. 이름은 AUTO_CAM_NAMES 와 같은 말입니다(시연용 · 실제 설치 위치 아님).
+ *   번호는 카메라에 붙어 있습니다 — 같은 카메라는 기준이든 주변이든 같은 번호로 나옵니다. 번호 · 장면 색은 목업입니다.
+ */
+function yangjaeCams(refName, refObj) {
+  const person = { l: '40%', t: '28%', w: '16%', h: '48%', label: '사람' };
+  const all = [
+    ['03', 'AT센터_정문', 'gate', person],
+    ['05', '양재천_영동1교', 'road', { l: '30%', t: '52%', w: '22%', h: '26%', label: '승용차' }],
+    ['08', '양재역_1번출구', 'plaza'],
+    ['11', '양재동_주택가1길', 'market', { l: '44%', t: '40%', w: '18%', h: '38%', label: '사람' }],
+    ['14', '양재동_골목길', 'alley'],
+    ['19', '양재천_산책로동측', 'river'],
+    ['21', '양재시민의숲_입구', 'park'],
+    ['22', 'AT센터_하역장', 'lobby'],
+    ['17', '양재역_공영주차장', 'plaza'],
+    ['06', 'AT센터_후문', 'park'],
+    ['09', '양재동_공사현장', 'lobby'],
+    ['12', '양재동_이면도로', 'alley'],
+  ].map(([n, name, scene, bbox]) => ({ no: `[${n}]`, name, ch: `CH ${n}`, scene, bbox }));
+  const ref = all.find((c) => c.name === refName) || all[0];
+  const near = all.filter((c) => c !== ref).slice(0, 8).sort((a, b) => (a.no < b.no ? -1 : 1));
+  return [{ ...ref, ref: true, bbox: { ...person, label: refObj || person.label } }, ...near];
+}
+
+// liveClock · singleBox · realPast — AI판정_실제(library-selective-ai-real)의 세 축(오너 2026-12-28 「1차랑 빨간 네모 겹침 두개만 먼저 진행해줘」).
+//   liveClock: 머리의 시계가 1초마다 흐르고, 도착 시각 = 그 시계의 지금 · 경과 = 시계 − 발생 시각. 끄면 시계는 멈춘 글자이고 도착은 80초씩 건너뜁니다(이벤트가 시계보다 앞섭니다).
+//   singleBox: 제품의 검지 박스가 이미 그려진 캡처(사진의 baked)에는 우리 박스 · 조준 틀을 겹쳐 그리지 않습니다.
+//   realPast: 좌측 목록의 지난 기록을 실제 캡처(realPastRows)로, 상세의 그룹을 카메라 이름과 같은 「양재 일대」로 둡니다(같은 날 「응 지난 기록 사진이랑 그룹 이름도 맞춰줘」). 「주변 카메라 보기」 창도 그 그룹의 카메라(yangjaeCams)로 엽니다(12-29).
+// heroFirst · seqNext — 같은 화면의 두 축(오너 2026-12-29 「9번 10번 먼저 해줘」 · ⚠ 기획 확인 전 시안 · Library 옵션으로 끔).
+//   heroFirst(가장 급한 1건 강조): **위험 밴드에서 가장 급한 미처리 건 하나**만 카드 두 칸 폭이고 줄 맨 왼쪽에 섭니다(고르는 순서 urgentOrder · 안쪽 EvtHeroBody). 등급이 비면 큰 카드도 없습니다 — 「크다」가 곧 「위험」이라는 뜻입니다.
+//   seqNext(연속 처리): 판정하면 상세가 다음 미처리 건으로 넘어갑니다. 다음 = 등급 먼저 · 위험 안에서는 급한 순 · 그 밖은 최근 먼저(주목 링과 같은 순서). 정정은 상세의 「방금 건 보기」 또는 왼쪽 목록입니다.
+//   같은 날 F11 시안의 축 일곱(autoCamNames · autoCautionLoiter · autoBandByType · autoUniquePhoto · autoNoFence · autoMoreScenes · autoNoFalseAlarm)도 이 화면이 씁니다 — 아래 「F11 시안만」이라고 적힌 주석은 이 화면까지로 읽으세요.
+function PrevaxSelectiveActiveScreen({ neo = false, liveClock = false, singleBox = false, realPast = false, heroFirst = false, seqNext = false, tabLook, toggleLook, settingsLook = 'push', aiMeta = 'full', onEventClick, withDetail, dragnetEntry, ai, live, real, autoCountBlue, autoFastArrive, autoRowKeys, autoCamNames, autoWheelScroll, autoCautionLoiter, autoBandByType, autoUniquePhoto, autoNoFence, autoMoreScenes, autoNeutralBadges, autoBadgeTopPad, autoSoftStamp, autoNoDetailOnJudge, autoNoFalseAlarm, slide, slideGrid, linkRow = 'line' } = {}) {
   const camName = (c) => (autoCamNames && AUTO_CAM_NAMES[c]) || c;
   // 관심 표면 — **선택된 카드**와 **열려 있는 상세정보 패널**이 같은 그라데이션을 씁니다.
   //   둘이 같은 면으로 읽혀야 "이 카드를 보고 있고, 그 내용이 저기 있다"가 형태로 전달됩니다.
@@ -6727,6 +6804,9 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   // 조치 여부 — 전체 · 미조치 · 조치완료 중 **하나**(공용 Segmented · 오너 지시 2026-10-07). 아래 actionFilters 주석.
   const [actionFilter, setActionFilter] = useState('전체');
   const [showDragnet, setShowDragnet] = useState(false); // F-9 주변 카메라 보기 부유 창 팝업
+  const [lastDone, setLastDone] = useState(false);       // 연속 처리(seqNext) — 방금 판정한 건 { d, verdict, next }. 상세의 상태 줄이 봅니다
+  const [lastHero, setLastHero] = useState(false);       // 큰 카드(heroFirst) — 바로 앞 렌더의 큰 카드 시각(나가는 동안 붙들어 둠)
+  const rowRefs = useRef({});                            // 밴드별 카드 행 — 다음 건으로 넘어갈 때 그 카드가 보이게 머리로 돌립니다
   const [showBatch, setShowBatch] = useState(false);     // 일괄처리 창 — 좌측 조건을 이어받습니다(BatchActionWindow 머리말)
   const [hoverEv, setHoverEv] = useState(null);          // 최근 이벤트 행 hover
   // ── 처리 흐름 — ⚠ **기획 원문에 없는 제안입니다**(2026-09-02). 확정 전에는 제품 근거로 인용하지 마세요.
@@ -6860,7 +6940,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   const instRef = useRef({});
   // 「AI 오탐」 판정 빼기 — F11 시안(autoNoFalseAlarm)만(오너 2026-11-04 「ai 오탐 배지는 다 빼 줘 없는 기능이야」 → 처음 null(배지 없음) →
   //   같은 날 「배지 없는 거에 다 AI 검증 또는 리뷰 요청 배지로 채워 줘」 → **리뷰 요청**: 이 카드들의 AI 설명이 모두 「~로 보기 어려움 · ~ 동작은 보이지 않음」(판단 유보)이라 AI 검증보다 맞음). 설명(cap · why)은 그대로.
-  const aiRaw = (ts) => AI_OF[ts] || AI_OF[instRef.current[ts]?.srcTs] || { v: 'unverified', r: null, cap: null, why: null };
+  const aiRaw = (ts) => AI_OF[ts] || AI_OF[instRef.current[ts]?.srcTs || (realPast ? realPastRows().find((r) => r.ts === ts)?.srcTs : undefined)] || { v: 'unverified', r: null, cap: null, why: null };
   const aiOf = (ts) => { const a = aiRaw(ts); return autoNoFalseAlarm && a.v === 'falseAlarm' ? { ...a, v: 'review' } : a; };
   // 게이트가 걸러낸 건수 — **총계 줄**에 한 줄로 얹습니다(목록 밖이라 등급 띠·유형명 색과 자리를 다투지 않습니다).
   const blocked = 12;
@@ -6977,6 +7057,11 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   //     들어가 보이지 않았습니다 — 건수(879 → 882)는 오르는데 새 줄은 안 보여 둘이 다른 말을 했습니다(오너 질문 2026-10-01).
   const ARRIVE_BASE_SEC = 14 * 3600 + 44 * 60 + 5;   // 14:44:05
   const ARRIVE_GAP_SEC = 80;
+  // 흐르는 시계(liveClock) — 연 순간이 14:44:00 입니다. 고정 카드(가장 늦은 건 14:40:22)보다 늦어야 경과가 음수가 되지 않습니다.
+  const [clockT0] = useState(() => Date.now());
+  const clockNow = () => 14 * 3600 + 44 * 60 + Math.floor((Date.now() - clockT0) / 1000);
+  const secOfTs = (ts) => ts.split(':').reduce((n, v) => n * 60 + Number(v), 0);
+  const elapsedOf = (c) => (liveClock ? <LiveText since={clockT0} read={() => `${Math.max(0, Math.floor((clockNow() - secOfTs(c.ts)) / 60))}분 경과`} /> : c.elapsed);
   const clockOf = (sec) => {
     const s = ((sec % 86400) + 86400) % 86400;
     return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
@@ -7003,6 +7088,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
     // 도착 인스턴스 만들기 — 같은 원본이 **매번 새 시각 · 새 순번**으로 들어옵니다. 시각이 키(key)·선택·분석 중·처리됨의
     //   기준이라, 같은 시각으로 다시 넣으면 React 키가 겹치고 앞 묶음에서 판정한 표식이 새 카드에 묻어납니다.
     let seq = 0;
+    let lastSec = 0;   // liveClock — 바로 앞 도착의 시각(초). 시각이 키라 같은 초에 둘이 들어오지 않게 봅니다.
     // 도착 장면 — AI_OF 의 원본 시각(사진 회전의 정본 · 사진을 더하는 절차는 DESIGN.md 「세 곳에 닿아야」).
     // 유형별 실제 캡처 목록(autoMoreScenes) — 첫 장은 ARRIVAL_SCENES 의 그 유형 장면과 같아야 첫 바퀴가 원래와 같습니다.
     const MORE_SCENES = { 침입: ['18:08:57', '18:31:06'], 화재: ['18:15:59', '18:35:40'], 싸움: ['17:48:59', '18:33:12', '18:37:05'] };
@@ -7014,7 +7100,9 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
     const make = (tpl) => {
       const k = seq;
       seq += 1;
-      const ts = clockOf(ARRIVE_BASE_SEC + k * ARRIVE_GAP_SEC);
+      // liveClock — 도착 시각은 머리의 시계가 가리키는 지금입니다. 모션 저감은 한꺼번에 놓이므로 도착 간격만큼 거슬러 적습니다(시계보다 앞서지 않게).
+      if (liveClock) lastSec = Math.max(lastSec + 1, clockNow() - (prefersReducedMotion() ? (INCOMING.length - 1 - k) * Math.round(ARRIVE_STEP / 1000) : 0));
+      const ts = clockOf(liveClock ? lastSec : ARRIVE_BASE_SEC + k * ARRIVE_GAP_SEC);
       // 내용(판정·캡션·사진)은 순번으로 **도착 장면을 차례로** 돕니다 — 담장 사진이 한 번씩 다 나오고 되풀이됩니다
       //   (오너 지시 2026-10-02 「경고에서 감지돼 들어오는 이벤트들이 사진 다 1번씩 들어오면서 반복되게」).
       //   ⚠ 사진만 돌리지 않고 **캡션과 함께** 돕니다 — 사진은 캡션의 증거라(AI_OF 의 scene) 따로 돌면 둘이 어긋납니다.
@@ -7100,6 +7188,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
     let prevKept = false;
     let kept = 0;
     inBand.filter((c) => !isOut(c)).forEach((c) => {
+      if (heroFirst && c.ts === lastHero) { cards.push(c); return; }   // 큰 카드는 맨 왼쪽에 서 있어 접지도 덜어 내지도 않습니다
       const file = photoFileOf(c);
       if (file === lastFile) {
         // 바로 옆 같은 사진 — 막 이웃이 된 한 장은 접혀 나가게 남기고, 이미 접힌 뒤의 것은 덜어 냅니다.
@@ -7237,21 +7326,23 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   //   ⚠ **캡션 타이핑도 함께 멈춥니다**(typing 이 fresh 를 봅니다) — 의도입니다. 둘 다 「들어온 카드」에만 켜집니다.
   //   ⚠ 이 게이트는 **목업 연출 전용**입니다 — 제품에는 정해 둔 도착이 없어 링은 늘 가장 위급한 밴드의 가장 최근 미처리 건에 있습니다.
   //   ⚠ 라이브가 아닌 화면(이벤트 상세 진입 컷)은 도착이 없으므로 전과 같이 가장 최근 건에 링이 있습니다.
+  const bySeverity = [...bands].sort(
+    (x, y) => sevRank(SEV_KEY_BY_LABEL[x.label]) - sevRank(SEV_KEY_BY_LABEL[y.label]),
+  );
+  // 카드 묶음에서 가장 최근 건 — 도착분이 있으면 **순번이 가장 큰 것**입니다(시각 문자열은 하루를 넘기면 돌아갑니다).
+  const newestIn = (cards) => {
+    const seqd = cards.filter((c) => c.seq != null);
+    if (seqd.length) return seqd.reduce((a, c) => (c.seq > a.seq ? c : a));
+    return cards.reduce((a, c) => (a == null || c.ts > a.ts ? c : a), null);
+  };
   const newestTs = (() => {
-    const bySeverity = [...bands].sort(
-      (x, y) => sevRank(SEV_KEY_BY_LABEL[x.label]) - sevRank(SEV_KEY_BY_LABEL[y.label]),
-    );
     for (const b of bySeverity) {
       const live = liveCards(b);
       if (!live.length) continue;
-      // 도착분이 있으면 **순번이 가장 큰 것**이 가장 최근입니다(시각 문자열은 하루를 넘기면 돌아갑니다).
-      const seqd = live.filter((c) => c.seq != null);
-      if (seqd.length) return seqd.reduce((a, c) => (c.seq > a.seq ? c : a)).ts;
-      return live.reduce((max, c) => (max == null || c.ts > max ? c.ts : max), null);
+      return newestIn(live).ts;
     }
     return null;
   })();
-  const ringTs = live && arrived.length === 0 ? null : newestTs;
 
   // 좌측 "최근 30분 이벤트" 리스트 — **밴드 카드와 같은 건**을 시각 내림차순으로 싣고, 뒤를 채웁니다.
   //   ⚠ 전에는 이 목록을 따로 만들어(속도 위반/CAM 5 13행) **밴드 카드와 겹치는 건이 하나도 없었습니다.**
@@ -7274,16 +7365,16 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
     //   시각은 밴드 카드보다 **조금 오래된 쪽**에 둡니다 — 머리는 방금 들어온 미조치, 화면 하단에 조치완료가 보이게
     //   (오너 지시 2026-10-02 「사이드에서 조치된 것도 있도록」 · 「하단 부분에 좀 보이게」). 처리는 들어온 순서대로 끝나므로 오래된 쪽이 자연스럽습니다.
     //   ⚠ 유형 → 밴드는 이 화면의 등급 설정을 따릅니다(DESIGN.md — 한 화면 안에서 한 유형은 한 밴드).
-    ...[
+    ...(realPast ? realPastRows() : [
       { ts: '14:36:05', evt: '속도 위반', cam: 'CAM 5', elapsed: '7분 경과', band: '주의' },
       { ts: '14:33:40', evt: '배회', cam: 'CAM 1', elapsed: '10분 경과', band: '주의' },
       { ts: '14:29:12', evt: '쓰러짐', cam: 'CAM 1', elapsed: '14분 경과', band: '위험' },
       { ts: '14:20:11', evt: '침입', cam: 'CAM 3', elapsed: '23분 경과', band: '경고' },
       { ts: '14:18:30', evt: '침입', cam: 'CAM 3', elapsed: '25분 경과', band: '경고' },
       { ts: '14:05:40', evt: '화재', cam: 'CAM 7', elapsed: '38분 경과', band: '주의' },
-    ].map((r) => ({ ...r, band: bandByLabel((autoBandByType && TYPE_BAND[r.evt]) || r.band), done: true })),
+    ]).map((r) => ({ ...r, band: bandByLabel((autoBandByType && TYPE_BAND[r.evt]) || r.band), done: true })),
     // 채움 행은 밴드에 없는 지난 기록이라 **절반은 이미 조치된 건**입니다 — 흐름이 돌기 전(첫 화면)에도 조치 배지가 보입니다.
-    ...Array.from({ length: 7 }).map((_, i) => ({
+    ...Array.from({ length: realPast ? 0 : 7 }).map((_, i) => ({
       elapsed: '41분 경과', evt: '속도 위반', cam: 'CAM 5',
       ts: `14:02:${String(58 - i).padStart(2, '0')}`, band: bands[2], done: i % 2 === 0,
     })),
@@ -7298,7 +7389,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   // 우측 상세정보 패널(withDetail) — 이벤트 클릭 시 채워짐. 그룹 있으면 "주변 카메라 보기"(F-9) 활성.
   const OBJ_OF = { '침입': '사람', '배회': '사람', '쓰러짐': '사람', '속도 위반': '승용차', '불법 주정차': '승용차', '화재': '연기', '유기': '물체', '싸움': '사람' };
   const GROUP_OF = { 'CAM 1': '강남대로 일대', 'CAM 3': '역삼 사거리', 'CAM 5': null }; // CAM 5 = 그룹 미지정(주변 카메라 보기 비활성 예시)
-  const toDetail = (c, band) => ({ evt: c.evt, cam: c.cam, obj: OBJ_OF[c.evt] || '객체', grade: band.label, band: band.color, ts: c.ts, group: (c.cam in GROUP_OF) ? GROUP_OF[c.cam] : '강남대로 일대' });
+  const toDetail = (c, band) => ({ evt: c.evt, cam: c.cam, obj: OBJ_OF[c.evt] || '객체', grade: band.label, band: band.color, ts: c.ts, group: realPast ? '양재 일대' : (c.cam in GROUP_OF) ? GROUP_OF[c.cam] : '강남대로 일대', ...(seqNext ? { done: isDone(c) } : null) });
   // 기본은 **선택 없음**입니다. 상세 창이 닫힌 채로 시작하는데 카드에 파랑만 남아 있으면
   //   화면이 「무엇을 보고 있다」고 말하면서 정작 그것을 보여 주지 않습니다 — 둘은 함께 켜지고 함께 꺼집니다.
   const [selEv, setSelEv] = useState(null);
@@ -7399,6 +7490,14 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   const [paused, setPaused] = useState(false);
   const holding = paused || watching;
   useEffect(() => { holdRef.current = holding; }, [holding]);
+  // 큰 카드(heroFirst) · 주목 링 — 고르는 순서 · 안 바꾸는 때는 urgentOrder 머리말.
+  const urgent = heroFirst && urgentOrder(aiOf);
+  const dangerPend = heroFirst && ((all) => all.filter((c, k) => !isOut(c) && all.findIndex((x) => x.ts === c.ts) === k))([...bands.find((b) => b.label === '위험').cards, ...arrived.filter((c) => arriveBandOf(c.evt) === '위험')]);
+  const heroNow = heroFirst && ((cards) => cards.find((c) => c.ts === lastHero && (exiting.has(c.ts) || holding)) || urgent.sort(cards.filter((c) => c.ts !== analyzing && !exiting.has(c.ts) && aiOf(c.ts).v !== 'falseAlarm'))[0] || null)(dangerPend);
+  const heroTs = heroFirst && (heroNow?.ts ?? null);
+  const heroWhy = heroNow && urgent.why(heroNow, urgent.sort(dangerPend.filter((c) => c.ts !== heroNow.ts && !exiting.has(c.ts)))[0]);
+  if (heroFirst && heroTs !== lastHero) setLastHero(heroTs);
+  const ringTs = live && arrived.length === 0 ? null : (heroTs || newestTs);
   // 손을 뗀 뒤 기다리는 시간 — 밴드와 목록 사이 틈을 지나는 한순간에 풀려 버리면 다시 밀립니다.
   const RELEASE_MS = MO_MS.layout * 2;
   // 모아 둔 건을 **한 번에** 넣습니다 — 한 장씩 차례로 넣으면 밀림이 N번 생겨 막으려던 산만함이 그대로 돌아옵니다.
@@ -7444,12 +7543,44 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   const [savedVerdict, setSavedVerdict] = useState(() => ({ ...SELECTIVE_PAST_VERDICT }));
   // 판정 낭독 — 나가는 카드는 aria-hidden 이라 그 위의 표시(VerdictStamp)가 읽히지 않습니다. 같은 말을 화면의 role="status" 가 대신 합니다.
   const [verdictNote, setVerdictNote] = useState('');
+  // 연속 처리(seqNext) — 방금 판정한 건(done) 다음에 볼 미처리 건을 상세에 엽니다.
+  //   고르는 순서는 주목 링과 같습니다: 등급 먼저, 위험 안에서는 급한 순(urgentOrder), 그 밖의 등급은 최근 먼저(DESIGN.md 「주목 표시는 화면에 하나 · 등급이 시각보다 앞선다」).
+  //   분석 중인 건은 뒤로 미룹니다(판정 재료가 아직 없음) — 남은 것이 그것뿐이면 그 건입니다.
+  //   ⚠ 상세에 **다른 미처리 건을 열어 둔 채** 카드에서 판정했으면 보던 건을 그대로 둡니다 — 고르던 판정 · 적던 조치자 명을 빼앗지 않습니다.
+  //   남은 건이 없으면 방금 건을 그대로 보여 주고 상태 줄이 「화면의 이벤트를 모두 처리했습니다」라고 말합니다.
+  const advance = seqNext && ((done, verdict) => {
+    const d = { ...done, done: true };
+    if (detailOpen && selEv && selEv.ts !== done.ts && !selEv.done && !handled.has(selEv.ts)) { setLastDone({ d, verdict, next: selEv.ts }); return; }
+    // 보는 동안 모아 둔 새 건도 후보입니다 — 판정은 「다 봤다」는 뜻이라 이때 함께 넣습니다. 안 그러면 위험 건이 「새 이벤트 1건」으로 기다리는데 아래 등급으로 넘어갑니다.
+    //   「실시간 갱신」을 끈 동안(paused)은 사용자가 직접 멈춘 것이라 넣지 않습니다.
+    const inbox = paused ? [] : held;
+    if (inbox.length) flushHeld();
+    const left = bySeverity.flatMap((b) => {
+      const byUrgency = heroFirst && b.label === '위험';   // 위험은 큰 카드와 같은 순서 — 판정 뒤 커지는 카드와 상세에 열리는 건이 같아야 합니다
+      const pend = [...inbox.filter((h) => arriveBandOf(h.evt) === b.label), ...(byUrgency ? dangerPend : b.cards)].filter((c) => c.ts !== done.ts && !handled.has(c.ts) && !dismissed.has(c.ts) && (byUrgency || !leavingSet.has(c.ts)));
+      const ready = pend.filter((c) => c.ts !== analyzing);
+      const top = pend.length ? (byUrgency ? urgent.sort(ready)[0] : newestIn(ready)) || pend[0] : null;
+      return top ? [{ c: top, b }] : [];
+    });
+    const nx = left.find((x) => x.c.ts !== analyzing) || left[0];
+    if (!nx) { pick(d); setJudge(verdict); setLastDone({ d, verdict, next: null }); return; }
+    pick(toDetail(nx.c, nx.b));
+    setLastDone({ d, verdict, next: nx.c.ts });
+    setVerdictNote(`${done.evt} ${done.ts} — ${verdict} 처리됨. 다음 ${nx.c.evt} ${camName(nx.c.cam)}`);
+    rowRefs.current[nx.b.label]?.scrollTo({ left: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  });
   const saveDetail = () => {
     if (!selEv || !judge) return;
     if (!handled.has(selEv.ts)) exitThen(selEv.ts);
     setHandled((prev) => new Set(prev).add(selEv.ts));
     setSavedVerdict((prev) => ({ ...prev, [selEv.ts]: judge }));
     setVerdictNote(`${selEv.evt} ${selEv.ts} — ${judge} 처리됨`);
+    // 이미 처리된 건의 판정을 고친 것이면 넘어가지 않습니다 — 고친 결과를 그 자리에서 봐야 합니다.
+    if (seqNext && !selEv.done && !handled.has(selEv.ts)) {
+      advance(selEv, judge);
+      // 저장 버튼은 다음 건에서 꺼진 채(판정 전)라 포커스를 잃습니다 — 다음에 누를 판정 버튼으로 옮깁니다.
+      requestAnimationFrame(() => document.getElementById(judgeLabelId)?.parentElement?.querySelector('button')?.focus({ preventScroll: true }));
+    }
   };
   // 상세 닫기 — 머리줄 ✕ 와 아래 「취소」가 같은 함수를 부릅니다(오너 지시 2026-10-02 「클로즈 버튼과 같은 역할을 하는 취소 버튼」).
   //   ⚠ 고르기만 하고 저장하지 않은 판정은 버립니다(다음에 열면 pick 이 judge 를 비웁니다) — 취소가 「저장하지 않고 닫기」라는 뜻이 되는 이유입니다.
@@ -7457,7 +7588,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   // 같은 자리 연타 막기 — 판정한 카드가 접혀 나가면 **다음 카드가 그 자리로 밀려 들어옵니다.** 그 사이 같은 자리를 한 번 더 누르면
   //   보지도 않은 다음 카드가 판정됐습니다(UX 점검 2026-10-13 · 약 0.7초 창). 판정 뒤 JUDGE_GUARD_MS 동안 **거의 같은 자리**(8px 안)의 판정만 버립니다 —
   //   다른 카드로 옮겨 누르는 빠른 연속 판정은 막지 않습니다. 창 = 표시 머무름(VERDICT_HOLD) + 퇴장 두 박자(EXIT_MS) + 반응 여유 250ms.
-  const JUDGE_GUARD_MS = MO_MS.layout + EXIT_MS + 250;
+  const JUDGE_GUARD_MS = MO_MS.layout + EXIT_MS + 250 + (heroFirst ? MO_MS.layout : 0);   // 큰 카드는 자리가 닫힌 뒤 다음 건이 한 번 더 자랍니다
   const judgeGuard = useRef({ t: -Infinity, x: 0, y: 0 });
   const lastPtr = useRef({ x: 0, y: 0 });
   const judgeFromCard = (c, band, verdict) => {
@@ -7471,7 +7602,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
     //   이미 그 건이 상세에 열려 있으면 판정값만 맞춥니다(두 곳이 다른 말을 하지 않게).
     if (autoNoDetailOnJudge) {
       if (sameEv(selEv, toDetail(c, band))) setJudge(verdict);
-    } else {
+    } else if (!seqNext) {
       pick(toDetail(c, band));
       setJudge(verdict);
     }
@@ -7479,6 +7610,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
     markHandled(c);
     setSavedVerdict((prev) => ({ ...prev, [c.ts]: verdict }));
     setVerdictNote(`${c.evt} ${c.ts} — ${verdict} 처리됨`);
+    if (seqNext) advance(toDetail(c, band), verdict);
   };
 
   // 카드 안 판정 버튼의 **자리**만 남깁니다 — 높이·글자·모서리·커서는 이제 공용 Button 이 정합니다.
@@ -7529,10 +7661,10 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
   const neoBody = neo ? { position: 'relative', background: `radial-gradient(1100px 420px at 12% 0%, ${neoTone(T.primary, 11)} 0%, ${neoTone(T.primary, 3.5)} 45%, transparent 100%), ${gisBackdrop({ top: 0.05, bottom: 0.45 })}` } : null;
   // 떠 있는 유리 판 — 왼쪽 목록 · 상세. 위 테가 빛을 받고 창 바탕과 8px 떨어집니다. 면을 더 밝히지 않습니다 — 창 바탕 빛 위라 5% 만 더해도 파란 링크가 AA 미달(4.21)이었습니다.
   const neoPane = neo ? { background: `linear-gradient(90deg, transparent, ${neoTone(SEM.static.white, 34)} 35%, transparent 90%) top / 100% 1px no-repeat`, border: `1px solid ${SEM.line.border}`, borderRadius: R[12], overflow: 'hidden' } : null;
-  const neoBand = neo && ((b) => ({ background: `radial-gradient(760px 130% at 0% 50%, ${neoTone(b.color, liveCards(b).length ? 11 : 4)} 0%, ${neoTone(b.color, liveCards(b).length ? 4 : 1)} 45%, transparent 100%), ${neoTone(SEM.background.panel, 70)}`, borderRadius: R[12] }));
+  const neoBand = neo && ((b, c) => ({ background: `radial-gradient(760px 130% at 0% 50%, ${neoTone(c, liveCards(b).length ? 11 : 4)} 0%, ${neoTone(c, liveCards(b).length ? 4 : 1)} 45%, transparent 100%), ${neoTone(SEM.background.panel, 70)}`, borderRadius: R[12] }));
   // 빈 밴드 — 가운데 안내 글자를 비우고 바깥으로 퍼지는 레이더 원호(멈춘 그림 · 「지켜보는 중」). 글자 뒤 120px 안에는 선이 없습니다.
   const neoIdle = neo && ((c) => { const m = `radial-gradient(circle at 50% 50%, transparent 118px, ${SEM.static.black} 122px, transparent 620px)`; return { position: 'absolute', inset: 0, pointerEvents: 'none', background: `repeating-radial-gradient(circle at 50% 50%, transparent 0 58px, ${neoTone(c, 15)} 59px 60px)`, maskImage: m, WebkitMaskImage: m }; });
-  const evtCardEnv = { neo, noActions: !!slide, camName, neutralBadges: autoNeutralBadges, badgeTopPad: autoBadgeTopPad, softStamp: autoSoftStamp, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs: AI_SPIN.spinMs, cycleMs: AI_SPIN.cycleMs, leadMs: AI_SPIN.leadMs, analyzing, scanMs: SCAN_MS, slideMs: SLIDE_MS };
+  const evtCardEnv = { neo, elapsedOf, singleBox, heroFirst, heroTs, heroWhy, noActions: !!slide, camName, neutralBadges: autoNeutralBadges, badgeTopPad: autoBadgeTopPad, softStamp: autoSoftStamp, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs: AI_SPIN.spinMs, cycleMs: AI_SPIN.cycleMs, leadMs: AI_SPIN.leadMs, analyzing, scanMs: SCAN_MS, slideMs: SLIDE_MS };
 
   return (
     // 화면 어디서든 입력이 있으면 「보는 중」 시계를 다시 셉니다(위 poke · WATCH_IDLE_MS).
@@ -7542,7 +7674,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
       background: SEM.background.normalNormal, border: `1px solid ${SEM.line.border}`, borderRadius: R[10],
       overflow: 'hidden', fontFamily: T.font, color: SEM.label.normal, boxShadow: SEM.shadow.modal,
     }}>
-      <PrevaxTitleBar datetime="2026.07.15 14:43:11" />
+      <PrevaxTitleBar datetime={liveClock ? <LiveText since={clockT0} read={() => `2026.07.15 ${clockOf(clockNow())}`} /> : '2026.07.15 14:43:11'} />
       {/* 「실시간 갱신」 — 라이브 화면에만 둡니다(도착이 없는 화면에는 멈출 것이 없습니다). 공용 Switch sm(관제 툴바 축). 공군NPU 슬라이드2(그리드)는 도착이 없어 뺍니다. */}
       {/* 공군NPU 슬라이드(slide)만 glass — 사이드바 알림 판 스위치를 glass 로 옮겨(오너 2026-11-19 「토글버튼도 최근 업데이트한 토글로 바꿔줘」) 한 화면에 두 모양이 되지 않게(코치 K-54). 원본 선별관제는 default 그대로. */}
       <PrevaxTabBar active="선별관제" trailing={live && !slideGrid ? <Switch size="sm" look={slide ? 'glass' : 'default'} checked={!paused} onChange={setLive}>실시간 갱신</Switch> : null} />
@@ -7651,7 +7783,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                   {isDone(e)
                     ? <DoneBadge verdict={savedVerdict[e.ts]} />
                     : <Badge tone={T.cautionary} size="sm" shape="rounded" style={neo ? neoBadge(T.cautionary, SEM.status.cautionary) : autoNeutralBadges || autoBadgeTopPad ? { ...(autoNeutralBadges ? { background: N.neutral15, borderColor: 'transparent' } : null), ...(autoBadgeTopPad ? badgeTopPad(TYPE.caption2.lineHeight) : null) } : undefined}>미조치</Badge>}
-                  <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{e.elapsed}</span>
+                  <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{elapsedOf(e)}</span>
                 </div>
               </div>
               </ArriveRow>
@@ -7669,8 +7801,9 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
             // ⚠ 표현식 본문(=> ( ... ))이 아니라 **블록 본문**입니다 — 이 안 어디든 // 주석을 달 수 있습니다.
             //   표현식 본문이면 삼항 분기 안팎 어디에도 근거를 못 적고, 적는 순간 파일 전체가 파싱 실패합니다
             //   (DESIGN.md 「JSX 주석은 표현식 하나만 받는 자리에 넣지 않는다」).
+            const wash = neo && (heroFirst && b.label === '위험' ? AI_VERDICT.review.tone /* 도는 테두리의 보라 — 오너 2026-12-29 「배경의 붉은기 말고」 */ : b.color);
             return (
-            <div key={b.label} style={{ flex: 1, display: 'flex', background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[6], overflow: 'hidden', minHeight: 0, ...(neo ? neoBand(b) : null) }}>
+            <div key={b.label} style={{ flex: 1, display: 'flex', background: SEM.background.panel, border: `1px solid ${SEM.line.border}`, borderRadius: R[6], overflow: 'hidden', minHeight: 0, ...(neo ? neoBand(b, wash) : null) }}>
               <SeverityBand label={b.label} color={b.color} lit={neo} on={liveCards(b).length > 0} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                 {/* 이벤트 유형 칩 헤더 — 0건 유형은 낮은 위계(dim)로 병기 */}
@@ -7708,12 +7841,14 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                 {liveCards(b).length > 0 ? (
                   <div
                     className="pds-dragscroll"
-                    ref={wheelRowRef}
+                    ref={seqNext ? (el) => { wheelRowRef(el); rowRefs.current[b.label] = el; } : wheelRowRef}
                     onPointerDown={dragStart} onPointerMove={dragMove}
                     onPointerUp={dragEnd} onPointerCancel={dragEnd}
                     style={{
                     flex: 1, minWidth: 0, display: 'flex', gap: SP[8], padding: SP[8], overflowX: 'auto', alignItems: 'stretch',
                     cursor: 'grab', userSelect: 'none',
+                    // heroFirst — 카드 안쪽 폭을 이 행의 폭(cqw)으로 못 박습니다(EvtCard 의 bodyW).
+                    ...(heroFirst ? { containerType: 'inline-size', readingFlow: 'flex-visual' } : null),   // readingFlow — 큰 카드를 order 로 앞세워도 Tab 순서가 보이는 순서를 따릅니다(지원하는 브라우저만)
                     // 페이드 폭 = **걸치는 조각과 같은 비율**입니다(고정 px 이 아닙니다).
                     //   폭·페이드 모두 CARD_SPAN 에서 파생됩니다(위 상수) — 따로 적으면 어긋납니다.
                     //   ⚠ 전에는 56px 고정이었는데, 상세 패널을 닫으면 밴드가 336px 넓어져
@@ -7728,7 +7863,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                   </div>
                 ) : (
                   <div style={{ position: neo ? 'relative' : undefined, flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', ...TYPE.caption1, color: neo ? SEM.label.secondary : '#5a5a62' }}>
-                    {neo ? <span aria-hidden="true" style={neoIdle(b.color)} /> : null}
+                    {neo ? <span aria-hidden="true" style={neoIdle(wash)} /> : null}
                     해당 등급의 미처리 이벤트가 없습니다
                   </div>
                 )}
@@ -7779,7 +7914,7 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                         상세는 「지금 무엇을 보고 있나」를 말하는 곳이라 객체 박스가 또렷해야 합니다. */}
                   <SceneThumb evt={selEv.evt} cam={selEv.cam} ts={selEv.ts} pin={sceneOf(selEv.ts)} tall />
                   {/* 검지 박스 — 사진이면 그 사진의 박스를 16:10 창 좌표로 옮긴 자리(sceneTallBox), 도형이면 가운데 기본 자리. */}
-                  <div style={{ position: 'absolute', ...(sceneTallBox(selEv.evt, selEv.cam, selEv.ts, sceneOf(selEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: neo ? `1px solid ${neoTone(selEv.band, 40)}` : `1.5px solid ${selEv.band}`, borderRadius: R[2] }}>{neo ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, color: selEv.band }} /> : null}</div>
+                  {singleBox && scenePhoto(selEv.evt, selEv.cam, selEv.ts, sceneOf(selEv.ts))?.baked ? null : <div style={{ position: 'absolute', ...(sceneTallBox(selEv.evt, selEv.cam, selEv.ts, sceneOf(selEv.ts)) || { left: '34%', top: '35%', width: '30%', height: '54%' }), border: neo ? `1px solid ${neoTone(selEv.band, 40)}` : `1.5px solid ${selEv.band}`, borderRadius: R[2] }}>{neo ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, color: selEv.band }} /> : null}</div>}
                   {neo ? null : <span style={{ position: 'absolute', bottom: SP[8], right: SP[8], ...PROSE.kicker, color: SEM.label.normal, fontVariantNumeric: 'tabular-nums', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>2026-07-15 {selEv.ts}</span>}
                 </div>
                 {/* 정보 행 */}
@@ -7927,7 +8062,19 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
                       안 고름 → 안내(assistive) · 고름(미저장) → 비움 · 저장한 것과 다르게 고름 → 「판정을 바꾸려면 저장하세요」(assistive · 2026-10-08) · 저장됨 → 저장되었습니다(positive).
                       전에는 안내가 버튼 줄 왼쪽에 있어 좁은 폭에서 두 줄로 접히며 버튼 줄이 32 → 36 으로 커졌습니다(실측). */}
                 <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: SP[4], minHeight: PROSE.caption.lineHeight, ...PROSE.caption }}>
-                  {!judge && <span style={{ color: SEM.label.assistive }}>정탐 · 오탐을 고르고 저장하세요</span>}
+                  {/* 연속 처리로 막 넘어온 건 — 같은 자리가 「방금 무엇을 저장했나」와 고치러 돌아갈 길을 말합니다. 판정을 고르거나 다른 건을 열면 원래 안내로 돌아갑니다. */}
+                  {seqNext && !judge && lastDone && lastDone.next === selEv?.ts && (
+                    <>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: SP[4], marginRight: 'auto', color: T.positive, animation: `pds-pop-in ${MO.base} ${MO.enter} both` }}>
+                        <Icon name="check" size={14} color="currentColor" />{lastDone.d.evt} {lastDone.verdict} 저장됨
+                      </span>
+                      <span role="button" tabIndex={0} className="pds-hit24 pds-focus" onClick={() => pick(lastDone.d)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(lastDone.d); } }}
+                        style={{ color: T.primaryStrong, textDecoration: 'underline', textUnderlineOffset: '2px', cursor: 'pointer', fontWeight: W.medium }}>방금 건 보기</span>
+                    </>
+                  )}
+                  {seqNext && judge && lastDone && lastDone.next === null && lastDone.d.ts === selEv?.ts && <span style={{ marginRight: 'auto', color: SEM.label.assistive }}>화면의 이벤트를 모두 처리했습니다</span>}
+                  {!judge && !(seqNext && lastDone && lastDone.next === selEv?.ts) && <span style={{ color: SEM.label.assistive }}>정탐 · 오탐을 고르고 저장하세요</span>}
                   {/* 저장한 판정과 다르게 골랐을 때 — 고르기만으로는 바뀌지 않는다는 것을 말합니다(오너 지시 2026-10-08 「판정을 바꾼 뒤 안내가 없습니다」). */}
                   {selEv && judge && savedVerdict[selEv.ts] && savedVerdict[selEv.ts] !== judge && <span style={{ color: SEM.label.assistive }}>판정을 바꾸려면 저장하세요</span>}
                   {selEv && judge && savedVerdict[selEv.ts] === judge && (
@@ -8021,7 +8168,9 @@ function PrevaxSelectiveActiveScreen({ neo = false, tabLook, toggleLook, setting
       {showDragnet && (
         <div onClick={() => setShowDragnet(false)} style={{ position: 'absolute', inset: 0, zIndex: Z.modal, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: SP[24] }}>
           <div onClick={(e) => e.stopPropagation()} style={{ width: '84%', maxWidth: '1180px' }}>
-            <DragnetInvestigationWindow onClose={() => setShowDragnet(false)} />
+            {realPast
+              ? <DragnetInvestigationWindow onClose={() => setShowDragnet(false)} groupName={selEv?.group} cams={yangjaeCams(camName(selEv?.cam), selEv?.obj)} />
+              : <DragnetInvestigationWindow onClose={() => setShowDragnet(false)} />}
           </div>
         </div>
       )}
@@ -13164,8 +13313,9 @@ function BatchActionWindow({ rows: liveRows, conditions, onClose, onExecute }) {
  * F-7 그룹 격자 엔진(LiveMonitorWindow) 재사용 + 기준 카메라 청색 강조. 검지 불가역·읽기전용.
  * 원본 HI-FI의 폐기 Primary 계열은 공용 토큰(T.primary/Strong/Heavy)으로 매핑함.
  * 기준 강조(청색)는 FocusPin(고정, T.cautionary amber)과 의미상 분리.
+ * groupName — 창 제목의 그룹 이름. cams — 격자에 놓을 카메라(첫 칸이 기준 ref: true). 비우면 아래 우범지역 9대.
  */
-function DragnetInvestigationWindow({ onClose } = {}) {
+function DragnetInvestigationWindow({ onClose, groupName = '우범지역', cams } = {}) {
   const [split, setSplit] = useState(9);
   const SCN = {
     cross: 'linear-gradient(180deg,#1e2733,#12161d)', gate: 'linear-gradient(180deg,#23202a,#16141c)',
@@ -13175,7 +13325,7 @@ function DragnetInvestigationWindow({ onClose } = {}) {
     lobby: 'linear-gradient(180deg,#20222a,#15171d)',
   };
   // 우범지역 그룹(9대). 기준 [17]은 재배치로 1페이지 첫 칸. bbox=검지 맥락(T.positive), 투망은 검지 불가역.
-  const cells = [
+  const cells = cams || [
     { no: '[17]', name: '강남대로 사거리', ch: 'CH 17', scene: 'cross', ref: true, bbox: { l: '40%', t: '28%', w: '16%', h: '48%', label: '사람' } },
     { no: '[03]', name: '강남역 2번출구', ch: 'CH 03', scene: 'gate', bbox: { l: '40%', t: '28%', w: '16%', h: '48%', label: '사람' } },
     { no: '[05]', name: '라피 교차로', ch: 'CH 05', scene: 'road', bbox: { l: '30%', t: '52%', w: '22%', h: '26%', label: '승용차' } },
@@ -13197,7 +13347,7 @@ function DragnetInvestigationWindow({ onClose } = {}) {
             <span style={{ width: '8px', height: '8px', borderRadius: R[2], background: T.primary }} />
             <span style={{ fontWeight: W.bold, color: SEM.label.neutral, letterSpacing: '0.02em' }}>PREVAX 4</span>
             <span style={{ color: SEM.label.disable }}>|</span>
-            <span style={{ fontWeight: W.bold, color: '#fff' }}>우범지역</span>
+            <span style={{ fontWeight: W.bold, color: '#fff' }}>{groupName}</span>
             <span style={{ ...TYPE.caption2, fontWeight: W.medium, color: SEM.label.secondary }}>주변 카메라 보기 (조사)</span>
           </span>
           <span style={{ display: 'inline-flex' }}>
@@ -17256,14 +17406,15 @@ const CITY_SPEED = { src: '/scenes/city-speed.jpg', box: { left: '49%', top: '47
 //   14:43:09(AI 오탐 — 「제한속도 100km/h 이내」)의 증거입니다. 14:43:11(60km/h 국도)·14:43:06(번호판 흐림)에는 내용이 어긋나 걸지 않습니다.
 // ── 실제 관제 캡처 5장(2026-10-08 오너 제공 · 「AI판정_실제」 화면 전용) — 제품 이벤트 팝업 창 캡처에서 제목줄 · 팝업 빨간 테두리를 걷어 내고
 //   2.7:1 띠(916×339)로 잘랐습니다. ⚠ **원본에 제품의 빨간 검지 박스가 그려져 있습니다** — 그래서 box 를 그 빨간 박스 자리로 실측해(빨간 픽셀) 우리 박스가 그 위에 겹치게 했습니다.
+//   `baked: true` — 그 빨간 박스가 사진에 남아 있다는 표시입니다. singleBox 를 켠 화면은 이 사진 위에 우리 박스를 겹치지 않습니다(2026-12-28).
 //   ⚠ `real: true` — 무대 목록(SCENE_PHOTOS)에 넣지 않습니다. 넣으면 다른 화면의 같은 유형 카드가 해시 회전으로 이 실제 캡처를 집어 가 화면들이 조용히 바뀝니다.
 //     캡션(AI_OF_REAL[ts].scene)이 고정해 준 자리에만 나옵니다(scenePhoto 의 real 분기). 얼굴 · 현수막은 원본에서 이미 흐림 처리돼 있습니다.
 //   ⚠ 배포하면 공개 사이트에 실린다는 뜻입니다 — 실제 촬영분이라 배포 전에 오너 확인을 받으세요.
-const REAL_SCHOOL = { src: '/scenes/fence-school.jpg', box: { left: '65.2%', top: '40.4%', width: '3.5%', height: '19.1%' }, posTall: '66% 50%', real: true };
-const REAL_FIRE = { src: '/scenes/fire-forest.jpg', box: { left: '40.5%', top: '41.7%', width: '18.6%', height: '58.2%' }, posTall: '50% 50%', real: true };
-const REAL_ALLEY = { src: '/scenes/plaza-alley.jpg', box: { left: '50.4%', top: '27.1%', width: '2.8%', height: '17.2%' }, posTall: '52% 50%', real: true };
-const REAL_FIGHT = { src: '/scenes/plaza-fight.jpg', box: { left: '15.6%', top: '40.7%', width: '7.3%', height: '18.6%' }, posTall: '16% 50%', real: true };
-const REAL_FALLEN = { src: '/scenes/fallen-street.jpg', box: { left: '51.6%', top: '50.6%', width: '9.6%', height: '9.5%' }, posTall: '56% 50%', real: true };
+const REAL_SCHOOL = { src: '/scenes/fence-school.jpg', box: { left: '65.2%', top: '40.4%', width: '3.5%', height: '19.1%' }, posTall: '66% 50%', real: true, baked: true };
+const REAL_FIRE = { src: '/scenes/fire-forest.jpg', box: { left: '40.5%', top: '41.7%', width: '18.6%', height: '58.2%' }, posTall: '50% 50%', real: true, baked: true };
+const REAL_ALLEY = { src: '/scenes/plaza-alley.jpg', box: { left: '50.4%', top: '27.1%', width: '2.8%', height: '17.2%' }, posTall: '52% 50%', real: true, baked: true };
+const REAL_FIGHT = { src: '/scenes/plaza-fight.jpg', box: { left: '15.6%', top: '40.7%', width: '7.3%', height: '18.6%' }, posTall: '16% 50%', real: true, baked: true };
+const REAL_FALLEN = { src: '/scenes/fallen-street.jpg', box: { left: '51.6%', top: '50.6%', width: '9.6%', height: '9.5%' }, posTall: '56% 50%', real: true, baked: true };
 // ── 배회 실제 캡처 3장(2026-10-15 오너 제공 · 「주의에 3장의 배회 이벤트 사진을 추가해줘」 · F11 시안 `autoCautionLoiter` 전용).
 //   위와 같은 2.7:1 띠(916×339)로 잘랐습니다. 주택가 길(991×553)은 두 사람이 가운데 오게 y 114~481 을, 앞마당 두 장(997×557 · 996×560)은
 //   검지 박스가 위쪽에 있어 맨 위부터 369px 을 남겼습니다.
@@ -17272,7 +17423,7 @@ const REAL_FALLEN = { src: '/scenes/fallen-street.jpg', box: { left: '51.6%', to
 //   ⚠ 앞마당 두 장은 같은 카메라의 3초 차 프레임이라 거의 같은 그림입니다 — 이웃 카드가 되지 않게 시각을 사이에 길 장면을 끼웠습니다.
 //   ⚠ 실제 촬영분입니다 — 배포 전에 오너 확인을 받으세요(위 머리말과 같음).
 const REAL_LOITER_STREET = { src: '/scenes/loiter-street.jpg', box: { left: '46.8%', top: '25.3%', width: '14.8%', height: '49%' }, posTall: '54% 50%', real: true };
-const REAL_LOITER_GARDEN = { src: '/scenes/loiter-garden.jpg', box: { left: '25.7%', top: '13.8%', width: '7.4%', height: '49.3%' }, posTall: '29% 50%', real: true };
+const REAL_LOITER_GARDEN = { src: '/scenes/loiter-garden.jpg', box: { left: '25.7%', top: '13.8%', width: '7.4%', height: '49.3%' }, posTall: '29% 50%', real: true, baked: true };
 // ── 침입 실제 캡처 2장째(2026-10-15 오너 제공 · 「침입 이미지에 추가해줘」 · F11 시안 `autoMoreScenes` 전용).
 //   상가 앞 인도에 한 사람이 누워 있는 장면입니다. 원본(993×551)에서 그 사람이 가운데 오게 y 110~478 을 2.7:1 띠로 잘랐습니다.
 //   제품 검지 박스가 없어 사람을 눈으로 재어 감쌌습니다(x 483~572 · y 260~328, 원본 좌표).
@@ -17286,7 +17437,7 @@ const REAL_SHOPFRONT = { src: '/scenes/intrusion-shopfront.jpg', box: { left: '4
 const REAL_FIGHT_ROOFTOP = { src: '/scenes/fight-rooftop.jpg', box: { left: '44.4%', top: '18.7%', width: '20.4%', height: '62.3%' }, posTall: '55% 50%', real: true };
 const REAL_FIRE_GRILL = { src: '/scenes/fire-grill.jpg', box: { left: '64.8%', top: '55.3%', width: '6.5%', height: '11.9%' }, posTall: '63% 50%', real: true };
 const REAL_FIGHT_STREET = { src: '/scenes/fight-street.jpg', box: { left: '44.9%', top: '28.1%', width: '23.5%', height: '44.1%' }, posTall: '57% 50%', real: true };
-const REAL_LOITER_GARDEN2 = { src: '/scenes/loiter-garden-2.jpg', box: { left: '25.3%', top: '13.8%', width: '7.4%', height: '49.3%' }, posTall: '29% 50%', real: true };
+const REAL_LOITER_GARDEN2 = { src: '/scenes/loiter-garden-2.jpg', box: { left: '25.3%', top: '13.8%', width: '7.4%', height: '49.3%' }, posTall: '29% 50%', real: true, baked: true };
 const HIGHWAY_SPEED = { src: '/scenes/highway-speed.jpg', box: { left: '47%', top: '59.5%', width: '10%', height: '18%' }, posTall: '52% 50%' };
 /**
  * 무대별 사진. 없는 무대는 도형으로 그립니다 — **맞지 않는 사진을 돌려 쓰지 않습니다.**
@@ -21546,6 +21697,9 @@ const NPU_TOGGLE_OPTION = { key: 'toggle', label: '알림 토글', items: [{ val
 // 느낌 — 오너 2026-12-23 「여기도 좀 더 미래적인 느낌으로」. 이전 = 직전 모습(견주기용).
 const SEL_LOOK_OPTION = { key: 'look', label: '느낌', items: [{ value: 'future', label: '미래적' }, { value: 'prev', label: '이전' }], default: 'future' };
 const SEL_AI_META_OPTION = { key: 'aiMeta', label: '상세 AI 줄', items: [{ value: 'full', label: '판정 · 설명' }, { value: 'line', label: '발생 문장' }], default: 'full' };
+// 기획 확인 전 시안 둘(오너 2026-12-29 「9번 10번 먼저 해줘」) — 끄면 전 화면과 같습니다. 견줘 보고 정하라고 옵션으로 둡니다.
+const SEL_HERO_OPTION = { key: 'hero', label: '급한 1건', items: [{ value: 'big', label: '크게' }, { value: 'same', label: '같게' }], default: 'big' };
+const SEL_SEQ_OPTION = { key: 'seq', label: '연속 처리', items: [{ value: 'on', label: '켬' }, { value: 'off', label: '끔' }], default: 'on' };
 const NPU_SETTINGS_OPTION = { key: 'settings', label: '환경설정', items: [{ value: 'push', label: '밀어 넣기' }, { value: 'inline', label: '펼침' }, { value: 'window', label: '창' }], default: 'push' };
 // 이벤트 줄(공군NPU 슬라이드2) — 한 줄 · 맨 위(지금 · 화면 함수 기본도 이것 — 오너 2026-11-25 머리 배지 판을 본 뒤 「여긴 이전으로 돌려놔줘」)
 //   · 머리 배지(같은 날 「추천대로 해줘」로 넣었다가 물러남 — 등급만 머리 유형 앞 · 연계 줄 있음) · 연계 두 줄(첫 그림 모양 — 「두줄때문에 좀 이상한데」로 물러남). 둘은 견줘 보기용.
@@ -22894,13 +23048,154 @@ function NeoCaptionWrap({ neo, on, tone, children }) {
   );
 }
 
+/**
+ * 가장 급한 건을 고르는 순서 — 위험 등급 안에서 ① AI 검증 ② 유형(화재 → 쓰러짐 → 싸움) ③ 오래 기다린 건
+ *   (AI판정_실제 · 오너 2026-12-29 「응 추천 기준대로 바꾸고 배지에 이유도 표시해줘」 · ⚠ 기획 확인 전 시안).
+ *   점수로 더하지 않고 위에서부터 하나씩 견줍니다 — 관제사가 「왜 이것이 먼저인가」를 한마디로 알 수 있어야 해서입니다.
+ *   why 가 그 한마디입니다: 바로 다음 건과 **처음으로 갈린 기준**. 더 급한 건이 있는데 보는 중이라 안 바꾼 때 · 남은 것이 AI 오탐뿐인데 이 건도 검증된 건이 아닌 때는 빈 글자입니다(거짓 이유를 말하지 않습니다).
+ *   큰 카드는 늘 줄의 맨 왼쪽에 서고(EvtCard 의 order) 새 건은 그 오른쪽으로 들어옵니다. 주목 링도 큰 카드에 있습니다 — 새 건에 두면 「가장 급한」 표시가 둘이 됩니다.
+ *   고르지 않는 건: 분석 중 · AI 가 오탐으로 본 건. 밴드에서 접혀 나간 건은 후보입니다 — 오래 기다린 건이 화면 밖으로 밀렸다고 잊히면 안 됩니다.
+ *   바꾸지 않는 때: 큰 카드가 나가는 중 · 보는 동안(holding). 누르려던 카드가 손 밑에서 다른 건이 되지 않게, 판정하거나 손을 떼면 그때 고릅니다.
+ *   ⚠ 유형 순서는 목업 값입니다 — 현장마다 달라 제품에서는 관리자 설정이어야 합니다.
+ */
+function urgentOrder(aiOf) {
+  const types = ['화재', '쓰러짐', '싸움'];
+  const trust = (c) => ({ verified: 0, falseAlarm: 2 }[aiOf(c.ts).v] ?? 1);
+  const type = (c) => (types.includes(c.evt) ? types.indexOf(c.evt) : types.length);
+  // 도착 순번(seq)이 없는 건은 처음부터 있던 카드라 더 오래됐습니다. 시각 글자는 자정을 넘기면 돌아가므로 순번을 먼저 봅니다.
+  const older = (a, b) => (a.seq ?? -1) - (b.seq ?? -1) || (a.ts < b.ts ? -1 : 1);
+  const order = (a, b) => trust(a) - trust(b) || type(a) - type(b) || older(a, b);
+  return {
+    sort: (cards) => [...cards].sort(order),
+    why: (top, next) => {
+      if (!next) return '위험 1건';
+      if (order(top, next) > 0) return '';
+      if (trust(top) !== trust(next)) return trust(top) ? '' : 'AI 검증 우선';
+      return type(top) !== type(next) ? `${top.evt} 우선` : '가장 오래 대기';
+    },
+  };
+}
+
+/**
+ * 큰 카드의 안쪽 — 가장 급한 1건(heroFirst · 오너 2026-12-29 「9번 10번 먼저 해줘」 · ⚠ 기획 확인 전 시안). 바깥(폭 · 들고 남 · 주목 링 · 선택 면 · 판정 표시)은 EvtCard 가 그대로 맡습니다.
+ *   왼쪽 사진(카드 높이를 다 씀) + 오른쪽 232 정보 열. 폭만 늘리면 사진이 4:1 로 납작해져 정작 그 사람이 잘립니다 — 그래서 배치를 바꿨습니다.
+ *   보통 카드와 **내용은 같고** 다른 것은 셋입니다: 사진이 큼 · AI 설명이 잘리지 않음(세 줄) · 왜 큰지 한마디(「가장 급한 이벤트」).
+ *   객체 박스 — 사진 띠(2.7:1)를 cover 로 자르는 만큼 박스도 함께 옮깁니다: 띠와 같은 비율의 투명 판을 object-position 과 같은 셈(left p% · translateX(-p%))으로 놓고 그 위에 %로 얹습니다.
+ *     상세가 열려 폭이 바뀌어도 어긋나지 않습니다.
+ *   분석 중인 건은 여기 오지 않습니다(heroTs) — 훑는 선 · 배지 보류가 없습니다.
+ *   느낌: 미래적(neo · 오너 2026-12-29 「여기도 그라데이션도 좀 넣고 … 전체적으로 미래지향적이게」) — 배치까지 바꿉니다: 이벤트 명 · 「가장 급한 이벤트」가 사진 위로 올라가고(보통 카드의 머리줄과 같은 자리 · 같은 막),
+ *     오른쪽 열은 카드 면 그대로에 등급 색이 위에서 아주 옅게 비치는 면 + 상세의 「AI 판정」 판과 같은 말(135도 판정 색 그라데이션 · 테 1px · 흰 글자)입니다. 배지는 단색 · 글자 번짐 없음. 「느낌: 이전」은 단색 칸 그대로입니다.
+ */
+function EvtHeroBody({ c, band, env, fresh, boxOn, thumbRef, onJudge, onDismiss }) {
+  // 큰 카드가 바뀌면 새 카드가 제 자리에서 맨 왼쪽으로 미끄러져 갑니다(사이의 카드는 그만큼 비켜섬). 폭이 바뀌는 전환(flex-basis)과 같은 시간 · 곡선이라 한 움직임으로 보입니다.
+  //   자리는 order 로만 바꿉니다 — DOM 순서를 바꾸면 옮겨진 카드의 폭 전환이 끊겨 툭 튑니다. 그래서 앞뒤 자리를 「누가 맨 앞이었나」로 셉니다(앞의 큰 카드는 물러날 때 표시를 남김).
+  useLayoutEffect(() => {
+    const now = thumbRef.current.parentElement.parentElement; // 카드 바깥 — 카드가 처음부터 큰 채로 그려질 때는 바깥 ref 가 아직 비어 있습니다
+    const kids = [...now.parentElement.children];
+    const was = kids.find((k) => k.dataset.hero);
+    kids.forEach((k) => { delete k.dataset.hero; });
+    if (was !== now && !prefersReducedMotion()) {
+      const xOf = (first) => {
+        const at = new Map();
+        let x = 0;
+        [...kids.filter((k) => k === first), ...kids.filter((k) => k !== first)].forEach((k) => { at.set(k, x); x += k.offsetWidth + parseFloat(getComputedStyle(k).marginRight) + parseFloat(SP[8]); });
+        return at;
+      };
+      const from = xOf(was);
+      const to = xOf(now);
+      kids.forEach((k) => { const d = from.get(k) - to.get(k); if (d) k.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: MO_MS.layout, easing: MO.enter }); });
+    }
+    return () => { now.dataset.hero = '1'; };
+  }, [thumbRef]);
+  const { aiOf, sceneOf, cardBtn, spinMs, cycleMs, leadMs = 0, date = '2026-07-15', camName = (x) => x, neo = false, elapsedOf = (x) => x.elapsed, singleBox = false, heroWhy } = env;
+  const ai = aiOf(c.ts);
+  const tone = AI_VERDICT[ai.v] || AI_VERDICT.unverified;
+  const photo = scenePhoto(c.evt, c.cam, c.ts, sceneOf(c.ts));
+  const mix = (color, pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+  const glow = tone.tone || N.neutral70;
+  const px = String(photo?.posTall || '50%').split(' ')[0];
+  const label = `가장 급한 이벤트${heroWhy ? ` · ${heroWhy}` : ''}`;
+  const rule = '위험 등급에서 AI 검증 → 화재 · 쓰러짐 · 싸움 → 오래 기다린 순으로 고릅니다';
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', animation: `pds-pop-in ${MO.layout} ${MO.enter} both` }}>
+      <div ref={thumbRef} style={{ flex: 1, minWidth: 0, position: 'relative', overflow: 'hidden' }}>
+        <SceneThumb evt={c.evt} cam={c.cam} ts={c.ts} pin={sceneOf(c.ts)} tall />
+        {singleBox && photo?.baked ? null : (
+          <div style={photo ? { position: 'absolute', top: 0, height: '100%', aspectRatio: String(SCENE_STRIP_RATIO), left: px, transform: `translateX(-${px})` } : { position: 'absolute', inset: 0 }}>
+            <div style={{ position: 'absolute', ...(photo?.box || SCENE_BOX_DEFAULT), border: neo ? `1px solid color-mix(in srgb, ${band.color} 40%, transparent)` : `1.5px solid ${band.color}`, borderRadius: R[2], opacity: boxOn ? 1 : 0, transition: `opacity ${MO.base} ${MO.enter}` }}>
+              {neo && boxOn ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, '--fs-arm': '12px', color: band.color }} /> : null}
+            </div>
+          </div>
+        )}
+        {/* 머리줄 — 보통 카드와 같은 자리 · 같은 검정 막(위 → 아래)이라 어떤 사진에서도 읽힙니다. */}
+        {neo && (
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[10]} ${EVT_CARD_PAD} ${SP[24]}`, background: `linear-gradient(180deg, ${mix(SEM.static.black, 84)} 0%, ${mix(SEM.static.black, 62)} 55%, transparent 100%)` }}>
+            <span style={{ ...TYPE.heading1, fontWeight: W.bold, color: SEM.label.strong }}>{c.evt}</span>
+            <Badge size="default" shape="rounded" title={rule} style={neoBadge(band.color, neonOf(band.label))}>{label}</Badge>
+          </div>
+        )}
+      </div>
+      {/* 배경은 도는 테두리(aiRingVars)의 보라 → 청록입니다(오너 2026-12-29 「배경 빨강색말고 스트로크 돌아가는 컬러와 어울리게」). ⚠ 불투명하게 칠하지 않습니다 — 카드 표면의 고름 · 올림이 이 면을 통해 보입니다. */}
+      <div style={{ width: '232px', flexShrink: 0, boxSizing: 'border-box', padding: EVT_CARD_PAD, display: 'flex', flexDirection: 'column', background: neo ? `linear-gradient(160deg, ${mix(AI_VERDICT.review.tone, 16)} 0%, ${mix(AI_VERDICT.review.tone, 8)} 40%, ${mix(AI_VERDICT.verified.tone, 6)} 100%)` : undefined }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[8] }}>
+          {neo
+            ? <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.strong, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={camName(c.cam)}>{camName(c.cam)}</span>
+            : <span title={rule} style={{ ...TYPE.caption1, fontWeight: W.semibold, color: neonOf(band.label), whiteSpace: 'nowrap' }}>{label}</span>}
+          <span className="pds-hit24 pds-dismiss" role="button" tabIndex={0} aria-label="카드 닫기" title="카드 닫기 — 판정하지 않고 목록에서만 내립니다"
+            onClick={(e) => { e.stopPropagation(); onDismiss?.(c); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDismiss?.(c); } }}
+            style={{ ...TYPE.caption1, '--pds-dismiss': neo ? SEM.label.alternative : SEM.label.disable, '--pds-dismiss-hover': neo ? SEM.label.strong : SEM.label.alternative, cursor: 'pointer', lineHeight: 1 }}>✕</span>
+        </div>
+        {neo ? (
+          <div style={{ ...TYPE.caption2, display: 'flex', justifyContent: 'space-between', gap: SP[8], marginTop: SP[4], color: SEM.label.alternative, fontVariantNumeric: 'tabular-nums' }}>
+            <span>{date} {c.ts}</span>
+            <span style={{ flexShrink: 0 }}>{elapsedOf(c)}</span>
+          </div>
+        ) : (<>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP[8], marginTop: SP[4] }}>
+            <span style={{ ...TYPE.heading2, fontWeight: W.bold, color: SEM.label.strong }}>{c.evt}</span>
+            <AiVerdictBadge verdict={ai.v} reason={ai.r} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8], marginTop: SP[8] }}>
+            <span style={{ ...TYPE.label2, color: SEM.label.normal, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={camName(c.cam)}>{camName(c.cam)}</span>
+            <span style={{ ...TYPE.caption1, color: SEM.label.assistive, marginLeft: 'auto', flexShrink: 0 }}>{elapsedOf(c)}</span>
+          </div>
+          <span style={{ ...TYPE.caption2, color: SEM.label.assistive, fontVariantNumeric: 'tabular-nums' }}>{date} {c.ts}</span>
+        </>)}
+        {/* AI 설명 — 칸 높이를 먼저 잡아 둡니다(flex 1). 글자가 써지며 줄이 늘어도 아래 판정 버튼이 움직이지 않습니다. */}
+        {neo ? (
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: SP[8], marginTop: SP[10], padding: SP[10], borderRadius: R[10], overflow: 'hidden', border: `1px solid ${mix(glow, 28)}`, background: `linear-gradient(135deg, ${mix(glow, 18)} 0%, ${mix(glow, 9)} 50%, ${mix(glow, 4)} 100%)` }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SP[6] }}>
+              <Icon name="sparkle" size={12} color={tone.tone} />
+              <span style={{ ...TYPE.caption1, fontWeight: W.semibold, color: SEM.label.strong, flex: 1 }}>AI 판정</span>
+              <AiVerdictBadge verdict={ai.v} reason={ai.r} width="auto" style={neoVerdict(ai.v)} />
+            </div>
+            <TypedCaption text={ai.cap || '설명 없음'} once typing={fresh && Boolean(ai.cap)} cycleMs={cycleMs} typeMs={spinMs} leadMs={leadMs} title={ai.cap || 'AI 설명이 없습니다.'}
+              style={{ ...TYPE.caption2, color: ai.cap ? tone.fg : SEM.label.assistive, wordBreak: 'keep-all', overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 4 }} />
+          </div>
+        ) : (
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: SP[6], marginTop: SP[8], padding: SP[8], borderRadius: R[6], overflow: 'hidden', background: ai.cap ? mix(tone.tone, 14) : 'transparent' }}>
+            {ai.cap && <span style={{ flexShrink: 0, display: 'inline-flex', height: TYPE.label2.lineHeight, alignItems: 'center' }}><Icon name="sparkle" size={12} color={tone.tone} /></span>}
+            <TypedCaption text={ai.cap || '—'} once typing={fresh && Boolean(ai.cap)} cycleMs={cycleMs} typeMs={spinMs} leadMs={leadMs} title={ai.cap || 'AI 설명이 없습니다.'}
+              style={{ ...TYPE.label2, color: ai.cap ? tone.fg : SEM.label.disable, wordBreak: 'keep-all', overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 4, alignSelf: 'flex-start' }} />
+          </div>
+        )}
+        <div title="" style={{ display: 'flex', gap: SP[4], marginTop: SP[8] }}>
+          <Button variant="secondary" size="sm" style={cardBtn} onClick={(e) => { e.stopPropagation(); onJudge?.(c, band, '정탐'); }}><Icon name={VERDICT_ICON['정탐']} size={14} color="currentColor" />정탐</Button>
+          <Button variant="secondary" size="sm" style={cardBtn} onClick={(e) => { e.stopPropagation(); onJudge?.(c, band, '오탐'); }}><Icon name={VERDICT_ICON['오탐']} size={14} color="currentColor" />오탐</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arriving, leaving: tailLeaving, exiting = false, verdict, onExited, env }) {
   // 나가는 길은 둘입니다 — ① 꼬리 접힘(tailLeaving · 밴드가 넘쳐 덜어 냄 · 머리 카드와 한 박자) ② 처리 퇴장(exiting · 판정·저장·닫기).
   //   폭을 잠그고 접는 것은 같아서 아래는 한 이름(leaving)으로 봅니다. 다른 것은 **박자**뿐입니다(아래 transition).
   const leaving = tailLeaving || exiting;
   // date — 카드 일시 줄의 날짜. 화면마다 시점이 달라 화면이 넘깁니다(선별관제 2026-07-15 · GIS 2026-06-08). 전에는 박혀 있어 GIS 카드가 선별관제 날짜를 말했습니다.
   // noActions — 판정 조작(정탐 · 오탐 버튼 줄 · 닫기 ✕)을 그리지 않습니다(공군NPU 슬라이드 · 보는 화면 · 2026-10-23). AI 판정 배지 · AI 설명은 그대로.
-  const { noActions = false, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs, cycleMs, leadMs = 0, analyzing, scanMs, slideMs = 0, date = '2026-07-15', camName = (x) => x, neutralBadges = false, badgeTopPad: topPad = false, softStamp = false, neo = false } = env;
+  const { noActions = false, withDetail, ai, aiSpinVars, cardSpan: CARD_SPAN, focusCard, aiOf, sceneOf, cardBtn, spinMs, cycleMs, leadMs = 0, analyzing, scanMs, slideMs = 0, date = '2026-07-15', camName = (x) => x, neutralBadges = false, badgeTopPad: topPad = false, softStamp = false, neo = false, elapsedOf = (x) => x.elapsed, singleBox = false, heroFirst = false, heroTs = false } = env;
   const AI_SPIN = { spinMs, cycleMs, leadMs };
   // 분석 중 — 판정이 아직 없는 상태입니다. 배지·캡션을 **보류**하고 썸네일만 훑습니다.
   //   ⚠ 이때 「미검증」 배지를 대신 띄우지 마세요. 그건 **AI 가 보지 않았다**는 뜻이라
@@ -22989,6 +23284,9 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
   }, [leaving]);
   const collapsed = enter || gone;
   const fullBasis = `calc((100% - 4 * ${SP[8]}) / ${CARD_SPAN})`;
+  // 큰 카드(heroTs — 화면의 heroFirst 주석) — **두 칸 + 사이 간격**입니다. 칸의 배수라 뒤 카드 · 오른쪽 조각이 그대로 격자에 섭니다.
+  const heroOn = heroTs && heroTs === c.ts;
+  const basis = heroOn ? `calc((100% - 4 * ${SP[8]}) / ${CARD_SPAN} * 2 + ${SP[8]})` : fullBasis;
   /**
    * 들어오는 동안 **안쪽 폭을 최종 폭으로 잠급니다** — 카드는 0에서 자라며 그 위를 열어 보일 뿐입니다.
    *
@@ -23023,6 +23321,9 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
     setStampBox({ top: thumbRef.current.offsetTop, height: thumbRef.current.offsetHeight });
   }, [exiting, verdict]);
   const [lockW, setLockW] = useState(null);
+  // heroFirst 화면의 안쪽 폭 — 늘 **최종 폭**입니다(행 폭 cqw 로 셈 · 테두리 2 뺌). 큰 카드 ↔ 보통 카드로 폭이 오갈 때 안쪽이 매 프레임 다시 배치되지 않고,
+  //   옆 카드 폭을 재는 lockW 도 쓰지 않습니다(옆이 큰 카드면 그 폭으로 잘못 잠깁니다). 나갈 때만 lockW 입니다 — 상세가 열려 행이 좁아져도 안쪽이 그대로여야 합니다.
+  const bodyW = heroFirst && `calc((100cqw - 4 * ${SP[8]}) / ${CARD_SPAN}${heroOn ? ` * 2 + ${SP[8]}` : ''} - 2px)`;
   useLayoutEffect(() => {
     if (!arriving) return;
     const el = cardRef.current;
@@ -23051,11 +23352,12 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
                    ⚠ 고정 px 이 아니라 비율입니다: 밴드 폭이 화면·상세 패널 열림에 따라 변하는데 고정이면
                      어떤 폭에서는 다섯 장이 딱 맞아 걸치는 카드가 사라집니다(「더 있다」 신호가 사라집니다).
                    ⚠ 빼는 값은 **보이는 간격 4개**입니다(넉 장과 조각 사이의 gap). 이 수를 바꾸려면 CARD_SPAN 도 같이 바꾸세요. */
-        flex: `0 0 ${collapsed ? '0%' : fullBasis}`, opacity: collapsed ? 0 : 1,
+        flex: `0 0 ${collapsed ? '0%' : basis}`, opacity: collapsed ? 0 : 1,
         // 접힌 카드는 **뒤 간격까지** 거둬 갑니다(음수 margin = 밴드 gap). 안 그러면 들어올 때 뒤 카드가 간격만큼 툭 밀리고,
         //   다 접힌 카드가 간격 하나를 더 남깁니다. 테두리 2px 는 남습니다 — 그 정도는 밀어내기 첫 프레임에 묻힙니다.
         marginRight: collapsed ? `calc(-1 * ${SP[8]})` : 0,
         ...(leaving ? { pointerEvents: 'none' } : null),
+        ...(heroOn ? { order: -1, zIndex: Z.raised } : null),
         // 처리 퇴장(exiting)은 **두 박자**입니다 — ① 위로 12px 밀려 오르며 흐려짐(MO.base · exit 곡선) ② 그 뒤 빈자리가 닫힘(MO.layout · standard, MO.base 만큼 늦게).
         //   ⚠ 한 박자로 접으면 카드가 좁아지며 사라져 「뭉개진다」로 보이고, 옆 카드가 다가오는 것과 카드가 사라지는 것이 한 덩어리가 됩니다.
         //     「이 건이 나갔다」 → 「자리가 닫힌다」 순서여야 무엇이 일어났는지 읽힙니다.
@@ -23078,7 +23380,8 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
           </div>
         )}
         {/* 안쪽 — 들어오는 동안만 최종 폭으로 잠깁니다(위 lockW). 카드의 overflow:hidden 이 넘친 쪽을 가립니다. */}
-        <div style={{ position: neo ? 'relative' : undefined, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...(lockW ? { width: `${lockW}px`, flexShrink: 0 } : null) }}>
+        <div style={{ position: neo ? 'relative' : undefined, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...(heroFirst && !(leaving && lockW) ? { width: bodyW, flexShrink: 0 } : lockW ? { width: `${lockW}px`, flexShrink: 0 } : null) }}>
+        {heroOn ? <EvtHeroBody c={c} band={band} env={env} fresh={fresh} boxOn={boxOn} thumbRef={thumbRef} onJudge={onJudge} onDismiss={onDismiss} /> : (<>
         {/* 상단바 — ai 축에서는 경과 칩이 여기로 올라가고 이름 줄이 배지 자리를 내줍니다.
             이름 줄에 [이름 + 경과 + 배지]를 다 넣으면 이벤트명 가용 폭이 155px 최장값(「충돌 주의(대기보행자주의)」)에 못 미칩니다. */}
         {/* 머리줄 위아래 여백은 **같게**(SP[10]) — 판정 배지(20)가 카드 윗변과 사진 사이 정가운데에 섭니다(오너 지적 2026-10-08 「배지가 너무 아래에 붙은 것 같다 · 가운데 정렬 · 여유 공간」).
@@ -23086,7 +23389,7 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
         {/* neo — 사진이 카드 끝까지 차고 머리줄이 그 위에 얹힙니다. 위 막(검정 → 투명)이 어떤 사진에서도 이름 · 배지 · ✕ 를 읽히게 합니다. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: SP[8], padding: `${SP[10]} ${EVT_CARD_PAD}`, ...(neo ? { position: 'absolute', left: 0, right: 0, top: 0, zIndex: Z.raised, paddingBottom: SP[24], background: `linear-gradient(180deg, color-mix(in srgb, ${SEM.static.black} 84%, transparent) 0%, color-mix(in srgb, ${SEM.static.black} 62%, transparent) 55%, transparent 100%)` } : null) }}>
           <span style={{ ...TYPE.label2, fontWeight: W.bold, color: SEM.label.strong }}>{c.evt}</span>
-          {!ai && <span style={{ ...TYPE.caption2, color: SEM.label.assistive, background: '#202027', border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: '3px', padding: `${SP[2]} ${SP[8]}` }}>{c.elapsed}</span>}
+          {!ai && <span style={{ ...TYPE.caption2, color: SEM.label.assistive, background: '#202027', border: `1px solid ${SEM.line.solidAlternative}`, borderRadius: '3px', padding: `${SP[2]} ${SP[8]}` }}>{elapsedOf(c)}</span>}
           {/* 판정 배지 자리 — **분석 중에도 자리를 잡아 둡니다**(배지는 비어 있고 크기만 잡힙니다).
               ⚠ 전에는 스캔이 끝나야 이 span 이 생겨서 두 가지가 한 프레임에 튀었습니다(실측 2026-09-30):
                 ① 줄 높이 18(제목) → 20(배지) 으로 머리줄이 2px 커져 사진 칸이 한 번에 2px 줄었고
@@ -23140,10 +23443,11 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
           {/* 객체 박스 — **연출이 전부 끝난 뒤**에 나타납니다(위 boxOn 머리말).
               자리는 장면이 들고 있습니다 — 사진마다 인물이 다른 자리에 서 있어서, 고정값을 쓰면
               박스가 빈 담장을 가리킵니다(그러면 「무엇을 잡았는지」가 거짓이 됩니다). */}
-          <div style={{ position: 'absolute', ...(scenePhoto(c.evt, c.cam, c.ts, sceneOf(c.ts))?.box || SCENE_BOX_DEFAULT), border: neo ? `1px solid color-mix(in srgb, ${band.color} 40%, transparent)` : `1.5px solid ${band.color}`, borderRadius: R[2], opacity: boxOn ? 1 : 0, transition: `opacity ${MO.base} ${MO.enter}` }}>
+          {/* singleBox — 캡처에 제품의 검지 박스가 이미 그려져 있으면(baked) 우리 박스를 겹치지 않습니다. */}
+          {singleBox && scenePhoto(c.evt, c.cam, c.ts, sceneOf(c.ts))?.baked ? null : <div style={{ position: 'absolute', ...(scenePhoto(c.evt, c.cam, c.ts, sceneOf(c.ts))?.box || SCENE_BOX_DEFAULT), border: neo ? `1px solid color-mix(in srgb, ${band.color} 40%, transparent)` : `1.5px solid ${band.color}`, borderRadius: R[2], opacity: boxOn ? 1 : 0, transition: `opacity ${MO.base} ${MO.enter}` }}>
             {/* 조준 틀(neo) — 옅은 네모 위 또렷한 네 모서리. 스캔이 끝나 박스가 서는 순간 바깥에서 안으로 한 번 조입니다. */}
             {neo && boxOn ? <span aria-hidden="true" className="fs-lock" data-on="" style={{ inset: -2, '--fs-arm': '8px', color: band.color }} /> : null}
-          </div>
+          </div>}
         </div>
         <div style={{ padding: `${SP[8]} ${EVT_CARD_PAD} ${EVT_CARD_PAD}`, display: 'flex', flexDirection: 'column', gap: SP[2] }}>
           {/* 카메라명 줄 — ai 축에서는 **경과가 여기 오른쪽에 붙습니다.**
@@ -23155,7 +23459,7 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
                 가운데 정렬하면 글자 밑선이 어긋납니다. */}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: SP[8] }}>
             <span style={{ ...TYPE.caption1, color: SEM.label.alternative }}>{camName(c.cam)}</span>
-            {ai && <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, marginLeft: 'auto', flexShrink: 0 }}>{c.elapsed}</span>}
+            {ai && <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, marginLeft: 'auto', flexShrink: 0 }}>{elapsedOf(c)}</span>}
           </div>
           <span style={{ ...TYPE.caption2, color: neo ? SEM.label.assistive : SEM.label.secondary, fontVariantNumeric: 'tabular-nums' }}>{date} {c.ts}</span>
           {/* AI 캡션 1줄 — 게이트가 왜 이 이벤트를 올렸는지를 관제사에게 설명해 신뢰를 유지하는 장치입니다.
@@ -23217,6 +23521,7 @@ function EvtCard({ c, band, onClick, selected, onJudge, onDismiss, fresh, arrivi
             <Button variant="secondary" size="sm" style={cardBtn} onClick={(e) => { e.stopPropagation(); onJudge?.(c, band, '오탐'); }}><Icon name={VERDICT_ICON['오탐']} size={14} color="currentColor" />오탐</Button>
           </div>}
         </div>
+        </>)}
         </div>
       </div>
   );
@@ -27302,8 +27607,9 @@ const RENDERERS = {
   //   VLM 설계 공용도 AI 판정·설명의 자리를 「그룹 행 뒤 · **영상 버튼 위**」로 못 박았으므로,
   //   영상 버튼이 2개면 AI 블록의 자리 정의 자체가 흔들립니다(design-note §(3) · HI-FI :3377 — 「무변경 대상」 명기).
   'library-selective-ai': { options: [SEL_LOOK_OPTION, SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen neo={opt?.look !== 'prev'} withDetail ai dragnetEntry live aiMeta={opt?.aiMeta} /> },
-  // AI판정_실제 — 같은 화면의 real 축: 실제 관제 캡처 5장이 위험 밴드로 들어오고 주의는 비웁니다(2026-10-08 오너).
-  'library-selective-ai-real': { options: [SEL_LOOK_OPTION, SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen neo={opt?.look !== 'prev'} withDetail ai dragnetEntry live real aiMeta={opt?.aiMeta} /> },
+  // AI판정_실제 — 같은 화면의 real 축: 실제 관제 캡처가 유형별 등급 밴드로 들어옵니다(싸움 · 화재 · 쓰러짐 위험 / 침입 경고 / 배회 주의).
+  //   2026-10-08 오너 지시는 「모두 위험 · 주의는 비움」이었고, 2026-12-28 「1차랑 빨간 네모 겹침 두개만 먼저 진행해줘」로 바뀌었습니다(축 설명은 PrevaxSelectiveActiveScreen 위 주석).
+  'library-selective-ai-real': { options: [SEL_HERO_OPTION, SEL_SEQ_OPTION, SEL_LOOK_OPTION, SEL_AI_META_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen neo={opt?.look !== 'prev'} withDetail ai dragnetEntry live real liveClock singleBox realPast heroFirst={opt?.hero !== 'same'} seqNext={opt?.seq !== 'off'} autoCamNames autoCautionLoiter autoBandByType autoUniquePhoto autoNoFence autoMoreScenes autoNoFalseAlarm aiMeta={opt?.aiMeta} /> },
   // 공군NPU 슬라이드 — 같은 화면의 slide 축(오너 2026-10-23): AI판정_실제 흐름에서 왼쪽 열 전체 · 판정 조작 전부를 뺀 보는 화면. 상세(withDetail) · 주변 카메라(dragnetEntry)도 없음.
   // 닫힌 탭 모양 — 오너 2026-11-19 (탭 캡처) 「이거 좀 미래적이면서 세련된 다른 디자인은 없을까?」 → 견주는 옵션(SideBarColumn look 머리말). 기본은 지금 빨간 탭.
   'library-selective-ai-npu': { options: [NPU_TAB_OPTION, NPU_TOGGLE_OPTION, NPU_SETTINGS_OPTION], render: ({ opt } = {}) => <PrevaxSelectiveActiveScreen ai live real slide tabLook={opt?.tab ?? 'gem'} toggleLook={opt?.toggle} settingsLook={opt?.settings} /> },

@@ -3214,6 +3214,7 @@ export const USAGE_BY_TOKEN = {
     "library-permission2",
     "library-tile-split",
     "library-dashboard2",
+    "library-selective-ai-real",
     "library-selective-ai-npu",
     "library-selective-ai-npu2",
     "library-menu-setting",
@@ -5564,6 +5565,9 @@ export const USAGE_BY_COMPONENT = {
   "DownloadIcon": [
     "library-agent-skills"
   ],
+  "EvtHeroBody": [
+    "library-selective-ai-real"
+  ],
   "FsPhoto": [
     "library-fast-search-01"
   ],
@@ -5584,6 +5588,9 @@ export const USAGE_BY_COMPONENT = {
   ],
   "LinearLoading": [
     "library-auto-gis-tilt"
+  ],
+  "LiveText": [
+    "library-selective-ai-real"
   ],
   "Message": [
     "library-fast-search-01"
@@ -9295,6 +9302,7 @@ export const USAGE_BY_SCREEN = {
       "TYPE.caption1",
       "TYPE.caption2",
       "TYPE.heading1",
+      "TYPE.heading2",
       "TYPE.label1",
       "TYPE.label2",
       "W.bold",
@@ -9317,8 +9325,10 @@ export const USAGE_BY_SCREEN = {
       "DragnetInvestigationWindow",
       "EventBadge",
       "EvtCard",
+      "EvtHeroBody",
       "EvtOccurLine",
       "Icon",
+      "LiveText",
       "NeoCaptionWrap",
       "NeoDetailFacts",
       "NpuAlertPanel",
